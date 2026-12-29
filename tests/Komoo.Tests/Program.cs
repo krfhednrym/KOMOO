@@ -26,7 +26,10 @@ Check(File.Exists(P("data/browser/a.txt")), "old data is not deleted");
 
 s.PendingDataFolder = P("moved/inner");
 r = DataFolder.Resolve(store, s, P("data"), P("fallback"));
-Check(r.MoveFailed && r.Folder == P("moved") && s.PendingDataFolder is null, "nested move is refused");
+Check(r.MoveFailed && r.Folder == P("moved") && s.PendingDataFolder == P("moved/inner"), "nested move is refused and remains pending");
+Check(store.Load().PendingDataFolder == P("moved/inner"), "failed move request is persisted for retry");
+s.PendingDataFolder = null;
+store.Save(s);
 
 File.WriteAllText(P("blocker"), "");
 s.DataFolder = P("blocker/x");
