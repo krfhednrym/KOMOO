@@ -110,7 +110,7 @@ public sealed class MainWindow : Window
         _back.ToolTip = T("back");
         _forward.ToolTip = T("forward");
         _reload.ToolTip = T("reload");
-        _home.Content = T("home");
+        _home.Content = "⌂";
         _home.ToolTip = T("home");
         _go.ToolTip = _settings.Language == "ar" ? "انتقال" : "Go";
         _update.Content = T("update");
