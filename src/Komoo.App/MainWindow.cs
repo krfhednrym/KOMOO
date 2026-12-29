@@ -35,8 +35,8 @@ public sealed class MainWindow : Window
         _settings = _store.Load();
 
         var local = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "KOMOO-Data");
-        var preferred = DriveInfo.GetDrives().Any(d => d.Name == @"D:" && d.DriveType == DriveType.Fixed && d.IsReady)
-            ? @"D:KOMOO-Data" : local;
+        var preferred = DriveInfo.GetDrives().Any(d => d.Name == @"D:\" && d.DriveType == DriveType.Fixed && d.IsReady)
+            ? @"D:\KOMOO-Data" : local;
         (_dataFolder, _usingFallback, _moveFailed) = DataFolder.Resolve(_store, _settings, preferred, local);
 
         Title = "KOMOO " + (typeof(MainWindow).Assembly.GetName().Version?.ToString(3) ?? "");
