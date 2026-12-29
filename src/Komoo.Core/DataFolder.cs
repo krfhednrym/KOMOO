@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+
 namespace Komoo.Core;
 
 public static class DataFolder
@@ -29,7 +31,7 @@ public static class DataFolder
         !IsInside(target, source) && !IsInside(source, target)
         && IsUsable(target) && !Directory.EnumerateFileSystemEntries(target).Any();
 
-    /// <summary>Copies and verifies sizes. The source is never deleted.</summary>
+    /// <summary>Copies files and verifies both length and SHA-256. The source is never deleted.</summary>
     public static void Copy(string source, string target)
     {
         foreach (var file in Directory.EnumerateFiles(source, "*", SearchOption.AllDirectories))
@@ -37,13 +39,25 @@ public static class DataFolder
             var destination = Path.Combine(target, Path.GetRelativePath(source, file));
             Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
             File.Copy(file, destination, overwrite: false);
-            if (new FileInfo(destination).Length != new FileInfo(file).Length)
+
+            var sourceInfo = new FileInfo(file);
+            var destinationInfo = new FileInfo(destination);
+            if (destinationInfo.Length != sourceInfo.Length || !HasSameHash(file, destination))
                 throw new IOException("Copy verification failed: " + file);
         }
     }
 
+    private static bool HasSameHash(string first, string second)
+    {
+        using var firstStream = File.OpenRead(first);
+        using var secondStream = File.OpenRead(second);
+        return CryptographicOperations.FixedTimeEquals(
+            SHA256.HashData(firstStream), SHA256.HashData(secondStream));
+    }
+
     /// <summary>
     /// Applies a pending move and returns the folder to use this session.
+    /// Data is copied to a staging sibling and verified before the empty target is replaced.
     /// If the chosen drive is missing, returns the fallback without forgetting the choice.
     /// </summary>
     public static (string Folder, bool UsingFallback, bool MoveFailed) Resolve(
@@ -58,13 +72,40 @@ public static class DataFolder
 
         if (settings.PendingDataFolder is { } target && IsUsable(settings.DataFolder))
         {
+            string? staging = null;
             try
             {
-                if (!CanMoveTo(settings.DataFolder, target)) throw new IOException("Target not empty or not usable");
-                Copy(settings.DataFolder, target);
+                if (!CanMoveTo(settings.DataFolder, target))
+                    throw new IOException("Target not empty or not usable");
+
+                var parent = Path.GetDirectoryName(Path.GetFullPath(target))
+                    ?? throw new IOException("Target has no parent directory");
+                staging = Path.Combine(parent, ".komoo-move-" + Guid.NewGuid().ToString("N"));
+                Directory.CreateDirectory(staging);
+                Copy(settings.DataFolder, staging);
+
+                // The user-selected target was checked as empty. Replace only that empty
+                // directory; never remove or modify the original data folder.
+                Directory.Delete(target);
+                Directory.Move(staging, target);
+                staging = null;
                 settings.DataFolder = target;
             }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { moveFailed = true; }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                moveFailed = true;
+                // A failed copy must not leave a partial target that blocks a retry.
+                try
+                {
+                    if (staging is not null && Directory.Exists(staging))
+                        Directory.Delete(staging, recursive: true);
+                }
+                catch (Exception cleanup) when (cleanup is IOException or UnauthorizedAccessException) { }
+
+                // If promotion failed after the empty target was removed, restore it.
+                try { Directory.CreateDirectory(target); }
+                catch (Exception restore) when (restore is IOException or UnauthorizedAccessException) { }
+            }
             settings.PendingDataFolder = null;
             store.Save(settings);
         }
