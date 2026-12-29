@@ -10,7 +10,11 @@
 
 ## 2026-12-29 — User v0.1.0 test report
 - User confirmed the initial release was tried and the app generally worked; YouTube opened successfully.
-- User reports creating a data folder under a folder on D: and configuring/selecting it for the app's data/database. Exact path and whether this was through the app's data-folder UI are not confirmed. Do not assume migration was tested.
-- User reports address-bar URL entry did not work as expected when pressing Enter. Track as an open bug and reproduce.
+- User reports creating a data folder under a folder on D: and configuring/selecting it for app data/database; exact path and exact selection method remain unconfirmed. Do not assume migration was tested.
 - Page translation was not present. This is an unimplemented feature, not evidence of a broken implemented feature.
 - User explicitly says other planned features were not tested. Do not mark them as passed.
+
+## 2026-12-30 — Address bar clarification
+- User clarified that entering `youtube.com` and pressing Enter on the keyboard works and navigates successfully.
+- The issue is that the top address field has no visible Go/arrow button to click. This is a UI enhancement request to confirm, not a navigation bug.
+- No code changed and no new application test was run.
