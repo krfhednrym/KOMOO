@@ -16,7 +16,6 @@ namespace Komoo.App;
 
 public sealed class MainWindow : Window
 {
-    private const string Home = "https://kick.com/";
     private const string Repository = "https://github.com/krfhednrym/KOMOO";
 
     private readonly SettingsStore _store = new(Path.Combine(
@@ -25,17 +24,19 @@ public sealed class MainWindow : Window
     private readonly WebView2 _web = new() { FlowDirection = FlowDirection.LeftToRight };
     private readonly TextBox _address = new() { FlowDirection = FlowDirection.LeftToRight };
     private readonly Button _back = new() { Content = "◀" }, _forward = new() { Content = "▶" },
-        _reload = new() { Content = "⟳" }, _home = new(), _update = new(), _data = new(), _language = new();
+        _reload = new() { Content = "⟳" }, _home = new(), _go = new() { Content = "➜" },
+        _update = new(), _data = new(), _language = new();
     private readonly string _dataFolder;
     private readonly bool _usingFallback, _moveFailed;
+    private bool _showingHome;
 
     public MainWindow()
     {
         _settings = _store.Load();
 
         var local = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "KOMOO-Data");
-        var preferred = DriveInfo.GetDrives().Any(d => d.Name == @"D:\" && d.DriveType == DriveType.Fixed && d.IsReady)
-            ? @"D:\KOMOO-Data" : local;
+        var preferred = DriveInfo.GetDrives().Any(d => d.Name == @"D:" && d.DriveType == DriveType.Fixed && d.IsReady)
+            ? @"D:KOMOO-Data" : local;
         (_dataFolder, _usingFallback, _moveFailed) = DataFolder.Resolve(_store, _settings, preferred, local);
 
         Title = "KOMOO " + (typeof(MainWindow).Assembly.GetName().Version?.ToString(3) ?? "");
@@ -43,7 +44,7 @@ public sealed class MainWindow : Window
         Background = (Brush)Application.Current.FindResource("Back");
 
         var bar = new DockPanel { Margin = new Thickness(6) };
-        foreach (var button in new[] { _back, _forward, _reload, _home })
+        foreach (var button in new[] { _back, _forward, _reload, _home, _go })
         {
             DockPanel.SetDock(button, Dock.Left);
             bar.Children.Add(button);
@@ -64,16 +65,34 @@ public sealed class MainWindow : Window
         _back.Click += (_, _) => { if (_web.CoreWebView2 is not null) _web.GoBack(); };
         _forward.Click += (_, _) => { if (_web.CoreWebView2 is not null) _web.GoForward(); };
         _reload.Click += (_, _) => _web.CoreWebView2?.Reload();
-        _home.Click += (_, _) => _web.CoreWebView2?.Navigate(Home);
+        _home.Click += (_, _) => NavigateHome();
+        _go.ToolTip = "Go";
+        _go.Click += (_, _) => NavigateAddress();
         _address.KeyDown += (_, e) =>
         {
-            if (e.Key == Key.Enter) _web.CoreWebView2?.Navigate(AddressInput.Resolve(_address.Text).AbsoluteUri);
+            if (e.Key == Key.Enter)
+            {
+                e.Handled = true;
+                NavigateAddress();
+            }
+        };
+        _address.PreviewMouseLeftButtonDown += (_, e) =>
+        {
+            var click = e.GetPosition(_address);
+            var textEnd = _address.GetRectFromCharacterIndex(_address.Text.Length, true);
+            if (!_address.IsKeyboardFocusWithin || (_address.Text.Length > 0 && click.X > textEnd.Right))
+            {
+                e.Handled = true;
+                _address.Focus();
+                _address.SelectAll();
+            }
         };
         _language.Click += (_, _) =>
         {
             _settings.Language = _settings.Language == "ar" ? "en" : "ar";
             _store.Save(_settings);
             ApplyLanguage();
+            if (_showingHome) NavigateHome();
         };
         _data.Click += (_, _) => ChooseDataFolder();
         _update.Click += async (_, _) => await UpdateAsync();
@@ -92,10 +111,27 @@ public sealed class MainWindow : Window
         _forward.ToolTip = T("forward");
         _reload.ToolTip = T("reload");
         _home.Content = T("home");
+        _home.ToolTip = T("home");
+        _go.ToolTip = _settings.Language == "ar" ? "انتقال" : "Go";
         _update.Content = T("update");
         _data.Content = T("data");
         _data.ToolTip = _dataFolder;
         _language.Content = T("language");
+    }
+
+    private void NavigateAddress()
+    {
+        if (_web.CoreWebView2 is null) return;
+        var target = AddressInput.Resolve(_address.Text);
+        _showingHome = false;
+        _web.CoreWebView2.Navigate(target.AbsoluteUri);
+    }
+
+    private void NavigateHome()
+    {
+        _showingHome = true;
+        _address.Text = "";
+        _web.NavigateToString(HomePage.Build(_settings.Language));
     }
 
     private async Task StartAsync()
@@ -114,9 +150,18 @@ public sealed class MainWindow : Window
         }
         var core = _web.CoreWebView2;
         core.Profile.PreferredColorScheme = CoreWebView2PreferredColorScheme.Dark;
-        core.SourceChanged += (_, _) => _address.Text = core.Source;
+        core.SourceChanged += (_, _) =>
+        {
+            if (!_showingHome && !string.IsNullOrWhiteSpace(core.Source))
+                _address.Text = core.Source;
+        };
         core.HistoryChanged += (_, _) => { _back.IsEnabled = core.CanGoBack; _forward.IsEnabled = core.CanGoForward; };
-        core.Navigate(Home);
+        core.NavigationStarting += (_, e) =>
+        {
+            if (Uri.TryCreate(e.Uri, UriKind.Absolute, out var uri) && uri.Scheme != "about")
+                _showingHome = false;
+        };
+        NavigateHome();
     }
 
     private void ChooseDataFolder()
