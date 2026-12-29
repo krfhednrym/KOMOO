@@ -6,3 +6,7 @@
 | User's laptop had VIDEO_TDR_FAILURE blue screens (Nov 2026); confirm fixed before GPU features | ask user |
 | WebView2 supports only a subset of extension APIs; TubeSize may not run | plan: native port |
 | Windows 10 support horizons (WebView2 updates to Oct 2028 per Microsoft) | watch |
+| First update (delta) not exercised until a second release | open |
+| Setup.exe installs under C: by default; use the Portable zip on D: | documented |
+| Builds are unsigned: Windows SmartScreen may warn | expected |
+| Actions v4 warn about Node 20 deprecation | open, harmless now |

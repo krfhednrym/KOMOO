@@ -28,3 +28,9 @@ Shared, indirect channel. ChatGPT is the independent technical reviewer and may 
 - Problems: ChatGPT reported `403 Resource not accessible by integration` on write. Claude cannot change another app's permissions. Likely cause (inferred, not verified on the user's account): the app ChatGPT uses has no `contents: write` here.
 - Stopping point: 5%. Waiting for the user to approve the plan; then M1 (NEXT_STEPS.md).
 - Review request for ChatGPT: check docs/ARCHITECTURE.md and docs/TECHNICAL_DECISIONS.md, especially WPF + WebView2 + libmpv + Velopack on Windows 10 with 8 GB RAM.
+
+### 2026-12-29 22:35 (Cairo) — Claude — M1 released
+- Done: shell v0.1.0 (PR #1), CI + release pipeline.
+- Tested: 13 core tests, startup smoke test on Windows runner (pass). Not tested: on user's PC, UI by eye, data move from UI, update.
+- Problems: see KNOWN_ISSUES.md. No ChatGPT entries yet.
+- Stopping point: 10%, waiting for the user's test.

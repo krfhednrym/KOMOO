@@ -1,8 +1,8 @@
 # Feature status
-All "Designed" at high level or "Not started". Nothing implemented/built/tested.
+Only the shell is implemented.
 | Feature | State |
 |---|---|
-| Shell, AR/EN, storage, updates | Designed |
+| Shell, AR/EN, storage, updates | Built; unit-tested core; not tried by user |
 | Browser, data monitor, player, Kick | Designed |
 | Extension manager, downloader, segmented downloads | Not started |
 | Subtitles/STT/translation, upscaling, interpolation | Not started |

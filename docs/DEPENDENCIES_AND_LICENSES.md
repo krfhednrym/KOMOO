@@ -1,5 +1,5 @@
 # Dependencies and licenses
-Nothing added yet. Versions and maintenance status are recorded when a package is added.
+Added: Microsoft.Web.WebView2 1.0.4443.33 (Microsoft license), Velopack 1.2.161 and vpk (MIT), .NET 10.
 | Candidate | License (verify at adoption) | Source | Purpose |
 |---|---|---|---|
 | Kicker (reference) | MIT, (c) 2026 Melih Şahin Yıldız | github.com/lechixy/Kicker | features/API reference |
