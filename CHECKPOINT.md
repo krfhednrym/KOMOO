@@ -6,5 +6,6 @@
 - **Address bar clarification (2026-12-30):** typing `youtube.com` and pressing Enter from the keyboard DOES navigate successfully. The earlier report was misunderstood: the user is pointing out that the top address bar has no visible Go/arrow button to click. This is a UI affordance request, not an Enter-navigation bug. Do not investigate keyboard routing as a bug; consider adding a visible Go button only if the user wants it.
 - Page translation is not present (not implemented yet; not a regression in M1).
 - Not tested: app's data-folder move flow end-to-end, in-app update (needs a second release), other planned features.
-- ChatGPT independently reviewed data migration and opened PR #2 with staged copy + SHA-256 verification; pending CI/review, not merged.
-- **Next:** confirm whether the user wants a visible Go button beside the address field; separately confirm the exact data-folder path and selection method. Keep translation explicitly planned, not falsely marked tested.
+- ChatGPT independently reviewed data migration and opened PR #2 with staged copy + SHA-256 verification; GitHub Actions Build run #7 passed, PR remains open and unmerged pending review.
+- **Browser UX implementation:** ChatGPT opened PR #3 adding a visible Go arrow, easier address selection, and a bilingual home page with Google search plus quick links. PR is open; no Actions run was returned yet, and it has not been built/run on the user's PC.
+- **Next:** review PR #3 and its CI; review PR #2 (CI passed) separately. Then merge/release only after review and ask the user to validate the new build. Separately confirm the exact data-folder path and selection method. Keep translation explicitly planned, not falsely marked tested.
