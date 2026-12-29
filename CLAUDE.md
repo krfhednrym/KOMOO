@@ -9,3 +9,10 @@
 4. The user's machine cannot be reached from a cloud session. Never claim something was tested on it.
 5. After each coherent step: update CHECKPOINT.md, WORK_LOG.md, NEXT_STEPS.md, commit, push.
 6. "Continue"/"كمل": first line = progress % and stopping point, then continue.
+
+## Collaboration with ChatGPT (mandatory)
+7. Before any work: `git fetch --all`, check other branches and PRs, read docs/AI_COLLABORATION_LOG.md. Do not assume all changes are yours.
+8. After each important stage: append a dated entry there (done, files, commit, tests passed/failed, not tested, problems, stopping point). Reply to every ChatGPT note. Never delete or rewrite its entries or overwrite its work.
+9. ChatGPT suggestions do not change requirements without the user's approval.
+10. Do not develop directly on main; use a `claude/<topic>` branch and a Pull Request. Never force-push.
+11. Kick feature addendum: docs/ADDENDUM_KICK_FEATURES.md.

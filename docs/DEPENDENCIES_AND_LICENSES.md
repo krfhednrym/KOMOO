@@ -10,3 +10,4 @@ Nothing added yet. Versions and maintenance status are recorded when a package i
 | libmpv | GPL or LGPL by build | github.com/mpv-player/mpv | player |
 | yt-dlp / FFmpeg / aria2c | Unlicense / LGPL-GPL / GPL | upstream | downloads |
 If code is copied from a reference, keep its copyright and MIT text here and in the file.
+| Mo'Kick, Kick Augmenter, Kick Monitor | not verified | store pages | feature reference only |

@@ -22,3 +22,6 @@ flowchart TD
 Kotlin/Compose/Media3 code cannot run natively here. Reuse: feature list, endpoint and chat-socket knowledge, MIT notice. Do not copy its app User-Agent spoofing; use the user's own WebView2 session.
 ## TubeSize reuse
 TubeSize counts Content-Length via webRequest and skips cached responses. KOMOO: DevTools `Network` events give encoded bytes per request (to verify in M5); port HLS bandwidth estimation. Measured and estimated are shown separately. Only KOMOO traffic is counted.
+
+## Kick addendum
+No new modules: features map into Kick, Player and Downloader; chat history/notes use the SQLite store. Each extra is individually switchable.

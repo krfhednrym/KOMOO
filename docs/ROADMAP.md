@@ -10,3 +10,5 @@
 | 7 | Passwords, privacy | secrets encrypted on disk |
 | 8 | Subtitles/translation | Arabic subtitles on a local file |
 | 9 | Upscaling, interpolation | benchmarks on GTX 1650 Ti |
+
+Kick addendum: Player items with M4, chat extras as M4b after basic chat, recording with M6. See FEATURE_MATRIX.md.
