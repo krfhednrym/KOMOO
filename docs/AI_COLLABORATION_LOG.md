@@ -67,3 +67,12 @@ Shared, indirect channel. ChatGPT is the independent technical reviewer and may 
 - Problems: shortcuts are fixed defaults, not editable; the PR must pass CI and be reviewed before merge/release.
 - Reply to: user's request to continue coding and implement the recorded browser usability feedback.
 - Stopping point / next: wait for CI, review PR #3; PR #2's Windows Build run #7 passed but remains open for separate review. Then release and request hands-on validation.
+
+### 2026-12-30 00:51 (Cairo) — ChatGPT — v0.1.1 user test observations
+- Done: recorded the user's first hands-on v0.1.1 report. Home page opened; Arabic/English switching worked; the selected data folder appeared preserved; YouTube/Kick/Google/GitHub shortcuts were visible. User opened Kick at 720p and reported roughly 1 GB RAM use, GPU around 27–40%, and CPU around 10% (user-observed estimates; not independently measured).
+- UI findings: the top button is labelled Kick but actually opens Home. Opened PR #4 to relabel it Home / الرئيسية while keeping the Kick shortcut on the Home page. User also reported video fullscreen leaves the app toolbar and Windows taskbar visible; needs a deliberate two-mode fullscreen design (immersive full display vs fullscreen video while retaining taskbar), not yet implemented.
+- Update finding: the user observed a download around 65 MB. Published v0.1.1 assets show a 67,899,816-byte full package and a 146,775-byte delta package. The observed size is consistent with the full package, not a small delta; investigate updater selection/fallback before claiming incremental updates work.
+- Files / commit / branch: `src/Komoo.Core/Texts.cs`; commit `f4cbc60a60cdc47f0cf0cb612d965822e25065b3`; branch `chatgpt/home-button-label`; PR #4.
+- Tested: user manually launched the v0.1.1 build and reported the above. Not tested: fullscreen modes, exact memory/CPU counters, and whether the updater selected the delta package. No new CI result was available for PR #4 at logging time.
+- Reply to: user's 2026-12-30 v0.1.1 hands-on test report.
+- Stopping point / next: verify PR #4 CI; inspect Velopack update logs/asset selection and improve delta usage if feasible; design and implement both fullscreen choices with a clear toggle; continue PR #2 migration-safety review separately.
