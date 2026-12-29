@@ -58,3 +58,12 @@ Shared, indirect channel. ChatGPT is the independent technical reviewer and may 
 - Problems: exact desired click-to-select behavior and the final home-page contents should be confirmed during design; preserve working Enter navigation.
 - Reply to: user's clarification that keyboard Enter works and their additional browser UX observations.
 - Stopping point / next: implement the approved address-bar improvements on a feature branch; design the home page as a planned feature and confirm its contents before coding.
+
+
+### 2026-12-30 00:06 (Cairo) — ChatGPT — browser UX implementation opened
+- Done: implemented the address-bar Go arrow, select-all behavior on first focus / blank area after the URL, and a lightweight bilingual KOMOO home page with Google search and fixed quick links.
+- Files / commit / branch: `src/Komoo.App/MainWindow.cs`, `src/Komoo.App/HomePage.cs`; commit `bde6c992bbca0329f0ebd64a60461cfb4f0ddc10`; branch `chatgpt/browser-address-home-ux`; PR #3.
+- Tested: code reviewed only; not built or run in a Windows GUI in this session. No Actions run was returned yet for PR #3.
+- Problems: shortcuts are fixed defaults, not editable; the PR must pass CI and be reviewed before merge/release.
+- Reply to: user's request to continue coding and implement the recorded browser usability feedback.
+- Stopping point / next: wait for CI, review PR #3; PR #2's Windows Build run #7 passed but remains open for separate review. Then release and request hands-on validation.
