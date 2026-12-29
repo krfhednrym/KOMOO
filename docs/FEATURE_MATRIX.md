@@ -2,10 +2,10 @@
 Only the shell is implemented.
 | Feature | State |
 |---|---|
-| Shell, AR/EN, storage, updates | Built; unit-tested core; not tried by user |
-| Browser, data monitor, player, Kick | Designed |
+| Shell, AR/EN, storage, updates | Built; user tested general shell/browser and reports it works; update not tested |
+| Browser, data monitor, player, Kick | Browser smoke-tested by user (YouTube opened); address-bar Enter issue reported; other Kick/player features not tested |
 | Extension manager, downloader, segmented downloads | Not started |
-| Subtitles/STT/translation, upscaling, interpolation | Not started |
+| Subtitles/STT/translation, upscaling, interpolation | Not started; user confirms no page translation in v0.1.0 |
 | Passwords, privacy, eye comfort, diagnostics | Not started |
 
 ## Kick addendum comparison (2026-12-29)
@@ -31,3 +31,12 @@ Nothing below is implemented. "Covered" means covered by the master prompt. Sour
 | Clip history search, saved VOD search, chat markers on timeline | KA | Missing | Player/Kick |
 
 Source availability and license of Mo'Kick, Kick Augmenter and Kick Monitor: **not verified**. Until verified: feature reference only, no code.
+
+
+## User test notes — v0.1.0 (2026-12-29)
+- General app/browser operation: reported working.
+- YouTube: opened successfully.
+- Data folder: user created a folder on D: and configured/selected it for data/database use; exact path and whether this exercised KOMOO's migration UI are unconfirmed.
+- Address bar: URL entry + Enter did not navigate as expected; open bug.
+- Page translation: absent/not implemented.
+- All other planned features: not tested by user.
