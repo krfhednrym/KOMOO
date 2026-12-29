@@ -34,3 +34,12 @@ Shared, indirect channel. ChatGPT is the independent technical reviewer and may 
 - Tested: 13 core tests, startup smoke test on Windows runner (pass). Not tested: on user's PC, UI by eye, data move from UI, update.
 - Problems: see KNOWN_ISSUES.md. No ChatGPT entries yet.
 - Stopping point: 10%, waiting for the user's test.
+
+
+### 2026-12-29 23:15 (Cairo) — ChatGPT — user v0.1.0 test report recorded
+- Done: recorded the user's hands-on v0.1.0 results in the persistent project docs, so future AI sessions can continue from the repo rather than chat history.
+- User report: app generally worked; YouTube opened. User created a data folder under a D: directory and configured/selected it for app data/database; exact path and exact selection method remain unconfirmed. Address field did not navigate as expected after Enter. Page translation was absent. Other planned features were not tested.
+- Files: `CHECKPOINT.md`, `NEXT_STEPS.md`, `KNOWN_ISSUES.md`, `WORK_LOG.md`, `docs/FEATURE_MATRIX.md`, this log.
+- Tested: documentation updates only; no app code changed in this documentation pass.
+- Problems / next: reproduce address-field Enter bug first; confirm data-folder path and whether the app's UI or manual setup was used. Translation remains unimplemented and should be planned, not treated as a regression.
+- Reply to: user's v0.1.0 test report and request to persist all test outcomes in the project.
