@@ -18,3 +18,14 @@
 - User clarified that entering `youtube.com` and pressing Enter on the keyboard works and navigates successfully.
 - The issue is that the top address field has no visible Go/arrow button to click. This is a UI enhancement request to confirm, not a navigation bug.
 - No code changed and no new application test was run.
+
+
+## 2026-12-30 — Browser usability implementation
+- Implemented on branch `chatgpt/browser-address-home-ux` and opened PR #3.
+- Added a visible Go arrow next to the address field; Enter remains supported.
+- Address field now selects all when first focused and when the user clicks the empty area after the current text, making replacement easier.
+- Home now displays a lightweight bilingual start page with Google search and quick links to YouTube, Kick, Google, and GitHub. Quick links are fixed defaults, not yet user-editable.
+- Files: `src/Komoo.App/MainWindow.cs`, `src/Komoo.App/HomePage.cs`.
+- Commit: `bde6c992bbca0329f0ebd64a60461cfb4f0ddc10`; PR: https://github.com/krfhednrym/KOMOO/pull/3.
+- Tested: code reviewed only. Not built or run in a Windows GUI in this session. No Actions run was returned yet for the PR head.
+- Next: wait for PR #3 CI, review both PRs, then release after merge and ask the user to validate the new build.
