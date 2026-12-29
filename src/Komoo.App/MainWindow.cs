@@ -161,6 +161,14 @@ public sealed class MainWindow : Window
             if (Uri.TryCreate(e.Uri, UriKind.Absolute, out var uri) && uri.Scheme != "about")
                 _showingHome = false;
         };
+        core.NavigationCompleted += (_, _) =>
+        {
+            if (string.Equals(core.Source, "about:blank", StringComparison.OrdinalIgnoreCase))
+            {
+                _showingHome = true;
+                _address.Text = "";
+            }
+        };
         NavigateHome();
     }
 
