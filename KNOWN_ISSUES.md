@@ -1,8 +1,8 @@
 # Known issues and risks
 | Issue | State |
 |---|---|
-| Address field has no visible Go/arrow button; selecting/replacing the full URL is inconvenient | UI improvement requested; Enter navigation works |
-| Home control navigates to Kick; user wants a useful start page with shortcuts and search | proposed browser feature; design/confirm before implementation |
+| Address field has no visible Go/arrow button; selecting/replacing the full URL is inconvenient | implementation proposed in PR #3; pending CI/review; Enter navigation works |
+| Home control navigates to Kick; user wants a useful start page with shortcuts and search | implementation proposed in PR #3; fixed default shortcuts for now; pending CI/review |
 | Page translation is absent in v0.1.0 | not implemented; planned feature, not a test failure |
 | User-created D: data folder: exact path and selection/migration route not confirmed | open: confirm and verify safely |
 | Cloud session cannot run/test a Windows GUI; user must test each release | open |
