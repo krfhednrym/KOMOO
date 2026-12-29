@@ -7,7 +7,7 @@ public static class Texts
         ["back"] = ("رجوع", "Back"),
         ["forward"] = ("للأمام", "Forward"),
         ["reload"] = ("تحديث الصفحة", "Reload"),
-        ["home"] = ("Kick", "Kick"),
+        ["home"] = ("الرئيسية", "Home"),
         ["update"] = ("تحديث البرنامج", "Update app"),
         ["data"] = ("فولدر البيانات", "Data folder"),
         ["language"] = ("English", "عربي"),
