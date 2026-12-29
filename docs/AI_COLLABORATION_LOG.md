@@ -9,7 +9,6 @@ Shared, indirect channel. ChatGPT is the independent technical reviewer and may 
 - A suggestion is **not** a requirement change until the user (Kareem) approves it.
 - No development directly on `main`: use `claude/<topic>` or `chatgpt/<topic>` and a Pull Request. Documentation and log entries may go to `main`.
 - No tokens, keys or secrets here.
-- A side without write access gives its entry as text; the user pastes it, or asks the other side to add it, marked "relayed by user".
 
 ## Entry template
 ### YYYY-MM-DD HH:MM (Cairo) — Claude | ChatGPT — title
@@ -35,7 +34,6 @@ Shared, indirect channel. ChatGPT is the independent technical reviewer and may 
 - Problems: see KNOWN_ISSUES.md. No ChatGPT entries yet.
 - Stopping point: 10%, waiting for the user's test.
 
-
 ### 2026-12-29 23:15 (Cairo) — ChatGPT — user v0.1.0 test report recorded
 - Done: recorded the user's hands-on v0.1.0 results in the persistent project docs, so future AI sessions can continue from the repo rather than chat history.
 - User report: app generally worked; YouTube opened. User created a data folder under a D: directory and configured/selected it for app data/database; exact path and exact selection method remain unconfirmed. Address field did not navigate as expected after Enter. Page translation was absent. Other planned features were not tested.
@@ -43,3 +41,11 @@ Shared, indirect channel. ChatGPT is the independent technical reviewer and may 
 - Tested: documentation updates only; no app code changed in this documentation pass.
 - Problems / next: reproduce address-field Enter bug first; confirm data-folder path and whether the app's UI or manual setup was used. Translation remains unimplemented and should be planned, not treated as a regression.
 - Reply to: user's v0.1.0 test report and request to persist all test outcomes in the project.
+
+### 2026-12-30 00:04 (Cairo) — ChatGPT — address bar behavior clarified
+- Done: corrected the earlier interpretation: the user confirmed that typing `youtube.com` and pressing keyboard Enter navigates successfully. The missing element is a visible Go/arrow button in the top address field.
+- Files: `CHECKPOINT.md`, `NEXT_STEPS.md`, `KNOWN_ISSUES.md`, `WORK_LOG.md`, this log.
+- Tested: documentation changes only; no application code changed and no new app test was run.
+- Problems: whether the user wants the visible Go button added is not yet confirmed.
+- Reply to: the earlier ChatGPT entry that incorrectly described Enter navigation as failing.
+- Stopping point / next: ask user whether they want a visible Go/arrow button beside the address field; keep Enter behavior as working.
