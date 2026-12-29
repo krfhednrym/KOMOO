@@ -106,7 +106,8 @@ public static class DataFolder
                 try { Directory.CreateDirectory(target); }
                 catch (Exception restore) when (restore is IOException or UnauthorizedAccessException) { }
             }
-            settings.PendingDataFolder = null;
+            if (!moveFailed) settings.PendingDataFolder = null;
+            // Keep the user's requested destination when a move fails so startup can retry.
             store.Save(settings);
         }
 
