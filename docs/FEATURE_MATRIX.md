@@ -3,7 +3,7 @@ Only the shell is implemented.
 | Feature | State |
 |---|---|
 | Shell, AR/EN, storage, updates | Built; user tested general shell/browser and reports it works; update not tested |
-| Browser, data monitor, player, Kick | Browser smoke-tested by user (YouTube opened); address-bar Enter issue reported; other Kick/player features not tested |
+| Browser, data monitor, player, Kick | Browser smoke-tested by user (YouTube opened); keyboard Enter navigation works; other Kick/player features not tested |
 | Extension manager, downloader, segmented downloads | Not started |
 | Subtitles/STT/translation, upscaling, interpolation | Not started; user confirms no page translation in v0.1.0 |
 | Passwords, privacy, eye comfort, diagnostics | Not started |
@@ -37,6 +37,13 @@ Source availability and license of Mo'Kick, Kick Augmenter and Kick Monitor: **n
 - General app/browser operation: reported working.
 - YouTube: opened successfully.
 - Data folder: user created a folder on D: and configured/selected it for data/database use; exact path and whether this exercised KOMOO's migration UI are unconfirmed.
-- Address bar: URL entry + Enter did not navigate as expected; open bug.
+- Address bar: keyboard Enter navigation works. User requests a visible Go/arrow button and easier address-text selection (clicking the blank area of the field should make selecting/replacing the full address easier; Ctrl+A currently works). UI behavior needs design/verification.
 - Page translation: absent/not implemented.
 - All other planned features: not tested by user.
+
+
+## Additional browser UI feedback — 2026-12-30
+- User wants a visible arrow/Go button inside or beside the address bar, so a pasted or typed address can be submitted by clicking it as well as pressing Enter.
+- User finds replacing the current address inconvenient: clicking the empty area of the address field does not select the full address; currently they need to drag-select or use Ctrl+A. Improve the field interaction so selecting/replacing the whole address is straightforward; confirm exact click behavior during implementation.
+- User notes there is no useful home/start page: the current Home control navigates to Kick. They would like a proper home page with shortcuts and a search field (or similar useful starting content). Treat this as a proposed browser feature for planning, not as implemented functionality.
+- No code change or application test was performed for these suggestions.
