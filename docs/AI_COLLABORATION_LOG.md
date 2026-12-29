@@ -49,3 +49,12 @@ Shared, indirect channel. ChatGPT is the independent technical reviewer and may 
 - Problems: whether the user wants the visible Go button added is not yet confirmed.
 - Reply to: the earlier ChatGPT entry that incorrectly described Enter navigation as failing.
 - Stopping point / next: ask user whether they want a visible Go/arrow button beside the address field; keep Enter behavior as working.
+
+
+### 2026-12-30 00:05 (Cairo) — ChatGPT — browser usability feedback recorded
+- Done: recorded the user's follow-up UI feedback: add a visible Go/arrow control; improve selecting/replacing the full address; plan a useful Home/start page with shortcuts and search instead of Home always opening Kick.
+- Files: `docs/FEATURE_MATRIX.md`, `NEXT_STEPS.md`, `KNOWN_ISSUES.md`, this log.
+- Tested: documentation updates only; no app code changed and no new app test was run.
+- Problems: exact desired click-to-select behavior and the final home-page contents should be confirmed during design; preserve working Enter navigation.
+- Reply to: user's clarification that keyboard Enter works and their additional browser UX observations.
+- Stopping point / next: implement the approved address-bar improvements on a feature branch; design the home page as a planned feature and confirm its contents before coding.
