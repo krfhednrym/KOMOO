@@ -1,0 +1,76 @@
+name: Build
+on:
+  push:
+    branches: [main, 'claude/**', 'chatgpt/**']
+    paths: ['src/**', 'tests/**', 'VERSION', '.github/workflows/**']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: '10.0.x' }
+      - run: dotnet run --project tests/Komoo.Tests
+      - run: dotnet publish src/Komoo.App -c Release -r win-x64 --self-contained -o publish -p:Version=$(Get-Content VERSION)
+      - run: dotnet list src/Komoo.App package
+      - name: Smoke test (app starts, stays alive, screenshot)
+        shell: pwsh
+        run: |
+          $app = Start-Process publish/KOMOO.exe -PassThru
+          Start-Sleep 25
+          $app.Refresh()
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $img = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          [System.Drawing.Graphics]::FromImage($img).CopyFromScreen(0, 0, 0, 0, $img.Size)
+          $img.Save("$PWD/screen.png")
+          if ($app.HasExited) { throw "KOMOO exited with code $($app.ExitCode)" }
+          Write-Host "WINDOW TITLE: $($app.MainWindowTitle)"
+          if ($app.MainWindowTitle -notlike 'KOMOO*') { throw "Main window not shown (dialog or crash)" }
+          Stop-Process $app
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: smoke-screenshot, path: screen.png, retention-days: 7, if-no-files-found: ignore }
+      - uses: actions/upload-artifact@v4
+        with: { name: komoo-win-x64, path: publish, retention-days: 7 }
+  # Publishes a release the first time a VERSION reaches main.
+  release:
+    needs: build
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: windows-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        shell: bash
+        run: |
+          v=$(tr -d '[:space:]' < VERSION)
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          if gh release view "v$v" >/dev/null 2>&1; then echo "new=false" >> "$GITHUB_OUTPUT"; else echo "new=true" >> "$GITHUB_OUTPUT"; fi
+      - if: steps.v.outputs.new == 'true'
+        uses: actions/setup-dotnet@v4
+        with: { dotnet-version: '10.0.x' }
+      - if: steps.v.outputs.new == 'true'
+        uses: actions/download-artifact@v4
+        with: { name: komoo-win-x64, path: publish }
+      - if: steps.v.outputs.new == 'true'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          dotnet tool install -g vpk --version 1.2.161
+          $v = '${{ steps.v.outputs.version }}'
+          $repo = "https://github.com/$env:GITHUB_REPOSITORY"
+          # Previous release is needed to build the small delta package.
+          if (gh release list --limit 1) { vpk download github --repoUrl $repo --token $env:GH_TOKEN }
+          vpk pack --packId KOMOO --packVersion $v --packDir publish --mainExe KOMOO.exe
+          vpk upload github --repoUrl $repo --token $env:GH_TOKEN --publish --releaseName "KOMOO $v" --tag "v$v" --targetCommitish $env:GITHUB_SHA

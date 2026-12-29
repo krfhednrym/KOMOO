@@ -1,0 +1,169 @@
+using System.IO;
+using System.Runtime.InteropServices;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Interop;
+using System.Windows.Media;
+using Komoo.Core;
+using Microsoft.Web.WebView2.Core;
+using Microsoft.Web.WebView2.Wpf;
+using Microsoft.Win32;
+using Velopack;
+using Velopack.Sources;
+
+namespace Komoo.App;
+
+public sealed class MainWindow : Window
+{
+    private const string Home = "https://kick.com/";
+    private const string Repository = "https://github.com/krfhednrym/KOMOO";
+
+    private readonly SettingsStore _store = new(Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "KOMOO", "settings.json"));
+    private readonly AppSettings _settings;
+    private readonly WebView2 _web = new() { FlowDirection = FlowDirection.LeftToRight };
+    private readonly TextBox _address = new() { FlowDirection = FlowDirection.LeftToRight };
+    private readonly Button _back = new() { Content = "◀" }, _forward = new() { Content = "▶" },
+        _reload = new() { Content = "⟳" }, _home = new(), _update = new(), _data = new(), _language = new();
+    private readonly string _dataFolder;
+    private readonly bool _usingFallback, _moveFailed;
+
+    public MainWindow()
+    {
+        _settings = _store.Load();
+
+        var local = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "KOMOO-Data");
+        var preferred = DriveInfo.GetDrives().Any(d => d.Name == @"D:\" && d.DriveType == DriveType.Fixed && d.IsReady)
+            ? @"D:\KOMOO-Data" : local;
+        (_dataFolder, _usingFallback, _moveFailed) = DataFolder.Resolve(_store, _settings, preferred, local);
+
+        Title = "KOMOO " + (typeof(MainWindow).Assembly.GetName().Version?.ToString(3) ?? "");
+        Width = 1200; Height = 760; MinWidth = 700; MinHeight = 450;
+        Background = (Brush)Application.Current.FindResource("Back");
+
+        var bar = new DockPanel { Margin = new Thickness(6) };
+        foreach (var button in new[] { _back, _forward, _reload, _home })
+        {
+            DockPanel.SetDock(button, Dock.Left);
+            bar.Children.Add(button);
+        }
+        foreach (var button in new[] { _language, _data, _update })
+        {
+            DockPanel.SetDock(button, Dock.Right);
+            bar.Children.Add(button);
+        }
+        bar.Children.Add(_address);
+
+        var root = new DockPanel();
+        DockPanel.SetDock(bar, Dock.Top);
+        root.Children.Add(bar);
+        root.Children.Add(_web);
+        Content = root;
+
+        _back.Click += (_, _) => { if (_web.CoreWebView2 is not null) _web.GoBack(); };
+        _forward.Click += (_, _) => { if (_web.CoreWebView2 is not null) _web.GoForward(); };
+        _reload.Click += (_, _) => _web.CoreWebView2?.Reload();
+        _home.Click += (_, _) => _web.CoreWebView2?.Navigate(Home);
+        _address.KeyDown += (_, e) =>
+        {
+            if (e.Key == Key.Enter) _web.CoreWebView2?.Navigate(AddressInput.Resolve(_address.Text).AbsoluteUri);
+        };
+        _language.Click += (_, _) =>
+        {
+            _settings.Language = _settings.Language == "ar" ? "en" : "ar";
+            _store.Save(_settings);
+            ApplyLanguage();
+        };
+        _data.Click += (_, _) => ChooseDataFolder();
+        _update.Click += async (_, _) => await UpdateAsync();
+
+        ApplyLanguage();
+        SourceInitialized += (_, _) => UseDarkTitleBar();
+        Loaded += async (_, _) => await StartAsync();
+    }
+
+    private string T(string key) => Texts.Get(key, _settings.Language);
+
+    private void ApplyLanguage()
+    {
+        FlowDirection = _settings.Language == "ar" ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
+        _back.ToolTip = T("back");
+        _forward.ToolTip = T("forward");
+        _reload.ToolTip = T("reload");
+        _home.Content = T("home");
+        _update.Content = T("update");
+        _data.Content = T("data");
+        _data.ToolTip = _dataFolder;
+        _language.Content = T("language");
+    }
+
+    private async Task StartAsync()
+    {
+        if (_moveFailed) MessageBox.Show(this, T("moveFailed"), "KOMOO");
+        if (_usingFallback) MessageBox.Show(this, T("fallback") + "\n" + _dataFolder, "KOMOO");
+        try
+        {
+            var environment = await CoreWebView2Environment.CreateAsync(null, Path.Combine(_dataFolder, "browser"));
+            await _web.EnsureCoreWebView2Async(environment);
+        }
+        catch (Exception e)
+        {
+            MessageBox.Show(this, T("noWebView") + "\n\n" + e.Message, "KOMOO");
+            return;
+        }
+        var core = _web.CoreWebView2;
+        core.Profile.PreferredColorScheme = CoreWebView2PreferredColorScheme.Dark;
+        core.SourceChanged += (_, _) => _address.Text = core.Source;
+        core.HistoryChanged += (_, _) => { _back.IsEnabled = core.CanGoBack; _forward.IsEnabled = core.CanGoForward; };
+        core.Navigate(Home);
+    }
+
+    private void ChooseDataFolder()
+    {
+        var dialog = new OpenFolderDialog { Title = T("pickFolder") };
+        if (dialog.ShowDialog(this) != true) return;
+        if (!DataFolder.CanMoveTo(_dataFolder, dialog.FolderName))
+        {
+            MessageBox.Show(this, T("badFolder"), "KOMOO");
+            return;
+        }
+        _settings.PendingDataFolder = dialog.FolderName;
+        _store.Save(_settings);
+        MessageBox.Show(this, T("restartToMove"), "KOMOO");
+    }
+
+    private async Task UpdateAsync()
+    {
+        _update.IsEnabled = false;
+        try
+        {
+            var manager = new UpdateManager(new GithubSource(Repository, null, false));
+            if (!manager.IsInstalled) { MessageBox.Show(this, T("notInstalled"), "KOMOO"); return; }
+            var update = await manager.CheckForUpdatesAsync();
+            if (update is null) { MessageBox.Show(this, T("upToDate"), "KOMOO"); return; }
+            await manager.DownloadUpdatesAsync(update,
+                percent => Dispatcher.BeginInvoke(() => _update.Content = $"{T("updating")} {percent}%"));
+            if (MessageBox.Show(this, T("updateReady"), "KOMOO", MessageBoxButton.YesNo) == MessageBoxResult.Yes)
+                manager.ApplyUpdatesAndRestart(update.TargetFullRelease);
+        }
+        catch (Exception e)
+        {
+            MessageBox.Show(this, T("updateFailed") + "\n\n" + e.Message, "KOMOO");
+        }
+        finally
+        {
+            _update.IsEnabled = true;
+            _update.Content = T("update");
+        }
+    }
+
+    [DllImport("dwmapi.dll")]
+    private static extern int DwmSetWindowAttribute(IntPtr window, int attribute, ref int value, int size);
+
+    private void UseDarkTitleBar()
+    {
+        var on = 1; // DWMWA_USE_IMMERSIVE_DARK_MODE
+        _ = DwmSetWindowAttribute(new WindowInteropHelper(this).Handle, 20, ref on, sizeof(int));
+    }
+}
