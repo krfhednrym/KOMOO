@@ -3,7 +3,7 @@ Only the shell is implemented.
 | Feature | State |
 |---|---|
 | Shell, AR/EN, storage, updates | Built; user tested general shell/browser and reports it works; update not tested |
-| Browser, data monitor, player, Kick | Browser smoke-tested by user (YouTube opened); keyboard Enter navigation works; other Kick/player features not tested |
+| Browser, data monitor, player, Kick | Browser smoke-tested by user (YouTube opened); keyboard Enter navigation works; address-bar Go + home-page UX proposed in PR #3; other Kick/player features not tested |
 | Extension manager, downloader, segmented downloads | Not started |
 | Subtitles/STT/translation, upscaling, interpolation | Not started; user confirms no page translation in v0.1.0 |
 | Passwords, privacy, eye comfort, diagnostics | Not started |
@@ -43,7 +43,11 @@ Source availability and license of Mo'Kick, Kick Augmenter and Kick Monitor: **n
 
 
 ## Additional browser UI feedback — 2026-12-30
-- User wants a visible arrow/Go button inside or beside the address bar, so a pasted or typed address can be submitted by clicking it as well as pressing Enter.
-- User finds replacing the current address inconvenient: clicking the empty area of the address field does not select the full address; currently they need to drag-select or use Ctrl+A. Improve the field interaction so selecting/replacing the whole address is straightforward; confirm exact click behavior during implementation.
-- User notes there is no useful home/start page: the current Home control navigates to Kick. They would like a proper home page with shortcuts and a search field (or similar useful starting content). Treat this as a proposed browser feature for planning, not as implemented functionality.
+- User wants a visible arrow/Go button inside or beside the address bar, so a pasted or typed address can be submitted by clicking it as well as pressing Enter. Implemented in PR #3 (pending CI/review).
+- User finds replacing the current address inconvenient: clicking the empty area of the address field does not select the full address; currently they need to drag-select or use Ctrl+A. PR #3 adds select-all on first focus and on clicking the empty area after the URL.
+- User notes there is no useful home/start page: the current Home control navigates to Kick. PR #3 adds a bilingual start page with Google search and quick links to YouTube, Kick, Google, and GitHub. Links are fixed defaults for now; editable shortcuts remain future work.
 - No code change or application test was performed for these suggestions.
+
+
+- PR #3: https://github.com/krfhednrym/KOMOO/pull/3; branch `chatgpt/browser-address-home-ux`; commit `bde6c992bbca0329f0ebd64a60461cfb4f0ddc10`. Not yet built or run; Actions had not returned a run at checkpoint time.
+- PR #2 data-migration CI: GitHub Actions Build run #7 passed; PR remains open and unmerged pending review.
