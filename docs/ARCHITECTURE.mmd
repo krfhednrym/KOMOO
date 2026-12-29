@@ -1,0 +1,13 @@
+flowchart TD
+  UI["Shell: WPF (AR/EN, dark)"] --> Core["Core: settings, storage on D:, logs, module contracts"]
+  Core --> Br["Browser: WebView2"]
+  Core --> Kick["Kick module"]
+  Core --> Play["Player: libmpv"]
+  Core --> Dl["Downloader: yt-dlp, FFmpeg, aria2c"]
+  Core --> Net["Data monitor: DevTools protocol + SQLite"]
+  Core --> Sub["Subtitles: captions, then STT + translation"]
+  Core --> Sec["Passwords (DPAPI) + ad blocking"]
+  Up["Velopack + GitHub Releases"] --> UI
+  Br --> Net
+  Kick --> Play
+  Play --> Sub

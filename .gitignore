@@ -1,0 +1,9 @@
+bin/
+obj/
+*.user
+.vs/
+Releases/
+*.gguf
+*.log
+*.db
+.env

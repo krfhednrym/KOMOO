@@ -1,0 +1,11 @@
+# Instructions for any AI session working on KOMOO
+1. Read CHECKPOINT.md, then NEXT_STEPS.md, KNOWN_ISSUES.md. Check `git log`. Do not redo finished work.
+2. Full spec: docs/MASTER_PROMPT.txt. User decisions after it (they override it):
+   - No previous KOMOO code exists. Start fresh. Base reference: lechixy/Kicker 1.3.3 (e9c5e4d, 2026-12-27), NOT the user's Android 10 fork.
+   - UI: Arabic + English with a switch (RTL/LTR).
+   - Strong base first; later updates must be small (deltas / modules), old versions not piling up.
+   - Public repo. No keys or passwords in it. User adds his own API key in app settings later.
+3. Reply in plain Egyptian Arabic. User is not a programmer: say what each step does, give exact click-by-click steps.
+4. The user's machine cannot be reached from a cloud session. Never claim something was tested on it.
+5. After each coherent step: update CHECKPOINT.md, WORK_LOG.md, NEXT_STEPS.md, commit, push.
+6. "Continue"/"كمل": first line = progress % and stopping point, then continue.
