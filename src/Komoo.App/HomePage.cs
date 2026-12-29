@@ -14,7 +14,7 @@ internal static class HomePage
 
         return $$"""
 <!doctype html>
-<html lang="{{(arabic ? "ar" : "en")}}" dir="{{direction}}">
+<html lang="{{{(arabic ? "ar" : "en")}}}" dir="{{{direction}}}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -40,13 +40,13 @@ a:hover{border-color:#22c7f2;transform:translateY(-2px)}
 <body>
 <main>
 <div class="logo">KOMOO</div>
-<h1>{{heading}}</h1>
-<p>{{subtitle}}</p>
+<h1>{{{heading}}}</h1>
+<p>{{{subtitle}}}</p>
 <form action="https://www.google.com/search" method="get">
-<input name="q" type="search" placeholder="{{placeholder}}" aria-label="{{placeholder}}" autofocus>
-<button type="submit">{{searchLabel}}</button>
+<input name="q" type="search" placeholder="{{{placeholder}}}" aria-label="{{placeholder}}" autofocus>
+<button type="submit">{{{searchLabel}}}</button>
 </form>
-<h2>{{shortcuts}}</h2>
+<h2>{{{shortcuts}}}</h2>
 <div class="links">
 <a href="https://www.youtube.com/">YouTube</a>
 <a href="https://kick.com/">Kick</a>
