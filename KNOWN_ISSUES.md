@@ -14,3 +14,6 @@
 | Setup.exe installs under C: by default; use the Portable zip on D: | documented |
 | Builds are unsigned: Windows SmartScreen may warn | expected |
 | Actions v4 warn about Node 20 deprecation | open, harmless now |
+| Top navigation button says Kick but opens Home | fix proposed in PR #4; awaiting CI |
+| Kick video fullscreen leaves KOMOO toolbar and Windows taskbar visible | open: implement two explicit fullscreen modes |
+| In-app updater downloaded ~65 MB although a 146,775-byte v0.1.1 delta asset exists | open: inspect Velopack delta selection/fallback; user-observed size is approximate |
