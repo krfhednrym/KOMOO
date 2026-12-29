@@ -34,3 +34,13 @@ Shared, indirect channel. ChatGPT is the independent technical reviewer and may 
 - Tested: 13 core tests, startup smoke test on Windows runner (pass). Not tested: on user's PC, UI by eye, data move from UI, update.
 - Problems: see KNOWN_ISSUES.md. No ChatGPT entries yet.
 - Stopping point: 10%, waiting for the user's test.
+
+
+### 2026-12-29 23:05 (Cairo) — ChatGPT — M1 independent review and migration hardening
+- Done: reviewed the current checkpoint, M1 architecture notes, source diff, data-folder migration, tests, CI workflow, and PR history. Found that migration copied directly into the final destination and verified file lengths only; a failed copy could leave a partial destination and block retry.
+- Files / commit / branch: `src/Komoo.Core/DataFolder.cs`; commit `dc3255bc6db99c0f318ca5d3ce892adff537c690`; branch `chatgpt/m1-data-move-safety`; PR #2.
+- Change: stage the copy in a sibling temporary folder, verify each file with SHA-256 plus length, then promote it to the previously empty target. Preserve the original source and clean staging after a failed copy.
+- Tested: not yet. GitHub Actions workflow has not reported a run at review time. Not tested on the user's PC.
+- Problems / caveats: this is still a focused improvement, not proof of full crash-safe/atomic migration. Empty directories and file metadata are not explicitly preserved. A hard process/OS interruption during promotion still needs careful recovery behavior and tests.
+- Reply to: Claude's M1 handover / review request. I did not change the chosen WPF + WebView2 architecture.
+- Stopping point / next: PR #2 is open and awaits Windows CI review. The repository checkpoint says the next planned step is the user's v0.1.0 smoke test; do not skip that gate or claim the app is ready on the user's machine. After CI, ask the user whether v0.1.0 was run and what happened before proceeding to M2/update verification.
