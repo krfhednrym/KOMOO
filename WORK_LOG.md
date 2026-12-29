@@ -29,3 +29,9 @@
 - Commit: `bde6c992bbca0329f0ebd64a60461cfb4f0ddc10`; PR: https://github.com/krfhednrym/KOMOO/pull/3.
 - Tested: code reviewed only. Not built or run in a Windows GUI in this session. No Actions run was returned yet for the PR head.
 - Next: wait for PR #3 CI, review both PRs, then release after merge and ask the user to validate the new build.
+## 2026-12-30 — User v0.1.1 test report
+- User launched the updated build. Home page opened; language toggle switched Arabic/English; the chosen data-folder location appeared preserved.
+- Top navigation button is labelled “Kick” but opens the Home page. PR #4 changes the label to Home / الرئيسية; Kick remains a Home-page shortcut.
+- User reports Kick playback at 720p with approximately 1 GB RAM, GPU around 27–40%, CPU around 10%; these are user-observed approximate readings, not benchmark measurements.
+- Video fullscreen currently leaves KOMOO's top toolbar and the Windows taskbar visible. Track two explicit modes: immersive full-display and fullscreen video with taskbar retained.
+- User observed approximately 65 MB downloaded by the in-app updater. v0.1.1 release assets include a 67,899,816-byte full package and a 146,775-byte delta package. The observed download matches the full package; delta selection/fallback remains to be investigated.
