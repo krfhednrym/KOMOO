@@ -5,16 +5,9 @@ internal static class HomePage
     public static string Build(string language)
     {
         var arabic = language == "ar";
-        var direction = arabic ? "rtl" : "ltr";
-        var heading = arabic ? "أهلاً بيك في KOMOO" : "Welcome to KOMOO";
-        var subtitle = arabic ? "ابحث على الإنترنت أو افتح موقعك المفضل" : "Search the web or open one of your favorite sites";
-        var placeholder = arabic ? "اكتب كلمة للبحث أو الصق رابط..." : "Search or paste a web address...";
-        var searchLabel = arabic ? "بحث" : "Search";
-        var shortcuts = arabic ? "اختصارات سريعة" : "Quick shortcuts";
-
-        return $$"""
+        var html = """
 <!doctype html>
-<html lang="{{{(arabic ? "ar" : "en")}}}" dir="{{{direction}}}">
+<html lang="__LANG__" dir="__DIR__">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -40,13 +33,13 @@ a:hover{border-color:#22c7f2;transform:translateY(-2px)}
 <body>
 <main>
 <div class="logo">KOMOO</div>
-<h1>{{{heading}}}</h1>
-<p>{{{subtitle}}}</p>
+<h1>__HEADING__</h1>
+<p>__SUBTITLE__</p>
 <form action="https://www.google.com/search" method="get">
-<input name="q" type="search" placeholder="{{{placeholder}}}" aria-label="{{placeholder}}" autofocus>
-<button type="submit">{{{searchLabel}}}</button>
+<input name="q" type="search" placeholder="__PLACEHOLDER__" aria-label="__SEARCH_LABEL__" autofocus>
+<button type="submit">__SEARCH_LABEL__</button>
 </form>
-<h2>{{{shortcuts}}}</h2>
+<h2>__SHORTCUTS__</h2>
 <div class="links">
 <a href="https://www.youtube.com/">YouTube</a>
 <a href="https://kick.com/">Kick</a>
@@ -57,5 +50,14 @@ a:hover{border-color:#22c7f2;transform:translateY(-2px)}
 </body>
 </html>
 """;
+
+        return html
+            .Replace("__LANG__", arabic ? "ar" : "en")
+            .Replace("__DIR__", arabic ? "rtl" : "ltr")
+            .Replace("__HEADING__", arabic ? "أهلاً بيك في KOMOO" : "Welcome to KOMOO")
+            .Replace("__SUBTITLE__", arabic ? "ابحث على الإنترنت أو افتح موقعك المفضل" : "Search the web or open one of your favorite sites")
+            .Replace("__PLACEHOLDER__", arabic ? "اكتب كلمة للبحث أو الصق رابط..." : "Search or paste a web address...")
+            .Replace("__SEARCH_LABEL__", arabic ? "بحث" : "Search")
+            .Replace("__SHORTCUTS__", arabic ? "اختصارات سريعة" : "Quick shortcuts");
     }
 }
