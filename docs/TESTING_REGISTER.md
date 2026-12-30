@@ -794,3 +794,10 @@ PR #17 initial Windows CI attempt — compile failure
 - Real-app modal test independently passed in Real app run #77 (`52703409815`), including all required Core/Components controls, populated status, and modal close.
 - Result: full Build workflow PASS. This is not yet validation of the later shared lifecycle gate change (commits `1be1b586` / `720938f`); their dedicated CI is `52703973607` and `52703973698`, still pending.
 - Production signing/feed and installed-old-app byte acceptance remain blockers.
+
+
+### 2026-12-30 — Shared lifecycle gate regression + Real app test — PASS
+- Core regression suite in Build #612 (`52704137078`) passed, including the new disable-during-update serialization case. Earlier Build #608 (`52703973607`) also passed Core/Usage, manifest signing, package/signing, and live WebView2 probe steps; WPF publish and remaining checks were still running at this entry.
+- Real app test #88 (`52704137082`) completed SUCCESS on the path-preflight hardening commit. Publish, home page, tab lifecycle/renderer cleanup, restart, toolbar Update click, updater modal, all required Core/Components AutomationIds, populated status, and modal close passed.
+- Implementation includes shared per-component gate for update/disable/rollback, content-hash verification before rollback, and reparse-point checks before reading rollback state.
+- Full latest Build #612 still pending; do not claim the entire current HEAD is green until that workflow completes.
