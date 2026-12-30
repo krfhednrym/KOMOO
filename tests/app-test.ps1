@@ -94,9 +94,10 @@ $updateClickJob = Start-Job -ArgumentList $app.Id -ScriptBlock {
 }
 $modalOpened = $false
 for ($attempt = 0; $attempt -lt 60; $attempt++) {
-    if ((TopWindowByAutomationId 'KOMOO.UpdateWindow').Count -eq 1
-        -or (TopWindow 'KOMOO Updates').Count -eq 1
-        -or (TopWindow 'تحديثات KOMOO').Count -eq 1) {
+    $automationIdWindows = TopWindowByAutomationId 'KOMOO.UpdateWindow'
+    $englishWindows = TopWindow 'KOMOO Updates'
+    $arabicWindows = TopWindow 'تحديثات KOMOO'
+    if ($automationIdWindows.Count -eq 1 -or $englishWindows.Count -eq 1 -or $arabicWindows.Count -eq 1) {
         $modalOpened = $true
         break
     }
@@ -109,12 +110,15 @@ if (-not $modalOpened) {
     if ($updateClickJob.State -eq 'Failed') { Receive-Job $updateClickJob -ErrorAction Stop }
     throw 'FAIL Update button opens the update manager'
 }
-$updateDialog = if ((TopWindowByAutomationId 'KOMOO.UpdateWindow').Count -eq 1) {
-    (TopWindowByAutomationId 'KOMOO.UpdateWindow')[0]
-} elseif ((TopWindow 'KOMOO Updates').Count -eq 1) {
-    (TopWindow 'KOMOO Updates')[0]
+$automationIdWindows = TopWindowByAutomationId 'KOMOO.UpdateWindow'
+$englishWindows = TopWindow 'KOMOO Updates'
+$arabicWindows = TopWindow 'تحديثات KOMOO'
+if ($automationIdWindows.Count -eq 1) {
+    $updateDialog = $automationIdWindows[0]
+} elseif ($englishWindows.Count -eq 1) {
+    $updateDialog = $englishWindows[0]
 } else {
-    (TopWindow 'تحديثات KOMOO')[0]
+    $updateDialog = $arabicWindows[0]
 }
 Wait-For { (Find-InWindowByAutomationId $updateDialog 'KOMOO.CoreUpdateHeader').Count -ge 1 } 'Core update section is visible'
 Wait-For { (Find-InWindowByAutomationId $updateDialog 'KOMOO.CoreInstalledVersion').Count -ge 1 } 'Installed Core version is visible'
