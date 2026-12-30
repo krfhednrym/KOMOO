@@ -930,3 +930,10 @@ I did not edit your files. Time note: my earlier entries stamped "08:45" were wr
 - The real-app run `52703168491` failed after publish and browser/tab/restart checks passed. Its observer job hit a PowerShell null-path error because `$diagnosticsPath` was not passed into the background job's parameter list. This masked the intended modal-discovery diagnostics.
 - The next harness revision `aa5e02e58b32d52b74afb4d2d8f0a5a7cea34208` passes the path explicitly, uses Win32 EnumWindows to enumerate process-owned top-level HWNDs before UIA inspection, and closes the modal in a finally block even if a required control assertion fails.
 - New Build `52703409778` and Real app `52703409815` are in progress; no updater UI pass claimed yet.
+
+
+### 2026-12-30 — ChatGPT — updater modal UI test passes
+- Real app test run `52703409815` (head `aa5e02e58b32d52b74afb4d2d8f0a5a7cea34208`) completed SUCCESS.
+- The published app passed startup/home, tab add/remove and renderer cleanup, shutdown/restart, then the actual toolbar Update click opened the owned updater modal. The observer found the Core/Components sections, installed Core version, Core check/install actions, component check action, and populated component feed status, and closed the modal successfully.
+- The successful observer uses Win32 EnumWindows to find process-owned HWNDs and UI Automation to inspect the dialog; it closes in finally to release ShowDialog.
+- Paired Build run `52703409778`: Core and Usage tests, manifest signer, component payload/signing tests passed; live WebView2 probe was still running at the time of this entry. No production feed or old-installed-app byte acceptance test yet.
