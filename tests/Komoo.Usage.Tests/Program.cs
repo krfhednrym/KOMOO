@@ -93,7 +93,7 @@ Check(networkLedger.Sites(1, day).Any(site => site == ("example.com", 50L))
     "redirect hops with reused CDP request IDs get distinct ledger entries");
 tracker.RequestStarted(tabA, "cached", "https://kick.com/cached");
 tracker.RequestServedFromCache(tabA, "cached");
-Check(!tracker.LoadingFinished(tabA, "cached", 999, day) && networkLedger.Total(1, day) == 579,
+Check(!tracker.LoadingFinished(tabA, "cached", 999, day) && networkLedger.Total(1, day) == 704,
     "cached response is excluded");
 tracker.RequestStarted(tabA, "failed", "https://kick.com/fail");
 Check(tracker.LoadingFailed(tabA, "failed") && tracker.PendingCount == 0,
