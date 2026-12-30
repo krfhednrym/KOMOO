@@ -13,16 +13,19 @@ public sealed class KickChatService : IAsyncDisposable
     private const string PusherCluster = "us2";
     private const int MaxRememberedMessageIds = 2_000;
     private static readonly TimeSpan ConnectTimeout = TimeSpan.FromSeconds(15);
+    private static readonly TimeSpan SubscriptionTimeout = TimeSpan.FromSeconds(15);
 
     private readonly SemaphoreSlim _gate = new(1, 1);
     private readonly object _seenGate = new();
     private readonly HashSet<string> _seenMessageIds = new(StringComparer.Ordinal);
     private readonly Queue<string> _seenMessageOrder = new();
     private Pusher? _pusher;
+    private IReadOnlyList<Channel>? _channels;
     private int? _chatroomId;
     private bool _disposed;
 
     public bool IsConnected => _pusher?.State == ConnectionState.Connected;
+    public bool IsSubscribed => _channels is { Count: > 0 } && _channels.All(channel => channel.IsSubscribed);
     public int? ConnectedChatroomId => _chatroomId;
 
     public event Action<KickChatMessage>? MessageReceived;
@@ -56,14 +59,17 @@ public sealed class KickChatService : IAsyncDisposable
             {
                 // Kick currently publishes chat events on these public channel variants.
                 // Subscribe before ConnectAsync; PusherClient queues subscriptions until connected.
-                foreach (var channel in GetChatroomChannels(chatroomId))
-                    await pusher.SubscribeAsync(channel);
+                var channels = new List<Channel>();
+                foreach (var channelName in GetChatroomChannels(chatroomId))
+                    channels.Add(await pusher.SubscribeAsync(channelName));
 
                 cancellationToken.ThrowIfCancellationRequested();
                 _pusher = pusher;
+                _channels = channels;
                 _chatroomId = chatroomId;
                 await pusher.ConnectAsync().WaitAsync(ConnectTimeout, cancellationToken);
                 cancellationToken.ThrowIfCancellationRequested();
+                await WaitForSubscriptionsAsync(channels, cancellationToken);
 
                 if (pusher.State == ConnectionState.Connected)
                     RaiseConnectionChanged(true);
@@ -73,6 +79,7 @@ public sealed class KickChatService : IAsyncDisposable
                 if (ReferenceEquals(_pusher, pusher))
                 {
                     _pusher = null;
+                    _channels = null;
                     _chatroomId = null;
                 }
                 Detach(pusher);
@@ -104,6 +111,7 @@ public sealed class KickChatService : IAsyncDisposable
     {
         var pusher = _pusher;
         _pusher = null;
+        _channels = null;
         _chatroomId = null;
         if (pusher is null) return;
 
@@ -111,6 +119,20 @@ public sealed class KickChatService : IAsyncDisposable
         try { await pusher.DisconnectAsync(); }
         catch (Exception exception) { RaiseError(exception); }
         RaiseConnectionChanged(false);
+    }
+
+    private static async Task WaitForSubscriptionsAsync(
+        IReadOnlyCollection<Channel> channels,
+        CancellationToken cancellationToken)
+    {
+        var deadline = DateTimeOffset.UtcNow + SubscriptionTimeout;
+        while (channels.Any(channel => !channel.IsSubscribed))
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (DateTimeOffset.UtcNow >= deadline)
+                throw new TimeoutException("Kick Pusher connected, but the chatroom channels did not confirm subscription.");
+            await Task.Delay(TimeSpan.FromMilliseconds(100), cancellationToken);
+        }
     }
 
     private static IEnumerable<string> GetChatroomChannels(int chatroomId)
