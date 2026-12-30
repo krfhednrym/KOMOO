@@ -1,6 +1,5 @@
 using Komoo.Core;
 using Komoo.Core.Kick;
-using KickLib.Client.Models.Events.Chatroom;
 
 var failed = 0;
 void Check(bool ok, string name) { Console.WriteLine((ok ? "PASS " : "FAIL ") + name); if (!ok) failed++; }
@@ -306,30 +305,32 @@ var malformedKickSegments = KickChatContentParser.Parse("[emote:nope:Kappa]");
 Check(malformedKickSegments.Count == 1 && malformedKickSegments[0].Kind == KickChatSegmentKind.Text,
     "malformed Kick emote tokens remain visible as text");
 
-var kickEvent = new ChatMessageEvent
+const string kickMessageJson = """
 {
-    Id = "message-1",
-    ChatroomId = 12345,
-    Content = "Hi [emote:99:Wave]",
-    Type = "message",
-    CreatedAt = DateTime.UtcNow,
-    Sender = new MessageSender
-    {
-        Id = 77,
-        Username = "viewer",
-        Slug = "viewer",
-        Identity = new SenderIdentity
-        {
-            Color = "#aabbcc",
-            Badges = [new Badge { Type = BadgeType.SubGifter, Text = "Gifted", Count = 2 }]
-        }
+  "id": "message-1",
+  "chatroom_id": 12345,
+  "content": "Hi [emote:99:Wave]",
+  "created_at": "2026-12-30T12:00:00Z",
+  "sender": {
+    "id": 77,
+    "username": "viewer",
+    "slug": "viewer",
+    "identity": {
+      "color": "#aabbcc",
+      "badges": [{ "type": "subscriber", "text": "Gifted", "count": 2 }]
     }
-};
-var mappedKickMessage = KickChatMessageMapper.From(kickEvent);
-Check(mappedKickMessage.Username == "viewer" && mappedKickMessage.ChatroomId == 12345
-    && mappedKickMessage.Color == "#aabbcc" && mappedKickMessage.Badges.Count == 1
-    && mappedKickMessage.Badges[0].Count == 2 && mappedKickMessage.Segments.Count == 2,
-    "Kick event mapping preserves sender identity, badges, and emote segments");
+  }
+}
+""";
+var mappedKickMessage = KickChatMessageParser.ParseMessage(kickMessageJson);
+Check(mappedKickMessage is not null && mappedKickMessage.Username == "viewer"
+    && mappedKickMessage.ChatroomId == 12345 && mappedKickMessage.Color == "#aabbcc"
+    && mappedKickMessage.Badges.Count == 1 && mappedKickMessage.Badges[0].Count == 2
+    && mappedKickMessage.Segments.Count == 2,
+    "Kick JSON mapping preserves sender identity, badges, and emote segments");
+Check(KickChatMessageParser.ParseDeletedMessageId(
+    "{\"id\":\"event-id\",\"message\":{\"id\":\"deleted-message-id\"}}") == "deleted-message-id",
+    "Kick deleted-message events expose the nested message ID");
 
 
 Directory.Delete(root, true);
