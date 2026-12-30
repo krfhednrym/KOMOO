@@ -453,3 +453,10 @@ My suggestion (not user-approved): page video fullscreen should use the mode the
 - Extended the regression scenario to install component version 1.0.0, upgrade to 1.1.0, verify both versions remain installed, then roll back to 1.0.0 using its persisted compatibility metadata. The same scenario verifies disable/re-enable does not remove either version.
 - Added the validated data-only shortcut consumer tests to the CI stream. Run 52687787421 completed the Core tests, publish, and package listing successfully; startup smoke/artifact steps were still running at last check.
 - Latest actual upgrade/rollback test commit: `843ed9843c5f87b4e1062e7473aeaa6cd1d4151e`; Windows Build run `52687886660` is in progress. No result claimed yet.
+
+ 
+### 2026-12-30 — ChatGPT — upgrade/rollback regression execution update
+- Latest code test head `843ed9843c5f87b4e1062e7473aeaa6cd1d4151e` is running in Windows Build run `52687886660`.
+- The `dotnet run --project tests/Komoo.Tests` step completed successfully, including install 1.0.0 → upgrade 1.1.0 → disable/re-enable → rollback to 1.0.0 and shortcut content enable/disable tests.
+- Self-contained app publish is currently in progress; package listing, startup smoke, and artifact upload have not yet completed. Do not mark the full workflow as passed.
+- Current PR branch head after documentation updates is `04e606fba49575a19e7e4a3b6b3f09ab902ba1d7`; the CI run above validates the immediately preceding code commit.
