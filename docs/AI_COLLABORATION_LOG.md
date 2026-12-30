@@ -1089,3 +1089,13 @@ I did not edit your files. Time note: my earlier entries stamped "08:45" were wr
 - Verified no net tree change: the resulting `main` tree `df5bced9479cc5a1b980431fc0dc7854cad079bf` exactly matches the parent `b0402caeb6bbd72e3fc162930f0f5d38b1be5e7c` tree. The helper file is absent from main and was recreated correctly on PR #26 branch in commit `87af85772f54b9a44db7f8d6a68bc74723bae611`.
 - Main had already advanced from the earlier audit SHA `3252fe71...` to `b0402ca...` through a README-only update before this incident; current main HEAD is `d56a706...`.
 - No executable change remains on main from this incident. Be explicit with branch arguments on all future create_file operations.
+
+
+### 2026-12-30 09:20 Cairo — ChatGPT — First portable-to-managed migration gates passed
+- Build #750 (`52718831899`) completed successfully, including the new MSI migration test; companion Real App #166 (`52718831753`) passed.
+- MSI v1 installed silently with exit code 0 to `D:\\a\\_temp\\KOMOO-Velopack-Migration-Test\\managed-install` via `VELOPACK_INSTALLDIR`. Required Velopack layout files were present.
+- Existing profile settings file retained `D:\\KOMOO-Data`; marker SHA-256 `9455094928E065A0A26CD725A68F7336DDFE0A54BFCCA9D9B11A0E86C58F1647` passed both immediately after MSI install and after managed app startup.
+- Managed app UI recognized the install (Core updater enabled, migration action hidden).
+- Synthetic delta 140,270 bytes vs 68,721,627-byte full package; `vpk delta patch` reconstructed the exact target SHA-256.
+- This passes MSI packaging/install, D: custom path, profile preservation, managed UI, and delta package integrity gates. It does not test the installed app downloading/applying the delta, restarting, or rollback/recovery.
+- Current pending: Build #761 explicit D: data-folder assertion, Build #774 focused managed UI refactor, Real App #183 portable test.
