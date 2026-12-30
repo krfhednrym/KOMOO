@@ -177,8 +177,8 @@ var savePath = Path.Combine(saveDir, "downloads.json");
 File.WriteAllText(savePath, "[]");
 Directory.CreateDirectory(savePath + ".tmp");
 var originalSavedList = File.ReadAllText(savePath);
-var noOpRun = (DownloadRequest _, IProgress<DownloadProgress>? _, CancellationToken _) =>
-    Task.FromResult(DownloadOutcome.Paused);
+Func<DownloadRequest, IProgress<DownloadProgress>, CancellationToken, Task<DownloadOutcome>> noOpRun =
+    (request, progress, token) => Task.FromResult(DownloadOutcome.Paused);
 var persistenceQueue = new DownloadQueue(savePath, noOpRun, parallel: 1);
 var failedSaveItem = persistenceQueue.Add(url, folder, "persist-fail.bin");
 await Until(() => failedSaveItem.State == DownloadState.Paused);
