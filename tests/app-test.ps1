@@ -540,8 +540,10 @@ if ($downloadHash -ne $loopbackServer.Sha256) {
 Write-Host 'PASS Download Manager UI transfer matches the local HTTP source SHA-256'
 $loopbackServer.Dispose()
 Wait-For {
-    (Find-InWindowByAutomationId $downloadWindow 'KOMOO.DownloadRemove').Count -ge 1
-} 'Download Manager exposes removal for the completed item'
+    $items = Find-InWindowByAutomationId $downloadWindow 'KOMOO.DownloadItem'
+    $removeButtons = Find-InWindowByAutomationId $downloadWindow 'KOMOO.DownloadRemove'
+    $items.Count -gt 0 -and $removeButtons.Count -eq $items.Count
+} 'Download Manager exposes one removal control for every queued item, including the completed transfer'
 $downloadWindow.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).Close()
 Wait-For {
     (Find-TopWindowsByAutomationId $app.Id 'KOMOO.DownloadManagerWindow').Count -eq 0
