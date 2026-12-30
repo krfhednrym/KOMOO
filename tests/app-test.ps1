@@ -209,13 +209,24 @@ if ($kickButtons.Count -ne 1 -or -not $kickButtons[0].Current.IsEnabled) {
 }
 Click $kickButtons[0]
 $kickWindow = $null
-Wait-For {
-    $windows = @(TopWindowsForProcess $app.Id | Where-Object {
-        $_.Current.Name -in @('Kick Chat', 'دردشة Kick')
-    })
-    if ($windows.Count -eq 1) { $script:kickWindow = $windows[0]; return $true }
-    return $false
-} 'Kick chat window opens from toolbar'
+try {
+    Wait-For {
+        $windows = @(TopWindowByAutomationId 'KOMOO.KickChatWindow')
+        if ($windows.Count -eq 0) {
+            $windows = @(TopWindowsForProcess $app.Id | Where-Object {
+                $_.Current.Name -in @('Kick Chat', 'دردشة Kick')
+            })
+        }
+        if ($windows.Count -eq 1) { $script:kickWindow = $windows[0]; return $true }
+        return $false
+    } 'Kick chat window opens from toolbar'
+} catch {
+    $app.Refresh()
+    $observed = @(TopWindowsForProcess $app.Id | ForEach-Object {
+        try { $_.Current.Name } catch { '<unavailable>' }
+    }) -join '; '
+    throw "Kick chat window did not open. AppExited=$($app.HasExited); top-level windows=[$observed]. $($_.Exception.Message)"
+}
 $kickWindow = $script:kickWindow
 foreach ($id in @('KOMOO.KickChatChannel', 'KOMOO.KickChatroomId', 'KOMOO.KickChatConnect', 'KOMOO.KickChatClear', 'KOMOO.KickChatStatus')) {
     $elements = Find-InWindowByAutomationId $kickWindow $id
