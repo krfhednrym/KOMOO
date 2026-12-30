@@ -159,9 +159,12 @@ public sealed class DownloadManagerWindow : Window
                 Margin = new Thickness(0, 0, 0, 4)
             };
             var layout = new DockPanel();
+            System.Windows.Automation.AutomationProperties.SetAutomationId(row, "KOMOO.DownloadItem");
             var actions = new StackPanel { Orientation = Orientation.Horizontal };
             var pause = new Button { Content = item.State == DownloadState.Running ? Text("pause") : Text("resume"), Margin = new Thickness(4, 0, 0, 0), MinWidth = 72 };
             var remove = new Button { Content = Text("remove"), Margin = new Thickness(4, 0, 0, 0), MinWidth = 72 };
+            System.Windows.Automation.AutomationProperties.SetAutomationId(pause, "KOMOO.DownloadPauseResume");
+            System.Windows.Automation.AutomationProperties.SetAutomationId(remove, "KOMOO.DownloadRemove");
             pause.IsEnabled = item.State is DownloadState.Running or DownloadState.Queued or DownloadState.Paused or DownloadState.Failed;
             pause.Click += (_, _) =>
             {
