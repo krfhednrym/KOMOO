@@ -20,6 +20,7 @@ else { $vpk = $vpkCommand.Source }
 
 $root = Join-Path $env:RUNNER_TEMP 'KOMOO-Velopack-Migration-Test'
 $feed = Join-Path $root 'feed'
+$bootstrapFeed = Join-Path $root 'bootstrap-feed'
 $v1 = Join-Path $root 'publish-v1'
 $v2 = Join-Path $root 'publish-v2'
 $v3 = Join-Path $root 'publish-v3'
