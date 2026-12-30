@@ -17,10 +17,9 @@ For full status and exact evidence, see [docs/PROJECT_STATUS.md](docs/PROJECT_ST
 | Video upscaling/interpolation absent | Not implemented | Planned; benchmark GTX 1650 Ti later |
 | Kick Monitor reward/package popup opening | Requirement exists, no confirmed implementation | Inspect exact original behavior and add user-controlled action; no automatic claim/purchase |
 | User-PC acceptance of current integrated batch | No #23/#26 candidate test by user | Wait for integrated, released milestone; no interim ZIP requests |
-| Top Kick control opened Home in user's v0.1.1 test | User-reported; current integrated branch exposes a Home icon, so intent/control mapping needs explicit review | Ensure a distinct Kick navigation action is not accidentally routed to NavigateHome; verify in integrated UI test |
 | Fullscreen did not cover the entire screen in user's v0.1.1 test | User-reported on older build; PR #23 contains fullscreen exit/restore and bounds fixes, not yet user-verified | Retain as an acceptance check for the integrated browser milestone |
 | Core update downloaded about 65 MB despite a small delta asset existing | User-reported; updater diagnostics exist, but no exact installed-run byte trace proves delta selection/fallback | Complete real installed-app update test and record actual bytes, chosen package chain, and fallback reason |
-| User wants application installation/data on D: where possible | Data folder selection on D: was user-tested; installer destination behavior remains separate from data-folder location | Verify MSI/installer supports the requested install destination and preserve the data folder independently |
+| User wants application installation/data on D: where possible | Data folder selection on D: was user-tested; PR #5 enabled MSI packaging with `--instLocation Either`; custom MSI path is supported via `VELOPACK_INSTALLDIR`, but not yet acceptance-tested | Verify a custom D: install path and preserve the existing KOMOO-Data profile independently |
 
 ## Resolved / superseded — do not reopen without a regression
 - Address bar Go button, address selection, and Home page foundation: PR #3 merged.
