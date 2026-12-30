@@ -986,3 +986,12 @@ PR #17 initial Windows CI attempt — compile failure
 - Evidence / source: Build #714 job log explicitly shows `PASS MSI installed into isolated runner path`, followed by `KOMOO exited with code 0` in the app-test.
 - Correction: `tests/app-test.ps1` now launches the root stub but resolves the actual managed app process by exact executable path under `current\\KOMOO.exe`; commit `80aa05cb773edc58d65c21fe4ac247649b6ad178`.
 - Follow-up / status: Build #725 (`52718041573`) includes the explicit managed-mode flag but predates process attachment hardening; Build #732 (`52718289776`) and Real App #152 (`52718289866`) include the process fix and are pending. Profile marker preservation and managed updater UI are not yet verified. Actual installed-app update/apply/restart/rollback remains separate.
+
+
+### 2026-12-30 — Real App #152 exposed Start-Job boolean serialization issue
+- Tester / environment: GitHub Actions Windows-latest; Real App #152 run `52718289866`, job `163157379985`; commit `80aa05cb773edc58d65c21fe4ac247649b6ad178`.
+- Scenario: run the standard portable app test after adding the managed-mode observer parameter.
+- Result: FAIL in the test harness, not the app. The Start-Job observer received the false switch as a truthy serialized string and incorrectly ran managed-mode assertions during a portable-mode test, reporting that the migration action should be hidden.
+- Correction: pass explicit `'true'` / `'false'` text based on `$ManagedInstall.IsPresent`, parse it with `String.Equals` in the job, and use the managed process resolver on both initial launch and post-restart launch.
+- Evidence / source: commits `ddff5cc467620617b3e8210641d3cf6083f2f44c` and `8601d1c59f8da377a75adc8523870f624007a562`.
+- Follow-up / status: exact-head Build and Real App workflows for the corrected script are pending. Build #732 uses the pre-fix script and may fail at the portable UI assertion. Do not count the managed UI test as passed.
