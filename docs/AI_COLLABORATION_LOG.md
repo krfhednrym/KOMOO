@@ -1065,3 +1065,8 @@ I did not edit your files. Time note: my earlier entries stamped "08:45" were wr
 - Removed the redundant `QualityHeight` / `SaveQuality` C# bridge fields introduced during this turn; the current implementation has one source of truth in the WebView2 profile.
 - Extended `tests/kick-playback-memory.test.js` to verify switching back to a prior channel restores its own quality and that synthetic clicks cannot overwrite trusted selections.
 - Updated feature matrix/checkpoint/testing register to distinguish implementation present from CI/live validation. Weekly/event/drop popup handling remains open.
+
+
+### 2026-12-30 — ChatGPT — quality-memory attribution correction
+- Restored `docs/KICK_QUALITY_LICENSE_NOTICE.md` after confirming the active quality-memory script explicitly adapts the storage-layer technique from MIT-licensed Quality Lock for Kick. The notice includes the MIT permission text and clarifies that no upstream UI, complete source file, or player-store prototype hook is bundled.
+- Feature matrix now links the attribution notice. Exact-head CI/live Kick validation still pending.
