@@ -9,23 +9,22 @@ internal static class HomePage
     public static string Build(string language, string? componentsRoot = null, IReadOnlyList<HomeShortcut>? userShortcuts = null)
     {
         var arabic = language == "ar";
-        var configuredShortcuts = userShortcuts is { Count: > 0 }
+        ComponentShortcut[] defaults =
+        [
+            new("YouTube", "https://www.youtube.com/"),
+            new("Kick", "https://kick.com/"),
+            new("Google", "https://www.google.com/"),
+            new("GitHub", "https://github.com/")
+        ];
+        var componentDefaults = componentsRoot is null
+            ? defaults
+            : ComponentContentStore.LoadShortcuts(componentsRoot, defaults);
+        // Explicit user choices always win over defaults supplied by signed components.
+        var shortcuts = userShortcuts is { Count: > 0 }
             ? userShortcuts.Where(item => Uri.TryCreate(item.Url, UriKind.Absolute, out var uri)
                 && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps))
                 .Take(100).Select(item => new ComponentShortcut(item.Title, item.Url)).ToArray()
-            : [];
-        ComponentShortcut[] defaults = configuredShortcuts.Length > 0
-            ? configuredShortcuts
-            :
-            [
-                new("YouTube", "https://www.youtube.com/"),
-                new("Kick", "https://kick.com/"),
-                new("Google", "https://www.google.com/"),
-                new("GitHub", "https://github.com/")
-            ];
-        var shortcuts = componentsRoot is null
-            ? defaults
-            : ComponentContentStore.LoadShortcuts(componentsRoot, defaults);
+            : componentDefaults;
         var defaultContent = new HomePageContent(
             "Welcome to KOMOO",
             "Search the web or open one of your favorite sites",
