@@ -1,0 +1,11 @@
+KOMOO Kick Tools — third-party attribution
+
+Component: KOMOO Kick Tools
+Upstream project: uKick 4.0.0.0 by berkaygediz
+Repository: https://github.com/berkaygediz/uKick
+Pinned source commit: 1f8549494986ee0d1f548dda85ad6c0e45c004cb
+License: Apache License 2.0; see uKick-APACHE-2.0.txt.
+
+KOMOO packages the Chromium extension source from the pinned commit and preserves its upstream README, manifest, and license in the application package. The build script modifies the manifest to remove the background worker, popup/options pages, native-messaging and alarm permissions, and broad optional host permissions; it limits content injection and host access to HTTPS Kick domains. It also disables uKick's TV redirection and auto-quality controller because KOMOO provides its own per-channel playback quality memory, and increases the DOM observer debounce to 100 ms.
+
+The bundled feature set remains in-page: chat filtering and quick-block controls, chat layout, danmaku, active-user display, volume tools, theme tools, and screenshot controls. No separate Kick Chat window is added. The Meshranium/native-messaging and remote-list subscription integrations are not packaged.
