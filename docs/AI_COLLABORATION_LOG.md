@@ -1070,3 +1070,12 @@ I did not edit your files. Time note: my earlier entries stamped "08:45" were wr
 ### 2026-12-30 — ChatGPT — quality-memory attribution correction
 - Restored `docs/KICK_QUALITY_LICENSE_NOTICE.md` after confirming the active quality-memory script explicitly adapts the storage-layer technique from MIT-licensed Quality Lock for Kick. The notice includes the MIT permission text and clarifies that no upstream UI, complete source file, or player-store prototype hook is bundled.
 - Feature matrix now links the attribution notice. Exact-head CI/live Kick validation still pending.
+
+
+### 2026-12-30 — ChatGPT — Network Usage Monitor integration
+- Added `src/Komoo.Core/Usage/NetworkUsageTracker.cs` for bounded, per-tab CDP request tracking and host-only byte accounting.
+- Added `src/Komoo.App/WebView2UsageAdapter.cs` to subscribe to WebView2 Network events and marshal tracker mutations to the UI dispatcher.
+- Added `src/Komoo.App/UsageMonitorWindow.cs`; integrated button, per-tab adapter lifecycle, debounced save, and shutdown save in `MainWindow.cs`.
+- Added tests in `tests/Komoo.Usage.Tests/Program.cs` and UI acceptance in `tests/app-test.ps1`.
+- Commits: `c50b28fb85634a1cf7e966c964df80c37735aaff`, `ef294eb88fcc8c3830dcd98b670a06eb7c704ea4`, `95c6182c5e39abd5951d06e7c621fd7171649788`, `df16d98fa165e7b0c9004911226dbdcd08a91c4b`, `a4c69946318e80c559bdacb22313a9fad111647a`, `fe7a43fef5799c7eeadee7fb5a11edd02e3f532f`, `7f2f2bc5675ee571af21930bfe46085a983a65c0`, `396ac30524aeee6e28150c7c0302cf0d9cfd65c1`.
+- Exact-head validation pending; no merge/release/user test.
