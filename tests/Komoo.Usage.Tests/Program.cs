@@ -81,6 +81,15 @@ Check(tracker.LoadingFinished(tabA, "same-id", 123, day)
     "per-tab request ids are counted independently");
 Check(networkLedger.Sites(1, day).SequenceEqual(new[] { ("youtube.com", 456L), ("cdn.kick.com", 123L) }),
     "tracker stores response host only and counts encoded transfer bytes");
+tracker.RequestStarted(tabA, "redirect-id", "http://example.com/start");
+tracker.ResponseReceived(tabA, "redirect-id", "http://example.com/start", false, false);
+Check(tracker.LoadingFinished(tabA, "redirect-id", 50, day), "redirect response bytes are counted");
+tracker.RequestStarted(tabA, "redirect-id", "https://cdn.example.com/final");
+tracker.ResponseReceived(tabA, "redirect-id", "https://cdn.example.com/final", false, false);
+Check(tracker.LoadingFinished(tabA, "redirect-id", 75, day), "final response after redirect is counted independently");
+Check(networkLedger.Sites(1, day).Any(site => site == ("example.com", 50L))
+    && networkLedger.Sites(1, day).Any(site => site == ("cdn.example.com", 75L)),
+    "redirect hops with reused CDP request IDs get distinct ledger entries");
 tracker.RequestStarted(tabA, "cached", "https://kick.com/cached");
 tracker.RequestServedFromCache(tabA, "cached");
 Check(!tracker.LoadingFinished(tabA, "cached", 999, day) && networkLedger.Total(1, day) == 579,
