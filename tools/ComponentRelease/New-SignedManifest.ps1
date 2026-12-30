@@ -69,8 +69,56 @@ foreach ($item in $draft.components) {
     $relative = [string]$item.packageFile
     if ([System.IO.Path]::IsPathRooted($relative) -or
         [System.IO.Path]::GetFileName($relative) -ne $relative -or
-        $relative -notmatch '^[A-Za-z0-9._-]+\.zip$') {
+        $relative -notmatch '^[A-Za-z0-9._-]+\.zip
+    $packagePath = [System.IO.Path]::GetFullPath((Join-Path $root $relative))
+    $rootPrefix = $root.TrimEnd([System.IO.Path]::DirectorySeparatorChar) + [System.IO.Path]::DirectorySeparatorChar
+    if (-not $packagePath.StartsWith($rootPrefix, [System.StringComparison]::OrdinalIgnoreCase) -or
+        -not (Test-Path -LiteralPath $packagePath -PathType Leaf)) {
+        throw "Component package for '$($item.id)' is missing or outside the package root."
+    }
+    $file = Get-Item -LiteralPath $packagePath
+    if ($file.Length -le 0 -or $file.Length -gt 128MB) {
+        throw "Component package '$relative' is outside the allowed size limit."
+    }
+    $hash = (Get-FileHash -LiteralPath $packagePath -Algorithm SHA256).Hash.ToLowerInvariant()
+    $components.Add([ordered]@{
+        id = [string]$item.id
+        version = [string]$item.version
+        minimumAppVersion = [string]$item.minimumAppVersion
+        maximumAppVersion = $item.maximumAppVersion
+        releaseNotes = $item.releaseNotes
+        packageUrl = "$baseUrl/$relative"
+        packageSize = [long]$file.Length
+        sha256 = $hash
+    })
+}
+
+$manifest = [ordered]@{
+    schemaVersion = 1
+    appId = 'KOMOO'
+    minimumAppVersion = [string]$draft.minimumAppVersion
+    maximumAppVersion = $draft.maximumAppVersion
+    components = @($components.ToArray())
+}
+$json = ConvertTo-Json -InputObject $manifest -Depth 10
+$bytes = [System.Text.UTF8Encoding]::new($false).GetBytes($json)
+[System.IO.Directory]::CreateDirectory($OutputDirectory) | Out-Null
+
+$ecdsa = [System.Security.Cryptography.ECDsa]::Create()
+try {
+    $ecdsa.ImportFromPem($privatePem)
+    $signature = $ecdsa.SignData($bytes, [System.Security.Cryptography.HashAlgorithmName]::SHA256)
+    [System.IO.File]::WriteAllBytes((Join-Path $OutputDirectory 'manifest.json'), $bytes)
+    [System.IO.File]::WriteAllText((Join-Path $OutputDirectory 'manifest.sig'), [Convert]::ToBase64String($signature), [System.Text.UTF8Encoding]::new($false))
+}
+finally { $ecdsa.Dispose() }
+
+Write-Host "Signed manifest created for $($components.Count) component(s). Private key material was not written to disk.") {
         throw "Unsafe component package filename for '$($item.id)'."
+    }
+    $expectedPackageName = "$($item.id)-$($item.version).zip"
+    if ($relative -ne $expectedPackageName) {
+        throw "Component package '$($item.id)' must use immutable versioned filename '$expectedPackageName'."
     }
     $packagePath = [System.IO.Path]::GetFullPath((Join-Path $root $relative))
     $rootPrefix = $root.TrimEnd([System.IO.Path]::DirectorySeparatorChar) + [System.IO.Path]::DirectorySeparatorChar
