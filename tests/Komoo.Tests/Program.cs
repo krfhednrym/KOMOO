@@ -767,7 +767,7 @@ Check(runtimeEnabled && runtimeDisabled && runtimeUnregistered && !noRuntimeHand
     && registryHandler.LastDirectory is null,
     "component runtime registry dispatches live enable/disable and safely reports missing adapters");
 
-var transactionHandler = new RecordingComponentRuntimeHandler("shortcuts");
+var transactionHandler = new TestComponentRuntimeHandler("shortcuts");
 ComponentRuntimeRegistry.Register(transactionHandler);
 try
 {
