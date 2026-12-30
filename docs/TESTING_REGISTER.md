@@ -345,3 +345,10 @@ This file is the project's durable source of truth for test evidence and feedbac
 - Evidence / source: GitHub Actions exact-commit runs.
 - Findings / defects: The first regression-test commit `87deb01aab59fd262ec60bf525620fabeb577bbe` failed to compile because the test JSON string was over-escaped; the same test syntax failure remained on `921827...`. Corrected the test payload to a C# raw string literal in `21a853...`; the Feature core suite then passed. These were test-source syntax failures, not production vault failures.
 - Follow-up / status: Unlock now validates deserialized credential records and canonical HTTP(S) origins, rejects null/malformed records and excessive entry counts, and clears the derived key on every unsuccessful unlock path. Keep PR #34 open for further review and conflict reconciliation; no UI integration, merge, release, or user-PC acceptance is claimed.
+
+
+### 2026-12-30 22:17 — Integrated candidate (PR #37, head 4eaac43) — PASS in CI
+- Tester: GitHub Actions Windows runners (Claude reading logs).
+- Build 52828861325 and 52828853668 PASS: unit tests, publish, app UI test, MSI install, profile/D: preservation, v2→v3 delta (158,758 bytes vs 74,882,566 full) apply/restart, downgrade to v1. Real App PASS.
+- Earlier FAILs kept: 52754257418, 52754735877 (aria2 path), 52821015927 (second queue entry/add), 52823618000 (remove-button count), 52825760127, 52825752037 (launcher stub exit). All resolved by the passing retest.
+- NOT TESTED: user's PC, corrupt-package recovery, live Kick, Download engine workflow on this head.
