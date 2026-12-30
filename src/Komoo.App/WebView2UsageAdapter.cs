@@ -49,7 +49,7 @@ internal sealed class WebView2UsageAdapter : IDisposable
 
     private void OnEvent(string name, string json)
     {
-        if (_disposed) return;
+        if (_disposed || _dispatcher.HasShutdownStarted || _dispatcher.HasShutdownFinished) return;
         _dispatcher.BeginInvoke(() =>
         {
             if (_disposed) return;
