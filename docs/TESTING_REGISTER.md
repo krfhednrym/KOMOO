@@ -298,3 +298,12 @@ This file is the project's durable source of truth for test evidence and feedbac
 - Environment: PR #28 merge commit `a2313acb707c57e1222a6319a6129ec9c7b236fb`; run 52728464135.
 - Result: FAIL at the Kick Chat window-opening step. Earlier checks passed: home page, tab open/close, app restart, updater UI. The app stayed alive, the Kick Chat button was found and invoked, but no Kick Chat top-level window appeared within 60 seconds; only the main KOMOO window remained.
 - Follow-up: added stage-by-stage diagnostic logging to MainWindow.cs (commit `6bbca6ecf59810b16211e97c7eedfd29d069a014`) and diagnostic log-tail output to tests/app-test.ps1 (commit `f5bd25d2f981a308f98f530ef9ccae056023a4c7`). Build run 52729199285 queued. Underlying defect not yet diagnosed/fixed. PR review comment 6558674679.
+
+### 2026-12-30 22:17 — Integrated candidate (PR #37, head 4eaac43) — PASS in CI
+- Tester: GitHub Actions Windows runners (Claude reading logs).
+- Build 52828861325 and 52828853668 PASS: unit tests, publish, app UI test, MSI install, profile/D: preservation, v2→v3 delta (158,758 bytes vs 74,882,566 full) apply/restart, downgrade to v1. Real App PASS.
+- Earlier FAILs kept: 52754257418, 52754735877 (aria2 path), 52821015927 (second queue entry/add), 52823618000 (remove-button count), 52825760127, 52825752037 (launcher stub exit). All resolved by the passing retest.
+- NOT TESTED: user's PC, corrupt-package recovery, live Kick, Download engine workflow on this head.
+
+### 2026-12-30 22:17 — PR #34 (password vault, subtitles) — review findings fixed, PASS
+- Added failing tests first (2 FAIL), then fixed; local ALL PASSED; CI on 3ef4c7f PASS.
