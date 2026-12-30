@@ -327,6 +327,8 @@ public sealed class MainWindow : Window
         }
 
         web.Visibility = Visibility.Visible;
+        if (web.CoreWebView2?.IsSuspended == true)
+            web.CoreWebView2.Resume();
         _showingHome = string.Equals(tab.Url, "about:blank", StringComparison.OrdinalIgnoreCase);
         _address.Text = _showingHome ? "" : tab.Url;
         var core = web.CoreWebView2;
@@ -488,7 +490,7 @@ public sealed class MainWindow : Window
                     var currentTab = _browserSession.State.Tabs.FirstOrDefault(item => item.Id == tab.Id);
                     if (currentTab is not null
                         && MemorySaverPolicy.ShouldSuspend(currentTab, _activeTabId, DateTime.UtcNow, threshold, activity))
-                        SuspendTab(tab.Id, web);
+                        await SuspendTabAsync(tab.Id, web);
                 }
                 catch (Exception e)
                 {
@@ -538,20 +540,32 @@ public sealed class MainWindow : Window
         return new TabRuntimeActivity { IsPlayingMedia = playingMedia };
     }
 
-    private void SuspendTab(Guid tabId, WebView2 web)
+    private async Task SuspendTabAsync(Guid tabId, WebView2 web)
     {
         var core = web.CoreWebView2;
-        if (core is not null)
+        if (core is null) return;
+        try
         {
-            try { _browserSession?.UpdateTabSnapshot(tabId, core.Source, core.DocumentTitle); }
-            catch (Exception) { /* Keep the previously persisted URL if the renderer is unavailable. */ }
-            try { core.Stop(); } catch (Exception) { }
+            _browserSession?.UpdateTabSnapshot(tabId, core.Source, core.DocumentTitle);
+            // Inactive WebView2 controls are already Collapsed; TrySuspendAsync preserves
+            // page state while pausing timers/animations and reducing renderer memory.
+            var accepted = await core.TrySuspendAsync();
+            if (!accepted) return;
+
+            if (!_webViews.TryGetValue(tabId, out var currentView) || !ReferenceEquals(currentView, web))
+                return;
+            var currentTab = _browserSession?.State.Tabs.FirstOrDefault(item => item.Id == tabId);
+            if (currentTab is null) return;
+
+            var suspended = core.IsSuspended && _activeTabId != tabId;
+            _browserSession.SetSuspended(tabId, suspended);
+            RenderTabs();
         }
-        _browserSession?.SetSuspended(tabId, true);
-        _webHost.Children.Remove(web);
-        _webViews.Remove(tabId);
-        try { web.Dispose(); } catch (Exception) { }
-        RenderTabs();
+        catch (Exception e)
+        {
+            // Suspension is best-effort; a failed attempt must never close or reload the tab.
+            WriteUpdateDiagnostic($"Memory saver could not suspend tab {tabId}: {e.Message}");
+        }
     }
 
     private void ShowHistoryDialog()
