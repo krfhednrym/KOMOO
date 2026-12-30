@@ -449,6 +449,19 @@ using (var newerComponentHttp = new HttpClient(new QueueHttpMessageHandler(
         "component version history exposes retained versions and signed release notes in newest-first order");
 }
 
+// After rolling back, a previously installed, content-hash-verified version can be
+// reactivated without downloading its ZIP again.
+using (var reuseHttp = new HttpClient(new QueueHttpMessageHandler(
+    new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new ByteArrayContent(newerComponentManifest) })))
+{
+    var reusedResults = await new ComponentUpdateManager(reuseHttp).ApplyAsync(
+        new Uri("https://updates.example/manifest.json"), newerComponentSignature,
+        componentSigningKey.ExportSubjectPublicKeyInfoPem(), "0.1.1", P("component-store"));
+    Check(reusedResults.Count == 1 && reusedResults[0].DownloadedBytes == 0
+        && ComponentUpdateManager.GetComponentState(P("component-store"), "shortcuts").ActiveVersion == "1.1.0",
+        "component version can be reactivated after rollback by verifying and reusing its retained content without a package download");
+}
+
 var installedComponentState = ComponentUpdateManager.GetComponentState(P("component-store"), "shortcuts");
 await ComponentUpdateManager.SetComponentEnabledAsync(P("component-store"), "shortcuts", false);
 var disabledShortcuts = ComponentContentStore.LoadShortcuts(P("component-store"), fallbackShortcuts);
@@ -789,11 +802,25 @@ try
         }
         catch (InvalidOperationException) { runtimeApplyFailed = true; }
     }
+    var failedVersionDirectory = P("component-store/shortcuts/1.2.0");
     Check(runtimeApplyFailed
-        && ComponentUpdateManager.GetComponentState(P("component-store"), "shortcuts").ActiveVersion == priorVersion,
-        "component update restores the previous active pointer when its runtime handler rejects activation");
+        && ComponentUpdateManager.GetComponentState(P("component-store"), "shortcuts").ActiveVersion == priorVersion
+        && !Directory.Exists(failedVersionDirectory),
+        "failed component activation restores the old pointer and removes the poisoned inactive version directory");
 
     transactionHandler.FailWhenEnabled = false;
+    using (var retryHttp = new HttpClient(new QueueHttpMessageHandler(
+        new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new ByteArrayContent(runtimeUpdateManifest) },
+        new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new ByteArrayContent(componentPackageBytes) })))
+    {
+        var retried = await new ComponentUpdateManager(retryHttp).ApplyAsync(
+            new Uri("https://updates.example/manifest.json"), runtimeUpdateSignature,
+            componentSigningKey.ExportSubjectPublicKeyInfoPem(), "0.1.1", P("component-store"));
+        Check(retried.Count == 1
+            && ComponentUpdateManager.GetComponentState(P("component-store"), "shortcuts").ActiveVersion == "1.2.0",
+            "component update can be retried successfully after a prior runtime activation failure");
+    }
+
     await ComponentUpdateManager.SetComponentEnabledAsync(P("component-store"), "shortcuts", false);
     var disabledCall = transactionHandler.LastEnabled == false && transactionHandler.LastContentDirectory is null;
     await ComponentUpdateManager.SetComponentEnabledAsync(P("component-store"), "shortcuts", true);
