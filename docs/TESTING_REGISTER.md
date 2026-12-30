@@ -1228,3 +1228,11 @@ PR #17 initial Windows CI attempt — compile failure
   - FAIL: after invoking InstallCoreUpdate, the PowerShell fallback attempted to resolve `System.Windows.Automation.LegacyIAccessiblePattern`, which is unavailable in the runner's UIAutomation assemblies. The failure occurred before confirmation/download/apply.
 - Correction: commit `11eac5db8e121dd19bc1ce9776426b246603274a` removes the unavailable LegacyIAccessible type; the fallback now focuses the exact element and sends Enter if InvokePattern is absent.
 - Follow-up: Build #52731348938 is running the corrected exact-head test. No live package download/apply/restart has passed yet.
+
+
+### 2026-12-30 — PR #31 Build #52730543011: compile failure in Kick diagnostics; fixed
+- Tester / environment: GitHub Actions Windows-latest; Build run `52730543011`, job `163198683926`; tested PR #31 head `e778b8c4112dc01c32ca6432cde704baa64bd84e`.
+- Scenario: combined Kick Chat + Download Manager Build, including Core/Usage tests, component signing/payload tests and live uBOL probe.
+- Result: Core, Usage, component signing and payload tests passed. The WebView2 uBOL probe failed at compile time because diagnostic code referenced `KickChatWindow.IsSourceInitialized`, which is not a WPF Window property. No publish or app UI tests ran.
+- Correction: commit `4160b6d8b2d79f30e37fcd6153cdc3cdeb27defd` removes that unsupported diagnostic property and retains the visible-state log.
+- Follow-up: exact-head Build #52731571604 is queued. This is a compile fix; no Kick Chat or Download Manager UI PASS is claimed.
