@@ -10,6 +10,7 @@ using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using Komoo.Core;
 using Komoo.Core.Downloads;
+using Komoo.Core.Usage;
 using Komoo.Core.Updates;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.Wpf;
@@ -29,6 +30,12 @@ public sealed class MainWindow : Window
     private readonly Grid _webHost = new();
     private readonly BrowserTabStrip _tabStrip = new();
     private readonly Dictionary<Guid, WebView2> _webViews = [];
+    private readonly Dictionary<Guid, WebView2UsageAdapter> _usageAdapters = [];
+    private readonly Button _usage = new();
+    private readonly DispatcherTimer _usageSaveTimer = new() { Interval = TimeSpan.FromSeconds(5) };
+    private readonly UsageLedger _usageLedger;
+    private readonly NetworkUsageTracker _usageTracker;
+    private UsageMonitorWindow? _usageMonitorWindow;
     private BrowserSessionManager? _browserSession;
     private CoreWebView2Environment? _webEnvironment;
     private Guid _activeTabId;
@@ -37,7 +44,7 @@ public sealed class MainWindow : Window
     private readonly Button _back = new() { Content = "◀" }, _forward = new() { Content = "▶" },
         _reload = new() { Content = "⟳" }, _home = new(), _go = new() { Content = "➜" }, _bookmarks = new() { Content = "★" }, _history = new() { Content = "◷" }, _shortcuts = new() { Content = "＋★" },
         _fullscreenTaskbar = new() { Content = "▣" }, _fullscreenImmersive = new() { Content = "⛶" },
-        _update = new(), _data = new(), _language = new(), _cancelMove = new(), _memorySaver = new(), _downloads = new(), _kickMonitor = new() { Content = "🎁" };
+        _update = new(), _data = new(), _language = new(), _cancelMove = new(), _memorySaver = new(), _downloads = new(), _usage = new(), _kickMonitor = new() { Content = "🎁" };
     private readonly string _dataFolder;
     private readonly bool _usingFallback, _moveFailed;
     private bool _showingHome;
@@ -69,13 +76,15 @@ public sealed class MainWindow : Window
         (_dataFolder, _usingFallback, _moveFailed) = DataFolder.Resolve(_store, _settings, preferred, local);
         _kickPlaybackMemory = new KickPlaybackMemory(_dataFolder);
         _kickPlaybackMemory.Diagnostic += message => WriteUpdateDiagnostic("Kick Monitor: " + message);
+        _usageLedger = new UsageLedger(Path.Combine(_dataFolder, "usage", "usage.json"));
+        _usageTracker = new NetworkUsageTracker(_usageLedger);
 
         Title = "KOMOO " + (typeof(MainWindow).Assembly.GetName().Version?.ToString(3) ?? "");
         Width = 1200; Height = 760; MinWidth = 700; MinHeight = 450;
         Background = (Brush)Application.Current.FindResource("Back");
 
         var bar = new DockPanel { Margin = new Thickness(6) };
-        foreach (var button in new[] { _back, _forward, _reload, _home, _bookmarks, _history, _shortcuts, _downloads, _kickMonitor, _memorySaver, _fullscreenTaskbar, _fullscreenImmersive })
+        foreach (var button in new[] { _back, _forward, _reload, _home, _bookmarks, _history, _shortcuts, _downloads, _usage, _kickMonitor, _memorySaver, _fullscreenTaskbar, _fullscreenImmersive })
         {
             DockPanel.SetDock(button, Dock.Left);
             bar.Children.Add(button);
@@ -99,6 +108,12 @@ public sealed class MainWindow : Window
         _toolbar.Children.Add(_tabStrip);
         _fullscreenHoverTimer.Tick += (_, _) => UpdateFullscreenToolbarReveal();
         _memorySaverTimer.Tick += async (_, _) => await RunMemorySaverAsync();
+        _usageSaveTimer.Tick += (_, _) =>
+        {
+            _usageSaveTimer.Stop();
+            if (!_usageLedger.Save()) WriteUpdateDiagnostic("Usage ledger could not be saved; previous totals were preserved.");
+            _usageMonitorWindow?.Refresh();
+        };
 
         var root = new Grid();
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
@@ -128,6 +143,7 @@ public sealed class MainWindow : Window
         _shortcuts.Click += (_, _) => ShowShortcutManager();
         _history.Click += (_, _) => ShowHistoryDialog();
         _downloads.Click += (_, _) => ShowDownloadManager();
+        _usage.Click += (_, _) => ShowUsageMonitor();
         _kickMonitor.Click += (_, _) =>
         {
             _settings.KickMonitorEnabled = !_settings.KickMonitorEnabled;
@@ -231,12 +247,39 @@ public sealed class MainWindow : Window
         {
             _fullscreenHoverTimer.Stop();
             _memorySaverTimer.Stop();
+            _usageSaveTimer.Stop();
+            if (!_usageLedger.Save()) WriteUpdateDiagnostic("Usage ledger could not be saved during shutdown.");
+            foreach (var adapter in _usageAdapters.Values.ToArray()) adapter.Dispose();
+            _usageAdapters.Clear();
             foreach (var view in _webViews.Values.ToArray())
             {
                 try { view.Dispose(); } catch (Exception) { }
             }
             _webViews.Clear();
         };
+    }
+
+    private void ShowUsageMonitor()
+    {
+        if (_usageMonitorWindow is { IsVisible: true } existing)
+        {
+            if (existing.WindowState == WindowState.Minimized) existing.WindowState = WindowState.Normal;
+            existing.Refresh();
+            existing.Activate();
+            return;
+        }
+
+        var window = new UsageMonitorWindow(_usageLedger, _settings.Language, () =>
+        {
+            _usageLedger.Clear();
+            if (!_usageLedger.Save()) WriteUpdateDiagnostic("Usage ledger clear could not be saved.");
+        }) { Owner = this };
+        _usageMonitorWindow = window;
+        window.Closed += (_, _) =>
+        {
+            if (ReferenceEquals(_usageMonitorWindow, window)) _usageMonitorWindow = null;
+        };
+        window.Show();
     }
 
     private void ShowDownloadManager()
@@ -283,6 +326,9 @@ public sealed class MainWindow : Window
         _downloads.Content = "⇩";
         _downloads.ToolTip = _settings.Language == "ar" ? "مدير التنزيلات" : "Download manager";
         System.Windows.Automation.AutomationProperties.SetAutomationId(_downloads, "KOMOO.DownloadManagerButton");
+        _usage.Content = "◴";
+        _usage.ToolTip = _settings.Language == "ar" ? "مراقب استهلاك الإنترنت" : "Network usage";
+        System.Windows.Automation.AutomationProperties.SetAutomationId(_usage, "KOMOO.UsageMonitorButton");
         _kickMonitor.Content = _settings.KickMonitorEnabled ? "🎁✓" : "🎁×";
         _kickMonitor.ToolTip = _settings.KickMonitorEnabled
             ? (_settings.Language == "ar" ? "مراقب مكافآت Kick: يعمل" : "Kick Monitor: on")
@@ -448,6 +494,22 @@ public sealed class MainWindow : Window
     {
         var core = web.CoreWebView2;
         await _kickPlaybackMemory.InstallAsync(core);
+        var usageAdapter = new WebView2UsageAdapter(core, Dispatcher, tab.Id, _usageTracker, () =>
+        {
+            _usageSaveTimer.Stop();
+            _usageSaveTimer.Start();
+            _usageMonitorWindow?.Refresh();
+        });
+        try
+        {
+            await usageAdapter.AttachAsync();
+            _usageAdapters[tab.Id] = usageAdapter;
+        }
+        catch (Exception e)
+        {
+            usageAdapter.Dispose();
+            WriteUpdateDiagnostic($"Usage monitor could not attach to tab {tab.Id}: {e.Message}");
+        }
         core.Profile.PreferredColorScheme = CoreWebView2PreferredColorScheme.Dark;
         core.ContainsFullScreenElementChanged += (_, _) =>
         {
@@ -551,6 +613,7 @@ public sealed class MainWindow : Window
             MessageBox.Show(this, T("tabDownloadActive"), "KOMOO");
             return;
         }
+        if (_usageAdapters.Remove(tabId, out var usageAdapter)) usageAdapter.Dispose();
         if (_webViews.Remove(tabId, out var web))
         {
             web.CoreWebView2?.Stop();
