@@ -419,3 +419,13 @@ My suggestion (not user-approved): page video fullscreen should use the mode the
 - Windows CI run 52670199320 failed only at test-project compilation: ComponentUpdateManager was not in scope because tests/Komoo.Tests/Program.cs lacked using Komoo.Core.Updates;.
 - Fixed the missing import in commit a1eac4545ac8cb5273cadb9527a3c6ab28d4435f. Follow-up push run 52670330577 and PR runs are pending; no pass is claimed.
 - Added active-component directory resolution and bounded ZIP extraction; added a test that a failed package hash leaves the prior active pointer unchanged.
+
+ 
+### 2026-12-30 — ChatGPT — updater security hardening batch
+- Continued on the existing owned branch `chatgpt/modular-updater-core`; no Claude-owned files or MainWindow files were touched.
+- Hardened the component updater to reject HTTPS-to-non-HTTPS redirects for both manifest and package requests, reject inverted app compatibility ranges, and convert malformed/empty active-pointer JSON into a controlled InvalidDataException.
+- Added regression tests for case-insensitive duplicate component IDs (must fail before package download), inverted application compatibility ranges, and malformed active pointers.
+- Commits: `e4df4e7d8d16abe028cd9662f446f85ed1666d02`, `333510319f11b5a5dfc97dea7c324bb8f8b44b5d`.
+- Validation status: code and test changes are committed and pushed; the new Windows CI run has not appeared in Actions at the time of this entry. No pass is claimed.
+- Still not user-testable: no production-pinned public key, release-side signing/manifest publication, in-app Update integration, or installed-old-build component-only acceptance test.
+- Next independent work: inspect/extend security tests and design the host integration boundaries without modifying MainWindow while its ownership is unconfirmed.
