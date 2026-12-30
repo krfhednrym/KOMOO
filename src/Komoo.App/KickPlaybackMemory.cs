@@ -235,7 +235,7 @@ internal sealed class KickPlaybackMemory
         if (!channel) return;
         try {
           const saved = storageGetItem.call(localStorageRef, qualityPreferencePrefix + channel);
-          if (saved === 'auto' || /^\\d{3,4}$/.test(saved || '')) activeQualityPreference = saved;
+          if (saved === 'auto' || /^\d{3,4}$/.test(saved || '')) activeQualityPreference = saved;
           if (activeQualityPreference && activeQualityPreference !== 'auto')
             storageSetItem.call(sessionStorageRef, kickQualityKey, activeQualityPreference);
           else if (activeQualityPreference === 'auto')
@@ -263,7 +263,7 @@ internal sealed class KickPlaybackMemory
         const channel = context().channel;
         if (!channel) return;
         const label = (item.textContent || '').trim();
-        const match = label.match(/^(\\d{3,4})p/i);
+        const match = label.match(/^(\d{3,4})p/i);
         const preference = match ? match[1] : (/^auto$/i.test(label) ? 'auto' : null);
         if (!preference) return;
         activeQualityPreference = preference;
