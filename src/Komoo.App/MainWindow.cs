@@ -98,6 +98,10 @@ public sealed class MainWindow : Window
             DockPanel.SetDock(button, Dock.Right);
             bar.Children.Add(button);
         }
+        // WebView2 uses a native child HWND; WPF overlays above it are occluded
+        // by the HWND airspace boundary. Keep the fullscreen exit inside the toolbar.
+        DockPanel.SetDock(_fullscreenExit, Dock.Right);
+        bar.Children.Add(_fullscreenExit);
         var addressPanel = new DockPanel { LastChildFill = true, Margin = new Thickness(4, 0, 4, 0) };
         DockPanel.SetDock(_go, Dock.Right);
         addressPanel.Children.Add(_go);
@@ -125,13 +129,8 @@ public sealed class MainWindow : Window
         Grid.SetRow(_webHost, 1);
         root.Children.Add(_toolbar);
         root.Children.Add(_webHost);
-        _fullscreenExit.HorizontalAlignment = HorizontalAlignment.Right;
-        _fullscreenExit.VerticalAlignment = VerticalAlignment.Top;
         _fullscreenExit.ToolTip = _settings.Language == "ar" ? "الخروج من ملء الشاشة" : "Exit fullscreen";
         _fullscreenExit.Click += (_, _) => SetFullscreenMode(FullscreenMode.Normal);
-        Grid.SetRowSpan(_fullscreenExit, 2);
-        Panel.SetZIndex(_fullscreenExit, 10);
-        root.Children.Add(_fullscreenExit);
         Content = root;
 
         StateChanged += (_, _) => CaptureNormalBounds();
