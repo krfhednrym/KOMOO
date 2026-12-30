@@ -78,13 +78,17 @@ jobs:
           if (gh release list --limit 1) { vpk download github --repoUrl $repo --token $env:GH_TOKEN }
           vpk pack --packId KOMOO --packVersion $v --packDir publish --mainExe KOMOO.exe --msi --instLocation Either
           if (Test-Path 'release/components/manifest-draft.json') {
-            $componentSource = 'release/components/shortcuts'
-            $componentPackages = 'release/components/packages'
-            New-Item -ItemType Directory -Path $componentPackages -Force | Out-Null
-            $componentZip = Join-Path $componentPackages 'shortcuts-1.0.0.zip'
-            if (Test-Path $componentZip) { Remove-Item $componentZip -Force }
-            Compress-Archive -Path (Join-Path $componentSource '*') -DestinationPath $componentZip -CompressionLevel Optimal
-            ./tools/ComponentRelease/New-SignedManifest.ps1 -DraftPath 'release/components/manifest-draft.json' -PackageRoot 'release/components/packages' -OutputDirectory 'release/components/signed' -Repository $env:GITHUB_REPOSITORY -ReleaseTag "v$v"
+            if ([string]::IsNullOrWhiteSpace($env:KOMOO_COMPONENT_SIGNING_PRIVATE_KEY_PEM)) {
+              Write-Warning 'Component signing secret is not configured; publishing the core release only. No unsigned component manifest will be published.'
+            } else {
+              $componentSource = 'release/components/shortcuts'
+              $componentPackages = 'release/components/packages'
+              New-Item -ItemType Directory -Path $componentPackages -Force | Out-Null
+              $componentZip = Join-Path $componentPackages 'shortcuts-1.0.0.zip'
+              if (Test-Path $componentZip) { Remove-Item $componentZip -Force }
+              Compress-Archive -Path (Join-Path $componentSource '*') -DestinationPath $componentZip -CompressionLevel Optimal
+              ./tools/ComponentRelease/New-SignedManifest.ps1 -DraftPath 'release/components/manifest-draft.json' -PackageRoot 'release/components/packages' -OutputDirectory 'release/components/signed' -Repository $env:GITHUB_REPOSITORY -ReleaseTag "v$v"
+            }
           }
           vpk upload github --repoUrl $repo --token $env:GH_TOKEN --publish --releaseName "KOMOO $v" --tag "v$v" --targetCommitish $env:GITHUB_SHA
           if (Test-Path 'release/components/signed/manifest.json') {
