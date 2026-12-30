@@ -1155,3 +1155,9 @@ I did not edit your files. Time note: my earlier entries stamped "08:45" were wr
 - Build #873 then failed the assertion expecting `deltaCount=1; downgrade=False`. The previous script did not emit the actual plan line or local package cache contents.
 - Added diagnostics to print the exact plan, source trace, local `.nupkg` inventory, and feed manifest when the delta plan differs. Latest code commit: `86f670cae7225acad8af4ef93be8a73c82addf00`.
 - No update asset was downloaded and no apply/restart occurred. Next run must identify why the managed MSI install is not selecting the available v1→v2 delta.
+
+
+### 2026-12-30 10:xx Cairo — ChatGPT — Main post-merge CI for PR #19/#27 all green
+- Current main HEAD `9d78bd15f6d8ac21620649964ec2895cd3e9cb27`.
+- Post-merge Download engine #10 (`52726395142`), Real App #271 (`52726395202`), and Build #885 (`52726395191`) all completed successfully.
+- The queue hardening is now validated on main. The queue remains core-only; no downloader UI wiring was added by these PRs.
