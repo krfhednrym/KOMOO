@@ -272,7 +272,7 @@ public sealed class MainWindow : Window
         if (web is null) return;
         _showingHome = true;
         _address.Text = "";
-        web.NavigateToString(HomePage.Build(_settings.Language, Path.Combine(_dataFolder, "components"), _settings.HomeShortcuts));
+        web.NavigateToString(HomePage.Build(_settings.Language, Path.Combine(_dataFolder, "components"), _settings.HomeShortcuts, _settings.HomeShortcutsCustomized));
         _browserSession?.UpdateTab(_activeTabId, "about:blank", T("home"));
         RenderTabs();
     }
@@ -729,6 +729,7 @@ public sealed class MainWindow : Window
     {
         var manager = new ShortcutManagerWindow(this, _settings.HomeShortcuts, _settings.Language);
         manager.ShowDialog();
+        _settings.HomeShortcutsCustomized = true;
         _store.Save(_settings);
         if (_showingHome) NavigateHome();
     }
