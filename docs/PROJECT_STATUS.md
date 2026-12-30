@@ -67,7 +67,7 @@ The migration test is isolated to an ephemeral Windows runner. It must not publi
 - The old `CHECKPOINT.md` 08:45 entry says 25% and describes PR #17 as current; that is obsolete.
 - The old `NEXT_STEPS.md` top section refers to PR #8/#17 as active; obsolete.
 - `docs/MINDMAP.md` / `MINDMAP.mmd` / `MINDMAP.svg` and the first table in `docs/FEATURE_MATRIX.md` did not reflect merged #8/#10/#12/#13–#16/#18 or current #23/#26.
-- `docs/PROJECT_OVERVIEW.md`, `ROADMAP.md`, `TECHNICAL_DECISIONS.md`, `TESTING_STRATEGY.md`, `DEPENDENCIES_AND_LICENSES.md`, and `CHANGELOG.md` contained stale milestone/architecture claims; they have been reconciled on this branch. `ARCHITECTURE.md`, `ARCHITECTURE.mmd`, and `ARCHITECTURE.svg` now distinguish current WebView2 implementation from the unresolved Brave target decision.
+- `docs/PROJECT_OVERVIEW.md`, `ROADMAP.md`, `TECHNICAL_DECISIONS.md`, `TESTING_STRATEGY.md`, `DEPENDENCIES_AND_LICENSES.md`, `KICK_INTEGRATION_RESEARCH.md`, `USAGE_MONITOR_INTEGRATION.md`, and `CHANGELOG.md` contained stale milestone/architecture claims; they have been reconciled on this branch. `ARCHITECTURE.md`, `ARCHITECTURE.mmd`, and `ARCHITECTURE.svg` now distinguish current WebView2 implementation from the unresolved Brave target decision.
 - `KNOWN_ISSUES.md` still described address bar/Home/fullscreen and other fixes as pending in old PRs; the current state is now mapped here.
 - This file is the authoritative current snapshot. Historical log/register entries remain preserved and must not be rewritten.
 
