@@ -39,3 +39,9 @@
 - It combines the earlier fullscreen work, data-folder migration safety, browser-state/tab foundations, updater diagnostics, and MainWindow multi-tab integration. Older PRs #6, #7, and #9 are superseded by this branch but remain open until the integrated CI/review passes.
 - Windows CI run 52652064092 is in progress; no result is claimed yet.
 - No release or user-PC test. Overall progress remains 10%.
+
+
+## 2026-12-30 03:14 — Integrated PR #8 CI complete
+- Integrated head 44b4e1e4560f8e1d8e1a89006d41080237852ed2 passed Windows CI run 52652222422: core tests, Windows publish, package listing, app startup smoke, and artifact uploads all passed.
+- GitHub reports PR #8 clean/mergeable. It supersedes the separate ChatGPT PRs #6, #7, and #9.
+- Still not merged and not tested on the user's PC. No release yet; overall project progress remains 10%.
