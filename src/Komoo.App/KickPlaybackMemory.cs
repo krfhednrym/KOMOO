@@ -74,13 +74,26 @@ internal sealed class KickPlaybackMemory
                 vodId = message.VodId,
                 volume = saved.Volume,
                 currentTime = saved.CurrentTime,
-                playbackRate = saved.PlaybackRate
+                playbackRate = saved.PlaybackRate,
+                qualityHeight = saved.QualityHeight
             });
             try { core.PostWebMessageAsJson(restore); }
             catch (Exception e) when (e is InvalidOperationException or System.Runtime.InteropServices.COMException)
             {
                 Diagnostic?.Invoke($"Could not restore Kick playback state: {e.Message}");
             }
+            return;
+        }
+
+        if (message.Type == "quality")
+        {
+            if (message.QualityHeight is null)
+            {
+                SaveQuality(message.Channel, null);
+                return;
+            }
+            if (message.QualityHeight is >= 144 and <= 4320)
+                SaveQuality(message.Channel, message.QualityHeight);
             return;
         }
 
@@ -113,6 +126,17 @@ internal sealed class KickPlaybackMemory
             if (vodId is not null)
                 _state.Vods.TryGetValue(Key(channel, vodId), out vodState);
             return (channelState?.Volume, vodState?.CurrentTime, vodState?.PlaybackRate);
+        }
+    }
+
+    private void SaveQuality(string channel, int? qualityHeight)
+    {
+        lock (_gate)
+        {
+            if (!_state.Channels.TryGetValue(channel, out var channelState))
+                _state.Channels[channel] = channelState = new ChannelState();
+            channelState.QualityHeight = qualityHeight;
+            Persist();
         }
     }
 
@@ -179,7 +203,7 @@ internal sealed class KickPlaybackMemory
         public Dictionary<string, VodState> Vods { get; set; } = new(StringComparer.OrdinalIgnoreCase);
     }
 
-    private sealed class ChannelState { public ChannelState() { } public double? Volume { get; set; } }
+    private sealed class ChannelState { public ChannelState() { } public double? Volume { get; set; } public int? QualityHeight { get; set; } }
     private sealed class VodState { public VodState() { } public double? CurrentTime { get; set; } public double? PlaybackRate { get; set; } }
 
     private sealed class Message
@@ -192,6 +216,7 @@ internal sealed class KickPlaybackMemory
         public double? CurrentTime { get; set; }
         public double? Volume { get; set; }
         public double? PlaybackRate { get; set; }
+        public int? QualityHeight { get; set; }
     }
 
     private const string DocumentCreatedScript = """
