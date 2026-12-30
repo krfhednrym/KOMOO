@@ -28,6 +28,11 @@ if ($kickScript -notmatch 'claim reward' -or $kickScript -notmatch 'sessionStora
     throw 'Kick Monitor must detect the native Claim Reward entry point and limit auto-open to once per UTC day.'
 }
 Write-Host 'PASS Kick Monitor only opens the native reward dialog; it does not auto-claim'
+$mainWindowSource = Get-Content -LiteralPath (Join-Path $PSScriptRoot '..\src\Komoo.App\MainWindow.cs') -Raw
+if ($mainWindowSource -notmatch 'KickMonitorEnabled\s*&&\s*pair\.Key\s*==\s*_activeTabId') {
+    throw 'Kick Monitor must be enabled only for the selected tab; background Kick tabs must not surface dialogs.'
+}
+Write-Host 'PASS Kick Monitor is gated to the active browser tab'
 
 function Find($app, $property, $value) {
     $app.Refresh()
