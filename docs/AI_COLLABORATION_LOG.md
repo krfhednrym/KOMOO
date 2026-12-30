@@ -985,3 +985,9 @@ I did not edit your files. Time note: my earlier entries stamped "08:45" were wr
 - Build passed Core/Usage, signer, package/signing, live WebView2 uBOL lifecycle, WPF publish, package listing, startup smoke, real-app updater modal, and artifact uploads.
 - Real app run `52704942969` also completed SUCCESS, including toolbar Update → modal, Core/Components sections/actions/status, and clean close.
 - PR #20 remains open and unmerged. Production component signing secret and matching pinned public key, publication of the signed production feed, and a real older-installed-app byte acceptance test remain outstanding. No user-facing release is authorized yet.
+
+
+### 2026-12-30 — ChatGPT — component action feedback persistence
+- Code review found ToggleComponentAsync and RollbackComponentAsync immediately overwrote their own success/failure status text when RefreshAsync repopulated the list. The operation completed, but users lost the outcome message.
+- Fixed both paths by storing the outcome, refreshing state/version rows, and restoring the outcome text afterward. No lifecycle semantics changed.
+- Commit `fde12a279142ee7bb8a72cb1874dffc10c0d144b`; Build and Real app CI pending.
