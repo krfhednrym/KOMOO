@@ -1183,3 +1183,17 @@ PR #17 initial Windows CI attempt — compile failure
 - Scenario: rerun the installed MSI v1→v2 update check after adding diagnostics for the actual `UpdateInfo` plan, local package cache, and release-feed manifest.
 - Result: PENDING. Build #910 (`52727284545`) has passed Core/Usage and component signing tests and is currently in the live uBOL probe before the MSI migration step.
 - Follow-up / status: inspect the emitted `base`, `deltaCount`, `.nupkg` cache inventory, and feed manifest. Do not claim delta download/apply until the source wrapper records the actual delta asset.
+
+
+### 2026-12-30 — Build #52727517243: MSI migration and package preparation PASS; live UI activation PARTIAL/FAIL
+- Tester / environment: GitHub Actions Windows-latest; Build run `52727517243`, job `163188423192`; tested commit `83e03023bae148207e29dc042396e653f8f34975`.
+- Scenario: build three isolated versions, create MSI v1 install on D:, verify AppData/profile marker, then open the installed app updater to bootstrap v2, require a v2→v3 delta, and downgrade to v1.
+- Result:
+  - PASS: Core/Usage, component signing/payload tests, uBOL lifecycle probe, production publish, v1/v2/v3 test publishes, startup smoke and managed updater UI.
+  - PASS: MSI installed under D:, existing AppData settings and D: data marker preserved; normal tab/navigation automation passed.
+  - PASS: v2 and v3 delta packages generated and reconstructed byte-for-byte (141,136 bytes and 141,134 bytes respectively) against their 68.7 MB full packages.
+  - PARTIAL: actual installed-app updater opened and correctly planned v1→v2 as a full-package bootstrap (`deltaCount=0; downgrade=False`), which is allowed for the first MSI handoff.
+  - FAIL: test attempted `GetCurrentPattern(InvokePattern)` on a WebView2-hosted DOM updater control; UIA reported `Unsupported Pattern` before the download/apply/restart began. No live update was downloaded or applied.
+- Root cause: WebView2 DOM controls expose AutomationIds but may not expose the UIA InvokePattern. The test harness incorrectly assumed every such control supports InvokePattern.
+- Correction: commit `22db9b1777c3716f140e561a9d48e970772f2a70` uses `TryGetCurrentPattern` for Invoke/LegacyIAccessible, then focuses the element and sends Enter as the WebView2 keyboard activation fallback.
+- Follow-up / status: exact-head Build retest is queued after this correction. No live apply/restart or downgrade PASS is claimed.
