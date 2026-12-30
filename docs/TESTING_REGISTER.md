@@ -380,3 +380,12 @@ This file is the project's durable source of truth for test evidence and feedbac
 - Result: FAIL at app publish because `ComponentUpdatesWindow.cs` used `InvalidDataException` and `MemoryStream` without importing `System.IO`. Core tests and component release signer tests passed before publish.
 - Evidence / source: Build job 163063223430 log.
 - Follow-up / status: added `using System.IO;` in commit `afb5726a067ae184401d389bc5c0707afbae27fb`; Windows Build run 52689827203 is pending. Do not claim host UI build passed until that run completes.
+
+ 
+### 2026-12-30 — First Component Updates host integration — PASS
+- Tester / reviewer: GitHub Actions Windows runner.
+- Environment / conditions: app/UI head `afb5726a067ae184401d389bc5c0707afbae27fb`; run 52689827203.
+- Scenario: Core tests and signer tests; self-contained WPF publish; package listing; app startup smoke; artifact uploads.
+- Result: PASS. Full Windows Build succeeded. This validates compilation and startup, not interactive clicking/visual behavior of the new modal window.
+- Evidence / source: GitHub Actions run 52689827203.
+- Follow-up / status: later clean release-signer script at `18698269bc2a78c2ef531b24c5e803c92827a6e3` also passed full run 52690178667. Home page component consumption and malformed-pointer fallback tests were added after those runs and await latest CI.
