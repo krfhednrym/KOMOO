@@ -586,7 +586,7 @@ public sealed class ComponentUpdateManager(HttpClient httpClient)
                     ? GetActiveComponentDirectory(root, componentId)
                     : null;
                 await ComponentRuntimeRegistry.ApplyAsync(
-                    componentId, restoreEnabled, restoreDirectory, CancellationToken.None).ConfigureAwait(false);
+                    componentId, restoreEnabled, restoreDirectory, CancellationToken.None);
             }
             catch (Exception restoreError)
             {
