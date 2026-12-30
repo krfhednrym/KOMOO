@@ -169,7 +169,6 @@ public sealed class DownloadManagerWindow : Window
                 Margin = new Thickness(0, 0, 0, 4)
             };
             var layout = new DockPanel();
-            System.Windows.Automation.AutomationProperties.SetAutomationId(row, "KOMOO.DownloadItem");
             var actions = new StackPanel { Orientation = Orientation.Horizontal };
             var pause = new Button { Content = item.State == DownloadState.Running ? Text("pause") : Text("resume"), Margin = new Thickness(4, 0, 0, 0), MinWidth = 72 };
             var remove = new Button { Content = Text("remove"), Margin = new Thickness(4, 0, 0, 0), MinWidth = 72 };
@@ -189,7 +188,9 @@ public sealed class DownloadManagerWindow : Window
             layout.Children.Add(actions);
 
             var details = new StackPanel();
-            details.Children.Add(new TextBlock { Text = item.FileName, FontWeight = FontWeights.SemiBold });
+            var title = new TextBlock { Text = item.FileName, FontWeight = FontWeights.SemiBold };
+            System.Windows.Automation.AutomationProperties.SetAutomationId(title, "KOMOO.DownloadItem");
+            details.Children.Add(title);
             var host = Uri.TryCreate(item.Url, UriKind.Absolute, out var itemUri) ? itemUri.Host : Text("invalidSavedUrl");
             var progress = item.Progress;
             var outcomeText = item.State == DownloadState.Failed && item.Outcome is not null
