@@ -579,7 +579,7 @@ public sealed class MainWindow : Window
     {
         var session = _browserSession;
         var core = web.CoreWebView2;
-        if (session is null || core is null) return;
+        if (session is null || core is null || web.Visibility != Visibility.Collapsed) return;
         try
         {
             session.UpdateTabSnapshot(tabId, core.Source, core.DocumentTitle);
