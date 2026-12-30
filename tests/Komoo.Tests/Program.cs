@@ -408,7 +408,13 @@ File.WriteAllText(Path.Combine(homeContentRoot, "homepage", "active.json"), """{
 var disabledHomeContent = ComponentContentStore.LoadHomePageContent(homeContentRoot, defaultHomeContent);
 File.WriteAllText(Path.Combine(homeContentRoot, "homepage", "active.json"), """{"version":"1.0.0","enabled":true}""");
 File.WriteAllText(Path.Combine(homeContentDirectory, "homepage.json"),
-    """{"headingEn":"<script>","subtitleEn":"Updated English text","headingAr":"كومو محدث","subtitleAr":"نص عربي محدث"}""");
+    System.Text.Json.JsonSerializer.Serialize(new
+    {
+        headingEn = new string('x', 101),
+        subtitleEn = "Updated English text",
+        headingAr = "كومو محدث",
+        subtitleAr = "نص عربي محدث"
+    }));
 var invalidHomeContent = ComponentContentStore.LoadHomePageContent(homeContentRoot, defaultHomeContent);
 Check(loadedHomeContent.HeadingEn == "Updated KOMOO" && loadedHomeContent.HeadingAr == "كومو محدث"
     && ReferenceEquals(disabledHomeContent, defaultHomeContent)
