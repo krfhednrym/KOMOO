@@ -652,3 +652,10 @@ My suggestion (not user-approved): page video fullscreen should use the mode the
 - Preserved the additional test for runtime handler rejection during update, which verifies the previous active version is restored, and disable/re-enable calls the handler with the correct active content directory.
 - Reconciled duplicate runtime test variable names from parallel edits and serialized runtime transitions per component with a per-component semaphore in `ComponentRuntimeRegistry`.
 - Latest head `462c2ad46e8b45a1e66f777e8a1e710732477a05`; Windows Build run `52693446584` queued. This run also validates the corrected signer script and repository payload builder. No pass claimed yet.
+
+ 
+### 2026-12-30 — ChatGPT — component package pipeline and mainline sync CI pass
+- Full Windows Build run `52694207037` passed: Core tests, newly merged Usage tests, standalone signer tests, repository payload builder/signing test, WPF publish, package listing, startup smoke, and both artifacts.
+- The component release workflow correctly skipped on a feature branch; the Core release job also skipped.
+- Synchronized PR #17 with current main after PRs #10, #12, and #18 merged. The merge commit preserves the mainline Usage tests, app-test workflow, download workflow, Claude's latest collaboration entries, and the complete modular updater branch changes. PR #17 is now based on current main with no behind commits.
+- A later runtime transaction refinement now attempts to reapply the previous runtime handler state after restoring the previous active pointer if an activation/disable/rollback operation fails. The failure fixture was changed to fail once so compensation can be verified; run `52694413272` is in progress.
