@@ -786,3 +786,11 @@ PR #17 initial Windows CI attempt — compile failure
 - Fix: centralize gate lookup by normalized component-store path and use the same gate for apply/update, disable/re-enable, and rollback. Rollback now also verifies the retained installed content hash before switching the active pointer.
 - Regression test commit: `720938f14dfcb02dd5241891839518b251969331`. It starts a blocked update of the currently active component, requests disable while download is blocked, then asserts disable waits and the final newly updated version remains disabled.
 - CI: Build `52703973607`, Real app test `52703973698`; pending.
+
+
+### 2026-12-30 — Integrated updater Build workflow — PASS
+- Run: Build #597, run ID `52703409778`, merge checkout for the updater UI harness revision.
+- Passed: Core tests; Usage tests; manifest signer tests; component payload packaging/signing tests; live WebView2 uBOL enable/disable/update/rollback probe; WPF win-x64 self-contained publish; dependency/package listing; app startup smoke; real-app navigation and updater UI test; both artifact uploads.
+- Real-app modal test independently passed in Real app run #77 (`52703409815`), including all required Core/Components controls, populated status, and modal close.
+- Result: full Build workflow PASS. This is not yet validation of the later shared lifecycle gate change (commits `1be1b586` / `720938f`); their dedicated CI is `52703973607` and `52703973698`, still pending.
+- Production signing/feed and installed-old-app byte acceptance remain blockers.
