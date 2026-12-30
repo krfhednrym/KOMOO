@@ -19,7 +19,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           $ErrorActionPreference = 'Stop'
-          gh release view -R uBlockOrigin/uBOL-home --json tagName,assets --jq '.tagName, .assets[].name'
-          gh release download -R uBlockOrigin/uBOL-home --pattern '*chromium*.zip' -D dl
+          gh release view 2026.1228.1533 -R uBlockOrigin/uBOL-home --json tagName,assets --jq '.tagName, .assets[].name'
+          gh release download 2026.1228.1533 -R uBlockOrigin/uBOL-home --pattern '*chromium.zip' -D dl
           Expand-Archive (Get-ChildItem dl/*.zip | Select-Object -First 1) -DestinationPath ubol
       - run: dotnet run --project tests/Komoo.AdBlockProbe -- ubol
