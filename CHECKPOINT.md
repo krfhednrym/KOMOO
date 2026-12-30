@@ -9,3 +9,13 @@
 - ChatGPT independently reviewed data migration and opened PR #2 with staged copy + SHA-256 verification; GitHub Actions Build run #7 passed, PR remains open and unmerged pending review.
 - **Browser UX implementation:** ChatGPT opened PR #3 adding a visible Go arrow, easier address selection, and a bilingual home page with Google search plus quick links. PR is open; no Actions run was returned yet, and it has not been built/run on the user's PC.
 - **Next:** review PR #3 and its CI; review PR #2 (CI passed) separately. Then merge/release only after review and ask the user to validate the new build. Separately confirm the exact data-folder path and selection method. Keep translation explicitly planned, not falsely marked tested.
+
+
+## 2026-12-30 — continuation after the non-blocking-work rule
+- The project now has a mandatory rule: pending CI/AI/user tests do not pause independent development. See `CLAUDE.md` and `docs/TESTING_REGISTER.md`.
+- PR #6 fullscreen: original head `5f49ed73fecbe39e116eb18c4e5865cfdf1ec16d` passed Windows CI; follow-up head `c056caffb20bc65e7230ba4fcc8e16ab3bed0180` adds distinct controls and full-primary-screen immersive bounds. Follow-up CI pending; not user-tested.
+- PR #7 data migration: initial test run exposed a test setup error (pending destination was not saved before simulated restart). Corrected test head `c1ae4dbf34cd08be2a4d3fd923e32bb52d099ce8` passed CI. Further safety hardening is on head `e4ac8f79b6e72761123d184c0dfb7c2d8b362112` (drive-root path handling, invalid-path rejection, reparse-point protection); CI pending. Not user-tested.
+- PR #8 M3 core: persisted tab/session, bookmarks/history models and manager, URL-scheme filtering, and conservative memory-saver eligibility policy. Earlier head `f04719306b99b922e2bdce58a661cfe2885ceba0` passed CI; current head `9e04cda1c54027f8b58080c0e8c95f47113a0ca1` adds tab lifecycle/history/bookmark operations and has CI pending. Visible browser UI and actual WebView2 suspension are not yet implemented.
+- PR #9 M2 updater diagnostics: records Velopack's proposed delta chain, package sizes, elapsed time, and prepared update in `%LocalAppData%\\KOMOO\\logs\\update-diagnostics.log`; CI pending. It does not force deltas or prove which bytes were downloaded. User's prior ~65 MB observation remains unexplained pending an installed-release test and logs.
+- No new release has been published from these PRs. Do not ask the user to test until the agreed integrated batch is merged and a new release is available.
+- Overall progress percentage remains at the prior checkpoint pending completion of a full milestone; no percentage increase claimed.
