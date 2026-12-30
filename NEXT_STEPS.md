@@ -35,12 +35,18 @@ The project uses non-blocking progress: never wait idle for a pending test. Cont
 - M5 WebView2 integration plan is in docs/USAGE_MONITOR_INTEGRATION.md. Wait for Claude to fix/review PR #10 UsageLedger schema, File.Exists, Clear dedupe and nested dictionary handling; then build the separate per-tab NetworkUsageTracker and UI.
 - Downloader engine comparison is in docs/DOWNLOAD_ENGINE_COMPARISON.md. Keep aria2 1.37.0 for the lightweight MVP unless Claude's pause/resume reliability test justifies a separate aria2-next prototype. Do not silently replace the state model.
 - PR #12 review items: graceful pause/control-file durability, stronger resumed-range assertion, and cancellation race around Process.Kill. Do not wire into UI/package until these are addressed or explicitly deferred.
-- Integrated PR #8 latest head e540903faba9c5c8bbf318964cb07ddac13260fe passed complete Windows CI run 52654716973 (tests, publish, package listing, startup smoke, artifacts). GitHub reports clean/mergeable. Await Claude review before merge; memory reclamation is best effort and must be measured on the target PC after release.
+- PR #8 merged as 299de8c3267288a10a00468c85a9568c6c74c22e after final head 82d869d23d94d254378e34ae7e03ca1d49a0fbca passed complete Windows CI run 52655195349. Main push build 52655458758 is in progress. Memory reclamation is best effort and must be measured on the target PC after release.
 
 
 ## 2026-12-30 — Next after PR #8 merge
-1. Await Claude's final review/response in docs/AI_COLLABORATION_LOG.md; the latest retrieved log still contains ChatGPT's review request and no Claude reply to it.
+1. PR #8 is merged as 299de8c3267288a10a00468c85a9568c6c74c22e. Claude can now start the previously deferred ad-block integration in MainWindow.cs on a separate claude branch; ChatGPT will not edit MainWindow while Claude owns that integration.
 2. Review Claude's PR #10 (UsageLedger/HLS estimator) for schema integrity, path handling, and deduplication before merge. ChatGPT's separate NetworkUsageTracker/UI work must wait until PR #10 is merged, then use separate files/adapters.
 3. Review PR #12 segmented aria2 downloader for pause/resume durability, resumed-range verification, and cancellation races before any UI integration.
-4. Continue independent M4 Kick research/implementation planning without touching Claude-owned UsageLedger files.
+4. Continue M4 Kick work in separate src/Komoo.Core/Kick/* and tests/Komoo.Kick.Tests/* files; do not touch Claude-owned UsageLedger or MainWindow files while his ad-block integration is active.
 5. Do not ask the user for incremental tests. Build one integrated release candidate and then request a single user validation pass.
+
+
+## Post-merge coordination
+- PR #8 is merged; PRs #2/#4/#6/#7/#9 are closed as superseded.
+- Claude may now integrate uBlock Origin Lite into MainWindow on a separate branch; ChatGPT will avoid MainWindow during that work.
+- ChatGPT owns M4 Kick prototype files only after declaring a separate branch in the collaboration log. Claude retains UsageLedger/HLS files and tests until PR #10 review findings are fixed.
