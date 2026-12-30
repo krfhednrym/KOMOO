@@ -778,3 +778,11 @@ PR #17 initial Windows CI attempt — compile failure
 - Required controls verified: `KOMOO.CoreUpdateHeader`, `KOMOO.CoreInstalledVersion`, `KOMOO.ComponentUpdateHeader`, `KOMOO.CheckCoreUpdate`, `KOMOO.InstallCoreUpdate`, `KOMOO.CheckComponents`, and `KOMOO.UpdateStatus`.
 - Result: PASS. This verifies the updater modal shell and visible status UI in CI; it does not validate a signed production feed or real component download/install from production.
 - Paired Build run `52703409778`: Core/Usage tests, manifest signing tests, component package/signing tests passed; live WebView2 probe still running at time of entry.
+
+
+### 2026-12-30 — Component lifecycle operation serialization — PENDING CI
+- Code commit: `1be1b586dbecde2c61914dcfd770317f0a244441`.
+- Review found a race: update operations used a per-component semaphore, but disable/re-enable and rollback changed the active pointer outside that semaphore. A disable issued during a package download could be overwritten by the update's stale Enabled flag during activation.
+- Fix: centralize gate lookup by normalized component-store path and use the same gate for apply/update, disable/re-enable, and rollback. Rollback now also verifies the retained installed content hash before switching the active pointer.
+- Regression test commit: `720938f14dfcb02dd5241891839518b251969331`. It starts a blocked update of the currently active component, requests disable while download is blocked, then asserts disable waits and the final newly updated version remains disabled.
+- CI: Build `52703973607`, Real app test `52703973698`; pending.
