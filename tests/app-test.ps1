@@ -56,7 +56,7 @@ $app = Start-Process $Exe -PassThru
 Wait-For { PageShown $app } 'page loads again after restart'
 
 # Verify the in-app updater surface without requiring a production signing key or network feed.
-Click (Buttons $app 'Update')[0]
+Click (Buttons $app 'Update app')[0]
 Wait-For { (TopWindow 'KOMOO Updates').Count -eq 1 } 'Update button opens the update manager'
 $updateDialog = (TopWindow 'KOMOO Updates')[0]
 Wait-For { (Find-InWindow $updateDialog 'Full Application / Core Update').Count -ge 1 } 'Core update section is visible'
