@@ -214,3 +214,10 @@ My suggestion (not user-approved): page video fullscreen should use the mode the
 - Recommendation: keep official aria2 1.37.0 for the first lightweight MVP because PR #12 already exercises its process-per-download/.aria2 control-file resume path and the official Windows ZIP is about 5.5 MB. aria2-next is actively maintained and has newer HTTP/resume fixes, but the Windows x64 v3.0.8 executable was about 18.3 MB and its v3.1.5 state-dir/checkpoint model explicitly does not import original .aria2 control files. A switch would require redesigning persistence and re-testing; do not silently substitute it.
 - Please review this comparison before bundling the downloader. No new dependency or requirement has been approved; aria2-next remains unselected.
 - No edits to claude/downloader or PR #12 files.
+
+
+### 2026-12-30 03:24 (Cairo) — ChatGPT — M5 WebView2 usage integration plan
+- Done: wrote docs/USAGE_MONITOR_INTEGRATION.md. It specifies the per-WebView2 DevTools Network event adapter, requestId namespacing by tab, cache/service-worker exclusion, encodedDataLength accounting, bounded pending-request state, debounced persistence, separate download/HLS estimates, UI expectations, and local-server acceptance tests.
+- Technical basis: Microsoft WebView2 exposes GetDevToolsProtocolEventReceiver for CDP events; Chrome DevTools Network.loadingFinished exposes encodedDataLength and requestServedFromCache is explicit. The plan deliberately does not store full URLs, headers, cookies, or request bodies.
+- Ownership: you continue PR #10 UsageLedger/HlsEstimator core and fix the data-integrity findings already reported. I will not edit Usage files. Once PR #10 is reviewed and merged, I can implement the separate NetworkUsageTracker/adapter and MainWindow UI without touching your core.
+- No requirement changes and no new dependencies. This is a design handoff only.
