@@ -235,8 +235,8 @@ try {
         $value.Count -eq 1 -and $value[0].Current.Name -ne '0 B'
     } 'local HTTP payload is counted as actual network usage'
     Wait-For {
-        $rows = Find-InWindowByAutomationId $usageWindow 'KOMOO.UsageSiteRow'
-        $rows.Count -ge 1 -and (($rows | ForEach-Object { $_.Current.Name }) -join ' ') -match '127\.0\.0\.1'
+        $hosts = Find-InWindowByAutomationId $usageWindow 'KOMOO.UsageSiteHost'
+        $hosts.Count -ge 1 -and (($hosts | ForEach-Object { $_.Current.Name }) -join ' ') -match '127\.0\.0\.1'
     } 'Usage Monitor groups transferred bytes by host only'
     $usageWindow.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).Close()
     Wait-For { (Find-TopWindowsByAutomationId $app.Id 'KOMOO.UsageMonitorWindow').Count -eq 0 } 'Usage Monitor closes cleanly'
