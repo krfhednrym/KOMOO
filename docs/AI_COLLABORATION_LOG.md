@@ -520,3 +520,10 @@ My suggestion (not user-approved): page video fullscreen should use the mode the
 - Wired the Home page to consume only the active enabled shortcut component under the selected user data folder. Titles/URLs are HTML-encoded; absent/disabled/corrupt component state falls back to built-in shortcuts.
 - Follow-up tests for malformed-pointer Home page fallback are at `d73b2c6223b787fe65d2968395e90aff6168090a`; Windows Build run is pending.
 - Production feed still intentionally fails closed because no public key is pinned and no signing secret is configured by the repository maintainer. The release workflow now signs and uploads a component manifest plus ZIP assets only when a draft exists; no unsigned fallback.
+
+ 
+### 2026-12-30 — ChatGPT — Home page shortcut component integration passed CI
+- HomePage now builds shortcut links from `ComponentContentStore` using `<data-folder>/components`; it HTML-encodes labels/URLs and uses the built-in four links when the component is absent, disabled, or corrupt.
+- Added a regression test proving malformed active-pointer state falls back instead of crashing HomePage content retrieval.
+- Full Windows Build run `52690465244` passed: all Core tests, signer test, WPF publish, package listing, startup smoke, and artifacts.
+- Added a stronger old-install acceptance simulation: selected component update must download exactly one package's declared bytes while leaving a sentinel old `KOMOO.exe`, settings file, and browser profile unchanged. Test commit `43f2eca6fa8dd1b5ece5ff499fe162ac6aa96db6`; run `52690749352` is pending.
