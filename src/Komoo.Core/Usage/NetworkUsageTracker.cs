@@ -75,6 +75,8 @@ public sealed class NetworkUsageTracker
             _pending.Remove(key);
     }
 
+    public void ClearAll() => _pending.Clear();
+
     public static bool TryGetHost(string? url, out string host)
     {
         host = "";
