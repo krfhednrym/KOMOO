@@ -108,6 +108,35 @@ Check(!File.Exists(partial + ".komoo") && !File.Exists(partial + ".aria2"), "no 
 Check(await new Aria2Downloader(Path.Combine(folder, "no-aria2")).RunAsync(new(url, folder, "e.bin")) == DownloadOutcome.EngineMissing
     && !File.Exists(Path.Combine(folder, "e.bin.komoo")), "missing engine reported without leftovers");
 
+// Queue: the list survives a restart and a real download continues from where it stopped.
+var list = Path.Combine(folder, "list", "downloads.json");
+async Task Until(Func<bool> done) { for (var i = 0; i < 600 && !done(); i++) await Task.Delay(50); }
+delay = 60;
+var queue = new DownloadQueue(list, downloader.RunAsync, parallel: 1);
+var first = queue.Add(url, folder, "q1.bin", 4);
+var second = queue.Add(url, folder, "q2.bin", 4);
+Check(first.State == DownloadState.Running && second.State == DownloadState.Queued, "only the allowed number run at once");
+Check(!queue.Remove(first.Id), "a running download cannot be removed");
+await Task.Delay(1200);
+await queue.CloseAsync();
+Check(first.State == DownloadState.Paused && second.State == DownloadState.Paused, "closing pauses everything");
+
+delay = 0;
+var reopened = new DownloadQueue(list, downloader.RunAsync, parallel: 1);
+Check(reopened.Items.Count == 2 && reopened.Items.All(i => i.State == DownloadState.Paused), "list is back after restart, nothing starts alone");
+foreach (var item in reopened.Items.ToArray()) reopened.Resume(item.Id);
+await Until(() => reopened.Items.All(i => i.State == DownloadState.Completed));
+Check(reopened.Items.All(i => i.State == DownloadState.Completed)
+    && Hash(Path.Combine(folder, "q1.bin")) == expected && Hash(Path.Combine(folder, "q2.bin")) == expected, "both finish and match");
+Check(reopened.Remove(reopened.Items[0].Id) && File.Exists(Path.Combine(folder, "q1.bin")), "removing an entry keeps the file");
+
+File.WriteAllText(list, "[null]");
+var damaged = new DownloadQueue(list, downloader.RunAsync);
+Check(damaged.Items.Count == 0 && damaged.CanSave && Directory.GetFiles(Path.GetDirectoryName(list)!, "*.broken").Length == 1, "damaged list is backed up");
+var refused = false;
+try { damaged.Add(url, folder, "../x"); } catch (ArgumentException) { refused = true; }
+Check(refused && damaged.Items.Count == 0, "unsafe name never enters the list");
+
 server.Stop();
 Directory.Delete(folder, true);
 Console.WriteLine(failed == 0 ? "ALL PASSED" : $"{failed} FAILED");
