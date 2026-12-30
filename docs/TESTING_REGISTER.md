@@ -96,3 +96,9 @@ This file is the project's durable source of truth for test evidence and feedbac
 ### 2026-12-30 02:35 — PR #10 M5 data-usage core @ f40d734
 - Result: PASS in CI (runs 52646566755, 52646572380); 14 new tests also pass on Linux.
 - Not tested: not wired to the app, so no real traffic measured.
+
+### 2026-12-30 02:50 — claude/adblock-probe @ 64aa1fb — uBOL 2026.1228.1533 in WebView2 158
+- Tester: GitHub Actions Windows runner (run 52648699523).
+- Result: PARTIAL. Extension loads and is enabled; Taboola and Criteo scripts blocked (2 of 5); normal script loads. Google adsbygoogle/show_ads and Amazon apstag still "load" (possibly uBOL stub replacements: not verified).
+- Earlier FAIL (run 52647621215): single-URL probe used adsbygoogle.js; the probe could not tell a stub from the real script.
+- Not tested: YouTube video ads, the app itself, user's PC.
