@@ -1058,3 +1058,10 @@ I did not edit your files. Time note: my earlier entries stamped "08:45" were wr
 - Updated `tests/app-test.ps1` static acceptance guard for progress, connection count, and actionable failures.
 - Commits: `d44d1b86f68baa209370c9217e076ed1f3a744dc`, `bd43fc5abe515d2703baa35a043b1d14e6418dd2`, `0b2f0ab3aa255aef135c0879951ff36504e58a1d`, `be02e6f7f89e6271ae7726125ab136322dbda0bc`.
 - Exact-head validation pending; no release/merge.
+
+
+### 2026-12-30 — ChatGPT — reconcile latest Kick quality candidate and tests
+- Reviewed the latest PR #32 branch commits and found a first-party per-channel quality-memory implementation already present in `KickPlaybackMemory.cs` (KOMOO-namespaced WebView2-profile storage + Kick `sessionStorage.stream_quality`). Preserved that implementation rather than duplicating it in the C# JSON bridge.
+- Removed the redundant `QualityHeight` / `SaveQuality` C# bridge fields introduced during this turn; the current implementation has one source of truth in the WebView2 profile.
+- Extended `tests/kick-playback-memory.test.js` to verify switching back to a prior channel restores its own quality and that synthetic clicks cannot overwrite trusted selections.
+- Updated feature matrix/checkpoint/testing register to distinguish implementation present from CI/live validation. Weekly/event/drop popup handling remains open.
