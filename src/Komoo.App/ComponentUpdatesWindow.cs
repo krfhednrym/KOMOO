@@ -253,7 +253,11 @@ public sealed class ComponentUpdatesWindow : Window
             Margin = new Thickness(0, 0, 8, 0),
             Padding = new Thickness(10, 4, 10, 4)
         };
-        toggle.Click += async (_, _) => await ToggleComponentAsync(item.Package.Id, !item.Enabled);
+        toggle.Click += async (_, _) =>
+        {
+            toggle.IsEnabled = false;
+            await ToggleComponentAsync(item.Package.Id, !item.Enabled);
+        };
         actions.Children.Add(toggle);
 
         if (item.VersionHistory.Count > 0)
@@ -313,7 +317,7 @@ public sealed class ComponentUpdatesWindow : Window
         var previousDirectory = ComponentUpdateManager.GetActiveComponentDirectory(_componentsRoot, componentId);
         try
         {
-            ComponentUpdateManager.SetComponentEnabled(_componentsRoot, componentId, enabled);
+            await ComponentUpdateManager.SetComponentEnabledAsync(_componentsRoot, componentId, enabled);
             var activeDirectory = enabled
                 ? ComponentUpdateManager.GetActiveComponentDirectory(_componentsRoot, componentId)
                 : null;
