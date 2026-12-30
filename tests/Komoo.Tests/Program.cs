@@ -795,7 +795,7 @@ try
 
     transactionHandler.FailWhenEnabled = false;
     await ComponentUpdateManager.SetComponentEnabledAsync(P("component-store"), "shortcuts", false);
-    var disabledCall = transactionHandler.LastEnabled == false && transactionHandler.LastDirectory is null;
+    var disabledCall = transactionHandler.LastEnabled == false && transactionHandler.LastContentDirectory is null;
     await ComponentUpdateManager.SetComponentEnabledAsync(P("component-store"), "shortcuts", true);
     Check(disabledCall && transactionHandler.LastEnabled == true
         && transactionHandler.LastDirectory is not null
