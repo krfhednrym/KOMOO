@@ -756,3 +756,10 @@ PR #17 initial Windows CI attempt — compile failure
 - Environment / conditions: follow-up to run `52703133320`; controller-thread UIA invocation no longer failed immediately, but the observer did not complete within its 20-second watchdog. The run was still in progress when inspected.
 - Change: replace UIA RootElement-only top-level discovery with native Win32 `EnumWindows` + process-ID filtering and title matching. The observer inspects the dialog through UIA after obtaining its HWND, verifies all required update controls and feed status, then closes it. A timeout reports all visible process-owned HWND titles and attempts to close unexpected extra owned windows to release a blocked ShowDialog call.
 - Result: PENDING. Commit `a145d69908d053ec4be9082831ed5c63db1c4461`; await Build and Real app UI runs.
+
+
+### 2026-12-30 — Updater click handler and modal creation confirmed — UIA observer limitation
+- Tester / reviewer: GitHub Actions Windows runner; Real app test run `52703133320`, job `163107115800`.
+- Scenario: click the Update toolbar button and detect the resulting owned WPF dialog.
+- Result: the app-side log conclusively shows `Toolbar Update click received`, `Updater window construction started`, `Updater window constructed; ShowDialog starting`. Thus the real toolbar click handler runs, the dialog is constructed, and `ShowDialog` is entered. The earlier failure was not a missing click handler or constructor failure; the observer failed to discover/close the owned modal through UIA RootElement enumeration.
+- Follow-up / status: native Win32 top-level HWND enumeration is now implemented in test commit `a145d69908d053ec4be9082831ed5c63db1c4461`. Await the corresponding real-app run before marking the modal test PASS.
