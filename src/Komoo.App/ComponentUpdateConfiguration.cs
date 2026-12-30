@@ -7,10 +7,10 @@ namespace Komoo.App;
 internal static class ComponentUpdateConfiguration
 {
     public static Uri? ManifestUri { get; } =
-        new("https://github.com/krfhednrym/KOMOO/releases/latest/download/manifest.json");
+        new("https://github.com/krfhednrym/KOMOO/releases/download/components/manifest.json");
 
     public static Uri? SignatureUri { get; } =
-        new("https://github.com/krfhednrym/KOMOO/releases/latest/download/manifest.sig");
+        new("https://github.com/krfhednrym/KOMOO/releases/download/components/manifest.sig");
 
     // Do not populate with an unverified or manifest-supplied key.
     public static string? PinnedPublicKeyPem { get; } = null;
