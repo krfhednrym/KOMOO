@@ -67,6 +67,15 @@ public sealed class BrowserSessionManager
         return true;
     }
 
+    public bool SetMemorySaverEnabled(Guid tabId, bool enabled)
+    {
+        var tab = State.Tabs.FirstOrDefault(item => item.Id == tabId);
+        if (tab is null) return false;
+        tab.MemorySaverEnabled = enabled;
+        Save();
+        return true;
+    }
+
     public bool SetSuspended(Guid tabId, bool isSuspended)
     {
         var tab = State.Tabs.FirstOrDefault(item => item.Id == tabId);
