@@ -1090,3 +1090,11 @@ PR #17 initial Windows CI attempt — compile failure
 - Result: PASS. The normal app build, which does not set `KOMOOEnableLocalUpdateTest`, published and passed the full portable app test. This confirms the default production path remains unaffected by the conditional test hook.
 - Evidence / source: Real App #214 job steps 4–5 completed successfully.
 - Follow-up / status: The separate test-symbol build and live local-feed update path still need the Build workflow to complete.
+
+
+### 2026-12-30 — CI-only local update source compiles successfully
+- Tester / environment: GitHub Actions Windows-latest; Build #812 run `52721713144`.
+- Scenario: normal production publish followed by a second self-contained publish with `KOMOOEnableLocalUpdateTest=true`, compiling `SimpleFileSource`, `TracingUpdateSource`, and test-only downgrade options.
+- Result: PASS for compilation/publish of the test-symbol variant (Build step 10 completed successfully). Core/Usage/component tests, uBOL probe, production publish, package listing and startup smoke also passed in this run; portable app UI step is still running.
+- Evidence / source: Build #812 job `163168868638`, step 10.
+- Follow-up / status: This does not yet exercise the local feed or installed-app update. The latest two-version live-update test is Build #832 and remains pending.
