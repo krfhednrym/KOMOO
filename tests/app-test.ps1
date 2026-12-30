@@ -171,6 +171,17 @@ public static class KomooWindowDiscovery {
         if ($found.Count -lt 1) { throw "Updater dialog is missing required UI element '$id'." }
         Write-Output "PASS updater contains $id"
     }
+    $migrationCondition = New-Object System.Windows.Automation.PropertyCondition $automationElement::AutomationIdProperty, 'KOMOO.InstallManagedBuild'
+    $migrationElements = $dialog.FindAll([System.Windows.Automation.TreeScope]::Descendants, $migrationCondition)
+    if ($migrationElements.Count -ne 1 -or -not $migrationElements[0].Current.IsEnabled) {
+        throw 'Portable build must expose one enabled one-time managed-installer action.'
+    }
+    $coreCheckCondition = New-Object System.Windows.Automation.PropertyCondition $automationElement::AutomationIdProperty, 'KOMOO.CheckCoreUpdate'
+    $coreCheckElements = $dialog.FindAll([System.Windows.Automation.TreeScope]::Descendants, $coreCheckCondition)
+    if ($coreCheckElements.Count -ne 1 -or $coreCheckElements[0].Current.IsEnabled) {
+        throw 'Portable build must not offer the Velopack in-app update check before migration.'
+    }
+    Write-Output 'PASS portable build exposes migration action and disables managed updater controls'
     $statusCondition = New-Object System.Windows.Automation.PropertyCondition $automationElement::AutomationIdProperty, 'KOMOO.UpdateStatus'
     $statusElements = $dialog.FindAll([System.Windows.Automation.TreeScope]::Descendants, $statusCondition)
     if ($statusElements.Count -lt 1 -or [string]::IsNullOrWhiteSpace($statusElements[0].Current.Name)) {
