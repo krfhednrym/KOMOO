@@ -78,3 +78,9 @@ Source availability and license of Mo'Kick, Kick Augmenter and Kick Monitor: **n
 - Read-only anonymous Pusher transport, public chatroom resolver/manual ID fallback, message/sender/badge/deleted-message mapping, and emote segmentation are integrated.
 - PusherClient 2.2.1 increased the self-contained win-x64 artifact by 385,689 bytes (~0.59%); full KickLib was rejected due Puppeteer dependencies and +3.7MB footprint.
 - Not UI-integrated, not live-tested against Kick, and not tested on user's PC. No release until these checks are completed.
+
+
+## M4 live transport verification — 2026-12-30
+- PR #15 merged as 6c196c94dffe88db478845227d5b679d64700f7b; includes explicit Pusher subscription confirmation.
+- Live smoke run 52658840693 passed against public chatroom 668: all three channels subscribed, 15 messages observed in 10 seconds, no message content logged, clean disconnect.
+- GitHub Windows runner only; Windows 10 user-PC validation and UI integration remain pending.
