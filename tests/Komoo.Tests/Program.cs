@@ -816,9 +816,13 @@ try
         var retried = await new ComponentUpdateManager(retryHttp).ApplyAsync(
             new Uri("https://updates.example/manifest.json"), runtimeUpdateSignature,
             componentSigningKey.ExportSubjectPublicKeyInfoPem(), "0.1.1", P("component-store"));
+        var postRetryState = ComponentUpdateManager.GetComponentState(P("component-store"), "shortcuts");
         Check(retried.Count == 1
-            && ComponentUpdateManager.GetComponentState(P("component-store"), "shortcuts").ActiveVersion == "1.2.0",
-            "component update can be retried successfully after a prior runtime activation failure");
+            && postRetryState.ActiveVersion == "1.2.0"
+            && postRetryState.InstalledVersions.Contains("1.2.0")
+            && postRetryState.InstalledVersions.Contains("1.1.0")
+            && !postRetryState.InstalledVersions.Contains("1.0.0"),
+            "component update retries after activation failure and retains only active plus immediate rollback version");
     }
 
     await ComponentUpdateManager.SetComponentEnabledAsync(P("component-store"), "shortcuts", false);
