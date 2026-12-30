@@ -505,3 +505,12 @@ PR #17 initial Windows CI attempt — compile failure
 - Scenarios: runtime handler enable/disable; failed runtime activation restores previous component active pointer; async disable/re-enable invokes runtime handler with active directory; per-component runtime calls serialized; signer and payload builder scripts; full WPF publish/startup smoke.
 - Result: PENDING. Earlier run 52693130578 failed due duplicate test variable names and mismatched runtime handler fixture names from parallel edits; these were reconciled before the latest run.
 - Follow-up / status: await full Windows Build. Do not claim live runtime disable for uBOL until Claude's WebView2 adapter registers `IComponentRuntimeHandler` and its own profile-level tests pass.
+
+ 
+### 2026-12-30 — Merged-main integration and repository component payload pipeline — PASS
+- Tester / reviewer: GitHub Actions Windows runner.
+- Environment / conditions: synchronized branch head before the final runtime compensation refinement; run 52694207037.
+- Scenarios: Core updater/runtime tests; Usage test project; signer script tests; repository package builder + payload/signature validation; WPF self-contained publish; package listing; startup smoke; artifacts.
+- Result: PASS. All build steps succeeded. Both app and component release jobs correctly skipped on the feature branch.
+- Evidence / source: GitHub Actions run 52694207037.
+- Follow-up / status: final runtime compensation test changes are in run 52694413272; await that full run before claiming the latest branch head is green.
