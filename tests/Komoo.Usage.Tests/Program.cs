@@ -88,21 +88,13 @@ tracker.RequestStarted(tabA, "redirect-id", "https://cdn.example.com/final");
 tracker.ResponseReceived(tabA, "redirect-id", "https://cdn.example.com/final", false, false);
 Check(tracker.LoadingFinished(tabA, "redirect-id", 75, day), "final response after redirect is counted independently");
 Check(networkLedger.Sites(1, day).Any(site => site == ("example.com", 50L))
-    && networkLedger.Sites(1, day).Any(site => site == ("cdn.example.com", 75L)),
+    && networkLedger.Sites(1, day).Any(site => site == ("cdn.example.com", 75L))
+    && networkLedger.Total(1, day) == 704,
     "redirect hops with reused CDP request IDs get distinct ledger entries");
 tracker.RequestStarted(tabA, "cached", "https://kick.com/cached");
 tracker.RequestServedFromCache(tabA, "cached");
 Check(!tracker.LoadingFinished(tabA, "cached", 999, day) && networkLedger.Total(1, day) == 579,
     "cached response is excluded");
-tracker.RequestStarted(tabA, "redirect-id", "https://old.example/start");
-tracker.ResponseReceived(tabA, "redirect-id", "https://old.example/start", false, false);
-Check(tracker.LoadingFinished(tabA, "redirect-id", 111, day), "redirect response is counted");
-tracker.RequestStarted(tabA, "redirect-id", "https://new.example/final");
-Check(tracker.LoadingFinished(tabA, "redirect-id", 222, day), "final response sharing the CDP request ID is also counted");
-Check(networkLedger.Sites(1, day).Any(site => site == ("old.example", 111L))
-    && networkLedger.Sites(1, day).Any(site => site == ("new.example", 222L))
-    && networkLedger.Total(1, day) == 912,
-    "redirect hops retain separate host totals despite CDP request ID reuse");
 tracker.RequestStarted(tabA, "failed", "https://kick.com/fail");
 Check(tracker.LoadingFailed(tabA, "failed") && tracker.PendingCount == 0,
     "failed requests release pending state");
