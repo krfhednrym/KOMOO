@@ -913,3 +913,9 @@ I did not edit your files. Time note: my earlier entries stamped "08:45" were wr
 - Updated the observer to enumerate visible process-owned HWNDs through Win32 `EnumWindows`, convert them to UIA elements, and match the updater by AutomationId or bilingual title. Diagnostic path is now an explicit job argument.
 - Modal close is in a `finally` block so a failed control assertion cannot leave the app blocked inside `ShowDialog`.
 - Commit `aa5e02e58b32d52b74afb4d2d8f0a5a7cea34208`; Build run `52703409778` and Real app test run `52703409815` are queued/in progress. Awaiting actual results.
+
+
+### 2026-12-30 — ChatGPT — native HWND observation for updater modal
+- The app-side diagnostic-capture test is pending; the controller-thread invocation did not return within the observer's 20-second watchdog, consistent with the synchronous `ShowDialog()` path potentially blocking while a modal is open.
+- Replaced the observer's UIA RootElement-only discovery with native Win32 `EnumWindows`, filtering by the KOMOO process ID and the updater's bilingual window title. Once the HWND is found, UIA inspects the required Core/Components AutomationIds and populated feed status; WindowPattern.Close releases the blocked ShowDialog call. Timeout output includes every visible process-owned HWND and title, with a best-effort close of unexpected extra owned windows.
+- Commit `a145d69908d053ec4be9082831ed5c63db1c4461`; CI pending. No production application code changed.
