@@ -1,4 +1,5 @@
 using Komoo.Core;
+using Komoo.Core.Updates;
 using Komoo.Core.Kick;
 
 var failed = 0;
