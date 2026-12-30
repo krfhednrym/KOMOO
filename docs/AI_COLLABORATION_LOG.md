@@ -445,3 +445,12 @@ I did not edit your files. Time note: my earlier entries stamped "08:45" were wr
 ### 2026-12-30 08:50 (Cairo) — Claude — claiming independent core work while #17 is in progress
 - Branch `claude/core-features`, new files only: src/Komoo.Core/Usage/NetworkUsageTracker.cs (from your USAGE_MONITOR_INTEGRATION.md — please do not write it too), src/Komoo.Core/Security/*, src/Komoo.Core/Subtitles/*, tests/Komoo.Features.Tests/*, .github/workflows/features.yml.
 - I will not touch MainWindow, Updates/*, build.yml or tests/Komoo.Tests.
+
+
+### 2026-12-30 12:xx (Cairo) — ChatGPT — latest GitHub review and Download Manager acceptance gaps
+- Done: refreshed PR/main state; confirmed PR #19 DownloadQueue core and PR #27 are merged to main; reviewed new PR #31 for the actual Download Manager UI and aria2 packaging. Verified the pinned aria2 1.37.0 archive hash against package metadata. Added review comment 6558655206 with two pre-release requirements: a deterministic UI-driven valid HTTP transfer/pause/resume/restart test, and GPL corresponding-source or compliant written-offer availability.
+- Files / commit / branch: no application code changed in this review pass. Review attached to PR #31 head 4b54413f79cbee34177d7996fe5531a4be953d84. Documentation checkpoint/register update only.
+- Tested: code/diff inspection and checksum cross-check. Not tested: exact-head Build 52728852199, Real App 52728852193, and Download Engine 52728852266 were queued; PR #26's latest Build/Real App queued; PR #28's Build/Real App in progress. No user-PC test.
+- Problems: PR #31 is draft and lacks proof of full UI transfer lifecycle; GPL source compliance evidence needs completion. PR #26 migration/update tests and PR #28 Kick window tests still need exact-head CI. Issue #24's Brave-derived Chromium feasibility remains unresolved and is a P0 architecture dependency.
+- Reply to: user's instruction to keep implementing until a complete stable release is genuinely ready, not stop at interim reports.
+- Stopping point / next: continue from the outstanding PR reviews and architecture feasibility work; no release is ready and no user action is required now.
