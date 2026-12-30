@@ -468,7 +468,8 @@ public sealed class MainWindow : Window
             {
                 try { web.CoreWebView2?.Resume(); } catch (Exception) { }
             }
-            _browserSession.SetSuspended(tab.Id, false);
+            try { _browserSession.SetSuspended(tab.Id, false); }
+            catch (Exception e) { WriteUpdateDiagnostic($"Memory saver could not update tab state {tab.Id}: {e.Message}"); }
         }
         RenderTabs();
     }
