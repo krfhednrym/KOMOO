@@ -109,6 +109,11 @@ Check(secondTab is not null && session.State.ActiveTabIndex == 1,
     "opening a tab selects and persists it");
 Check(session.UpdateTab(secondTab!.Id, "https://example.org/docs", "Docs"),
     "tab navigation updates its saved URL and title");
+
+Check(session.SetPinned(secondTab.Id, true) && session.State.Tabs.Single(t => t.Id == secondTab.Id).IsPinned,
+    "pin state is persisted for a tab");
+Check(session.SetProtected(secondTab.Id, true) && session.State.Tabs.Single(t => t.Id == secondTab.Id).IsProtected,
+    "protection state is persisted for a tab");
 Check(!session.UpdateTab(secondTab.Id, "javascript:alert(1)", "Unsafe"),
     "tab navigation rejects executable schemes");
 Check(session.SelectTab(firstTab.Id) && session.State.ActiveTabIndex == 0,
