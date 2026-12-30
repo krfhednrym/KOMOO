@@ -75,6 +75,90 @@ Check(AddressInput.Resolve("hello world").Host == "www.google.com", "words searc
 Check(AddressInput.Resolve("javascript:alert(1)").Host == "www.google.com", "script address is not executed");
 Check(Texts.All.Values.All(t => t.Ar.Length > 0 && t.En.Length > 0), "every text has both languages");
 
+// M3 browser state: tabs, bookmarks, and history persist without accepting executable schemes.
+var browserStore = new BrowserStateStore(P("browser/state.json"));
+var browserState = new BrowserState
+{
+    Tabs =
+    [
+        new BrowserTabState { Url = "https://example.com/", Title = "Example" },
+        new BrowserTabState { Url = "about:blank", Title = "New tab", IsPinned = true },
+        new BrowserTabState { Url = "javascript:alert(1)", Title = "Unsafe" }
+    ],
+    ActiveTabIndex = 99,
+    Bookmarks = [new BookmarkEntry { Title = "Example", Url = "https://example.com/" },
+                 new BookmarkEntry { Title = "Unsafe", Url = "file:///secret.txt" }],
+    History = [new HistoryEntry { Title = "Example", Url = "https://example.com/" },
+               new HistoryEntry { Title = "Unsafe", Url = "data:text/html,unsafe" }]
+};
+browserStore.Save(browserState);
+var restoredBrowser = browserStore.Load();
+Check(restoredBrowser.Tabs.Count == 2 && restoredBrowser.Tabs[0].Url == "https://example.com/"
+    && restoredBrowser.Tabs[1].IsPinned, "browser tabs persist and unsafe schemes are discarded");
+Check(restoredBrowser.ActiveTabIndex == 1, "active tab index is clamped safely");
+Check(restoredBrowser.Bookmarks.Count == 1 && restoredBrowser.History.Count == 1,
+    "bookmarks and history persist with only web URLs");
+
+// Corrupt browser state is preserved for diagnosis and replaced with a safe empty state.
+File.WriteAllText(P("browser/state.json"), "{broken");
+var recoveredBrowser = browserStore.Load();
+Check(recoveredBrowser.Tabs.Count == 1 && File.Exists(P("browser/state.json.broken")),
+    "corrupt browser state is backed up and safely reset");
+
+var now = DateTime.UtcNow;
+var idleTab = new BrowserTabState { LastActiveUtc = now - TimeSpan.FromMinutes(20) };
+var noActivity = new TabRuntimeActivity();
+Check(MemorySaverPolicy.ShouldSuspend(idleTab, Guid.NewGuid(), now, TimeSpan.FromMinutes(10), noActivity),
+    "memory saver suspends an inactive eligible tab");
+Check(!MemorySaverPolicy.ShouldSuspend(idleTab, idleTab.Id, now, TimeSpan.FromMinutes(10), noActivity),
+    "memory saver never suspends the active tab");
+idleTab.IsPinned = true;
+Check(!MemorySaverPolicy.ShouldSuspend(idleTab, Guid.NewGuid(), now, TimeSpan.FromMinutes(10), noActivity),
+    "memory saver never suspends pinned tabs");
+idleTab.IsPinned = false;
+idleTab.IsProtected = true;
+Check(!MemorySaverPolicy.ShouldSuspend(idleTab, Guid.NewGuid(), now, TimeSpan.FromMinutes(10), noActivity),
+    "memory saver respects protected tabs");
+idleTab.IsProtected = false;
+Check(!MemorySaverPolicy.ShouldSuspend(idleTab, Guid.NewGuid(), now, TimeSpan.FromMinutes(10),
+    new TabRuntimeActivity { IsPlayingMedia = true }), "memory saver protects media playback");
+Check(!MemorySaverPolicy.ShouldSuspend(idleTab, Guid.NewGuid(), now, TimeSpan.FromMinutes(10),
+    new TabRuntimeActivity { IsAudible = true }), "memory saver protects audible tabs");
+Check(!MemorySaverPolicy.ShouldSuspend(idleTab, Guid.NewGuid(), now, TimeSpan.FromMinutes(10),
+    new TabRuntimeActivity { HasActiveDownload = true }), "memory saver protects active downloads");
+
+var sessionStore = new BrowserStateStore(P("browser/session.json"));
+var session = new BrowserSessionManager(sessionStore);
+var firstTab = session.State.Tabs[0];
+var secondTab = session.OpenTab("https://example.org/", "Example Org");
+Check(secondTab is not null && session.State.ActiveTabIndex == 1,
+    "opening a tab selects and persists it");
+Check(session.UpdateTab(secondTab!.Id, "https://example.org/docs", "Docs"),
+    "tab navigation updates its saved URL and title");
+Check(!session.UpdateTab(secondTab.Id, "javascript:alert(1)", "Unsafe"),
+    "tab navigation rejects executable schemes");
+Check(session.SelectTab(firstTab.Id) && session.State.ActiveTabIndex == 0,
+    "selecting a tab updates the active tab");
+session.RecordVisit("https://example.org/docs", "Docs", now);
+session.RecordVisit("file:///private.txt", "Private", now);
+Check(session.SearchHistory("docs").Count == 1,
+    "history records web visits and supports text search");
+Check(session.AddBookmark("https://example.org/docs", "Docs", "Work")
+    && !session.AddBookmark("https://example.org/docs", "Duplicate"),
+    "bookmarks are persisted without duplicate URLs");
+var savedBookmark = session.State.Bookmarks.Single();
+Check(session.RemoveBookmark(savedBookmark.Id) && session.State.Bookmarks.Count == 0,
+    "bookmarks can be removed");
+Check(session.CloseTab(firstTab.Id) && session.State.Tabs.Count == 1
+    && session.State.ActiveTabIndex == 0,
+    "closing the active tab keeps a valid selected tab");
+Check(session.CloseTab(secondTab.Id) && session.State.Tabs.Count == 1
+    && session.State.Tabs[0].Url == "about:blank",
+    "closing the final tab creates a safe new tab");
+var reopenedSession = new BrowserSessionManager(sessionStore);
+Check(reopenedSession.State.Tabs.Count == 1 && reopenedSession.State.Tabs[0].Url == "about:blank",
+    "browser session survives a manager restart");
+
 Directory.Delete(root, true);
 Console.WriteLine(failed == 0 ? "ALL PASSED" : $"{failed} FAILED");
 return failed;
