@@ -877,3 +877,13 @@ PR #17 initial Windows CI attempt — compile failure
 - PR #22's standalone base-main Build run `52709064413` passed Core tests, Usage tests, WPF publish, package listing, startup smoke, and artifact upload. It did not run the real-app UI automation because it was based on main rather than PR #20's workflow.
 - PR #20 Build run `52707994549` and Real app test run `52707994524` passed on its own head. These are separate validations, not proof of the combined branch.
 - Combined branch has new Core tests and needs its own full Windows CI + real-app updater UI automation before acceptance.
+
+
+### 2026-12-30 — Integrated acceptance + modular updater — Windows CI PASS
+- Integrated head: `5f2c99c150c9500b1a1b4d5d0d149fc7ce796b5d`.
+- Windows Build run `52709803636` (run #678): PASS — Core tests, Usage tests, component manifest signing tests, component package/signing tests, live uBOL WebView2 enable/disable/update/rollback probe, self-contained win-x64 publish, package listing, startup smoke, real-app navigation + updater UI automation, and artifact uploads.
+- Dedicated Real app test run `52709803596` (run #111): PASS — first home page, one tab, second tab, renderer count, close tab, restart/session restoration, Core/Components updater controls/status, and modal close.
+- Artifact: `KOMOO-integrated-acceptance-5f2c99c.zip`, GitHub artifact ID `18222953928`, 66,127,825 bytes; local SHA-256 `0562d3a662cfef5463b8de8bc1deefc3addd3eb245ed007b21f86c4a3cf37f44`. Contains `KOMOO.exe`; self-contained win-x64 publish.
+- Status: CI PASS, but not yet tested on the user's PC. The user-testable browser fixes are present in this artifact.
+- Component updates remain intentionally unavailable in this build until a reviewed public key is pinned and matching Actions private-key secret/signed feed are configured; do not report component lifecycle as user-tested.
+- Architecture remains WPF + WebView2, not a Brave fork. See `docs/BROWSER_FOUNDATION_ASSESSMENT.md`.
