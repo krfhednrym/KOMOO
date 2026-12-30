@@ -50,6 +50,11 @@ public sealed class KickChatPanel : UserControl, IAsyncDisposable
     public KickChatPanel()
     {
         _resolver = new KickChatroomResolver(_httpClient);
+        System.Windows.Automation.AutomationProperties.SetAutomationId(_channelInput, "KOMOO.KickChatChannel");
+        System.Windows.Automation.AutomationProperties.SetAutomationId(_chatroomInput, "KOMOO.KickChatroomId");
+        System.Windows.Automation.AutomationProperties.SetAutomationId(_connectButton, "KOMOO.KickChatConnect");
+        System.Windows.Automation.AutomationProperties.SetAutomationId(_clearButton, "KOMOO.KickChatClear");
+        System.Windows.Automation.AutomationProperties.SetAutomationId(_status, "KOMOO.KickChatStatus");
         _scrollViewer = new ScrollViewer
         {
             Content = _messages,
