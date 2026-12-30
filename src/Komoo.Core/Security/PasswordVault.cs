@@ -17,6 +17,7 @@ public sealed class PasswordVault : IDisposable
 {
     public const int MinimumMasterLength = 10;
     private const int Iterations = 600_000, SaltSize = 16, NonceSize = 12, TagSize = 16;
+    private const int MaximumVaultBytes = 16 * 1024 * 1024;
     private static readonly byte[] Magic = "KMVT1"u8.ToArray();
 
     private readonly string _path;
@@ -33,20 +34,37 @@ public sealed class PasswordVault : IDisposable
 
     public static PasswordVault Create(string path, string master)
     {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        ArgumentNullException.ThrowIfNull(master);
         if (master.Length < MinimumMasterLength)
             throw new ArgumentException($"The master password needs at least {MinimumMasterLength} characters.");
         if (File.Exists(path)) throw new IOException("A vault already exists; it is never overwritten.");
         var salt = RandomNumberGenerator.GetBytes(SaltSize);
         var vault = new PasswordVault(path, salt, Derive(master, salt), []);
-        vault.Save(vault._entries);
-        return vault;
+        try
+        {
+            vault.Save(vault._entries);
+            return vault;
+        }
+        catch
+        {
+            vault.Dispose();
+            throw;
+        }
     }
 
     public static PasswordVault Unlock(string path, string master)
     {
-        var file = File.ReadAllBytes(path);
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        ArgumentNullException.ThrowIfNull(master);
         var header = Magic.Length + SaltSize;
-        if (file.Length < header + NonceSize + TagSize || !file.AsSpan(0, Magic.Length).SequenceEqual(Magic))
+        var info = new FileInfo(path);
+        if (!info.Exists) throw new FileNotFoundException("KOMOO vault was not found.", path);
+        if (info.Length < header + NonceSize + TagSize || info.Length > MaximumVaultBytes)
+            throw new VaultLockedException("The KOMOO vault size is invalid or exceeds the safety limit.");
+        var file = File.ReadAllBytes(path);
+        if (file.Length < header + NonceSize + TagSize || file.Length > MaximumVaultBytes
+            || !file.AsSpan(0, Magic.Length).SequenceEqual(Magic))
             throw new VaultLockedException("This is not a KOMOO vault, or it is damaged.");
         var salt = file.AsSpan(Magic.Length, SaltSize).ToArray();
         var key = Derive(master, salt);
@@ -132,16 +150,35 @@ public sealed class PasswordVault : IDisposable
         var plain = JsonSerializer.SerializeToUtf8Bytes(entries);
         var cipher = new byte[plain.Length];
         var tag = new byte[TagSize];
-        using (var aes = new AesGcm(_key, TagSize)) aes.Encrypt(nonce, plain, cipher, tag, header);
-        CryptographicOperations.ZeroMemory(plain);
-        Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(_path))!);
         var temp = _path + ".tmp";
-        File.WriteAllBytes(temp, [.. header, .. nonce, .. tag, .. cipher]);
-        // Keep the previous (still encrypted) version in case the disk fails mid-write.
-        if (File.Exists(_path)) File.Replace(temp, _path, _path + ".bak");
-        else File.Move(temp, _path);
+        try
+        {
+            if (plain.Length + header.Length + NonceSize + TagSize > MaximumVaultBytes)
+                throw new InvalidDataException("The KOMOO vault exceeds the safety size limit.");
+            using (var aes = new AesGcm(_key, TagSize)) aes.Encrypt(nonce, plain, cipher, tag, header);
+            Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(_path))!);
+            File.WriteAllBytes(temp, [.. header, .. nonce, .. tag, .. cipher]);
+            // Keep the previous (still encrypted) version in case the disk fails mid-write.
+            if (File.Exists(_path)) File.Replace(temp, _path, _path + ".bak");
+            else File.Move(temp, _path);
+        }
+        finally
+        {
+            CryptographicOperations.ZeroMemory(plain);
+            CryptographicOperations.ZeroMemory(cipher);
+            CryptographicOperations.ZeroMemory(tag);
+            CryptographicOperations.ZeroMemory(nonce);
+            if (File.Exists(temp))
+            {
+                try { File.Delete(temp); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+            }
+        }
     }
 
-    private static byte[] Derive(string master, byte[] salt) =>
-        Rfc2898DeriveBytes.Pbkdf2(Encoding.UTF8.GetBytes(master), salt, Iterations, HashAlgorithmName.SHA256, 32);
+    private static byte[] Derive(string master, byte[] salt)
+    {
+        var passwordBytes = Encoding.UTF8.GetBytes(master);
+        try { return Rfc2898DeriveBytes.Pbkdf2(passwordBytes, salt, Iterations, HashAlgorithmName.SHA256, 32); }
+        finally { CryptographicOperations.ZeroMemory(passwordBytes); }
+    }
 }
