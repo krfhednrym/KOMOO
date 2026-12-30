@@ -27,3 +27,8 @@ Kick addendum: Player items with M4, chat extras as M4b after basic chat, record
 ## M4 Kick chat core checkpoint — 2026-12-30
 - PR #13 merged as 252c1a3f248f962076cb0630d0b3a60eb7f72ddd; CI run 52657635135 passed.
 - Core service is integrated; acceptance still requires MainWindow chat UI, live Pusher connection/TLS/reconnect verification on Windows 10, and later user validation.
+
+
+## M4 live Pusher validation — 2026-12-30
+- PR #15 merged as 6c196c94dffe88db478845227d5b679d64700f7b; live smoke 52658840693 passed (public chatroom 668, three channel subscriptions, 15 messages/10 seconds, clean disconnect).
+- Transport validated on GitHub Windows runner. MainWindow integration and user's Windows 10 validation remain acceptance criteria.
