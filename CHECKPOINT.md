@@ -65,3 +65,10 @@
 - Latest head e540903faba9c5c8bbf318964cb07ddac13260fe passed complete Windows CI run 52654716973: core tests, self-contained win-x64 publish, package listing, startup smoke test, and artifact uploads all passed.
 - GitHub API reports PR #8 mergeable_state=clean. It supersedes separate PRs #6, #7, and #9.
 - Still open pending final review/merge. No user-PC test, no release; overall project progress remains 10%.
+
+
+## 2026-12-30 — PR #8 MERGED; final CI PASS
+- PR #8 merged into main at 2026-12-30 01:33:11 UTC. Merge commit: 299de8c3267288a10a00468c85a9568c6c74c22e. Integrated head: 82d869d23d94d254378e34ae7e03ca1d49a0fbca.
+- Final Windows CI run 52655195349: PASS — core tests, self-contained win-x64 publish, package listing, app startup smoke test, and artifact uploads. Release job was skipped; this did not publish a user-facing release.
+- Superseded PRs #6, #7, and #9 are closed. No user-PC testing yet.
+- Next: continue independent M4 Kick integration planning and M5 network usage work after Claude's PR #10 core is reviewed/merged. Review M6 PR #12 downloader findings before any UI integration. Prepare one integrated release only after the feature group is complete and tested.
