@@ -258,6 +258,11 @@ if ($kickMonitorButtons.Count -ne 1 -or -not $kickMonitorButtons[0].Current.IsEn
     throw "Expected one enabled Kick Monitor toggle; found $($kickMonitorButtons.Count)."
 }
 Write-Host 'PASS Kick Monitor toggle is available in the browser toolbar'
+$kickMonitorButtons = Find-ByAutomationId $app 'KOMOO.KickMonitorButton'
+if ($kickMonitorButtons.Count -ne 1 -or -not $kickMonitorButtons[0].Current.IsEnabled) {
+    throw "Expected one enabled Kick Monitor toggle; found $($kickMonitorButtons.Count)."
+}
+Write-Host 'PASS Kick Monitor toggle is available in the browser toolbar'
 $urlInput = (Find-InWindowByAutomationId $downloadWindow 'KOMOO.DownloadUrl')[0]
 $urlInput.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue('ftp://example.com/file.bin')
 Click (Find-InWindowByAutomationId $downloadWindow 'KOMOO.AddDownload')[0]
