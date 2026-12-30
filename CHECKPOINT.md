@@ -22,3 +22,13 @@
 
 ## 2026-12-30 02:35 — Claude
 - PR #10 (M5 core) open, CI pass; integration check of #6-#9 passes; nothing merged or released. Next: see AI_COLLABORATION_LOG.md.
+
+
+## 2026-12-30 03:06 — ChatGPT review-fix batch and M3 UI foundation
+- Progress remains **10%**; no full milestone or release has been completed.
+- PR #6 latest head: e17cd172cbb2ccdaffb7100b54200a9fb89a30b7. Implements user-selected fullscreen mode preservation, borderless taskbar-visible work-area mode, top-edge animated toolbar reveal, and cancel control for queued data-folder moves. Latest Windows CI runs 52651401018 and 52651407143: core tests and publish/package steps passed; startup smoke was still running at last check. Not tested on the user's PC.
+- PR #7 latest head: fdc660b754266113712ef95186766fb344ce1e3a. Failed moves no longer retry forever; failure destination/reason are persisted and queued moves can be explicitly canceled. Windows CI run 52651126348 passed tests, publish, package listing, and startup smoke. Not tested on the user's PC.
+- PR #8 latest head: 63ef3e8991fe69356c8406eecb1848c1f47bab71. Browser-state read failures no longer return a saveable empty state; added reusable WPF BrowserTabStrip control and persisted pin/protect operations. Windows CI run 52651328320 passed tests, publish, package listing, and startup smoke. MainWindow wiring and actual WebView2 multi-tab lifecycle remain to be done. Not tested on the user's PC.
+- Claude PR #10 M5 usage core and PR #11 uBlock Origin Lite probe both have successful CI; PR #11's dedicated probe workflow passed. Neither is merged or wired into a released app.
+- Claude has declared the isolated downloader engine on branch claude/downloader; ChatGPT will not touch its Downloads files or workflow.
+- No PRs from this batch have been merged and no new release has been published.
