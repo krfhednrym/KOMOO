@@ -121,17 +121,30 @@ webviewMessage({ data: { type: 'config', monitorEnabled: false } });
 timerCallback();
 assert.equal(rewardButton.clicked, 0);
 webviewMessage({ data: { type: 'config', monitorEnabled: true } });
-rewardDialogVisible = true;
-timerCallback();
-assert.equal(rewardButton.clicked, 0, 'an already-open reward dialog is not clicked again');
-assert.equal(claimInsideDialog.clicked, 0, 'the in-dialog Claim action is never automated');
-rewardDialogVisible = false;
 timerCallback();
 assert.equal(rewardButton.clicked, 1, 'native Claim Reward button opens once');
 timerCallback();
 assert.equal(rewardButton.clicked, 1, 'reward dialog does not repeatedly reopen');
 assert.ok(localStorage.getItem('__komooKickRewardOpenedDay'));
 assert.equal(sessionStorage.getItem('__komooKickRewardOpenedDay'), null);
+
+// A dialog that is already open counts as today's opening: nothing gets clicked.
+localStorage.removeItem('__komooKickRewardOpenedDay');
+rewardDialogVisible = true;
+const clicksBefore = rewardButton.clicked;
+const secondWebview = new Map();
+const secondWindow = { localStorage, sessionStorage, location, addEventListener() {},
+  chrome: { webview: { addEventListener(name, callback) { secondWebview.set(name, callback); }, postMessage() {} } } };
+secondWindow.top = secondWindow;
+class SecondStorage extends FakeStorage {}
+vm.runInNewContext(script, { ...sandbox, window: secondWindow, Storage: SecondStorage,
+  document: { ...document, addEventListener() {} }, history: { pushState() {}, replaceState() {} },
+  setInterval() { return 3; } }, { timeout: 1000 });
+secondWebview.get('message')({ data: { type: 'config', monitorEnabled: true } });
+assert.equal(rewardButton.clicked, clicksBefore, 'an already-open reward dialog is not clicked again');
+assert.equal(claimInsideDialog.clicked, 0, 'the in-dialog Claim action is never automated');
+assert.ok(localStorage.getItem('__komooKickRewardOpenedDay'));
+rewardDialogVisible = false;
 
 // VOD position, volume and playback rate are restored through the WebView2 bridge.
 history.pushState({}, '', '/channel-b/videos/vod-123');
