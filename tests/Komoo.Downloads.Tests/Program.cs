@@ -130,6 +130,57 @@ Check(reopened.Items.All(i => i.State == DownloadState.Completed)
     && Hash(Path.Combine(folder, "q1.bin")) == expected && Hash(Path.Combine(folder, "q2.bin")) == expected, "both finish and match");
 Check(reopened.Remove(reopened.Items[0].Id) && File.Exists(Path.Combine(folder, "q1.bin")), "removing an entry keeps the file");
 
+// A delegate that throws OperationCanceledException after Pause must become Paused,
+// and CloseAsync must not fault or leave a running entry behind.
+var cancelStarted = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+var cancelQueue = new DownloadQueue(Path.Combine(folder, "cancel-list.json"),
+    async (_, _, token) =>
+    {
+        cancelStarted.TrySetResult(true);
+        await Task.Delay(Timeout.Infinite, token);
+        return DownloadOutcome.Completed;
+    }, parallel: 1);
+var cancelItem = cancelQueue.Add(url, folder, "queue-cancel.bin");
+await cancelStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
+cancelQueue.Pause(cancelItem.Id);
+await Until(() => cancelItem.State == DownloadState.Paused);
+Check(cancelItem.State == DownloadState.Paused && cancelItem.Outcome == DownloadOutcome.Paused,
+    "queue normalizes cancellation exceptions to Paused");
+await cancelQueue.CloseAsync();
+Check(true, "CloseAsync completes after a cancellation exception");
+
+// An unsolicited cancellation is a failed item, not a faulted background task.
+var unexpectedCancelQueue = new DownloadQueue(Path.Combine(folder, "unexpected-cancel.json"),
+    (_, _, _) => Task.FromException<DownloadOutcome>(new OperationCanceledException("unexpected cancellation")));
+var unexpectedCancel = unexpectedCancelQueue.Add(url, folder, "unexpected-cancel.bin");
+await Until(() => unexpectedCancel.State == DownloadState.Failed);
+Check(unexpectedCancel.State == DownloadState.Failed, "unsolicited OperationCanceledException becomes Failed");
+await unexpectedCancelQueue.CloseAsync();
+
+// Simulate a failed temp write without changing the last good queue file.
+var saveDir = Path.Combine(folder, "save-failure");
+Directory.CreateDirectory(saveDir);
+var savePath = Path.Combine(saveDir, "downloads.json");
+File.WriteAllText(savePath, "[]");
+Directory.CreateDirectory(savePath + ".tmp");
+var originalSavedList = File.ReadAllText(savePath);
+var noOpRun = (DownloadRequest _, IProgress<DownloadProgress>? _, CancellationToken _) =>
+    Task.FromResult(DownloadOutcome.Paused);
+var persistenceQueue = new DownloadQueue(savePath, noOpRun, parallel: 1);
+var failedSaveItem = persistenceQueue.Add(url, folder, "persist-fail.bin");
+await Until(() => failedSaveItem.State == DownloadState.Paused);
+Check(persistenceQueue.CanSave && !string.IsNullOrWhiteSpace(persistenceQueue.PersistenceError),
+    "queue exposes persistence failure");
+Check(File.ReadAllText(savePath) == originalSavedList,
+    "failed temp write leaves the last good queue file untouched");
+Directory.Delete(savePath + ".tmp", recursive: true);
+var retrySaveItem = persistenceQueue.Add(url, folder, "persist-retry.bin");
+await Until(() => retrySaveItem.State == DownloadState.Paused);
+Check(persistenceQueue.PersistenceError is null
+    && File.ReadAllText(savePath).Contains("persist-retry.bin", StringComparison.Ordinal),
+    "queue clears persistence error after a successful retry");
+await persistenceQueue.CloseAsync();
+
 File.WriteAllText(list, "[null]");
 var damaged = new DownloadQueue(list, downloader.RunAsync);
 Check(damaged.Items.Count == 0 && damaged.CanSave && Directory.GetFiles(Path.GetDirectoryName(list)!, "*.broken").Length == 1, "damaged list is backed up");
