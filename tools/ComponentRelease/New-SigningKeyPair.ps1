@@ -12,7 +12,7 @@ if ($privateFull -eq $publicFull) { throw 'Private and public key paths must be 
 [System.IO.Directory]::CreateDirectory([System.IO.Path]::GetDirectoryName($publicFull)) | Out-Null
 $key = [System.Security.Cryptography.ECDsa]::Create()
 try {
-    $key.GenerateKey([System.Security.Cryptography.ECCurve]::NamedCurves.nistP256)
+    $key.GenerateKey([System.Security.Cryptography.ECCurve]::CreateFromFriendlyName('nistP256'))
     [System.IO.File]::WriteAllText($privateFull, $key.ExportPkcs8PrivateKeyPem(), [System.Text.UTF8Encoding]::new($false))
     [System.IO.File]::WriteAllText($publicFull, $key.ExportSubjectPublicKeyInfoPem(), [System.Text.UTF8Encoding]::new($false))
     $identity = [System.Security.Principal.WindowsIdentity]::GetCurrent().Name
