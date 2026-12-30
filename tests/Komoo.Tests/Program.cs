@@ -467,6 +467,22 @@ Check(installedComponentState.ActiveVersion == "1.1.0" && installedComponentStat
     && ComponentUpdateManager.GetActiveComponentDirectory(P("component-store"), "shortcuts") is not null,
     "component can be disabled and re-enabled without deleting its installed files, and compatible rollback activation succeeds");
 
+// Rollback must reject a retained version whose installed content has changed.
+var retainedContentFile = P("component-store/shortcuts/1.1.0/content/shortcuts.json");
+var retainedOriginalBytes = File.ReadAllBytes(retainedContentFile);
+File.AppendAllText(retainedContentFile, "\\nTAMPERED");
+var tamperedRollbackRejected = false;
+try
+{
+    await ComponentUpdateManager.RollbackComponentAsync(
+        P("component-store"), "shortcuts", "1.1.0", "0.1.1");
+}
+catch (InvalidDataException) { tamperedRollbackRejected = true; }
+Check(tamperedRollbackRejected
+    && ComponentUpdateManager.GetComponentState(P("component-store"), "shortcuts").ActiveVersion == "1.0.0",
+    "rollback rejects modified retained content and preserves the current active pointer");
+File.WriteAllBytes(retainedContentFile, retainedOriginalBytes);
+
 // After rolling back, a previously installed, content-hash-verified version can be
 // reactivated without downloading its ZIP again.
 var beforeReuseState = ComponentUpdateManager.GetComponentState(P("component-store"), "shortcuts");
