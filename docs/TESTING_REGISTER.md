@@ -132,3 +132,13 @@ This file is the project's durable source of truth for test evidence and feedbac
 - Evidence / source: GitHub Actions run 52652064092.
 - Findings / defects: this combined head supersedes the earlier individual PR heads; their previous passing CI results do not validate this combined code.
 - Follow-up / status: await the integrated workflow, fix any failures, and only then close superseded PRs #6, #7, and #9. No user-PC validation or release.
+
+
+### 2026-12-30 — Integrated PR #8 — FINAL CI PASS
+- Tester / reviewer: GitHub Actions Windows runner.
+- Environment / conditions: integrated head 44b4e1e4560f8e1d8e1a89006d41080237852ed2; run 52652222422.
+- Scenario: combined migration, browser-state, multi-tab MainWindow, fullscreen chrome, bookmark UI, and updater diagnostics build/test/smoke.
+- Result: PASS. Core tests, Windows self-contained publish, package listing, app startup smoke test, and artifact uploads all passed.
+- Evidence / source: GitHub Actions run 52652222422.
+- Findings / defects: no CI failures reported. Actual multi-tab behavior, fullscreen interactions, and updater delta selection have not been tested on the user's PC.
+- Follow-up / status: request Claude final review; keep PR #8 open until review. It supersedes PRs #6/#7/#9. No release or user-PC validation yet.
