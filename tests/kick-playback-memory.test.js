@@ -15,6 +15,7 @@ class FakeStorage {
 class FakeElement {
   constructor(label = '') {
     this.innerText = label;
+    this.textContent = label;
     this.attributes = { 'aria-label': label };
     this.clicked = 0;
   }
@@ -31,7 +32,7 @@ const webviewListeners = new Map();
 const postedMessages = [];
 let timerCallback = null;
 const rewardButton = new FakeElement('Claim Reward');
-const video = { readyState: 1, currentTime: 0, duration: 300, volume: 1, playbackRate: 1, seekable: { length: 1, end() { return 300; } }, addEventListener() {} };
+const video = { isConnected: true, readyState: 1, currentTime: 0, duration: 300, volume: 1, playbackRate: 1, seekable: { length: 1, end() { return 300; } }, addEventListener() {} };
 const location = { hostname: 'kick.com', pathname: '/channel-a' };
 const window = {
   localStorage, sessionStorage, location,
@@ -42,8 +43,23 @@ const window = {
   } }
 };
 window.top = window;
+const createdElements = [];
+function fakeNode() {
+  const node = {
+    style: {}, children: [], listeners: new Map(),
+    setAttribute() {}, remove() {},
+    append(...items) { this.children.push(...items); },
+    attachShadow() { return fakeNode(); },
+    addEventListener(name, callback) { this.listeners.set(name, callback); }
+  };
+  createdElements.push(node);
+  return node;
+}
 const document = {
   visibilityState: 'visible',
+  body: { append() {} },
+  getElementById() { return null; },
+  createElement() { return fakeNode(); },
   addEventListener(name, callback) { documentListeners.set(name, callback); },
   querySelector(selector) { return selector === 'video' && location.pathname.includes('/videos/') ? video : null; },
   querySelectorAll(selector) {
@@ -57,6 +73,7 @@ const history = {
 };
 const sandbox = {
   window, document, location, history, localStorage, sessionStorage, Storage: FakeStorage, HTMLElement: FakeElement,
+  setTimeout() { return 2; },
   setInterval(callback) { timerCallback = callback; return 1; },
   clearInterval() {}, queueMicrotask(callback) { callback(); },
   console, Date, JSON, Math, Number, String, RegExp, Array, Object, Set
@@ -112,6 +129,12 @@ webviewMessage({ data: {
 assert.equal(video.currentTime, 90);
 assert.equal(video.volume, 0.8);
 assert.equal(video.playbackRate, 1.25);
+// The resume notice offers Undo, which returns to the earlier position.
+const undo = createdElements.find(node => node.listeners.has('click'));
+assert.ok(undo, 'undo button created');
+undo.listeners.get('click')();
+assert.equal(video.currentTime, 0);
+video.currentTime = 90;
 document.visibilityState = 'hidden';
 documentListeners.get('visibilitychange')();
 const savedState = postedMessages.filter(message => message.type === 'state').at(-1);
