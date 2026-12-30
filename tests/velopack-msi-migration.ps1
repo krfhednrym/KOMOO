@@ -146,8 +146,11 @@ $result = [ordered]@{
     managedInstallUi = 'PASS'
     profilePreservation = 'PASS'
     deltaGenerationAndReconstruction = 'PASS'
-    actualInstalledAppDeltaApplyRestartRollback = 'PASS'
+    actualInstalledAppDeltaApplyRestart = 'PASS'
+    manualDowngradeRecovery = 'PASS'
+    failedUpdateRecovery = 'NOT TESTED'
 }
 $result | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $root 'migration-test-result.json')
 Write-Host "MIGRATION_TEST_RESULT=$($result | ConvertTo-Json -Compress -Depth 4)"
-Write-Host 'PASS installed app downloaded/applied a delta, restarted into v2, then downgraded/restarted into v1 using a local feed.'
+Write-Host 'PASS installed app downloaded/applied a delta, restarted into v2, then manually downgraded/restarted into v1 using a local feed.'
+Write-Host 'NOTE: Corrupted-package failure recovery and a user-facing production rollback control remain separate work.'
