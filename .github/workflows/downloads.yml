@@ -29,3 +29,5 @@ jobs:
           "ARIA2=$((Get-ChildItem aria2 -Recurse -Filter aria2c.exe | Select-Object -First 1).FullName)" >> $env:GITHUB_ENV
       - run: dotnet run --project tests/Komoo.Downloads.Tests -- "$env:ARIA2"
         shell: pwsh
+
+# Run downloader acceptance for integrated candidate branches.
