@@ -127,7 +127,7 @@ jobs:
       - if: steps.draft.outputs.present == 'true' && steps.signing.outputs.enabled != 'true'
         shell: pwsh
         run: Write-Warning 'Component draft exists but signing secret is not configured. Component publication is safely skipped; no unsigned manifest will be published.'
-      - if: steps.draft.outputs.present == 'true' && steps.signing.outputs.enabled == 'true' && steps.public-key.outputs.enabled == 'true' && steps.public-key.outputs.enabled != 'true'
+      - if: steps.draft.outputs.present == 'true' && steps.signing.outputs.enabled == 'true' && steps.public-key.outputs.enabled != 'true'
         shell: pwsh
         run: Write-Warning 'Component signing secret exists but the matching public key is not pinned in the app. Publication is safely skipped.'
       - if: steps.draft.outputs.present == 'true' && steps.signing.outputs.enabled == 'true' && steps.public-key.outputs.enabled == 'true'
