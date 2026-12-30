@@ -121,6 +121,19 @@ _ = browserStore.Load();
 Check(Directory.GetFiles(P("browser"), "state.json.*.broken").Length == 2,
     "a later corrupt version receives its own backup instead of reusing an older one");
 
+var duplicateTabId = Guid.NewGuid();
+File.WriteAllText(P("browser/state.json"), System.Text.Json.JsonSerializer.Serialize(new BrowserState
+{
+    Tabs =
+    [
+        new BrowserTabState { Id = duplicateTabId, Url = "https://one.example/" },
+        new BrowserTabState { Id = duplicateTabId, Url = "https://two.example/" }
+    ]
+}));
+var normalizedDuplicates = browserStore.Load();
+Check(normalizedDuplicates.Tabs.Select(tab => tab.Id).Distinct().Count() == 2,
+    "duplicate tab identifiers in valid JSON are repaired before creating WebView2 instances");
+
 File.WriteAllText(P("browser/schema.json"), "{\"Tabs\":null,\"Bookmarks\":null,\"History\":null}");
 var schemaStore = new BrowserStateStore(P("browser/schema.json"));
 var schemaRecovery = schemaStore.Load();
