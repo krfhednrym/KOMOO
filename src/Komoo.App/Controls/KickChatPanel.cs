@@ -140,9 +140,11 @@ public sealed class KickChatPanel : UserControl, IAsyncDisposable
     private void BuildLayout()
     {
         MinWidth = 250;
-        BorderBrush = SystemColors.ControlLightBrush;
+        BorderBrush = ResourceBrush("Surface", SystemColors.ControlLightBrush);
         BorderThickness = new Thickness(1);
-        Background = SystemColors.WindowBrush;
+        Background = ResourceBrush("Back", SystemColors.WindowBrush);
+        Foreground = ResourceBrush("Fore", SystemColors.ControlTextBrush);
+        _status.Foreground = Foreground;
 
         var header = new StackPanel { Margin = new Thickness(8) };
         header.Children.Add(_channelLabel);
@@ -250,11 +252,12 @@ public sealed class KickChatPanel : UserControl, IAsyncDisposable
         {
             TextWrapping = TextWrapping.Wrap,
             Margin = new Thickness(4, 2, 4, 2),
-            FlowDirection = FlowDirection
+            FlowDirection = FlowDirection,
+            Foreground = ResourceBrush("Fore", SystemColors.ControlTextBrush)
         };
         text.Inlines.Add(new Run($"[{message.CreatedAtUtc.ToLocalTime():HH:mm}] ")
         {
-            Foreground = SystemColors.GrayTextBrush,
+            Foreground = ResourceBrush("Fore", SystemColors.GrayTextBrush),
             FontSize = 10
         });
 
@@ -270,7 +273,7 @@ public sealed class KickChatPanel : UserControl, IAsyncDisposable
             if (!string.IsNullOrWhiteSpace(label))
                 text.Inlines.Add(new Run($"[{label}] ")
                 {
-                    Foreground = SystemColors.HighlightBrush,
+                    Foreground = ResourceBrush("Accent", SystemColors.HighlightBrush),
                     FontSize = 10
                 });
         }
@@ -282,7 +285,7 @@ public sealed class KickChatPanel : UserControl, IAsyncDisposable
                 var emoteName = segment.EmoteName ?? segment.EmoteId?.ToString() ?? "emote";
                 text.Inlines.Add(new Run($":{emoteName}:")
                 {
-                    Foreground = SystemColors.HotTrackBrush,
+                    Foreground = ResourceBrush("Accent", SystemColors.HotTrackBrush),
                     FontWeight = FontWeights.SemiBold
                 });
             }
@@ -295,7 +298,7 @@ public sealed class KickChatPanel : UserControl, IAsyncDisposable
         var row = new Border
         {
             Child = text,
-            BorderBrush = SystemColors.ControlLightBrush,
+            BorderBrush = ResourceBrush("Surface", SystemColors.ControlLightBrush),
             BorderThickness = new Thickness(0, 0, 0, 1),
             Padding = new Thickness(2)
         };
@@ -320,6 +323,9 @@ public sealed class KickChatPanel : UserControl, IAsyncDisposable
         if (_messageRows.Remove(messageId, out var row))
             _messages.Children.Remove(row);
     }
+
+    private static Brush ResourceBrush(string key, Brush fallback) =>
+        Application.Current?.TryFindResource(key) is Brush brush ? brush : fallback;
 
     private static Brush ParseColor(string? value)
     {
