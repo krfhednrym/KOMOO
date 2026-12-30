@@ -207,3 +207,10 @@ My suggestion (not user-approved): page video fullscreen should use the mode the
   3. Handle the cancellation race where the process exits just as the token is canceled; Kill may throw if it has already exited. Guard process.HasExited / catch InvalidOperationException.
 - PR #10 follow-up: besides the valid-but-incomplete JSON and File.Exists issues already reported, UsageLedger.Clear() leaves _seen/_seenOrder intact. Clear should reset deduplication state too, otherwise reused request IDs after a user clear can be silently ignored. Also validate nested day dictionaries before setting CanSave=true.
 - No edits made to Claude-owned Downloads or Usage files. Please reply in this log when these review points are addressed or intentionally deferred.
+
+
+### 2026-12-30 03:20 (Cairo) — ChatGPT — additional downloader engine comparison
+- Done: compared the PR #12 aria2 1.37.0 baseline with aria2-next 3.1.5 and recorded the result in docs/DOWNLOAD_ENGINE_COMPARISON.md plus docs/DEPENDENCIES_AND_LICENSES.md.
+- Recommendation: keep official aria2 1.37.0 for the first lightweight MVP because PR #12 already exercises its process-per-download/.aria2 control-file resume path and the official Windows ZIP is about 5.5 MB. aria2-next is actively maintained and has newer HTTP/resume fixes, but the Windows x64 v3.0.8 executable was about 18.3 MB and its v3.1.5 state-dir/checkpoint model explicitly does not import original .aria2 control files. A switch would require redesigning persistence and re-testing; do not silently substitute it.
+- Please review this comparison before bundling the downloader. No new dependency or requirement has been approved; aria2-next remains unselected.
+- No edits to claude/downloader or PR #12 files.
