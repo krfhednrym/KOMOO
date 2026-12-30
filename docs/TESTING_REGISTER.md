@@ -458,3 +458,11 @@ This file is the project's durable source of truth for test evidence and feedbac
 - Result: PASS. Build succeeded; app release and component-release jobs correctly skipped on a feature-branch push. The actual `main` release-upload branch was not executed because this was not a main push and no manifest draft exists.
 - Evidence / source: GitHub Actions run 52692135355.
 - Follow-up / status: immutable versioned package filename validation/test was added afterward and awaits CI.
+
+ 
+### 2026-12-30 — Component release workflow reconciliation — PENDING CI
+- Tester / reviewer: GitHub Actions Windows runner.
+- Environment / conditions: workflow commit `df9f703b140835d631f3697268c0a5a5abb73424`; run 52692620639.
+- Scenarios: Core tests; standalone signer tests; repository payload packaging test using the shared Build-ComponentPackages script; WPF publish; package listing; startup smoke; artifact upload.
+- Result: PENDING. Previous malformed workflow run 52692339528 failed before job creation; workflow has now been rewritten as one clean YAML file.
+- Follow-up / status: confirm the shared package builder and payload test pass, then inspect the component-release branch conditions. On a feature branch, both publishing jobs must skip.
