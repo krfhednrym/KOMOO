@@ -1,13 +1,25 @@
 flowchart TD
-  UI["Shell: WPF (AR/EN, dark)"] --> Core["Core: settings, storage on D:, logs, module contracts"]
-  Core --> Br["Browser: WebView2"]
-  Core --> Kick["Kick module"]
-  Core --> Play["Player: libmpv"]
-  Core --> Dl["Downloader: yt-dlp, FFmpeg, aria2c"]
-  Core --> Net["Data monitor: DevTools protocol + SQLite"]
-  Core --> Sub["Subtitles: captions, then STT + translation"]
-  Core --> Sec["Passwords (DPAPI) + ad blocking"]
-  Up["Velopack + GitHub Releases"] --> UI
-  Br --> Net
-  Kick --> Play
-  Play --> Sub
+  User["User / Windows 10"] --> Host["Current host: WPF + .NET 10"]
+  Host --> WebView["Current browser surface: Microsoft WebView2"]
+  Host --> Settings["Settings + data-folder selection (D: preferred)"]
+  Host --> Updater["Velopack Core updater (PR23)"]
+  Updater --> Migration["Portable ZIP → MSI handoff (PR26)"]
+  Updater --> LiveGate["Installed-app apply/restart/rollback: not yet verified"]
+  Host --> Kick["Kick chat transport + panel component"]
+  Kick --> KickUI["Panel exists in main; MainWindow wiring pending"]
+  Host --> Usage["UsageLedger + HLS estimator"]
+  Usage --> Tracker["Per-tab live network tracker/UI: pending"]
+  Host --> Download["aria2 segmented download engine"]
+  Download --> Queue["Persisted queue PR19: open/unmerged"]
+  Host --> Components["Signed component updater (PR23)"]
+  Components --> Feed["Production signing feed blocked on pinned key + secret"]
+  Decision["P0 architecture decision"] --> Brave["Brave-derived Chromium feasibility"]
+  Brave --> Pin["Pinned Brave v1.101.68 + matching brave-core v1.101.68"]
+  Pin --> Build["Dedicated Windows runner build / license / cost review"]
+  Build --> GoNoGo["Explicit go/no-go before replacing WebView2 host"]
+  classDef current fill:#dff4e4,stroke:#287a45,color:#163b24;
+  classDef pending fill:#fff0cc,stroke:#b7791f,color:#533500;
+  classDef blocked fill:#f9dddd,stroke:#a33,color:#511;
+  class Host,WebView,Settings,Updater,Kick,Usage,Download current;
+  class Migration,LiveGate,KickUI,Tracker,Queue,Build,GoNoGo pending;
+  class Feed blocked;
