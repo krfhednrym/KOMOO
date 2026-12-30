@@ -1036,3 +1036,18 @@ PR #17 initial Windows CI attempt — compile failure
 - Scenario: run the MSI migration script using the focused `managed-install-ui.ps1` probe, while the standard Real App test remains portable-only.
 - Result: PENDING. Build #774 (`52719763372`) and Real App #183 (`52719763458`) queued; push Build #773 (`52719757928`) also queued.
 - Follow-up / status: wait for Build #774 to complete the MSI step and for Real App #183 to pass the unchanged portable UI suite. The latest code is not validated until those runs finish.
+
+
+### 2026-12-30 — PR #26 Build #750 complete migration first-gates PASS
+- Tester / environment: GitHub Actions Windows-latest; Build #750 run `52718831899`, job `163159172778`; companion Real App #166 run `52718831753`, job `163159172174`.
+- Scenario: package local versions 0.1.1/0.1.2 with x64 runtime, create delta, reconstruct target package, install v1 MSI to D:, preserve the actual portable profile, launch the managed install and verify updater mode.
+- Result: PASS for the defined first migration gates. Build #750 completed all 13 test steps and artifact uploads; Real App #166 passed the standard portable app test.
+- Evidence:
+  - MSI install exit code 0; install root `D:\\a\\_temp\\KOMOO-Velopack-Migration-Test\\managed-install`.
+  - Expected Velopack layout found: root `KOMOO.exe`, `Update.exe`, `current\\KOMOO.exe`, `current\\sq.version`.
+  - Existing settings file `C:\\Users\\runneradmin\\AppData\\Roaming\\KOMOO\\settings.json` retained its data-folder selection; marker SHA-256 `9455094928E065A0A26CD725A68F7336DDFE0A54BFCCA9D9B11A0E86C58F1647` preserved both immediately after MSI install and after managed app startup.
+  - Data folder selected by the app was `D:\\KOMOO-Data`; custom MSI install root was also on D:.
+  - Managed UI PASS: `KOMOO.CheckCoreUpdate` enabled and one-time migration action hidden.
+  - Delta package was 140,270 bytes against a 68,721,627-byte full package for the synthetic one-file payload; `vpk delta patch` reconstructed the exact target SHA-256 `889DD76AA4574BD9F44AAE75899F7CD1D313ADC5A5A4FAE09C0CBADD8783B05E`.
+- Findings / limits: This proves MSI install, profile preservation, D: path override, managed-mode recognition, and delta package generation/reconstruction. The delta is synthetic and does not prove the installed app downloaded/applied it. Actual installed-app delta download/apply/restart/rollback remains NOT TESTED.
+- Follow-up / status: first migration gates PASS. Keep live installed-app update/apply/recovery gate open; do not publish a release or install on the user's PC.
