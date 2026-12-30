@@ -25,7 +25,7 @@ mindmap
       Velopack Core updater — PR23
       Portable-to-MSI handoff — PR26
       MSI + profile + D: + delta integrity — PASS Build761
-      Live delta apply/restart + downgrade — Build863 retest after UIA locator fix
+      Live delta apply/restart + downgrade — Build873 retest with native window enumeration
       Corrupt-package recovery — لم يختبر
       Signed components — PR23، الإنتاج fail-closed
       Production signing feed — blocked
