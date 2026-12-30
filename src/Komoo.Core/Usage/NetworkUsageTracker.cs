@@ -10,6 +10,7 @@ public sealed class NetworkUsageTracker(UsageLedger ledger)
     private const int MaxPendingRequests = 4000;
     private readonly Dictionary<string, Pending> _pending = new(StringComparer.Ordinal);
     private readonly LinkedList<string> _order = [];
+    private long _sequence;
 
     public int PendingCount => _pending.Count;
 
@@ -19,7 +20,10 @@ public sealed class NetworkUsageTracker(UsageLedger ledger)
         var key = Key(tabId, requestId);
         Remove(key);
         var node = _order.AddLast(key);
-        _pending[key] = new Pending(host, false, node);
+        // CDP reuses requestId across redirects. Give every redirect hop its own
+        // ledger ID so the completed redirect and final response are both counted.
+        var ledgerId = key + ":" + (++_sequence).ToString(System.Globalization.CultureInfo.InvariantCulture);
+        _pending[key] = new Pending(host, false, node, ledgerId);
         while (_pending.Count > MaxPendingRequests && _order.First is { } oldest)
             Remove(oldest.Value);
         return true;
@@ -43,7 +47,7 @@ public sealed class NetworkUsageTracker(UsageLedger ledger)
         var key = Key(tabId, requestId);
         if (!_pending.TryGetValue(key, out var pending)) return false;
         Remove(key);
-        return ledger.Record(key, pending.Host, encodedDataLength, pending.FromCache, localTime);
+        return ledger.Record(pending.LedgerId, pending.Host, encodedDataLength, pending.FromCache, localTime);
     }
 
     public bool LoadingFailed(Guid tabId, string requestId) => Remove(Key(tabId, requestId));
@@ -78,10 +82,11 @@ public sealed class NetworkUsageTracker(UsageLedger ledger)
         catch (UriFormatException) { return false; }
     }
 
-    private sealed class Pending(string host, bool fromCache, LinkedListNode<string> node)
+    private sealed class Pending(string host, bool fromCache, LinkedListNode<string> node, string ledgerId)
     {
         public string Host { get; set; } = host;
         public bool FromCache { get; set; } = fromCache;
         public LinkedListNode<string> Node { get; } = node;
+        public string LedgerId { get; } = ledgerId;
     }
 }
