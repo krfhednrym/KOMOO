@@ -1,8 +1,12 @@
+using System.Net;
+using System.Text;
+using Komoo.Core;
+
 namespace Komoo.App;
 
 internal static class HomePage
 {
-    public static string Build(string language)
+    public static string Build(string language, IReadOnlyList<HomeShortcut>? shortcuts = null)
     {
         var arabic = language == "ar";
         var html = """
@@ -41,10 +45,7 @@ a:hover{border-color:#22c7f2;transform:translateY(-2px)}
 </form>
 <h2>__SHORTCUTS__</h2>
 <div class="links">
-<a href="https://www.youtube.com/">YouTube</a>
-<a href="https://kick.com/">Kick</a>
-<a href="https://www.google.com/">Google</a>
-<a href="https://github.com/">GitHub</a>
+__LINKS__
 </div>
 </main>
 </body>
@@ -58,6 +59,24 @@ a:hover{border-color:#22c7f2;transform:translateY(-2px)}
             .Replace("__SUBTITLE__", arabic ? "ابحث على الإنترنت أو افتح موقعك المفضل" : "Search the web or open one of your favorite sites")
             .Replace("__PLACEHOLDER__", arabic ? "اكتب كلمة للبحث أو الصق رابط..." : "Search or paste a web address...")
             .Replace("__SEARCH_LABEL__", arabic ? "بحث" : "Search")
-            .Replace("__SHORTCUTS__", arabic ? "اختصارات سريعة" : "Quick shortcuts");
+            .Replace("__SHORTCUTS__", arabic ? "اختصارات سريعة" : "Quick shortcuts")
+            .Replace("__LINKS__", BuildShortcutLinks(shortcuts, arabic));
+
+    }
+
+    private static string BuildShortcutLinks(IReadOnlyList<HomeShortcut>? shortcuts, bool arabic)
+    {
+        var entries = shortcuts is { Count: > 0 } ? shortcuts : HomeShortcut.Defaults();
+        var html = new StringBuilder();
+        foreach (var item in entries.Take(100))
+        {
+            if (!Uri.TryCreate(item.Url, UriKind.Absolute, out var uri)
+                || (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
+                continue;
+            var title = WebUtility.HtmlEncode(string.IsNullOrWhiteSpace(item.Title) ? uri.Host : item.Title);
+            var url = WebUtility.HtmlEncode(uri.AbsoluteUri);
+            html.Append("<a href=\"").Append(url).Append("\">").Append(title).Append("</a>");
+        }
+        return html.ToString();
     }
 }
