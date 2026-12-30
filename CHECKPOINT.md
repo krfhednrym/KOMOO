@@ -270,3 +270,14 @@ Checkpoint — 2026-12-29 (Cairo, late evening)
 - Test artifact: `KOMOO-integrated-acceptance-5f2c99c.zip`, ID `18222953928`, SHA-256 `0562d3a662cfef5463b8de8bc1deefc3addd3eb245ed007b21f86c4a3cf37f44`; archive contains `KOMOO.exe`.
 - Await user's manual validation; no user-PC test or release claimed.
 - Production component signing/feed still blocked pending key pinning and Actions secret. Browser foundation remains WPF + WebView2, not Brave.
+
+
+## 2026-12-30 12:50 Cairo — ChatGPT continuation, PR #32
+- PR #32 remains Draft/open/unmerged; it is based on `chatgpt/integrated-acceptance-updater`. No release has been published and no user test is requested.
+- Removed the separate Kick Chat window and toolbar button from the active branch; closed the earlier PR #31 as superseded. The replacement PR is #32.
+- Corrected the selected Kick reference: it is **Kick Augmenter**, not WesUtil. User wants selected capabilities integrated directly into KOMOO, not a copied extension or a second chat UI. See `docs/KICK_EXTENSION_INTEGRATION.md`.
+- Added `KickPlaybackMemory.cs` and wired it into WebView2 tabs. It injects only on Kick pages, filters channel/VOD routes, stores per-channel volume and per-VOD playback position/rate locally under `KOMOO-Data/kick-monitor/playback-memory.json`, and does not read cookies, chat text, or send network requests. Quality-selection memory and reward/gift/drop popup monitoring remain to be implemented.
+- Connected the Download Manager toolbar/window and retained the aria2 1.37.0 pinned runtime/package work from the stacked branch.
+- First exact-head CI at 850dc9588623dcfe20f08cd7b38365895dbb5f7b: Download engine tests PASS (52730547588); Build and Real app failed only at a brittle aria2 version assertion after the binary printed the expected version. Fixed the assertion in b97185a765eb6a6a6a1c43fc71c17d3cc25c3880.
+- Latest code head before docs-only updates: d0aadee8770ba8b5d84354c77d99c0016a26fa9c. Build run 52735039276 and associated exact-head checks were queued/in progress at last check; no green result claimed.
+- Next: resolve any CI findings, add storage/restore tests, continue Kick Monitor (quality memory + reward/gift/drop detection), and finish integrated downloader/update acceptance. Keep user testing deferred until a stable original-app release and update path exist.
