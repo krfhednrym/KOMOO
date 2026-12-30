@@ -1082,3 +1082,11 @@ PR #17 initial Windows CI attempt — compile failure
 - Result: implementation in progress; exact-head CI pending. The test source wraps `SimpleFileSource` and logs the exact asset file requested, so the test can distinguish delta download from full-package fallback.
 - Evidence / source: `KOMOOEnableLocalUpdateTest` compile property, `CreateCoreUpdateManager`, `TracingUpdateSource`, and `tests/velopack-live-update.ps1`; workflow publishes two test variants and invokes the live update test from the migration harness.
 - Follow-up / status: verify compile and the full update/downgrade path on Windows. Corrupted-package failure recovery and a user-facing production rollback control are still separate work; do not mark them complete from this test.
+
+
+### 2026-12-30 — Real App #214 production build PASS with test-only updater hook present
+- Tester / environment: GitHub Actions Windows-latest; Real App #214 run `52721713217`; code includes the compile-time-only local update source factory in MainWindow.
+- Scenario: standard production (no test symbol) self-contained publish and `tests/app-test.ps1` portable navigation/updater UI.
+- Result: PASS. The normal app build, which does not set `KOMOOEnableLocalUpdateTest`, published and passed the full portable app test. This confirms the default production path remains unaffected by the conditional test hook.
+- Evidence / source: Real App #214 job steps 4–5 completed successfully.
+- Follow-up / status: The separate test-symbol build and live local-feed update path still need the Build workflow to complete.
