@@ -77,7 +77,7 @@ internal sealed class KickPlaybackMemory
                 playbackRate = saved.PlaybackRate
             });
             try { core.PostWebMessageAsJson(restore); }
-            catch (Exception ex) when (e is InvalidOperationException or System.Runtime.InteropServices.COMException)
+            catch (Exception ex) when (ex is InvalidOperationException or System.Runtime.InteropServices.COMException)
             {
                 Diagnostic?.Invoke($"Could not restore Kick playback state: {ex.Message}");
             }
@@ -98,7 +98,7 @@ internal sealed class KickPlaybackMemory
             playbackRate = 1;
 
         try { Save(message.Channel, message.VodId, message.Volume.Value, currentTime, playbackRate.Value); }
-        catch (Exception ex) when (e is IOException or UnauthorizedAccessException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             Diagnostic?.Invoke($"Could not persist local Kick playback state: {ex.Message}");
         }
