@@ -16,12 +16,16 @@ using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using System.Text;
+using System.Threading;
 public static class KomooWindowDiscovery {
     private delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
     [DllImport("user32.dll")] private static extern bool EnumWindows(EnumWindowsProc callback, IntPtr lParam);
     [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint processId);
     [DllImport("user32.dll", CharSet=CharSet.Unicode)] private static extern int GetWindowText(IntPtr hWnd, StringBuilder text, int maxCount);
     [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr hWnd);
+    [DllImport("user32.dll")] private static extern bool SetForegroundWindow(IntPtr hWnd);
+    [DllImport("user32.dll")] private static extern bool SetCursorPos(int x, int y);
+    [DllImport("user32.dll")] private static extern void mouse_event(uint flags, uint dx, uint dy, uint data, UIntPtr extraInfo);
     public static List<IntPtr> ForProcess(uint targetPid) {
         var found = new List<IntPtr>();
         EnumWindows((hWnd, lParam) => {
@@ -36,6 +40,19 @@ public static class KomooWindowDiscovery {
         var text = new StringBuilder(512);
         GetWindowText(hWnd, text, text.Capacity);
         return text.ToString();
+    }
+    public static void ActivateWindow(IntPtr hWnd) {
+        if (hWnd != IntPtr.Zero) {
+            SetForegroundWindow(hWnd);
+            Thread.Sleep(150);
+        }
+    }
+    public static void ClickAt(int x, int y) {
+        if (!SetCursorPos(x, y)) throw new InvalidOperationException("Could not move the pointer to the UIA target.");
+        Thread.Sleep(75);
+        mouse_event(0x0002, 0, 0, 0, UIntPtr.Zero);
+        Thread.Sleep(60);
+        mouse_event(0x0004, 0, 0, 0, UIntPtr.Zero);
     }
 }
 '@
@@ -97,20 +114,45 @@ function Close-ManagedApp($app) {
         }
     } catch { }
 }
-function Invoke-AccessibleElement($element, [string]$description) {
+function Invoke-AccessibleElement($element, [string]$description, $window = $null) {
     $pattern = $null
-    if ($element.TryGetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern, [ref]$pattern)) {
-        $pattern.Invoke()
-        Write-Host "Invoked $description with UIA InvokePattern."
-        return
-    }
+    try {
+        if ($element.TryGetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern, [ref]$pattern)) {
+            $pattern.Invoke()
+            Write-Host "Invoked $description with UIA InvokePattern."
+            return
+        }
+    } catch { Write-Verbose "InvokePattern unavailable for $description: $($_.Exception.Message)" }
 
-    # WebView2-hosted DOM buttons and native confirmation controls may not expose
-    # InvokePattern; focusing the exact element and pressing Enter activates it.
-    $element.SetFocus()
-    [System.Windows.Forms.SendKeys]::SendWait('{ENTER}')
-    Start-Sleep -Milliseconds 250
-    Write-Host "Invoked $description using focused Enter fallback."
+    $legacy = $null
+    try {
+        if ($element.TryGetCurrentPattern([System.Windows.Automation.LegacyIAccessiblePattern]::Pattern, [ref]$legacy)) {
+            $legacy.DoDefaultAction()
+            Write-Host "Invoked $description with LegacyIAccessiblePattern."
+            return
+        }
+    } catch { Write-Verbose "LegacyIAccessiblePattern unavailable for $description: $($_.Exception.Message)" }
+
+    # Some WebView2 DOM buttons expose neither InvokePattern nor a focusable UIA
+    # node. Activate their owning native window and click the center of the
+    # current UIA bounding rectangle instead of assuming SetFocus will succeed.
+    $handle = [IntPtr]::Zero
+    if ($window) {
+        try { $handle = [IntPtr]$window.Current.NativeWindowHandle } catch { }
+    }
+    if ($handle -eq [IntPtr]::Zero) {
+        try { $handle = [IntPtr]$element.Current.NativeWindowHandle } catch { }
+    }
+    [KomooWindowDiscovery]::ActivateWindow($handle)
+    $rect = $element.Current.BoundingRectangle
+    if ($rect.IsEmpty -or $rect.Width -le 0 -or $rect.Height -le 0) {
+        throw "UIA target '$description' has no clickable on-screen rectangle."
+    }
+    $x = [int][Math]::Round($rect.X + ($rect.Width / 2))
+    $y = [int][Math]::Round($rect.Y + ($rect.Height / 2))
+    [KomooWindowDiscovery]::ClickAt($x, $y)
+    Start-Sleep -Milliseconds 300
+    Write-Host "Invoked $description using native window mouse fallback."
 }
 function Invoke-UpdateButton($app, [string]$automationId) {
     $main = $AE::FromHandle($app.MainWindowHandle)
@@ -118,7 +160,7 @@ function Invoke-UpdateButton($app, [string]$automationId) {
     if ($buttons.Count -ne 1 -or -not $buttons[0].Current.IsEnabled) {
         throw "Expected one enabled button '$automationId'."
     }
-    Invoke-AccessibleElement $buttons[0] $automationId
+    Invoke-AccessibleElement $buttons[0] $automationId $main
 }
 function Confirm-Update($processId) {
     Wait-Until {
@@ -133,7 +175,7 @@ function Confirm-Update($processId) {
         }
         return $false
     } 'the update confirmation dialog' 90
-    Invoke-AccessibleElement $script:confirmYes 'update confirmation'
+    Invoke-AccessibleElement $script:confirmYes 'update confirmation' $dialog
 }
 function Apply-FeedUpdate([string]$source, [bool]$allowDowngrade, [string]$targetVersion, [string]$expectedMarker, [bool]$requireDelta = $false) {
     $env:KOMOO_TEST_UPDATE_SOURCE = $source
@@ -153,7 +195,7 @@ function Apply-FeedUpdate([string]$source, [bool]$allowDowngrade, [string]$targe
 
         $checks = Find-Descendant $updateWindow 'KOMOO.CheckCoreUpdate'
         if ($checks.Count -ne 1 -or -not $checks[0].Current.IsEnabled) { throw 'Core update check is not enabled.' }
-        Invoke-AccessibleElement $checks[0] 'CheckCoreUpdate'
+        Invoke-AccessibleElement $checks[0] 'CheckCoreUpdate' $updateWindow
 
         $install = $null
         Wait-Until {
@@ -194,7 +236,7 @@ function Apply-FeedUpdate([string]$source, [bool]$allowDowngrade, [string]$targe
         }
 
         $oldProcessId = $app.Id
-        Invoke-AccessibleElement $install 'InstallCoreUpdate'
+        Invoke-AccessibleElement $install 'InstallCoreUpdate' $updateWindow
         Confirm-Update $oldProcessId
 
         Wait-Until {
