@@ -351,7 +351,7 @@ using (var packageStream = new MemoryStream())
 }
 var componentPackageHash = Convert.ToHexString(
     System.Security.Cryptography.SHA256.HashData(componentPackageBytes));
-byte[] MakeComponentManifest(string minimumAppVersion, string? packageSha256 = null, long? packageSizeOverride = null) =>
+byte[] MakeComponentManifest(string minimumAppVersion, string? packageSha256 = null, long? packageSizeOverride = null, string componentVersion = "1.0.0") =>
     System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(new
     {
         schemaVersion = 1,
@@ -363,7 +363,7 @@ byte[] MakeComponentManifest(string minimumAppVersion, string? packageSha256 = n
             new
             {
                 id = "shortcuts",
-                version = "1.0.0",
+                version = componentVersion,
                 minimumAppVersion = "0.1.0",
                 maximumAppVersion = (string?)null,
                 packageUrl = "https://updates.example/shortcuts-1.0.0.zip",
@@ -401,6 +401,22 @@ Check(loadedShortcuts.Count == 1 && loadedShortcuts[0].Title == "Example"
     && loadedShortcuts[0].Url == "https://example.com",
     "enabled shortcut component loads validated JSON content instead of the built-in fallback");
 
+// Install a newer version, then prove rollback selects the retained, compatible prior version.
+var newerComponentManifest = MakeComponentManifest("0.1.0", componentVersion: "1.1.0");
+var newerComponentSignature = Convert.ToBase64String(
+    componentSigningKey.SignData(newerComponentManifest, System.Security.Cryptography.HashAlgorithmName.SHA256));
+using (var newerComponentHttp = new HttpClient(new QueueHttpMessageHandler(
+    new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new ByteArrayContent(newerComponentManifest) },
+    new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new ByteArrayContent(componentPackageBytes) })))
+{
+    var newerResults = await new ComponentUpdateManager(newerComponentHttp).ApplyAsync(
+        new Uri("https://updates.example/manifest.json"), newerComponentSignature,
+        componentSigningKey.ExportSubjectPublicKeyInfoPem(), "0.1.1", P("component-store"));
+    Check(newerResults.Count == 1
+        && ComponentUpdateManager.GetComponentState(P("component-store"), "shortcuts").ActiveVersion == "1.1.0",
+        "component updater installs a newer version while retaining the previous version");
+}
+
 var installedComponentState = ComponentUpdateManager.GetComponentState(P("component-store"), "shortcuts");
 ComponentUpdateManager.SetComponentEnabled(P("component-store"), "shortcuts", false);
 var disabledShortcuts = ComponentContentStore.LoadShortcuts(P("component-store"), fallbackShortcuts);
@@ -410,9 +426,11 @@ var disabledComponentState = ComponentUpdateManager.GetComponentState(P("compone
 ComponentUpdateManager.SetComponentEnabled(P("component-store"), "shortcuts", true);
 var reenabledComponentState = ComponentUpdateManager.GetComponentState(P("component-store"), "shortcuts");
 ComponentUpdateManager.RollbackComponent(P("component-store"), "shortcuts", "1.0.0", "0.1.1");
-Check(installedComponentState.ActiveVersion == "1.0.0" && installedComponentState.Enabled
-    && disabledComponentState.ActiveVersion == "1.0.0" && !disabledComponentState.Enabled
+Check(installedComponentState.ActiveVersion == "1.1.0" && installedComponentState.Enabled
+    && disabledComponentState.ActiveVersion == "1.1.0" && !disabledComponentState.Enabled
     && reenabledComponentState.Enabled && reenabledComponentState.InstalledVersions.Contains("1.0.0")
+    && reenabledComponentState.InstalledVersions.Contains("1.1.0")
+    && ComponentUpdateManager.GetComponentState(P("component-store"), "shortcuts").ActiveVersion == "1.0.0"
     && ComponentUpdateManager.GetActiveComponentDirectory(P("component-store"), "shortcuts") is not null,
     "component can be disabled and re-enabled without deleting its installed files, and compatible rollback activation succeeds");
 
