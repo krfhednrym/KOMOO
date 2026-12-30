@@ -906,3 +906,9 @@ PR #17 initial Windows CI attempt — compile failure
 - Evidence / source: `src/Komoo.App/KickPlaybackMemory.cs`, `src/Komoo.App/MainWindow.cs`, `tests/app-test.ps1`, `docs/KICK_EXTENSION_INTEGRATION.md`.
 - Findings / defects: Stores per-channel volume and per-VOD position/playback rate in the KOMOO data folder. It does not yet implement quality selection memory or reward/gift/drop popup monitoring. No cookies, chat messages, page content, or network calls are included in the injected script.
 - Follow-up / status: Await exact-head CI; then add automated storage/restore tests and continue Kick Monitor. No user-PC test, merge, or release.
+
+
+## 2026-12-30 — PR #32 active-tab Kick Monitor refinement
+- Change: Kick reward-dialog monitoring is now enabled only in the selected browser tab; toolbar preference changes are propagated to every open WebView.
+- Added static test in `tests/app-test.ps1` to reject an implementation that leaves reward monitoring enabled in background tabs.
+- Status: awaiting exact-head Windows Build and Real app test. Not live-tested against Kick; no user-PC acceptance claimed.
