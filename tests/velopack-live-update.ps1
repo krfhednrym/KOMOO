@@ -9,7 +9,7 @@ param(
     [string]$MarkerFile = 'komoo-delta-probe.txt'
 )
 $ErrorActionPreference = 'Stop'
-Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Windows.Forms
 $AE = [System.Windows.Automation.AutomationElement]
 Add-Type -TypeDefinition @'
 using System;
@@ -97,13 +97,34 @@ function Close-ManagedApp($app) {
         }
     } catch { }
 }
+function Invoke-AccessibleElement($element, [string]$description) {
+    $pattern = $null
+    if ($element.TryGetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern, [ref]$pattern)) {
+        $pattern.Invoke()
+        Write-Host "Invoked $description with UIA InvokePattern."
+        return
+    }
+
+    $legacy = $null
+    if ($element.TryGetCurrentPattern([System.Windows.Automation.LegacyIAccessiblePattern]::Pattern, [ref]$legacy)) {
+        $legacy.DoDefaultAction()
+        Write-Host "Invoked $description with LegacyIAccessiblePattern."
+        return
+    }
+
+    # WebView2-hosted DOM buttons can expose AutomationIds without an InvokePattern.
+    $element.SetFocus()
+    [System.Windows.Forms.SendKeys]::SendWait('{ENTER}')
+    Start-Sleep -Milliseconds 250
+    Write-Host "Invoked $description using focused Enter fallback."
+}
 function Invoke-UpdateButton($app, [string]$automationId) {
     $main = $AE::FromHandle($app.MainWindowHandle)
     $buttons = Find-Descendant $main $automationId
     if ($buttons.Count -ne 1 -or -not $buttons[0].Current.IsEnabled) {
         throw "Expected one enabled button '$automationId'."
     }
-    $buttons[0].GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+    Invoke-AccessibleElement $buttons[0] $automationId
 }
 function Confirm-Update($processId) {
     Wait-Until {
@@ -118,7 +139,7 @@ function Confirm-Update($processId) {
         }
         return $false
     } 'the update confirmation dialog' 90
-    $script:confirmYes.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+    Invoke-AccessibleElement $script:confirmYes 'update confirmation'
 }
 function Apply-FeedUpdate([string]$source, [bool]$allowDowngrade, [string]$targetVersion, [string]$expectedMarker, [bool]$requireDelta = $false) {
     $env:KOMOO_TEST_UPDATE_SOURCE = $source
@@ -138,7 +159,7 @@ function Apply-FeedUpdate([string]$source, [bool]$allowDowngrade, [string]$targe
 
         $checks = Find-Descendant $updateWindow 'KOMOO.CheckCoreUpdate'
         if ($checks.Count -ne 1 -or -not $checks[0].Current.IsEnabled) { throw 'Core update check is not enabled.' }
-        $checks[0].GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+        Invoke-AccessibleElement $checks[0] 'CheckCoreUpdate'
 
         $install = $null
         Wait-Until {
@@ -179,7 +200,7 @@ function Apply-FeedUpdate([string]$source, [bool]$allowDowngrade, [string]$targe
         }
 
         $oldProcessId = $app.Id
-        $install.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+        Invoke-AccessibleElement $install 'InstallCoreUpdate'
         Confirm-Update $oldProcessId
 
         Wait-Until {
