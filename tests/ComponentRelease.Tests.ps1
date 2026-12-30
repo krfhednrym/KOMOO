@@ -12,7 +12,7 @@ try {
     $draftPath = Join-Path $root 'draft.json'
     $draft | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $draftPath -Encoding utf8
     $signingKey = [System.Security.Cryptography.ECDsa]::Create()
-    $signingKey.GenerateKey([System.Security.Cryptography.ECCurve]::NamedCurves.nistP256)
+    $signingKey.GenerateKey([System.Security.Cryptography.ECCurve]::CreateFromFriendlyName('nistP256'))
     try {
         $env:KOMOO_COMPONENT_SIGNING_PRIVATE_KEY_PEM = $signingKey.ExportPkcs8PrivateKeyPem()
         $builder = Join-Path $PSScriptRoot '..\tools\ComponentRelease\New-SignedManifest.ps1'
