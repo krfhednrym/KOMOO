@@ -34,7 +34,7 @@ public sealed class MainWindow : Window
     private readonly Button _back = new() { Content = "◀" }, _forward = new() { Content = "▶" },
         _reload = new() { Content = "⟳" }, _home = new(), _go = new() { Content = "➜" }, _bookmarks = new() { Content = "★" }, _history = new() { Content = "◷" },
         _fullscreenTaskbar = new() { Content = "▣" }, _fullscreenImmersive = new() { Content = "⛶" },
-        _update = new(), _data = new(), _language = new(), _cancelMove = new();
+        _update = new(), _data = new(), _language = new(), _cancelMove = new(), _memorySaver = new();
     private readonly string _dataFolder;
     private readonly bool _usingFallback, _moveFailed;
     private bool _showingHome;
@@ -45,6 +45,9 @@ public sealed class MainWindow : Window
     private WindowState _savedWindowState;
     private Rect _savedBounds;
     private readonly DispatcherTimer _fullscreenHoverTimer = new() { Interval = TimeSpan.FromMilliseconds(70) };
+    private readonly DispatcherTimer _memorySaverTimer = new() { Interval = TimeSpan.FromMinutes(2) };
+    private readonly Dictionary<Guid, HashSet<CoreWebView2DownloadOperation>> _activeDownloads = [];
+    private bool _memorySaverRunning;
     private bool _toolbarRevealRequested;
     private bool _pageFullscreenOwnsMode;
 
@@ -62,7 +65,7 @@ public sealed class MainWindow : Window
         Background = (Brush)Application.Current.FindResource("Back");
 
         var bar = new DockPanel { Margin = new Thickness(6) };
-        foreach (var button in new[] { _back, _forward, _reload, _home, _go, _bookmarks, _history, _fullscreenTaskbar, _fullscreenImmersive })
+        foreach (var button in new[] { _back, _forward, _reload, _home, _go, _bookmarks, _history, _memorySaver, _fullscreenTaskbar, _fullscreenImmersive })
         {
             DockPanel.SetDock(button, Dock.Left);
             bar.Children.Add(button);
@@ -81,6 +84,7 @@ public sealed class MainWindow : Window
         _toolbar.Children.Add(bar);
         _toolbar.Children.Add(_tabStrip);
         _fullscreenHoverTimer.Tick += (_, _) => UpdateFullscreenToolbarReveal();
+        _memorySaverTimer.Tick += async (_, _) => await RunMemorySaverAsync();
 
         var root = new DockPanel();
         DockPanel.SetDock(_toolbar, Dock.Top);
@@ -94,6 +98,14 @@ public sealed class MainWindow : Window
         _home.Click += (_, _) => NavigateHome();
         _bookmarks.Click += (_, _) => ShowBookmarksMenu();
         _history.Click += (_, _) => ShowHistoryDialog();
+        _memorySaver.Click += (_, _) =>
+        {
+            _settings.MemorySaverEnabled = !_settings.MemorySaverEnabled;
+            _store.Save(_settings);
+            ApplyLanguage();
+            if (_settings.MemorySaverEnabled) _memorySaverTimer.Start();
+            else _memorySaverTimer.Stop();
+        };
         _tabStrip.NewTabRequested += () => _ = OpenTabAsync();
         _tabStrip.TabSelectionRequested += id => _ = SelectTabAsync(id);
         _tabStrip.TabCloseRequested += id => _ = CloseTabAsync(id);
@@ -150,6 +162,13 @@ public sealed class MainWindow : Window
         ApplyLanguage();
         SourceInitialized += (_, _) => UseDarkTitleBar();
         Loaded += async (_, _) => await StartAsync();
+        Closed += (_, _) =>
+        {
+            _fullscreenHoverTimer.Stop();
+            _memorySaverTimer.Stop();
+            foreach (var view in _webViews.Values.ToArray()) view.Dispose();
+            _webViews.Clear();
+        };
     }
 
     private string T(string key) => Texts.Get(key, _settings.Language);
@@ -173,6 +192,8 @@ public sealed class MainWindow : Window
             ? Visibility.Collapsed : Visibility.Visible;
         _bookmarks.ToolTip = T("bookmarks");
         _history.ToolTip = T("history");
+        _memorySaver.Content = _settings.MemorySaverEnabled ? "M✓" : "M×";
+        _memorySaver.ToolTip = T(_settings.MemorySaverEnabled ? "memorySaverOn" : "memorySaverOff");
         RenderTabs();
         _language.Content = T("language");
     }
@@ -233,6 +254,7 @@ public sealed class MainWindow : Window
         var state = _browserSession.State;
         var active = state.Tabs[Math.Clamp(state.ActiveTabIndex, 0, state.Tabs.Count - 1)];
         await ActivateTabAsync(active.Id);
+        if (_settings.MemorySaverEnabled) _memorySaverTimer.Start();
     }
 
     private async Task ActivateTabAsync(Guid tabId)
@@ -242,6 +264,7 @@ public sealed class MainWindow : Window
         if (tab is null) return;
 
         _activeTabId = tabId;
+        if (tab.IsSuspended) _browserSession.SetSuspended(tabId, false);
         foreach (var view in _webViews.Values) view.Visibility = Visibility.Collapsed;
 
         if (!_webViews.TryGetValue(tabId, out var web))
@@ -337,6 +360,7 @@ public sealed class MainWindow : Window
             _browserSession?.UpdateTab(tab.Id, core.Source, core.DocumentTitle);
             RenderTabs();
         };
+        core.DownloadStarting += (_, e) => TrackDownload(tab.Id, e.DownloadOperation);
     }
 
     private void RenderTabs()
@@ -370,11 +394,94 @@ public sealed class MainWindow : Window
         {
             web.CoreWebView2?.Stop();
             _webHost.Children.Remove(web);
+            web.Dispose();
         }
+        _activeDownloads.Remove(tabId);
         if (!_browserSession.CloseTab(tabId)) return;
         var state = _browserSession.State;
         var active = state.Tabs[Math.Clamp(state.ActiveTabIndex, 0, state.Tabs.Count - 1)];
         await ActivateTabAsync(active.Id);
+    }
+
+    private void TrackDownload(Guid tabId, CoreWebView2DownloadOperation operation)
+    {
+        if (!_activeDownloads.TryGetValue(tabId, out var operations))
+            _activeDownloads[tabId] = operations = [];
+        operations.Add(operation);
+        operation.StateChanged += (_, _) => Dispatcher.BeginInvoke(() =>
+        {
+            if (operation.State == CoreWebView2DownloadState.InProgress)
+                operations.Add(operation);
+            else
+                operations.Remove(operation);
+            if (operations.Count == 0) _activeDownloads.Remove(tabId);
+        });
+    }
+
+    private async Task RunMemorySaverAsync()
+    {
+        if (_memorySaverRunning || !_settings.MemorySaverEnabled || _browserSession is null) return;
+        _memorySaverRunning = true;
+        try
+        {
+            var now = DateTime.UtcNow;
+            var threshold = TimeSpan.FromMinutes(Math.Clamp(_settings.MemorySaverIdleMinutes, 5, 60));
+            foreach (var tab in _browserSession.State.Tabs.ToArray())
+            {
+                if (!_webViews.TryGetValue(tab.Id, out var web)) continue;
+                if (!MemorySaverPolicy.ShouldSuspend(tab, _activeTabId, now, threshold, new TabRuntimeActivity()))
+                    continue;
+
+                var activity = await GetTabRuntimeActivityAsync(tab.Id, web);
+                if (MemorySaverPolicy.ShouldSuspend(tab, _activeTabId, DateTime.UtcNow, threshold, activity))
+                    SuspendTab(tab.Id, web);
+            }
+        }
+        finally { _memorySaverRunning = false; }
+    }
+
+    private async Task<TabRuntimeActivity> GetTabRuntimeActivityAsync(Guid tabId, WebView2 web)
+    {
+        var core = web.CoreWebView2;
+        if (core is null) return new TabRuntimeActivity { IsPlayingMedia = true };
+
+        var playingMedia = true; // Fail safe: never suspend if the renderer cannot be inspected.
+        try
+        {
+            var result = await core.ExecuteScriptAsync(
+                "Array.from(document.querySelectorAll('video,audio')).some(m => !m.paused && !m.ended)")
+                .WaitAsync(TimeSpan.FromSeconds(2));
+            playingMedia = string.Equals(result.Trim(), "true", StringComparison.OrdinalIgnoreCase);
+        }
+        catch (Exception e) when (e is TimeoutException or InvalidOperationException or COMException) { }
+
+        // Kick embeds may host a cross-origin player iframe; conservatively keep those tabs alive.
+        if (Uri.TryCreate(core.Source, UriKind.Absolute, out var uri)
+            && (uri.Host.Equals("kick.com", StringComparison.OrdinalIgnoreCase)
+                || uri.Host.EndsWith(".kick.com", StringComparison.OrdinalIgnoreCase)))
+            playingMedia = true;
+
+        var hasDownload = _activeDownloads.TryGetValue(tabId, out var downloads)
+            && downloads.Any(item => item.State == CoreWebView2DownloadState.InProgress);
+        return new TabRuntimeActivity
+        {
+            IsAudible = core.IsDocumentPlayingAudio,
+            IsPlayingMedia = playingMedia,
+            HasActiveDownload = hasDownload
+        };
+    }
+
+    private void SuspendTab(Guid tabId, WebView2 web)
+    {
+        var core = web.CoreWebView2;
+        if (core is not null)
+            _browserSession?.UpdateTabSnapshot(tabId, core.Source, core.DocumentTitle);
+        _browserSession?.SetSuspended(tabId, true);
+        core?.Stop();
+        _webHost.Children.Remove(web);
+        _webViews.Remove(tabId);
+        web.Dispose();
+        RenderTabs();
     }
 
     private void ShowHistoryDialog()
