@@ -298,3 +298,12 @@ This file is the project's durable source of truth for test evidence and feedbac
 - Environment: PR #28 merge commit `a2313acb707c57e1222a6319a6129ec9c7b236fb`; run 52728464135.
 - Result: FAIL at the Kick Chat window-opening step. Earlier checks passed: home page, tab open/close, app restart, updater UI. The app stayed alive, the Kick Chat button was found and invoked, but no Kick Chat top-level window appeared within 60 seconds; only the main KOMOO window remained.
 - Follow-up: added stage-by-stage diagnostic logging to MainWindow.cs (commit `6bbca6ecf59810b16211e97c7eedfd29d069a014`) and diagnostic log-tail output to tests/app-test.ps1 (commit `f5bd25d2f981a308f98f530ef9ccae056023a4c7`). Build run 52729199285 queued. Underlying defect not yet diagnosed/fixed. PR review comment 6558674679.
+
+
+### 2026-12-30 — PR #34 PasswordVault hardening — latest retest pending
+- Tester / reviewer: ChatGPT security review; GitHub Actions Windows runners.
+- Environment / conditions: PR #34 branch `claude/core-features`; hardening commit `6993a2018754365b97f2a09eb28ea2719fab3522` (superseded by test-only commit `b61749a1a13043632a9fb1e06e2d493243bbb693`).
+- Scenario: reject oversized vaults before read/decryption; clear temporary secret/cipher buffers; dispose derived key after failed initial create; clean temporary writes; add oversized-file regression.
+- Result: PENDING on the new exact head. Earlier head `1ea1439054c639b477f2a09eb28ea27102cd1729` passed Build run 52830215231, Feature core tests run 52830215244, and Real app test run 52830215334.
+- Findings / defects: previous failed-save test could invoke Add twice; fixed at `1ea1439054c639b477f2a09eb28ea27102cd1729`. Further review found unbounded file reads and missing cleanup of temporary sensitive buffers; hardened in `6993a2018754365b97f2a09eb28ea2719fab3522` (see exact commit from PR history) and added oversized test in `b61749a1a13043632a9fb1e06e2d493243bbb693`.
+- Follow-up / status: await exact-head CI; no UI integration, merge, release, or user-device validation.
