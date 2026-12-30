@@ -200,6 +200,7 @@ internal sealed class KickPlaybackMemory
       let lastSaved = 0;
       let pendingRestore = null;
       let monitorEnabled = false;
+      let rewardAutoOpened = false;
 
       const rewardDialogOpen = () => {
         return [...document.querySelectorAll('[role="dialog"]')].some(dialog =>
@@ -207,20 +208,20 @@ internal sealed class KickPlaybackMemory
         );
       };
       const maybeOpenReward = () => {
-        if (!monitorEnabled || document.visibilityState === 'hidden' || rewardDialogOpen()) return;
+        if (!monitorEnabled || rewardAutoOpened || document.visibilityState === 'hidden' || rewardDialogOpen()) return;
         const day = new Date().toISOString().slice(0, 10);
         try { if (sessionStorage.getItem('__komooKickRewardOpenedDay') === day) return; } catch (e) {}
         const button = [...document.querySelectorAll('button,[role="button"]')].find(element => {
           if (!(element instanceof HTMLElement) || element.hasAttribute('disabled')
               || element.getAttribute('aria-disabled') === 'true') return false;
-          const label = [element.getAttribute('aria-label'), element.getAttribute('title'), element.innerText]
-            .filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
-          return /^claim reward$/i.test(label);
+          return [element.getAttribute('aria-label'), element.getAttribute('title'), element.innerText]
+            .filter(Boolean).some(label => /^claim reward$/i.test(label.replace(/\s+/g, ' ').trim()));
         });
         if (!button) return;
         // Kick's own top-bar Claim Reward button opens the reward dialog.
         // Never press the Claim button inside the dialog: claiming remains the user's action.
         button.click();
+        rewardAutoOpened = true;
         try { sessionStorage.setItem('__komooKickRewardOpenedDay', day); } catch (e) {}
       };
 
