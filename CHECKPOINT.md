@@ -288,3 +288,10 @@ Checkpoint — 2026-12-29 (Cairo, late evening)
 - The toolbar toggle now updates all open tabs through one helper rather than only the currently active WebView. This prevents a previously enabled background Kick tab from continuing to surface reward dialogs.
 - Added a static acceptance guard to `tests/app-test.ps1` requiring the active-tab gate. Exact-head CI has been triggered by the code/test commits; no pass is claimed yet.
 - No merge, release, or user test requested. Continue with exact-head CI review and the next Kick Augmenter capability batch.
+
+
+## 2026-12-30 — aria2 corresponding-source packaging (PR #32)
+- Added official upstream aria2 1.37.0 source archive download to both Windows packaging workflows, with SHA-256 verification (`8e7021c6...a21f0e8`). The source archive is copied into `publish/tools/aria2-1.37.0-source.tar.gz` alongside `aria2c.exe`, COPYING and NOTICE.
+- Updated the third-party notice with the official source URL and archive hash; added a real-app test that checks source archive presence and checksum.
+- Rationale: the bundled aria2 executable is a separate GPL-2.0-or-later process. Include corresponding source rather than only a license text. Final transitive-library/source compliance review remains before public release.
+- Exact-head CI pending; no merge/release/user test.
