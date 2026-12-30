@@ -68,6 +68,7 @@ public sealed class MainWindow : Window
             ? @"D:\KOMOO-Data" : local;
         (_dataFolder, _usingFallback, _moveFailed) = DataFolder.Resolve(_store, _settings, preferred, local);
         _kickPlaybackMemory = new KickPlaybackMemory(_dataFolder);
+        _kickPlaybackMemory.Diagnostic += message => WriteUpdateDiagnostic("Kick Monitor: " + message);
 
         Title = "KOMOO " + (typeof(MainWindow).Assembly.GetName().Version?.ToString(3) ?? "");
         Width = 1200; Height = 760; MinWidth = 700; MinHeight = 450;
