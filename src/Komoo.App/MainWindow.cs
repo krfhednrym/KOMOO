@@ -364,6 +364,8 @@ public sealed class MainWindow : Window
         {
             if (_activeTabId == tab.Id && !_showingHome && !string.IsNullOrWhiteSpace(core.Source))
                 _address.Text = core.Source;
+            if (!string.Equals(core.Source, "about:blank", StringComparison.OrdinalIgnoreCase))
+                _browserSession?.UpdateTabSnapshot(tab.Id, core.Source, core.DocumentTitle);
         };
         core.HistoryChanged += (_, _) =>
         {
