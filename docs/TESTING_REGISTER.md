@@ -533,3 +533,12 @@ PR #17 initial Windows CI attempt — compile failure
 - Result: PASS. Full Build succeeded.
 - Evidence / source: GitHub Actions run 52694413272.
 - Follow-up / status: sync lifecycle mutators were made private after this pass; run 52694705754 validates that API cleanup. Real app test 52694708566 is separately exercising tabs/home/restart.
+
+ 
+### 2026-12-30 — Real WPF app tabs/Home/restart test — PASS
+- Tester / reviewer: GitHub Actions Windows UI Automation runner.
+- Environment / conditions: PR head `749978a34eccea612291f18adadf16f8852bb543`; run 52694708566; Windows-latest, self-contained WPF publish.
+- Scenarios: first tab shows Home page; app starts with one tab; second tab opens and shows Home; second tab closes and returns to first; app closes; app restarts and Home page loads again.
+- Result: PASS. The published app passed every UI Automation scenario.
+- Evidence / source: GitHub Actions run 52694708566 (Real app test).
+- Follow-up / status: this verifies tab/Home/restart behavior, not the interactive Component Updates window or actual signed feed installation.
