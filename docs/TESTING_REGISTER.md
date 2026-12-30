@@ -851,3 +851,21 @@ PR #17 initial Windows CI attempt — compile failure
 - Review finding: ToggleComponentAsync and RollbackComponentAsync wrote success/failure feedback to the status label, then immediately called RefreshAsync, which replaced that message with the feed-refresh status. Users could not see the result of disable/re-enable or rollback.
 - Fix: capture the outcome, refresh the component list/state, then restore the action outcome message. This preserves success and recovery/error feedback without sacrificing the refreshed version/status display.
 - Result: PENDING. Build runs `52706095086` / `52706085989` and Real app run `52706095048` are in progress.
+
+
+### 2026-12-30 — User manual acceptance — KOMOO test package 3253ae9 — PARTIAL
+- Tester: User.
+- Environment / conditions: User's Windows PC; self-contained test package `KOMOO-test-build-3253ae9.zip` (Build #613, source commit `3253ae912a2487219ecc7b06a9e4187457ca6a1d`). Exact Windows build/device conditions not re-recorded in this report.
+- Scenario: startup, primary navigation, restart, updater UI, component-management UI, and general browser usability.
+- Result: PARTIAL. The app opens without errors; main window and sections render; navigation is smooth; close/reopen succeeds; no blank screen; updater window works; Core update section shows installed version and supports checking/downloading/installing a core update; Arabic/English UI works.
+- Confirmed unavailable/not testable in this package: component updates are explicitly disabled because no component update source/signing key is configured; no installed components are listed for the user; component update, disable/re-enable, history, and rollback controls cannot be exercised. uBlock Origin Lite is not exposed as a user-testable installed component in this build, so the user could not identify or test it.
+- User-reported functional/UI defects and product-direction feedback:
+  1. User expected KOMOO to be based on a customized Chromium/Brave open-source browser foundation, retaining desired browser functionality while removing unnecessary features—not a browser-like shell rebuilt from scratch. Current build does not meet that expectation; clarify and align the product architecture before expanding UI polish.
+  2. Fullscreen/immersive mode has no clear in-app way to exit; user currently must close/reopen the app. After maximizing and then restoring, the window becomes too small rather than returning to its previous normal bounds.
+  3. Browser chrome layout needs correction: new-tab button should be adjacent to the last tab; Home and other top-level controls/order are misplaced; Enter/Go navigation control should sit within the address bar.
+  4. Memory Saver currently exposes timed 5-minute/15-minute behavior that the user does not want. User wants a global enable/disable control and per-tab enable/disable (not forced timed activation and not floating/always-on behavior).
+  5. Favorites/bookmarks management is inadequate: user needs a practical view and the ability to edit/manage saved favorites.
+  6. Home/shortcut area lacks an option to add shortcuts.
+  7. User reports registration/account area lacks expected organization and basic management actions, including delete. Exact intended account workflow requires product-level review; do not assume details not provided.
+- Findings / defects: Core shell and Core updater smoke checks PASS by user. Components updater is NOT TESTED because the feed/signing configuration is intentionally absent, not because the user observed a runtime failure. Browser UX/product requirements above are user-reported FAIL/PARTIAL and require implementation/design follow-up.
+- Follow-up / status: Treat this as acceptance feedback, not a pass of the whole product. Record these requirements in the product backlog/known issues, inspect current architecture and relevant PRs, and implement in priority order. Do not ask the user to test component lifecycle until a signed test feed and visible component catalogue are available. Do not claim that KOMOO is already a customized Chromium/Brave fork; verify the actual repository architecture and resolve the mismatch with the user's expectation.
