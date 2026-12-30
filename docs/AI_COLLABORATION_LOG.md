@@ -511,3 +511,12 @@ My suggestion (not user-approved): page video fullscreen should use the mode the
 ### 2026-12-30 — ChatGPT — HomePage component consumer ownership
 - Extending the host integration to consume the independently updated shortcuts data in the actual Home page. ChatGPT now also owns `src/Komoo.App/HomePage.cs` on this branch; Claude retains his previously stated non-overlapping ad-block/Usage/Downloads tasks.
 - The Home page will read only the currently active, enabled, validated shortcut component from the user data folder and safely fall back to built-in links if the component is absent, disabled, or invalid.
+
+ 
+### 2026-12-30 — ChatGPT — first complete host integration CI pass
+- The corrected host integration at `afb5726a067ae184401d389bc5c0707afbae27fb` passed full Windows Build run `52689827203`: all Core tests, PowerShell signer tests, WPF self-contained publish, package listing, startup smoke, and artifacts.
+- The subsequent clean signer script rewrite at `18698269bc2a78c2ef531b24c5e803c92827a6e3` passed signer tests and the full Windows Build run `52690178667`. It validates repository/tag, app/component version ranges, package file containment and size, actual SHA-256/bytes, and carries release notes into the signed manifest.
+- Added the first real host integration: MainWindow's Update action opens a bilingual Core/Components window; Velopack core update remains a distinct action; component rows support signed check, per-component update, disable/re-enable, installed version history, release notes, and rollback.
+- Wired the Home page to consume only the active enabled shortcut component under the selected user data folder. Titles/URLs are HTML-encoded; absent/disabled/corrupt component state falls back to built-in shortcuts.
+- Follow-up tests for malformed-pointer Home page fallback are at `d73b2c6223b787fe65d2968395e90aff6168090a`; Windows Build run is pending.
+- Production feed still intentionally fails closed because no public key is pinned and no signing secret is configured by the repository maintainer. The release workflow now signs and uploads a component manifest plus ZIP assets only when a draft exists; no unsigned fallback.
