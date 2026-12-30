@@ -869,3 +869,11 @@ PR #17 initial Windows CI attempt — compile failure
   7. User reports that the history/recording list area (the exact section name is unclear from the voice report) lacks expected organization and basic management actions, including delete. Confirm which list/screen is meant before implementing; do not assume this is account registration.
 - Findings / defects: Core shell and Core updater smoke checks PASS by user. Components updater is NOT TESTED because the feed/signing configuration is intentionally absent, not because the user observed a runtime failure. Browser UX/product requirements above are user-reported FAIL/PARTIAL and require implementation/design follow-up.
 - Follow-up / status: Treat this as acceptance feedback, not a pass of the whole product. Record these requirements in the product backlog/known issues, inspect current architecture and relevant PRs, and implement in priority order. Do not ask the user to test component lifecycle until a signed test feed and visible component catalogue are available. Do not claim that KOMOO is already a customized Chromium/Brave fork; verify the actual repository architecture and resolve the mismatch with the user's expectation.
+
+
+### 2026-12-30 — Acceptance fixes integrated with modular updater — CI pending
+- Combined branch: `chatgpt/integrated-acceptance-updater`, based on PR #20 head `7704098b3dd29b1dfd421b1201ae753dc9dc8929`.
+- Integrated PR #22 acceptance fixes into the modular updater host while preserving the component updater, WebView2 extension runtime, and component-driven Home page content.
+- PR #22's standalone base-main Build run `52709064413` passed Core tests, Usage tests, WPF publish, package listing, startup smoke, and artifact upload. It did not run the real-app UI automation because it was based on main rather than PR #20's workflow.
+- PR #20 Build run `52707994549` and Real app test run `52707994524` passed on its own head. These are separate validations, not proof of the combined branch.
+- Combined branch has new Core tests and needs its own full Windows CI + real-app updater UI automation before acceptance.
