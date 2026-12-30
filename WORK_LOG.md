@@ -67,3 +67,9 @@
 - Memory Saver uses CoreWebView2.TrySuspendAsync on hidden eligible WebViews. This preserves page state in the current app session and resumes when selected; it is best-effort and actual memory reclamation is not yet measured.
 - Protects active tab, audio/video, downloads, pinned/protected tabs, and Kick pages. Active-download tabs cannot be closed. Sleeping markers are persisted; after app restart only saved URL/title are restored.
 - Latest integrated PR #8 head 3b9912dd8516b392af98394b3d5b6063335980ab; Windows CI run 52654567786 queued/in progress. No user-PC validation or release.
+
+
+## 2026-12-30 — Memory Saver compile fix
+- CI run 52654567786 passed all core tests but failed app publish with CS0103: the activity snapshot variable was out of scope in SuspendTabAsync.
+- Fixed by passing TabRuntimeActivity into SuspendTabAsync and revalidating current eligibility after TrySuspendAsync completes. Fix commit: e540903faba9c5c8bbf318964cb07ddac13260fe.
+- New CI run 52654716973 queued. No app publish/smoke result claimed yet.
