@@ -43,19 +43,19 @@ This is the single current-state source of truth. `CHECKPOINT.md` is chronologic
 
 ## Exact-head validation status
 
-- The last full PR #32 CI pass was on code head `7d9918967e238f34a9a75d7bd50370add5dde8c0`:
-  - Build run `52740423049` — PASS.
-  - Real App run `52740423120` — PASS, including Kick playback Node behavior tests, Usage Monitor UI, Download Manager queue persistence, and updater UI.
-  - Download Engine run `52740423032` — PASS.
-- After that pass, the uKick-based Kick Tools package builder, WebView2 extension install/disable persistence, and their acceptance assertions were added. A loopback WebView2 runtime probe was also added: it installs a test copy, verifies content-script/module injection, disables it, and re-enables it. The current code-bearing head `5a8f8bb` has **not** yet had exact-head Windows CI.
-- A code-equivalent Real App run `52744217430` passed on CI branch commit `91d4d4c` (the current PR #32 source tree plus a test-only comment). It verified package publishing, aria2 source packaging, Kick Tools WebView2 install and toolbar disable/re-enable, Usage Monitor UI, Download Manager queue persistence, Kick playback tests, and updater UI. Build run `52744217363` is still running the uBlock + loopback Kick Tools content-script probe.
+- The previous full PR #32 CI pass was on code head `7d9918967e238f34a9a75d7bd50370add5dde8c0` (Build `52740423049`, Real App `52740423120`, Download Engine `52740423032` — all PASS).
+- The current code-bearing PR #32 head `9365bf2` was then validated on CI branch commit `10031372` (same source tree plus a test-only comment):
+  - Build run `52744739177` — **PASS**, including the uBlock runtime probe, KOMOO Kick Tools package build (391,987 bytes), loopback WebView2 content-script/module injection + disable/re-enable, publish, aria2/source packaging, smoke test and real-app navigation/updater UI.
+  - Real App run `52744739184` — **PASS**, including Kick Tools install and `K+` disable/re-enable, Usage Monitor UI, Download Manager queue persistence, Kick playback tests and updater UI.
+  - Download Engine run `52740423032` remains PASS on earlier head `7d99189`; no download engine core changes occurred afterward, and current Real App revalidated queue UI/persistence.
+- The loopback WebView2 runtime probe now proves that the trimmed Kick Tools content script and its web-accessible modules execute, stop when disabled, and resume when re-enabled. The current code-equivalent Build and Real App runs both passed; only live Kick page/account validation remains for the Kick feature.
 - PR #32 is stacked on a `chatgpt/**` base branch; the repository's main-targeted workflow filters do not automatically run for this stacked base. A temporary validation PR was attempted and closed without merging; no run was produced. A read-only Copilot review/CI request has been posted. Continue implementation and review independently; do not claim the new extension is validated yet.
 - PR #33's fixes (Kick state-preservation, exception variable scope, PowerShell continuation, and isolated already-open reward-dialog test) were applied to PR #32 and PR #33 was closed as superseded.
 
 ## Remaining release blockers
 
-1. Obtain exact-head Windows validation for current PR #32, especially the Kick Tools package builder, WebView2 extension install/enable/disable lifecycle, and full real-app test.
-2. Run the new loopback WebView2 runtime probe on the current code head, then perform live Kick validation. Weekly/event/Drops popup handling remains open.
+1. Perform live Kick page/account validation of the now Windows-validated Kick Tools package and first-party playback/reward behavior.
+2. Weekly/event/Drops popup handling remains open; add it only after the corresponding Kick UI is verified.
 3. Complete controlled local HTTP usage-byte acceptance.
 4. Integrate PR #26 managed migration/delta/rollback work with the final PR #23 + PR #32 candidate and re-run the complete acceptance sequence.
 5. Complete final updater/security review. Production component updates remain fail-closed until the public signing key is pinned, matching Actions private-key secret is configured, and a signed production feed exists.
