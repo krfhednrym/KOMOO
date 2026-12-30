@@ -897,3 +897,10 @@ PR #17 initial Windows CI attempt — compile failure
 - Evidence / source: Commit `51ee5faf171a8af688ada410e0b07d639818dd79` adds the bilingual one-time installer action and release-page handoff; `87841802027c8dce3d76efce50830355395c30ca` passes the managed-install detection into the updater window; `21b46d5417bf7f1f94b1fdaf2fae441f6bbef00a` adds the UI automation assertion.
 - Findings / defects: This is a guided one-time MSI migration, not a silent in-place conversion of the extracted ZIP. The release workflow already packages a Velopack MSI on main releases. User profile/settings remain in the existing AppData locations; the old extracted ZIP is not deleted. Future in-app updates still require launching the MSI-installed copy. No claim is made that the MSI is published or migration has passed end-to-end.
 - Follow-up / status: Await Windows CI on this branch; then add/execute a dedicated Windows MSI install + same-profile preservation + delta-upgrade test before declaring migration complete. Do not issue an interim ZIP or request user testing.
+
+
+### 2026-12-30 — Portable-to-managed migration UI — Real App PASS; full Build pending
+- Tested commit: `9202d3caaca61655ce50ec2bc89083daf3fd3365` (PR #26 head).
+- Dedicated Real app test #116, run `52713312668`: PASS. Self-contained publish completed and `tests/app-test.ps1` passed, including the updater dialog and portable-mode assertions: exactly one enabled `KOMOO.InstallManagedBuild` action, and `KOMOO.CheckCoreUpdate` present but disabled.
+- Paired Build #689, run `52713312453`: Core tests, Usage tests, manifest signing tests, and component package/signing tests passed. The live WebView2 uBOL lifecycle probe was still in progress at the latest inspection; publish, startup smoke, integrated app test, and artifact upload had not started.
+- Result: PARTIAL. The exact PR #26 head now has a successful dedicated real-app UI run, but the full Build workflow is not yet green. No MSI install/profile-preservation/delta-upgrade test has run; this PR remains a guided MSI handoff only.
