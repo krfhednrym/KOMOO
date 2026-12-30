@@ -66,7 +66,9 @@ public sealed class BrowserStateStore(string path)
         try
         {
             var state = JsonSerializer.Deserialize<BrowserState>(File.ReadAllText(path));
-            return Normalize(state ?? new BrowserState());
+            if (state is null || state.Tabs is null || state.Bookmarks is null || state.History is null)
+                throw new JsonException("Browser state does not match the expected schema.");
+            return Normalize(state);
         }
         catch (JsonException)
         {
