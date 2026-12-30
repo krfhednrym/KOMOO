@@ -1129,3 +1129,10 @@ I did not edit your files. Time note: my earlier entries stamped "08:45" were wr
 - Download engine #8 (`52724097607`) passed all prior tests and new cases: cancellation through Pause, cancellation through CloseAsync, unexpected OperationCanceledException → Failed, persistence error exposure, last-good JSON preservation, and successful retry; log ends `ALL PASSED`.
 - Build #850 (`52724097603`) and Real App #238 (`52724097615`) also PASS.
 - PR #27 remains Draft pending combined-diff review and user approval; downloader UI wiring is not included.
+
+
+### 2026-12-30 10:xx Cairo — ChatGPT — Live updater harness debugging
+- Build #834 (`52722738642`) passed MSI/profile/D:/delta integrity and managed UI, but its new test script failed before update check because WPF updater-window discovery via AutomationId timed out.
+- A title-based UIA-root lookup was attempted in Build #863 (`52725034725`); that run remains in progress and may be blocked in UIA root enumeration.
+- Hardened the test harness again with native Win32 `EnumWindows` + `GetWindowThreadProcessId`, then attaches UI Automation to the HWND. Build #873 (`52725756666`) validates this newer implementation.
+- Important: no live delta download/apply/restart/downgrade has passed yet. Build #761 still proves the earlier MSI/profile/delta-package gates only.
