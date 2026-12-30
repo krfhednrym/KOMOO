@@ -53,6 +53,43 @@ Directory.CreateDirectory(Path.Combine(root, "blocked.json"));
 var blocked = new UsageLedger(Path.Combine(root, "blocked.json"));
 Check(!blocked.Save() && !File.Exists(Path.Combine(root, "blocked.json.tmp")), "unwritable target fails safely");
 
+// WebView2 request correlation: IDs are namespaced by tab and only the normalized host is retained.
+var trackedLedger = new UsageLedger(Path.Combine(root, "tracked", "usage.json"));
+var tracker = new NetworkUsageTracker(trackedLedger);
+var tabA = Guid.NewGuid();
+var tabB = Guid.NewGuid();
+tracker.RequestStarted(tabA, "same-id", "https://xn--bcher-kva.example/file?token=secret");
+tracker.ResponseReceived(tabA, "same-id", "https://xn--bcher-kva.example/file?token=secret", false, false);
+Check(tracker.LoadingFinished(tabA, "same-id", 4096, day), "completed network request is counted");
+Check(trackedLedger.Total(1, day) == 4096
+    && trackedLedger.Sites(1, day).Single().Site == "xn--bcher-kva.example",
+    "tracker retains only normalized host and transferred bytes");
+tracker.RequestStarted(tabA, "same-id", "https://kick.com/again");
+tracker.LoadingFinished(tabA, "same-id", 10, day);
+Check(trackedLedger.Total(1, day) == 4096, "repeated CDP request id is deduplicated");
+tracker.RequestStarted(tabA, "cache", "https://kick.com/cached");
+tracker.RequestServedFromCache(tabA, "cache");
+Check(!tracker.LoadingFinished(tabA, "cache", 500, day), "explicit cache event adds no network bytes");
+tracker.RequestStarted(tabA, "service-worker", "https://kick.com/sw");
+tracker.ResponseReceived(tabA, "service-worker", "https://kick.com/sw", false, true);
+Check(!tracker.LoadingFinished(tabA, "service-worker", 700, day), "service-worker response adds no network bytes");
+tracker.RequestStarted(tabA, "failed", "https://kick.com/fail");
+tracker.LoadingFailed(tabA, "failed");
+Check(!tracker.LoadingFinished(tabA, "failed", 100, day), "failed request is not counted");
+tracker.RequestStarted(tabA, "unsupported", "data:text/plain,local");
+Check(tracker.PendingCount == 0, "non-http schemes are ignored");
+tracker.RequestStarted(tabA, "redirect", "http://short.example/start");
+tracker.ResponseReceived(tabA, "redirect", "https://final.example/resource", false, false);
+Check(tracker.LoadingFinished(tabA, "redirect", 300, day)
+    && trackedLedger.Sites(1, day).Any(site => site.Site == "final.example" && site.Bytes == 300),
+    "redirect is attributed to the final response host");
+tracker.RequestStarted(tabA, "pending-a", "https://kick.com/a");
+tracker.RequestStarted(tabB, "pending-b", "https://youtube.com/b");
+tracker.ClearTab(tabA);
+Check(tracker.PendingCount == 1 && !tracker.LoadingFinished(tabA, "pending-a", 100, day)
+    && tracker.LoadingFinished(tabB, "pending-b", 200, day),
+    "closing a tab clears only that tab's outstanding requests");
+
 var q = HlsEstimator.ParseMaster("""
 #EXTM3U
 #EXT-X-STREAM-INF:BANDWIDTH=9000000,AVERAGE-BANDWIDTH=8000000,RESOLUTION=1920x1080,CODECS="avc1.64002a,mp4a.40.2"
