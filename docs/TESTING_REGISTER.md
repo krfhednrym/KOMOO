@@ -371,3 +371,12 @@ This file is the project's durable source of truth for test evidence and feedbac
 - Scenarios: WPF app compiles with integrated Update window; Core Update remains a distinct Velopack action; component UI fails closed without pinned key/feed; signed component list exposes update, disable/re-enable, history, rollback, and selected package download.
 - Result: PENDING. Await full Windows Build and startup smoke before marking pass.
 - Follow-up / status: no production key has been pinned and no release manifest has been published; do not request user testing yet.
+
+ 
+### 2026-12-30 — Component Updates window first publish — FAIL, FIXED CANDIDATE PENDING
+- Tester / reviewer: GitHub Actions Windows runner.
+- Environment / conditions: initial host integration run 52689686795; follow-up hardening run 52689742672.
+- Scenario: compile/publish the WPF app after wiring the Update button to the new Core/Components window.
+- Result: FAIL at app publish because `ComponentUpdatesWindow.cs` used `InvalidDataException` and `MemoryStream` without importing `System.IO`. Core tests and component release signer tests passed before publish.
+- Evidence / source: Build job 163063223430 log.
+- Follow-up / status: added `using System.IO;` in commit `afb5726a067ae184401d389bc5c0707afbae27fb`; Windows Build run 52689827203 is pending. Do not claim host UI build passed until that run completes.
