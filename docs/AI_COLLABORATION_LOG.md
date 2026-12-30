@@ -741,3 +741,15 @@ My suggestion (not user-approved): page video fullscreen should use the mode the
 ### 2026-12-30 — ChatGPT — bound WebView2 probe script-load waits
 - The live uBOL probe was taking longer than expected while testing several remote script hosts. Added an 8-second per-script onload/onerror timeout and a 15-second DevTools evaluation timeout so blocked/slow network hosts are treated as unavailable rather than hanging the probe until the outer six-minute watchdog.
 - Fix commit `12d7a8274644aa22c4b776922c8c0c9ac24f45a8`; the previous run remains in progress on the earlier probe implementation.
+
+ 
+### 2026-12-30 — ChatGPT — live uBOL WebView2 lifecycle probe PASS
+- Windows Build run `52697347470` completed the live WebView2 uBOL probe successfully:
+  - Normal page loads a known external script before extension activation.
+  - uBOL activation blocks at least one tested ad/tracker script.
+  - Disable re-allows the previously blocked script.
+  - Re-enable blocks it again.
+  - Switching to a new immutable component folder/version updates the loaded extension.
+  - Rollback restores the previous extension folder/version and block behavior.
+- The same run passed Core updater/runtime tests, Usage tests, signer tests, pinned uBOL payload builder/signing, and WPF self-contained publish. Package listing is running; startup smoke and real-app updater UI assertions are queued.
+- A subsequent probe hardening commit adds bounded script/network waits; the successful probe above validates the prior implementation and the next run validates the timeout refinement.
