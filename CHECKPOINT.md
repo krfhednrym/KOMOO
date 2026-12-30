@@ -115,3 +115,12 @@
 - Added `src/Komoo.App/Controls/KickChatPanel.cs`: bilingual, read-only WPF panel wrapping KickChatroomResolver/KickChatService; manual Chatroom ID fallback; sender colors/badges; emote-name text; deleted-message removal; bounded 300 visible + 500 pending messages; 40-message/100ms UI batching; dark theme resources; async disposal.
 - Windows Build run 52660294392 passed. Artifact size 66,058,765 bytes, +9,559 bytes versus the transport-only build.
 - The control is compiled but not instantiated in MainWindow yet; Claude owns MainWindow integration. No visual test or user-PC test yet.
+
+
+## 2026-12-30 — User acceptance fixes branch
+- Branch: `chatgpt/browser-acceptance-fixes` from main.
+- Implemented, not yet CI-validated: per-tab Memory Saver opt-in/out; removed selectable idle-minute menu (fixed internal 15-minute eligibility threshold remains); tab-strip new-tab button moved after last tab; Go control moved into address-bar container; fullscreen exit overlay + tracked/clamped normal bounds; bookmark manager; history delete/clear; editable persisted homepage shortcuts.
+- Added core tests for per-tab Memory Saver, bookmark edit, history deletion and clear.
+- Added `docs/BROWSER_FOUNDATION_ASSESSMENT.md`: confirms current architecture is WPF + WebView2, not Brave; recommends a Brave-derived browser feasibility spike on a dedicated high-resource Windows runner because Chromium/Brave build requirements are much heavier than the user's HP environment.
+- Not tested yet: Windows build/CI, GUI automation, and user-PC behavior. No new release produced.
+- Next: open a draft PR to trigger Windows CI; inspect all job results and fix issues before producing an integrated release candidate.
