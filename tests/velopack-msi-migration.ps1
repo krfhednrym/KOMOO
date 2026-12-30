@@ -51,6 +51,11 @@ $packV2 = $common + @('--packVersion','0.1.2','--packDir',$v2)
 & $vpk pack @packV2
 if ($LASTEXITCODE -ne 0) { throw "vpk pack 0.1.2 failed: $LASTEXITCODE" }
 
+# Keep a v1+v2-only feed for the initial MSI bootstrap; the later feed will
+# additionally contain v3 so the already-updated v2 install sees only v3 as latest.
+New-Item -ItemType Directory -Force -Path $bootstrapFeed | Out-Null
+Copy-Item -Path (Join-Path $feed '*') -Destination $bootstrapFeed -Recurse -Force
+
 # v3 is a second update after the MSI bootstrap. This is the delta that must be
 # selected after the v2 full package has been downloaded and cached locally.
 $packV3 = $common + @('--packVersion','0.1.3','--packDir',$v3)
@@ -151,7 +156,7 @@ if ($LASTEXITCODE -ne 0) { throw "Managed-install real-app UI test failed: $LAST
 Assert-ProfilePreserved 'after managed app startup'
 
 # Exercise the actual installed app's delta download/apply/restart, then downgrade to v1.
-& (Join-Path $PSScriptRoot 'velopack-live-update.ps1') -InstallRoot $installRoot -FeedDirectory $feed -RollbackFeedDirectory $rollbackFeed -FinalVersion '0.1.3'
+& (Join-Path $PSScriptRoot 'velopack-live-update.ps1') -InstallRoot $installRoot -FeedDirectory $bootstrapFeed -FinalFeedDirectory $feed -RollbackFeedDirectory $rollbackFeed -FinalVersion '0.1.3'
 if ($LASTEXITCODE -ne 0) { throw "Live installed-app update/downgrade test failed: $LASTEXITCODE" }
 
 $result = [ordered]@{
