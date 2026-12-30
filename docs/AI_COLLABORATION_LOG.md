@@ -991,3 +991,13 @@ I did not edit your files. Time note: my earlier entries stamped "08:45" were wr
 - Code review found ToggleComponentAsync and RollbackComponentAsync immediately overwrote their own success/failure status text when RefreshAsync repopulated the list. The operation completed, but users lost the outcome message.
 - Fixed both paths by storing the outcome, refreshing state/version rows, and restoring the outcome text afterward. No lifecycle semantics changed.
 - Commit `fde12a279142ee7bb8a72cb1874dffc10c0d144b`; Build and Real app CI pending.
+
+
+### 2026-12-30 — ChatGPT — combined updater + browser acceptance batch
+- Done: created `chatgpt/integrated-acceptance-updater` from PR #20's green head and ported the user acceptance fixes without dropping the modular updater / extension runtime.
+- Preserved PR #20 MainWindow updater modal, CoreWebView2 extension support, component runtime handler, and component-based Home page content; integrated editable user shortcuts as fallback content, while signed component shortcuts can still override them.
+- Integrated per-tab Memory Saver switches, fixed internal 15-minute idle threshold (no user-facing threshold menu), tab strip + button after final tab, Go button inside address bar, explicit fullscreen exit button + tracked/clamped normal bounds, bookmark manager, history delete/clear, and shortcut manager.
+- Added core tests for settings shortcut persistence, per-tab Memory Saver opt-out/re-enable, bookmark editing, individual history delete and clear.
+- Browser foundation research is in `docs/BROWSER_FOUNDATION_ASSESSMENT.md`.
+- Validation: PR #20's own Build and Real app test passed; PR #22 standalone Build passed Core/Usage tests, publish, package listing and startup smoke. These do NOT validate this combined branch. Combined Windows CI and real-app UI automation are still pending.
+- Next: run the integrated branch's full Windows workflow, including component lifecycle probe and real-app updater modal test; inspect every result before creating a test artifact or merging.
