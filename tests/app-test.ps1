@@ -95,10 +95,26 @@ $updateClickJob = Start-Job -ArgumentList $app.Id -ScriptBlock {
     $button = $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $condition)
     if ($null -eq $button) { throw 'Toolbar Update button AutomationId was not found.' }
     if (-not $button.Current.IsEnabled) { throw 'Toolbar Update button is disabled.' }
-    $button.SetFocus()
-    Write-Output "Invoking Update button: $($button.Current.Name)"
-    $button.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
-    Write-Output 'Update button Invoke completed.'
+    $bounds = $button.Current.BoundingRectangle
+    Write-Output "Update button: Name='$($button.Current.Name)' Offscreen=$($button.Current.IsOffscreen) Bounds=$($bounds.X),$($bounds.Y),$($bounds.Width),$($bounds.Height)"
+    if ($button.Current.IsOffscreen -or $bounds.IsEmpty -or $bounds.Width -lt 2 -or $bounds.Height -lt 2) {
+        throw 'Toolbar Update button is not visibly clickable.'
+    }
+    Add-Type -TypeDefinition @'
+using System.Runtime.InteropServices;
+public static class KomooNativeMouse {
+    [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
+    [DllImport("user32.dll")] public static extern void mouse_event(uint flags, uint dx, uint dy, uint data, System.UIntPtr extraInfo);
+}
+'@
+    $centerX = [int][Math]::Round($bounds.X + ($bounds.Width / 2))
+    $centerY = [int][Math]::Round($bounds.Y + ($bounds.Height / 2))
+    if (-not [KomooNativeMouse]::SetCursorPos($centerX, $centerY)) { throw 'Could not position the pointer over the Update button.' }
+    Start-Sleep -Milliseconds 200
+    [KomooNativeMouse]::mouse_event(0x0002, 0, 0, 0, [UIntPtr]::Zero)
+    Start-Sleep -Milliseconds 80
+    [KomooNativeMouse]::mouse_event(0x0004, 0, 0, 0, [UIntPtr]::Zero)
+    Write-Output "Physical click sent to Update button at ($centerX,$centerY)."
 }
 $modalOpened = $false
 for ($attempt = 0; $attempt -lt 60; $attempt++) {
