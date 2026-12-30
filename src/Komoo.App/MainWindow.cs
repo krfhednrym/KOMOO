@@ -29,7 +29,8 @@ public sealed class MainWindow : Window
     private readonly Button _back = new() { Content = "◀" }, _forward = new() { Content = "▶" },
         _reload = new() { Content = "⟳" }, _home = new(), _go = new() { Content = "➜" },
         _fullscreenTaskbar = new() { Content = "▣" }, _fullscreenImmersive = new() { Content = "⛶" },
-        _update = new(), _data = new(), _language = new(), _cancelMove = new();
+        _update = new(), _data = new(), _language = new(), _cancelMove = new(), _ads = new() { IsEnabled = false };
+    private readonly AdBlock _adBlock = new();
     private readonly string _dataFolder;
     private readonly bool _usingFallback, _moveFailed;
     private bool _showingHome;
@@ -65,7 +66,7 @@ public sealed class MainWindow : Window
             DockPanel.SetDock(button, Dock.Left);
             bar.Children.Add(button);
         }
-        foreach (var button in new[] { _language, _data, _update, _cancelMove })
+        foreach (var button in new[] { _language, _data, _update, _ads, _cancelMove })
         {
             DockPanel.SetDock(button, Dock.Right);
             bar.Children.Add(button);
@@ -124,6 +125,14 @@ public sealed class MainWindow : Window
             _cancelMove.Visibility = Visibility.Collapsed;
             MessageBox.Show(this, T("moveCanceled"), "KOMOO");
         };
+        _ads.Click += async (_, _) =>
+        {
+            if (!await _adBlock.SetEnabledAsync(!_settings.BlockAds)) return;
+            _settings.BlockAds = !_settings.BlockAds;
+            _store.Save(_settings);
+            ApplyLanguage();
+            if (!_showingHome) _web.CoreWebView2?.Reload();
+        };
         _update.Click += async (_, _) => await UpdateAsync();
 
         ApplyLanguage();
@@ -151,6 +160,8 @@ public sealed class MainWindow : Window
         _cancelMove.Visibility = string.IsNullOrWhiteSpace(_settings.PendingDataFolder)
             ? Visibility.Collapsed : Visibility.Visible;
         _language.Content = T("language");
+        _ads.Content = T(_settings.BlockAds ? "adsOn" : "adsOff");
+        _ads.ToolTip = T("adsTip");
     }
 
     private void NavigateAddress()
@@ -174,7 +185,8 @@ public sealed class MainWindow : Window
         if (_usingFallback) MessageBox.Show(this, T("fallback") + "\n" + _dataFolder, "KOMOO");
         try
         {
-            var environment = await CoreWebView2Environment.CreateAsync(null, Path.Combine(_dataFolder, "browser"));
+            var options = new CoreWebView2EnvironmentOptions { AreBrowserExtensionsEnabled = true };
+            var environment = await CoreWebView2Environment.CreateAsync(null, Path.Combine(_dataFolder, "browser"), options);
             await _web.EnsureCoreWebView2Async(environment);
         }
         catch (Exception e)
@@ -184,6 +196,8 @@ public sealed class MainWindow : Window
         }
         var core = _web.CoreWebView2;
         core.Profile.PreferredColorScheme = CoreWebView2PreferredColorScheme.Dark;
+        await _adBlock.LoadAsync(core.Profile, _dataFolder, _settings.BlockAds);
+        _ads.IsEnabled = _adBlock.Available;
         core.ContainsFullScreenElementChanged += (_, _) =>
         {
             if (core.ContainsFullScreenElement)

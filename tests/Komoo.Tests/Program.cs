@@ -72,6 +72,18 @@ Check(r.MoveFailed && r.Folder == P("mismatch-source")
     && File.ReadAllText(P("mismatch-target/state.db")) == "different",
     "mismatched destination is preserved and not retried automatically");
 
+// Bundled extension copy: fixed destination, replaced only when the manifest changes.
+Check(!ExtensionFiles.Sync(P("no-extension"), P("ext-copy")), "missing extension is reported");
+Directory.CreateDirectory(P("ext-src/rules"));
+File.WriteAllText(P("ext-src/manifest.json"), "v1");
+File.WriteAllText(P("ext-src/rules/old.json"), "1");
+Check(ExtensionFiles.Sync(P("ext-src"), P("ext-copy")) && File.Exists(P("ext-copy/rules/old.json")), "extension is copied");
+File.WriteAllText(P("ext-copy/browser-made"), "x");
+Check(ExtensionFiles.Sync(P("ext-src"), P("ext-copy")) && File.Exists(P("ext-copy/browser-made")), "same version is left alone");
+File.Delete(P("ext-src/rules/old.json"));
+File.WriteAllText(P("ext-src/manifest.json"), "v2");
+Check(ExtensionFiles.Sync(P("ext-src"), P("ext-copy")) && !File.Exists(P("ext-copy/rules/old.json")), "old extension files do not pile up");
+
 File.WriteAllText(P("blocker"), "");
 s.DataFolder = P("blocker/x");
 r = DataFolder.Resolve(store, s, P("data"), P("fallback"));

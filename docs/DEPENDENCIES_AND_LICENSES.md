@@ -4,6 +4,7 @@ Added: Microsoft.Web.WebView2 1.0.4443.33 (Microsoft license), Velopack 1.2.161 
 |---|---|---|---|
 | Kicker (reference) | MIT, (c) 2026 Melih Şahin Yıldız | github.com/lechixy/Kicker | features/API reference |
 | TubeSize (reference) | MIT, (c) 2026 Mohamed Sayed | github.com/MohamedSayed0573/TubeSize_Extension | data estimation |
+| uBlock Origin Lite 2026.1228.1533 (bundled, unmodified) | GPL-3.0 | github.com/uBlockOrigin/uBOL-home | ad blocking |
 | .NET / WPF | MIT | github.com/dotnet/wpf | UI |
 | WebView2 SDK | Microsoft license | NuGet | browser |
 | Velopack | MIT | github.com/velopack/velopack | updates |

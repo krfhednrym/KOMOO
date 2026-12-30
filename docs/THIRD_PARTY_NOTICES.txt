@@ -1,0 +1,7 @@
+KOMOO includes third-party components.
+
+uBlock Origin Lite, release 2026.1228.1533 (folder "ubol"), unmodified
+  License: GNU GPL v3.0 - https://www.gnu.org/licenses/gpl-3.0.txt
+  Source:  https://github.com/uBlockOrigin/uBOL-home  and  https://github.com/gorhill/uBlock
+
+HLS estimation logic adapted from TubeSize (MIT) - see docs/DEPENDENCIES_AND_LICENSES.md in the KOMOO repository.

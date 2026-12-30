@@ -6,6 +6,7 @@ public sealed class AppSettings
 {
     public string Language { get; set; } = "ar";
     /// <summary>Folder for large data (browser profile, cache, later models and downloads).</summary>
+    public bool BlockAds { get; set; } = true;
     public string? DataFolder { get; set; }
     /// <summary>Set by the user; data is moved on next start, before anything locks it.</summary>
     public string? PendingDataFolder { get; set; }

@@ -19,6 +19,17 @@ jobs:
       - run: dotnet run --project tests/Komoo.Usage.Tests
       - run: dotnet publish src/Komoo.App -c Release -r win-x64 --self-contained -o publish -p:Version=$(Get-Content VERSION)
       - run: dotnet list src/Komoo.App package
+      - name: Bundle uBlock Origin Lite (GPL-3.0, official unmodified release)
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          gh release download 2026.1228.1533 -R uBlockOrigin/uBOL-home --pattern '*chromium.zip' -D dl
+          $zip = Get-ChildItem dl/*.zip | Select-Object -First 1
+          Write-Host "uBOL $($zip.Name) SHA256 $((Get-FileHash $zip).Hash)"
+          Expand-Archive $zip -DestinationPath publish/ubol
+          Copy-Item docs/THIRD_PARTY_NOTICES.txt publish/
       - name: Smoke test (app starts, stays alive, screenshot)
         shell: pwsh
         run: |
@@ -34,6 +45,16 @@ jobs:
           Write-Host "WINDOW TITLE: $($app.MainWindowTitle)"
           if ($app.MainWindowTitle -notlike 'KOMOO*') { throw "Main window not shown (dialog or crash)" }
           Stop-Process $app
+      - name: Ad blocker loads in the real app, on first and second start
+        shell: pwsh
+        run: |
+          $log = "$env:LOCALAPPDATA/KOMOO/logs/adblock.log"
+          $app = Start-Process publish/KOMOO.exe -PassThru
+          Start-Sleep 25
+          Stop-Process $app
+          Get-Content $log
+          $n = @(Select-String -Path $log -Pattern 'loaded uBlock').Count
+          if ($n -lt 2) { throw "ad blocker loaded $n time(s), expected 2" }
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: smoke-screenshot, path: screen.png, retention-days: 7, if-no-files-found: ignore }
