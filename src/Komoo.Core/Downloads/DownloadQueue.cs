@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -35,7 +36,11 @@ public sealed class DownloadQueue
     public IReadOnlyList<DownloadItem> Items => _items;
     public event Action? Changed;
     /// <summary>False when the list exists but could not be read: saving would destroy it.</summary>
-    public bool CanSave { get; } = true;
+    public bool CanSave { get; private set; } = true;
+    /// <summary>Last persistence warning/error. Cleared after a successful save.</summary>
+    public string? PersistenceError { get; private set; }
+    private readonly int _ownerThreadId = Environment.CurrentManagedThreadId;
+    private readonly SynchronizationContext? _ownerContext = SynchronizationContext.Current;
 
     public DownloadQueue(string path,
         Func<DownloadRequest, IProgress<DownloadProgress>, CancellationToken, Task<DownloadOutcome>> run,
@@ -57,14 +62,28 @@ public sealed class DownloadQueue
         catch (Exception e) when (e is FileNotFoundException or DirectoryNotFoundException) { }
         catch (JsonException)
         {
-            try { File.Copy(path, path + "." + DateTime.UtcNow.Ticks + ".broken"); }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { CanSave = false; }
+            var backup = path + "." + DateTime.UtcNow.Ticks + ".broken";
+            try
+            {
+                File.Copy(path, backup);
+                PersistenceError = $"The saved download list was invalid and was backed up to '{backup}'.";
+            }
+            catch (Exception backupError) when (backupError is IOException or UnauthorizedAccessException)
+            {
+                CanSave = false;
+                PersistenceError = $"The saved download list could not be read or backed up: {backupError.Message}";
+            }
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { CanSave = false; }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            CanSave = false;
+            PersistenceError = $"The saved download list could not be read; saving is disabled to protect it: {e.Message}";
+        }
     }
 
     public DownloadItem Add(Uri url, string folder, string fileName, int connections = 8)
     {
+        AssertOwnerThread();
         // Rejects unsupported addresses and unsafe names before they are stored.
         Aria2Downloader.Arguments(new(url, folder, fileName, connections));
         var item = new DownloadItem
@@ -79,6 +98,7 @@ public sealed class DownloadQueue
 
     public void Resume(Guid id)
     {
+        AssertOwnerThread();
         if (Find(id) is not { State: DownloadState.Paused or DownloadState.Failed } item) return;
         item.State = DownloadState.Queued;
         item.Outcome = null;
@@ -87,6 +107,7 @@ public sealed class DownloadQueue
 
     public void Pause(Guid id)
     {
+        AssertOwnerThread();
         if (Find(id) is not { } item) return;
         if (_running.TryGetValue(id, out var run)) run.Stop.Cancel();
         else if (item.State == DownloadState.Queued) { item.State = DownloadState.Paused; Update(); }
@@ -95,6 +116,7 @@ public sealed class DownloadQueue
     /// <summary>Removes the entry only. Downloaded and partial files stay on disk.</summary>
     public bool Remove(Guid id)
     {
+        AssertOwnerThread();
         if (_running.ContainsKey(id) || Find(id) is not { } item) return false;
         _items.Remove(item);
         Update();
@@ -104,12 +126,22 @@ public sealed class DownloadQueue
     /// <summary>Pauses everything and waits, so no download process outlives the program.</summary>
     public async Task CloseAsync()
     {
+        AssertOwnerThread();
         _closing = true;
         var tasks = _running.Values.Select(r => r.Task).ToArray();
         foreach (var run in _running.Values.ToArray()) run.Stop.Cancel();
         await Task.WhenAll(tasks);
         foreach (var item in _items.Where(i => i.State == DownloadState.Queued)) item.State = DownloadState.Paused;
         Save();
+        Changed?.Invoke();
+    }
+
+    [Conditional("DEBUG")]
+    private void AssertOwnerThread()
+    {
+        if (_ownerContext is null) return; // Headless tests/hosts have no UI context to enforce.
+        Debug.Assert(Environment.CurrentManagedThreadId == _ownerThreadId,
+            "DownloadQueue public members must be called from the owning UI thread.");
     }
 
     private DownloadItem? Find(Guid id) => _items.FirstOrDefault(i => i.Id == id);
@@ -131,42 +163,61 @@ public sealed class DownloadQueue
 
     private async Task RunAsync(DownloadItem item, CancellationTokenSource stop, Task registered)
     {
-        await registered; // never finish before the entry is in _running
-        var progress = new Progress<DownloadProgress>(p => { item.Progress = p; Changed?.Invoke(); });
-        DownloadOutcome outcome;
+        var outcome = DownloadOutcome.Failed;
         try
         {
+            await registered; // never finish before the entry is in _running
+            var progress = new Progress<DownloadProgress>(p => { item.Progress = p; Changed?.Invoke(); });
             outcome = await _run(new(new Uri(item.Url), item.Folder, item.FileName, item.Connections),
                 progress, stop.Token);
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException
-            or UriFormatException or InvalidOperationException)
+        catch (OperationCanceledException) when (stop.IsCancellationRequested)
         {
+            outcome = DownloadOutcome.Paused;
+        }
+        catch (Exception)
+        {
+            // A delegate may throw instead of returning a DownloadOutcome. Never leave
+            // a faulted task in _running or let CloseAsync fail because of one item.
             outcome = DownloadOutcome.Failed;
         }
-        item.Outcome = outcome;
-        item.State = outcome switch
+        finally
         {
-            DownloadOutcome.Completed => DownloadState.Completed,
-            DownloadOutcome.Paused => DownloadState.Paused,
-            _ => DownloadState.Failed,
-        };
-        item.Progress = null;
-        _running.Remove(item.Id);
-        stop.Dispose();
-        Update();
+            item.Outcome = outcome;
+            item.State = outcome switch
+            {
+                DownloadOutcome.Completed => DownloadState.Completed,
+                DownloadOutcome.Paused => DownloadState.Paused,
+                _ => DownloadState.Failed,
+            };
+            item.Progress = null;
+            _running.Remove(item.Id);
+            stop.Dispose();
+            Update();
+        }
     }
 
-    private void Save()
+    private bool Save()
     {
-        if (!CanSave) return;
+        if (!CanSave) return false;
         var temp = _path + ".tmp";
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(_path))!);
             File.WriteAllText(temp, JsonSerializer.Serialize(_items));
             File.Move(temp, _path, overwrite: true);
+            PersistenceError = null;
+            return true;
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            PersistenceError = $"Could not save the download list; the previous saved file was left untouched: {e.Message}";
+            try
+            {
+                if (File.Exists(temp)) File.Delete(temp);
+            }
+            catch (Exception cleanupError) when (cleanupError is IOException or UnauthorizedAccessException) { }
+            return false;
+        }
     }
 }
