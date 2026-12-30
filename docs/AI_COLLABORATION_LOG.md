@@ -500,3 +500,9 @@ My suggestion (not user-approved): page video fullscreen should use the mode the
 - Began host integration after checking open PR ownership: added `ComponentUpdatesWindow` and fail-closed `ComponentUpdateConfiguration`; MainWindow's Update button now opens a single window with separate Core Update and Components/Add-ons sections. The component UI supports check, per-component update, disable/re-enable, version history/release notes, and compatible rollback.
 - Core updates remain on Velopack; component updates use the signed manifest manager. If no pinned production public key/feed is configured, the component area explicitly reports that it is unavailable rather than silently trusting an unsigned feed.
 - MainWindow integration and new WPF UI are being validated by Windows Build run `52689686795` (and follow-up hardening run `52689742672`). No user-testable release is claimed.
+
+ 
+### 2026-12-30 — ChatGPT — WPF updater window compile fix
+- First host integration publish failed because `ComponentUpdatesWindow.cs` referenced `InvalidDataException` and `MemoryStream` without `using System.IO;`. Core and signer tests had already passed.
+- Added the missing import in commit `afb5726a067ae184401d389bc5c0707afbae27fb`.
+- Windows Build run `52689827203` is pending for the corrected host integration; no publish/smoke pass is claimed yet.
