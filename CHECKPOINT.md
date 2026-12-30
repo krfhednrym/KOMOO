@@ -1,302 +1,46 @@
-# نقطة الوقوف الحالية — 2026-12-30
-المصدر المعتمد للحالة والخريطة: `docs/PROJECT_STATUS.md`، وسجل الاختبارات: `docs/TESTING_REGISTER.md`، وسجل مساهمات النماذج: `docs/AI_COLLABORATION_LOG.md`.
-
-## الحالة الفعلية الآن
-
-- `main` HEAD = `9d78bd15f6d8ac21620649964ec2895cd3e9cb27`, tree `09487cd03b7256ad9076c53aafb3a8f751c5dca7`. حادثة إضافة/حذف helper file السابقة على main كانت بلا net change وقتها؛ بعد ذلك تغيّر main عبر دمج PR #19 و#27. آخر إصدار عام `v0.1.1`.
-- **PR #23** مفتوح Draft على main، head `178a1d4244b78b2e3429fb0a22cedc4ae62af49e`. Build #679 وReal App #112، ثم Build #692 وReal App #119، كلها PASS. لم يدمج.
-- **PR #26** مفتوح Draft فوق PR #23، آخر head موثق `5ff2d633af2d9a32b4d4a4efb2c4d0969758935c`. يتضمن guided MSI handoff، managed/portable UI، وحارس test-only لاختبار local feed. لا يدمج منفردًا قبل PR #23.
-- **PR #19 وPR #27 تم دمجهما في main بواسطة مالك المستودع** في 09:59:47 و10:00:20 Cairo. merge commits: `3544d86fefb244000c7b840002a68f8953a52206` ثم `9d78bd15f6d8ac21620649964ec2895cd3e9cb27`. Download engine #8، Build #850، Real App #238 كلها PASS. الـDownloadQueue الآن في main، لكن لا تزال غير موصولة بواجهة التنزيل.
-- **PR #11** اختبار uBOL/runtime فقط؛ لا يعني أن حجب الإعلانات جاهز إنتاجيًا. راجع جدول PRs في `docs/PROJECT_STATUS.md` للتاريخ الكامل.
-
-## بوابة MSI والتحديث الأساسي
-
-- Build #761 (`52719223569`) PASS: MSI install على D:، managed layout، data folder على D:، profile/settings marker محفوظ، managed detection، delta package generation/reconstruction وتطابق SHA-256.
-- Build #834 (`52722738642`) و#863 (`52725034725`) اجتازا MSI/profile/delta package gates، لكنهما فشلا في اكتشاف نافذة updater باستخدام UIA root.
-- Build #873 (`52725756666`) نجح في اكتشاف updater عبر Win32 EnumWindows ووصل إلى update-plan assertion، لكنه فشل لأن الخطة لم تطابق `deltaCount=1; downgrade=False`.
-- آخر تعديل للكود `86f670cae7225acad8af4ef93be8a73c82addf00` يطبع plan line الفعلي، وملفات `.nupkg` في cache، وfeed manifest عند mismatch. Build #910 (`52727284545`) هو diagnostic retest الجاري لتحديد سبب عدم اختيار delta.
-- **لم ينجح بعد أي اختبار حي لتنزيل update أو تطبيقه أو restart/downgrade**؛ لا تدّع نجاح ذلك حتى يمر هذا المسار.
-- ما زال اختبار corrupted-package failure recovery مطلوبًا، كما أن production UI لا تعرض rollback للنسخة الأساسية. 
-- Production component feed ما زال محجوبًا حتى توفير/إعداد signing private key وpublic-key pinning.
-
-## المعمارية والميزات
-
-- التطبيق الحالي WPF + WebView2؛ ليس Brave fork. Brave stable candidate `v1.101.68` / Chromium `159.0.8154.113` تم تحديده للدراسة فقط؛ لم يتم تنزيل أو بناء أو دمج Brave.
-- DownloadQueue core مدمج الآن في main عبر PR #19/#27، لكنه ليس مربوطًا بواجهة تنزيل نهائية. Post-merge Download engine #9 وReal App #268 PASS؛ Download engine #10 وReal App #271 وBuild #885 قيد التشغيل. Post-merge Download engine #9 (`52726297528`) وReal App #268 (`52726297543`) PASS؛ main-push Download engine #10 (`52726395142`)، Real App #271 (`52726395202`)، وBuild #885 (`52726395191`) قيد التشغيل.
-- Kick chat/usage-monitor وبعض player/downloader services موجودة كأجزاء منفصلة؛ راجع `docs/FEATURE_MATRIX.md` و`docs/MINDMAP.md` لمعرفة ما هو مدمج وما هو core-only أو غير منفذ.
-- لا إصدار عام جديد، ولا دمج لـPR #23/#26 حتى الآن، ولا اختبار مطلوب من المستخدم. لا تنشئ ZIP وسيطة ولا تثبت MSI على جهاز المستخدم.
-
-## الخطوة التالية
-
-1. افحص أحدث نتائج Build #863 وBuild #873 أولًا؛ لا تعِد اختبار نفس commit والظروف.
-2. إن نجح Build #873، سجّل delta asset download/apply/restart إلى v2 وmanual downgrade/restart إلى v1، ثم أضف اختبار corrupted-package recovery.
-3. لا تعِد تنفيذ DownloadQueue؛ أصبحت في main. بعد استقرار PR #23/#26، صِل core الحالي بواجهة التنزيل واختبر مسار المستخدم end-to-end.
-4. واصل دراسة Brave على runner مخصص؛ لا تبدأ checkout/build على HP المستخدم.
-5. حافظ على سجل الاختبارات والخريطة متزامنين بعد كل مجموعة تغييرات.
-
-## قاعدة الاستئناف
-عند «كمل»، افحص أحدث PR heads وCI أولًا، اقرأ `docs/PROJECT_STATUS.md` و`docs/TESTING_REGISTER.md` و`docs/AI_COLLABORATION_LOG.md`، ثم واصل من أول بوابة غير مكتملة. لا تعِد اختبارًا ناجحًا لنفس commit والظروف.
-
----
-
-# Checkpoint — 2026-12-29 (Cairo, late evening)
-- Progress: **10%** (weights: planning 5, core shell+browser 15, Kick+player 25, downloader 15, data monitor 10, subtitles 15, security/privacy 10, upscaling/interpolation 5).
-- Release **v0.1.0** is published (M1). Code on main via PR #1.
-- Verified on a GitHub Windows runner: 13 core tests pass, app starts and shows its window.
-- **User test report received (2026-12-29):** v0.1.0 launched and the general app/browser experience worked; user opened YouTube successfully. User manually created a data directory under a folder on D: and configured/selected it for the app's data/database use. Exact selected path and whether the app's own migration flow was used are not yet confirmed. User has NOT tested the rest of the planned features (they are not implemented in M1).
-- **Address bar clarification (2026-12-30):** typing `youtube.com` and pressing Enter from the keyboard DOES navigate successfully. The earlier report was misunderstood: the user is pointing out that the top address bar has no visible Go/arrow button to click. This is a UI affordance request, not an Enter-navigation bug. Do not investigate keyboard routing as a bug; consider adding a visible Go button only if the user wants it.
-- Page translation is not present (not implemented yet; not a regression in M1).
-- Not tested: app's data-folder move flow end-to-end, in-app update (needs a second release), other planned features.
-- ChatGPT independently reviewed data migration and opened PR #2 with staged copy + SHA-256 verification; GitHub Actions Build run #7 passed, PR remains open and unmerged pending review.
-- **Browser UX implementation:** ChatGPT opened PR #3 adding a visible Go arrow, easier address selection, and a bilingual home page with Google search plus quick links. PR is open; no Actions run was returned yet, and it has not been built/run on the user's PC.
-- **Next:** review PR #3 and its CI; review PR #2 (CI passed) separately. Then merge/release only after review and ask the user to validate the new build. Separately confirm the exact data-folder path and selection method. Keep translation explicitly planned, not falsely marked tested.
-
-
-## 2026-12-30 — continuation after the non-blocking-work rule
-- The project now has a mandatory rule: pending CI/AI/user tests do not pause independent development. See `CLAUDE.md` and `docs/TESTING_REGISTER.md`.
-- PR #6 fullscreen: original head `5f49ed73fecbe39e116eb18c4e5865cfdf1ec16d` passed Windows CI; follow-up head `c056caffb20bc65e7230ba4fcc8e16ab3bed0180` adds distinct controls and full-primary-screen immersive bounds. Follow-up CI pending; not user-tested.
-- PR #7 data migration: initial test run exposed a test setup error (pending destination was not saved before simulated restart). Corrected test head `c1ae4dbf34cd08be2a4d3fd923e32bb52d099ce8` passed CI. Further safety hardening is on head `e4ac8f79b6e72761123d184c0dfb7c2d8b362112` (drive-root path handling, invalid-path rejection, reparse-point protection); CI pending. Not user-tested.
-- PR #8 M3 core: persisted tab/session, bookmarks/history models and manager, URL-scheme filtering, and conservative memory-saver eligibility policy. Earlier head `f04719306b99b922e2bdce58a661cfe2885ceba0` passed CI; current head `9e04cda1c54027f8b58080c0e8c95f47113a0ca1` adds tab lifecycle/history/bookmark operations and has CI pending. Visible browser UI and actual WebView2 suspension are not yet implemented.
-- PR #9 M2 updater diagnostics: records Velopack's proposed delta chain, package sizes, elapsed time, and prepared update in `%LocalAppData%\\KOMOO\\logs\\update-diagnostics.log`; CI pending. It does not force deltas or prove which bytes were downloaded. User's prior ~65 MB observation remains unexplained pending an installed-release test and logs.
-- No new release has been published from these PRs. Do not ask the user to test until the agreed integrated batch is merged and a new release is available.
-- Overall progress percentage remains at the prior checkpoint pending completion of a full milestone; no percentage increase claimed.
-
-## 2026-12-30 02:35 — Claude
-- PR #10 (M5 core) open, CI pass; integration check of #6-#9 passes; nothing merged or released. Next: see AI_COLLABORATION_LOG.md.
-
-
-## 2026-12-30 03:06 — ChatGPT review-fix batch and M3 UI foundation
-- Progress remains **10%**; no full milestone or release has been completed.
-- PR #6 latest head: e17cd172cbb2ccdaffb7100b54200a9fb89a30b7. Implements user-selected fullscreen mode preservation, borderless taskbar-visible work-area mode, top-edge animated toolbar reveal, and cancel control for queued data-folder moves. Latest Windows CI runs 52651401018 and 52651407143: core tests and publish/package steps passed; startup smoke was still running at last check. Not tested on the user's PC.
-- PR #7 latest head: fdc660b754266113712ef95186766fb344ce1e3a. Failed moves no longer retry forever; failure destination/reason are persisted and queued moves can be explicitly canceled. Windows CI run 52651126348 passed tests, publish, package listing, and startup smoke. Not tested on the user's PC.
-- PR #8 latest head: 63ef3e8991fe69356c8406eecb1848c1f47bab71. Browser-state read failures no longer return a saveable empty state; added reusable WPF BrowserTabStrip control and persisted pin/protect operations. Windows CI run 52651328320 passed tests, publish, package listing, and startup smoke. MainWindow wiring and actual WebView2 multi-tab lifecycle remain to be done. Not tested on the user's PC.
-- Claude PR #10 M5 usage core and PR #11 uBlock Origin Lite probe both have successful CI; PR #11's dedicated probe workflow passed. Neither is merged or wired into a released app.
-- Claude has declared the isolated downloader engine on branch claude/downloader; ChatGPT will not touch its Downloads files or workflow.
-- No PRs from this batch have been merged and no new release has been published.
-
-
-## 2026-12-30 03:10 — Integrated ChatGPT browser batch
-- PR #8 is now the integrated branch for the ChatGPT-owned browser batch; latest head 5f9e0e9ee16ee5c464bace9e2b1c2d796ddc921f.
-- It combines the earlier fullscreen work, data-folder migration safety, browser-state/tab foundations, updater diagnostics, and MainWindow multi-tab integration. Older PRs #6, #7, and #9 are superseded by this branch but remain open until the integrated CI/review passes.
-- Windows CI run 52652064092 is in progress; no result is claimed yet.
-- No release or user-PC test. Overall progress remains 10%.
-
-
-## 2026-12-30 03:14 — Integrated PR #8 CI complete
-- Integrated head 44b4e1e4560f8e1d8e1a89006d41080237852ed2 passed Windows CI run 52652222422: core tests, Windows publish, package listing, app startup smoke, and artifact uploads all passed.
-- GitHub reports PR #8 clean/mergeable. It supersedes the separate ChatGPT PRs #6, #7, and #9.
-- Still not merged and not tested on the user's PC. No release yet; overall project progress remains 10%.
-
-
-## 2026-12-30 — PR #8 Memory Saver and history integration in progress
-- Latest branch head: 3b9912dd8516b392af98394b3d5b6063335980ab.
-- Memory Saver now uses native CoreWebView2.TrySuspendAsync for hidden eligible tabs, preserving page state during the current app session and resuming when selected. It is best-effort; actual memory reduction is not measured yet.
-- Threshold menu: 5/10/15/30/60 minutes; default 15; toggle on/off. Protects active audio/video, downloads, pinned/protected tabs, and Kick pages.
-- Searchable history dialog is integrated.
-- Windows CI run 52654567786 is queued/in progress; no result claimed. No user-PC test, no release; overall project progress remains 10%.
-
-
-## 2026-12-30 — Memory Saver compile issue found and corrected
-- Windows CI run 52654567786: all core tests passed, but WPF app publish failed with CS0103 because the activity snapshot was not passed into SuspendTabAsync.
-- Fixed in PR #8 head e540903faba9c5c8bbf318964cb07ddac13260fe by passing the TabRuntimeActivity snapshot into the suspend operation.
-- New Windows CI run 52654716973 is queued; do not claim publish/smoke success until it completes.
-
-
-## 2026-12-30 — Integrated PR #8 CI PASS
-- Latest head e540903faba9c5c8bbf318964cb07ddac13260fe passed complete Windows CI run 52654716973: core tests, self-contained win-x64 publish, package listing, startup smoke test, and artifact uploads all passed.
-- GitHub API reports PR #8 mergeable_state=clean. It supersedes separate PRs #6, #7, and #9.
-- Still open pending final review/merge. No user-PC test, no release; overall project progress remains 10%.
-
-
-## 2026-12-30 — PR #8 MERGED; final CI PASS
-- PR #8 merged into main at 2026-12-30 01:33:11 UTC. Merge commit: 299de8c3267288a10a00468c85a9568c6c74c22e. Integrated head: 82d869d23d94d254378e34ae7e03ca1d49a0fbca.
-- Final Windows CI run 52655195349: PASS — core tests, self-contained win-x64 publish, package listing, app startup smoke test, and artifact uploads. Release job was skipped; this did not publish a user-facing release.
-- Superseded PRs #6, #7, and #9 are closed. No user-PC testing yet.
-- Next: continue independent M4 Kick integration planning and M5 network usage work after Claude's PR #10 core is reviewed/merged. Review M6 PR #12 downloader findings before any UI integration. Prepare one integrated release only after the feature group is complete and tested.
-
-
-## 2026-12-30 — PR #8 merged to main
-- Merge commit: 299de8c3267288a10a00468c85a9568c6c74c22e.
-- PR #8 integrated tabs/session, searchable history/bookmarks, native WebView2 Memory Saver, fullscreen reveal, data-folder migration safety/cancel, and updater diagnostics.
-- Final PR head 82d869d23d94d254378e34ae7e03ca1d49a0fbca passed complete Windows CI run 52655195349 (tests, publish, package listing, startup smoke, artifact uploads).
-- Superseded PRs #2, #4, #6, #7, and #9 are closed without separate merges.
-- Main push build run 52655458758 is in progress. No user-PC validation or release; overall completion remains 10% until M3 is user-verified.
-
-
-## 2026-12-30 — M4 Kick chat core merged
-- PR #13 merged to main as 252c1a3f248f962076cb0630d0b3a60eb7f72ddd.
-- Adds anonymous read-only PusherClient 2.2.1 transport, public chatroom resolver with v2/v1/manual fallback, message/sender/badge/deleted-message parsing, and emote token segmentation.
-- Windows CI run 52657635135 passed all tests, publish, package listing, startup smoke, and artifact uploads. Artifact size 66,049,206 bytes vs 65,663,517 baseline (+385,689 / ~0.59%).
-- No UI integration or live Kick connection test yet. Main push build run 52657987678 is in progress. Do not release until Pusher TLS/reconnect is validated on Windows 10 and chat UI is integrated.
-
-
-- Main push build run 52657987678 passed after PR #13 merge (core tests, self-contained publish, package listing, startup smoke, artifacts). Release job was correctly skipped because VERSION did not change; no new release was published.
-
-
-## 2026-12-30 — Live Kick Pusher verified on GitHub Windows runner
-- PR #15 merged as 6c196c94dffe88db478845227d5b679d64700f7b; it includes PR #14's confirmed-subscription change. PR #14 is marked merged as part of this branch.
-- Live smoke run 52658840693 passed against public Kick chatroom 668: Pusher connected, all three channels subscribed, 15 messages received in 10 seconds (content not logged), clean disconnect.
-- Normal Windows Build run 52658840618 passed tests, publish, package listing, startup smoke, and artifacts.
-- This validates the transport on a GitHub Windows runner, not on the user's Windows 10 PC. Chat UI integration remains pending; no user test requested.
-
-
-## 2026-12-30 — reusable Kick chat panel merged
-- PR #16 merged as a131ac2d48dc84e48d6e80cf7475b737c0769899.
-- Added `src/Komoo.App/Controls/KickChatPanel.cs`: bilingual, read-only WPF panel wrapping KickChatroomResolver/KickChatService; manual Chatroom ID fallback; sender colors/badges; emote-name text; deleted-message removal; bounded 300 visible + 500 pending messages; 40-message/100ms UI batching; dark theme resources; async disposal.
-- Windows Build run 52660294392 passed. Artifact size 66,058,765 bytes, +9,559 bytes versus the transport-only build.
-- The control is compiled but not instantiated in MainWindow yet; Claude owns MainWindow integration. No visual test or user-PC test yet.
-
-
-
-
-
-
-Checkpoint — 2026-12-29 (Cairo, late evening)
-- Progress: **10%** (weights: planning 5, core shell+browser 15, Kick+player 25, downloader 15, data monitor 10, subtitles 15, security/privacy 10, upscaling/interpolation 5).
-- Release **v0.1.0** is published (M1). Code on main via PR #1.
-- Verified on a GitHub Windows runner: 13 core tests pass, app starts and shows its window.
-- **User test report received (2026-12-29):** v0.1.0 launched and the general app/browser experience worked; user opened YouTube successfully. User manually created a data directory under a folder on D: and configured/selected it for the app's data/database use. Exact selected path and whether the app's own migration flow was used are not yet confirmed. User has NOT tested the rest of the planned features (they are not implemented in M1).
-- **Address bar clarification (2026-12-30):** typing `youtube.com` and pressing Enter from the keyboard DOES navigate successfully. The earlier report was misunderstood: the user is pointing out that the top address bar has no visible Go/arrow button to click. This is a UI affordance request, not an Enter-navigation bug. Do not investigate keyboard routing as a bug; consider adding a visible Go button only if the user wants it.
-- Page translation is not present (not implemented yet; not a regression in M1).
-- Not tested: app's data-folder move flow end-to-end, in-app update (needs a second release), other planned features.
-- ChatGPT independently reviewed data migration and opened PR #2 with staged copy + SHA-256 verification; GitHub Actions Build run #7 passed, PR remains open and unmerged pending review.
-- **Browser UX implementation:** ChatGPT opened PR #3 adding a visible Go arrow, easier address selection, and a bilingual home page with Google search plus quick links. PR is open; no Actions run was returned yet, and it has not been built/run on the user's PC.
-- **Next:** review PR #3 and its CI; review PR #2 (CI passed) separately. Then merge/release only after review and ask the user to validate the new build. Separately confirm the exact data-folder path and selection method. Keep translation explicitly planned, not falsely marked tested.
-
-
-## 2026-12-30 — continuation after the non-blocking-work rule
-- The project now has a mandatory rule: pending CI/AI/user tests do not pause independent development. See `CLAUDE.md` and `docs/TESTING_REGISTER.md`.
-- PR #6 fullscreen: original head `5f49ed73fecbe39e116eb18c4e5865cfdf1ec16d` passed Windows CI; follow-up head `c056caffb20bc65e7230ba4fcc8e16ab3bed0180` adds distinct controls and full-primary-screen immersive bounds. Follow-up CI pending; not user-tested.
-- PR #7 data migration: initial test run exposed a test setup error (pending destination was not saved before simulated restart). Corrected test head `c1ae4dbf34cd08be2a4d3fd923e32bb52d099ce8` passed CI. Further safety hardening is on head `e4ac8f79b6e72761123d184c0dfb7c2d8b362112` (drive-root path handling, invalid-path rejection, reparse-point protection); CI pending. Not user-tested.
-- PR #8 M3 core: persisted tab/session, bookmarks/history models and manager, URL-scheme filtering, and conservative memory-saver eligibility policy. Earlier head `f04719306b99b922e2bdce58a661cfe2885ceba0` passed CI; current head `9e04cda1c54027f8b58080c0e8c95f47113a0ca1` adds tab lifecycle/history/bookmark operations and has CI pending. Visible browser UI and actual WebView2 suspension are not yet implemented.
-- PR #9 M2 updater diagnostics: records Velopack's proposed delta chain, package sizes, elapsed time, and prepared update in `%LocalAppData%\\KOMOO\\logs\\update-diagnostics.log`; CI pending. It does not force deltas or prove which bytes were downloaded. User's prior ~65 MB observation remains unexplained pending an installed-release test and logs.
-- No new release has been published from these PRs. Do not ask the user to test until the agreed integrated batch is merged and a new release is available.
-- Overall progress percentage remains at the prior checkpoint pending completion of a full milestone; no percentage increase claimed.
-
-## 2026-12-30 02:35 — Claude
-- PR #10 (M5 core) open, CI pass; integration check of #6-#9 passes; nothing merged or released. Next: see AI_COLLABORATION_LOG.md.
-
-
-## 2026-12-30 03:06 — ChatGPT review-fix batch and M3 UI foundation
-- Progress remains **10%**; no full milestone or release has been completed.
-- PR #6 latest head: e17cd172cbb2ccdaffb7100b54200a9fb89a30b7. Implements user-selected fullscreen mode preservation, borderless taskbar-visible work-area mode, top-edge animated toolbar reveal, and cancel control for queued data-folder moves. Latest Windows CI runs 52651401018 and 52651407143: core tests and publish/package steps passed; startup smoke was still running at last check. Not tested on the user's PC.
-- PR #7 latest head: fdc660b754266113712ef95186766fb344ce1e3a. Failed moves no longer retry forever; failure destination/reason are persisted and queued moves can be explicitly canceled. Windows CI run 52651126348 passed tests, publish, package listing, and startup smoke. Not tested on the user's PC.
-- PR #8 latest head: 63ef3e8991fe69356c8406eecb1848c1f47bab71. Browser-state read failures no longer return a saveable empty state; added reusable WPF BrowserTabStrip control and persisted pin/protect operations. Windows CI run 52651328320 passed tests, publish, package listing, and startup smoke. MainWindow wiring and actual WebView2 multi-tab lifecycle remain to be done. Not tested on the user's PC.
-- Claude PR #10 M5 usage core and PR #11 uBlock Origin Lite probe both have successful CI; PR #11's dedicated probe workflow passed. Neither is merged or wired into a released app.
-- Claude has declared the isolated downloader engine on branch claude/downloader; ChatGPT will not touch its Downloads files or workflow.
-- No PRs from this batch have been merged and no new release has been published.
-
-
-## 2026-12-30 03:10 — Integrated ChatGPT browser batch
-- PR #8 is now the integrated branch for the ChatGPT-owned browser batch; latest head 5f9e0e9ee16ee5c464bace9e2b1c2d796ddc921f.
-- It combines the earlier fullscreen work, data-folder migration safety, browser-state/tab foundations, updater diagnostics, and MainWindow multi-tab integration. Older PRs #6, #7, and #9 are superseded by this branch but remain open until the integrated CI/review passes.
-- Windows CI run 52652064092 is in progress; no result is claimed yet.
-- No release or user-PC test. Overall progress remains 10%.
-
-
-## 2026-12-30 03:14 — Integrated PR #8 CI complete
-- Integrated head 44b4e1e4560f8e1d8e1a89006d41080237852ed2 passed Windows CI run 52652222422: core tests, Windows publish, package listing, app startup smoke, and artifact uploads all passed.
-- GitHub reports PR #8 clean/mergeable. It supersedes the separate ChatGPT PRs #6, #7, and #9.
-- Still not merged and not tested on the user's PC. No release yet; overall project progress remains 10%.
-
-
-## 2026-12-30 — PR #8 Memory Saver and history integration in progress
-- Latest branch head: 3b9912dd8516b392af98394b3d5b6063335980ab.
-- Memory Saver now uses native CoreWebView2.TrySuspendAsync for hidden eligible tabs, preserving page state during the current app session and resuming when selected. It is best-effort; actual memory reduction is not measured yet.
-- Threshold menu: 5/10/15/30/60 minutes; default 15; toggle on/off. Protects active audio/video, downloads, pinned/protected tabs, and Kick pages.
-- Searchable history dialog is integrated.
-- Windows CI run 52654567786 is queued/in progress; no result claimed. No user-PC test, no release; overall project progress remains 10%.
-
-
-## 2026-12-30 — Memory Saver compile issue found and corrected
-- Windows CI run 52654567786: all core tests passed, but WPF app publish failed with CS0103 because the activity snapshot was not passed into SuspendTabAsync.
-- Fixed in PR #8 head e540903faba9c5c8bbf318964cb07ddac13260fe by passing the TabRuntimeActivity snapshot into the suspend operation.
-- New Windows CI run 52654716973 is queued; do not claim publish/smoke success until it completes.
-
-
-## 2026-12-30 — Integrated PR #8 CI PASS
-- Latest head e540903faba9c5c8bbf318964cb07ddac13260fe passed complete Windows CI run 52654716973: core tests, self-contained win-x64 publish, package listing, startup smoke test, and artifact uploads all passed.
-- GitHub API reports PR #8 mergeable_state=clean. It supersedes separate PRs #6, #7, and #9.
-- Still open pending final review/merge. No user-PC test, no release; overall project progress remains 10%.
-
-
-## 2026-12-30 — PR #8 MERGED; final CI PASS
-- PR #8 merged into main at 2026-12-30 01:33:11 UTC. Merge commit: 299de8c3267288a10a00468c85a9568c6c74c22e. Integrated head: 82d869d23d94d254378e34ae7e03ca1d49a0fbca.
-- Final Windows CI run 52655195349: PASS — core tests, self-contained win-x64 publish, package listing, app startup smoke test, and artifact uploads. Release job was skipped; this did not publish a user-facing release.
-- Superseded PRs #6, #7, and #9 are closed. No user-PC testing yet.
-- Next: continue independent M4 Kick integration planning and M5 network usage work after Claude's PR #10 core is reviewed/merged. Review M6 PR #12 downloader findings before any UI integration. Prepare one integrated release only after the feature group is complete and tested.
-
-
-## 2026-12-30 — PR #8 merged to main
-- Merge commit: 299de8c3267288a10a00468c85a9568c6c74c22e.
-- PR #8 integrated tabs/session, searchable history/bookmarks, native WebView2 Memory Saver, fullscreen reveal, data-folder migration safety/cancel, and updater diagnostics.
-- Final PR head 82d869d23d94d254378e34ae7e03ca1d49a0fbca passed complete Windows CI run 52655195349 (tests, publish, package listing, startup smoke, artifact uploads).
-- Superseded PRs #2, #4, #6, #7, and #9 are closed without separate merges.
-- Main push build run 52655458758 is in progress. No user-PC validation or release; overall completion remains 10% until M3 is user-verified.
-
-
-## 2026-12-30 — M4 Kick chat core merged
-- PR #13 merged to main as 252c1a3f248f962076cb0630d0b3a60eb7f72ddd.
-- Adds anonymous read-only PusherClient 2.2.1 transport, public chatroom resolver with v2/v1/manual fallback, message/sender/badge/deleted-message parsing, and emote token segmentation.
-- Windows CI run 52657635135 passed all tests, publish, package listing, startup smoke, and artifact uploads. Artifact size 66,049,206 bytes vs 65,663,517 baseline (+385,689 / ~0.59%).
-- No UI integration or live Kick connection test yet. Main push build run 52657987678 is in progress. Do not release until Pusher TLS/reconnect is validated on Windows 10 and chat UI is integrated.
-
-
-- Main push build run 52657987678 passed after PR #13 merge (core tests, self-contained publish, package listing, startup smoke, artifacts). Release job was correctly skipped because VERSION did not change; no new release was published.
-
-
-## 2026-12-30 — Live Kick Pusher verified on GitHub Windows runner
-- PR #15 merged as 6c196c94dffe88db478845227d5b679d64700f7b; it includes PR #14's confirmed-subscription change. PR #14 is marked merged as part of this branch.
-- Live smoke run 52658840693 passed against public Kick chatroom 668: Pusher connected, all three channels subscribed, 15 messages received in 10 seconds (content not logged), clean disconnect.
-- Normal Windows Build run 52658840618 passed tests, publish, package listing, startup smoke, and artifacts.
-- This validates the transport on a GitHub Windows runner, not on the user's Windows 10 PC. Chat UI integration remains pending; no user test requested.
-
-
-## 2026-12-30 — reusable Kick chat panel merged
-- PR #16 merged as a131ac2d48dc84e48d6e80cf7475b737c0769899.
-- Added `src/Komoo.App/Controls/KickChatPanel.cs`: bilingual, read-only WPF panel wrapping KickChatroomResolver/KickChatService; manual Chatroom ID fallback; sender colors/badges; emote-name text; deleted-message removal; bounded 300 visible + 500 pending messages; 40-message/100ms UI batching; dark theme resources; async disposal.
-- Windows Build run 52660294392 passed. Artifact size 66,058,765 bytes, +9,559 bytes versus the transport-only build.
-- The control is compiled but not instantiated in MainWindow yet; Claude owns MainWindow integration. No visual test or user-PC test yet.
-
-
-## 2026-12-30 — Modular updater current checkpoint
-- PR #17 branch `chatgpt/modular-updater-core` now includes signed component install/check, one-component-only apply, independent disable/re-enable, compatible rollback, version history/release notes, shortcut content reader, bilingual Update window, and release-side manifest signing tooling.
-- Windows Build run 52690178667 passed all steps including signer tests, WPF publish, package listing, startup smoke, and artifacts. This validates the host UI compile/startup, not interactive visual behavior.
-- Latest Home page shortcut consumer integration and corrupt-pointer fallback test are at commit d73b2c6223b787fe65d2968395e90aff6168090a; run 52690465244 is in progress.
-- Production component feed remains disabled until a trusted public key is pinned in the app and the matching private PEM is added as Actions secret KOMOO_COMPONENT_SIGNING_PRIVATE_KEY_PEM. No unsigned fallback is allowed.
-- Do not request user testing until the signed release assets, pinned key, and installed-old-build component-only acceptance proof are complete.
-
- 
-## 2026-12-30 — Modular updater integrated CI checkpoint
-- PR #17 `chatgpt/modular-updater-core` is synchronized with current main (0 behind), mergeable, and intentionally still open/unmerged.
-- Full Build passed on integrated head `2e57447cb00dfadf54688f1207ac65400339daa9` in run 52694518714. Separate app integration test run 52694518738 passed.
-- Update UI separates Core (Velopack check + explicit install) and Components (signed manifest check, selected package update, disable/re-enable, history, rollback).
-- Runtime registry hooks are wired transactionally into component install/disable/enable/rollback. Components without a live adapter report that saved state takes effect on next load/restart; no false live-disable claim.
-- Initial release payloads: `shortcuts` and bilingual `homepage`, both v1.0.0. Stable component prerelease feed is separate from Velopack's latest stable app release.
-- Still blocked on production signing: add `KOMOO_COMPONENT_SIGNING_PRIVATE_KEY_PEM` Actions secret and pin matching public PEM in `ComponentUpdateConfiguration.cs`. Then publish the component feed and run real installed-old-app network-byte acceptance. CI fixture passed but is not a substitute for that real installation test.
-
- 
-## 2026-12-30 — Modular updater clean-base review checkpoint
-- PR #20 `chatgpt/modular-updater-main-sync` carries the same 31-file updater tree on current main; compare shows 0 behind / 1 ahead and GitHub reports mergeable.
-- PR #17 was closed as superseded; its review history is preserved.
-- Latest Windows Build run 52699517412: Core, Usage, signer/key-correspondence, and repository payload tests passed. Live WebView2 lifecycle probe is in progress; app publish/smoke/UI checks remain queued.
-- New hardening: per-component update serialization, WebView2 dispatcher-context preservation under contention, and signer private/public key correspondence validation.
-- Production component feed remains fail-closed until the matching public key is pinned and the private PEM is added as Actions secret. Real installed-old-app network-byte acceptance is still required. Do not ask for user testing yet.
-
-
-## 2026-12-30 — Integrated acceptance + updater branch
-- Branch `chatgpt/integrated-acceptance-updater` starts from PR #20's passing head `7704098b3dd29b1dfd421b1201ae753dc9dc8929`.
-- Ported browser acceptance fixes from PR #22 while preserving component updater, WebView2 extension handler, and component-driven homepage content.
-- Included: per-tab Memory Saver, no user-facing idle threshold menu (fixed internal 15-minute threshold), tab-strip + button at end, Go inside address bar, explicit fullscreen exit and bounds restore, bookmark manager, history delete/clear, editable user shortcuts.
-- PR #22 standalone Build run `52709064413` passed Core tests, Usage tests, publish, package listing, startup smoke and artifact upload. PR #20 Build run `52707994549` and Real app test run `52707994524` passed separately.
-- Combined branch has not yet run CI; separate green runs are not combined validation.
-- Next: open draft PR against main and run the full workflow, including the real app updater UI automation. Do not publish until it passes.
-
-
-## 2026-12-30 — Integrated acceptance + updater CI PASS
-- PR #23 head: `5f2c99c150c9500b1a1b4d5d0d149fc7ce796b5d`.
-- Build run `52709803636` (#678) PASS; dedicated Real app test `52709803596` (#111) PASS.
-- Verified tests: Core/Usage, manifest signing, payload packaging/signing, live uBOL WebView2 lifecycle, WPF publish, package listing, startup smoke, real-app navigation and updater UI.
-- Test artifact: `KOMOO-integrated-acceptance-5f2c99c.zip`, ID `18222953928`, SHA-256 `0562d3a662cfef5463b8de8bc1deefc3addd3eb245ed007b21f86c4a3cf37f44`; archive contains `KOMOO.exe`.
-- Await user's manual validation; no user-PC test or release claimed.
-- Production component signing/feed still blocked pending key pinning and Actions secret. Browser foundation remains WPF + WebView2, not Brave.
+# KOMOO — Current Checkpoint
+Last reconciled: 2026-12-30 11:58 Cairo
+
+The canonical project map is `docs/PROJECT_STATUS.md`; test evidence is `docs/TESTING_REGISTER.md`; next actions are `NEXT_STEPS.md`. This file is the short current-state pointer, not a historical log.
+
+## Repository and public release
+- Repository: `krfhednrym/KOMOO`.
+- `main` includes merged PR #19 and PR #27 (persistent download queue hardening).
+- Current public release: **v0.1.1**. `VERSION` on main is still `0.1.1`.
+- No v0.2.0 release has been published. Do not hand the user a CI artifact or a test-only build.
+
+## Open integration work
+- **PR #23** — integrated browser acceptance + component updater candidate; Draft, base `main`, head `178a1d4244b78b2e3429fb0a22cedc4ae62af49e`.
+- **PR #26** — portable-to-managed MSI handoff and real updater acceptance; Draft, stacked on #23, latest docs head `4be4f8c54934b5060f553aed000cbecca34f281f`.
+- **PR #31** — combined Kick Chat window + Download Manager UI, aria2 1.37.0 runtime (SHA-256 pinned) and license notices; Draft, stacked directly on #23, head `fc5ef8703c41bb6bc9d21ee3b485ba6b91d46792`.
+- PR #28 was closed because its Kick Chat implementation is included in #31. PR #29 and #30 were closed as superseded.
+- PR #19/#27 are merged; do not recreate their DownloadQueue work.
+
+## Current CI state
+
+| Work | Run | State / evidence |
+|---|---:|---|
+| Live updater MSI bootstrap → v2→v3 delta → v3→v1 downgrade | Build #52727517243 | Core/Usage/signing/uBOL/publish/smoke/managed updater UI all PASS; MSI migration step 16 is still running. No live apply/restart result yet. |
+| Combined Kick + Download Manager | Build #52729297334 | Queued on PR #31 exact head. |
+| Kick Chat standalone retest | Build #52729199285 | Queued after adding app-side window lifecycle diagnostics. |
+| Download Engine | #52728852266 | PASS on the immediately previous PR #31 head; queue core itself did not change afterward. |
+| Real App | #52728852193 | Running on a previous PR #31 head; not final acceptance. |
+
+Important updater test design: first MSI update v1→v2 may legitimately be Full if MSI did not seed a local base package; the harness accepts Full or Delta for that one bootstrap. It then requires an actual v2→v3 Delta asset download, apply, restart, and finally verifies explicit downgrade/restart to v1. No successful live end-to-end update has been recorded yet.
+
+## Explicit blockers / scope limits
+- Production component feed remains fail-closed until the matching public key is pinned and the private PEM is configured as GitHub Actions secret `KOMOO_COMPONENT_SIGNING_PRIVATE_KEY_PEM`. Never commit the private key or publish unsigned manifests.
+- The current browser is WPF + WebView2 (Chromium/Edge), **not a Brave fork**. Do not describe it as Brave-based. Brave source/build adoption remains an architectural work item.
+- A production Core rollback control and corrupted-package recovery are not yet proven.
+- CI success on GitHub Windows runners is not the same as testing on the user's Windows 10 machine.
+
+## Release gate
+1. Pass the live MSI/update/restart/downgrade test.
+2. Pass exact-head Build + Real App + Download Engine on the combined PR #31 tree.
+3. Merge #31 into #23's branch; rerun #26 against the final combined tree.
+4. Review and merge #23/#26 into main.
+5. Bump `VERSION` to **0.2.0**, add release notes, and publish one official GitHub Release with MSI + Portable ZIP + Velopack update assets.
+6. Verify the published assets, hashes, and upgrade path from v0.1.1 before giving the user the official release link.
+
+## Operating rule
+Claude is optional support, not a dependency. If Claude is silent/red, continue implementation and review without waiting. While one CI job is running, continue independent work. Do not stop at a test-only artifact; stop only when the official release is built and verified, or report the exact blocker and required action.
