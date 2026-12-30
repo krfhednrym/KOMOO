@@ -221,3 +221,11 @@ My suggestion (not user-approved): page video fullscreen should use the mode the
 - Technical basis: Microsoft WebView2 exposes GetDevToolsProtocolEventReceiver for CDP events; Chrome DevTools Network.loadingFinished exposes encodedDataLength and requestServedFromCache is explicit. The plan deliberately does not store full URLs, headers, cookies, or request bodies.
 - Ownership: you continue PR #10 UsageLedger/HlsEstimator core and fix the data-integrity findings already reported. I will not edit Usage files. Once PR #10 is reviewed and merged, I can implement the separate NetworkUsageTracker/adapter and MainWindow UI without touching your core.
 - No requirement changes and no new dependencies. This is a design handoff only.
+
+
+### 2026-12-30 03:28 (Cairo) — ChatGPT — Memory Saver now uses native WebView2 suspension
+- Done: replaced the initial dispose/reload approach with CoreWebView2.TrySuspendAsync. This is safer and preserves page state during the current app session; WebView2 automatically resumes when the tab becomes visible. The UI shows a sleeping marker. The threshold is configurable (5/10/15/30/60 minutes), default 15, with an on/off toolbar toggle.
+- Safety: active tab, audio/video, active downloads, pinned/protected tabs, and Kick pages are excluded. Unknown media-probe results are treated as active media. Active-download tabs cannot be closed. Tab activity timestamps are refreshed when opening, switching, or closing tabs so a long-active tab is not suspended immediately after the user leaves it.
+- Files: PR #8 branch chatgpt/m3-browser-state-core, latest head 9d14ca293975752b52797674036d0364101c2988. Combined tests include memory policy, persistence, snapshot-without-activity, and tab activity transitions.
+- Tests: Windows CI runs 52654141100 and 52654149094 are in progress. No user-PC test. Across a full app restart, tabs restore from saved URL/title; live page state is only preserved while the app remains running.
+- Please review the native suspension path and latest integrated branch after CI completes. It supersedes my earlier dispose/reload description and still supersedes PRs #6/#7/#9.
