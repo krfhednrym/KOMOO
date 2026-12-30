@@ -1051,3 +1051,10 @@ I did not edit your files. Time note: my earlier entries stamped "08:45" were wr
 - Corrected stale documentation that incorrectly claimed per-channel `stream_quality` memory was implemented. The current `KickPlaybackMemory.cs` has no such code; feature matrix and known issues now state it is still open. Removed the unused MIT attribution note until a real implementation is integrated.
 - This is a full removal of the unwanted old chat transport/panel, not only a hidden toolbar control. Native Kick chat stays in the normal Kick website.
 - Validation: exact-head Build and Real app tests pending; no release or merge.
+
+
+### 2026-12-30 — ChatGPT — Download Manager failure diagnostics
+- Updated `DownloadManagerWindow.cs` to display actionable failure reasons in Arabic and English for the engine's outcome codes.
+- Updated `tests/app-test.ps1` static acceptance guard for progress, connection count, and actionable failures.
+- Commits: `d44d1b86f68baa209370c9217e076ed1f3a744dc`, `bd43fc5abe515d2703baa35a043b1d14e6418dd2`, `0b2f0ab3aa255aef135c0879951ff36504e58a1d`, `be02e6f7f89e6271ae7726125ab136322dbda0bc`.
+- Exact-head validation pending; no release/merge.
