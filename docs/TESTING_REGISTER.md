@@ -335,3 +335,13 @@ This file is the project's durable source of truth for test evidence and feedbac
 - Evidence / source: GitHub Actions exact-head runs for `9720d4c6e5119a0757b0f15fbf34b01ec90da6e3`.
 - Findings / defects: The earlier Real App failure on `b61749a1a13043632a9fb1e06e2d493243bbb693` was a transient UI Automation provider COMException after the first two UI assertions, not a PasswordVault test failure. The retry fix passed the fresh Real App run. Feature core tests and Build had already passed on `b61749...`; do not transfer that feature-test result to later code changes without rerunning.
 - Follow-up / status: PR #34 current head `06ca099b54dcd5221b04e0e65e4bf035c2110fe8` includes documentation commits after the tested code commit; the code under test is unchanged by those docs-only commits. PR #34 remains open and requires conflict/review reconciliation plus UI integration and security review. No merge, release, or user-PC acceptance is claimed.
+
+
+### 2026-12-30 — PR #34 malformed authenticated vault payload validation — CI retest
+- Tester / reviewer: GitHub Actions Windows runner.
+- Environment / conditions: Windows-latest; .NET 10; security implementation commit `921827c38d4ef28750fc8cc7f14a7920f2b68e50`, regression-test correction commit `21a853ad46530ebccceae2269cd051bc750c465c`.
+- Scenario: Unlocking authenticated vault files containing a null credential entry or a non-canonical/look-alike origin; verify the vault fails closed. Also rebuild and run the real app after the origin-validation changes.
+- Result: PASS — Feature core tests run `52836647713` and Build run `52836647685` passed on `21a853ad46530ebccceae2269cd051bc750c465c`; Real App run `52836617714` and Build run `52836617701` passed on the implementation commit `921827c38d4ef28750fc8cc7f14a7920f2b68e50`.
+- Evidence / source: GitHub Actions exact-commit runs.
+- Findings / defects: The first regression-test commit `87deb01aab59fd262ec60bf525620fabeb577bbe` failed to compile because the test JSON string was over-escaped; the same test syntax failure remained on `921827...`. Corrected the test payload to a C# raw string literal in `21a853...`; the Feature core suite then passed. These were test-source syntax failures, not production vault failures.
+- Follow-up / status: Unlock now validates deserialized credential records and canonical HTTP(S) origins, rejects null/malformed records and excessive entry counts, and clears the derived key on every unsuccessful unlock path. Keep PR #34 open for further review and conflict reconciliation; no UI integration, merge, release, or user-PC acceptance is claimed.
