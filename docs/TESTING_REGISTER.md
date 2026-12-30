@@ -990,3 +990,14 @@ PR #17 initial Windows CI attempt — compile failure
 - Real App run `52744739184` — **PASS**. Verified bundled Apache-licensed Kick Tools package is sanitized and enabled, `K+` toolbar disable/re-enable, Usage Monitor UI/clear-history action, Download Manager valid/invalid URL handling, pause/resume/remove, queue persistence after manager close/reopen, Kick playback tests, reward-monitor active-tab guard, VOD Undo, and updater UI.
 - The earlier Download Engine run `52740423032` also passed on head `7d99189`; no DownloadQueue/Aria2Downloader core changes were made after that run. Current Real App tests also revalidated the queue UI/persistence.
 - Result: the new Kick Tools extension integration is now validated in the Windows WebView2 runtime on code-equivalent current PR #32 source. Live Kick account/page validation remains outstanding. No merge, release, or user-PC installation.
+\n\n### 2026-12-30 — PR #23 merged to main — exact-head CI evidence
+- Head: ed7f9446b3685bfe0debabb684e964be90f56e72. Build run 52741620650 — PASS. Real App run 52741620638 — PASS.
+- Merge commit: 72e3f3195bf2a21d73fa3c87524e5178a88f1f48. This is the first integrated foundation now present on main; post-merge main validation is still required after the remaining stack is integrated.
+
+### 2026-12-30 — PR #37 latest integrated candidate — exact-head CI evidence
+- Head: a0580cd07c6ee4c020831996813979ab9ed86029. Download Engine 52840180151 — PASS; Build 52840180272 — PASS; Real App 52840180316 — PASS.
+- This also verifies the earlier Download Manager completed-item removal assertion failure was fixed: Real App log confirms one removal control for every queued item, including completed transfers, and completed-download persistence after restart.
+
+### 2026-12-30 — PR #38 duplicate-ID persistence hardening
+- Added a second-restart regression assertion: after queue load repairs duplicate/empty IDs and CloseAsync saves, reload the queue and verify IDs remain non-empty, unique, and paused.
+- Exact head: 150e3c6543d32246aa5f11e6466c3bbbed5df462. Download Engine / Build / Real App runs 52848189562 / 52848189461 / 52848189368 are pending; no pass claim until all complete.
