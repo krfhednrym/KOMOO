@@ -43,6 +43,9 @@ jobs:
           Write-Host "WINDOW TITLE: $($app.MainWindowTitle)"
           if ($app.MainWindowTitle -notlike 'KOMOO*') { throw "Main window not shown (dialog or crash)" }
           Stop-Process $app
+      - name: Test real app navigation and in-app updater UI
+        shell: pwsh
+        run: ./tests/app-test.ps1 publish/KOMOO.exe
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: smoke-screenshot, path: screen.png, retention-days: 7, if-no-files-found: ignore }
