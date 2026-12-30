@@ -634,3 +634,11 @@ PR #17 initial Windows CI attempt — compile failure
 - Scenario: preserve the WPF synchronization context through runtime registry serialization and through rollback compensation so WebView2 profile operations are not resumed on a thread-pool context after a handler fault.
 - Result: PENDING. Earlier run 52697994872 passed Core updater tests, Usage tests, signer tests, and component payload packaging; its live WebView2 lifecycle probe was still running when checked.
 - Follow-up / status: await the current run; PR #17 is 4 documentation commits behind main and GitHub reports mergeable=false, so branch synchronization/conflict resolution is required before merge.
+
+ 
+### 2026-12-30 — Updater UI test PowerShell parser — FAIL, FIXED / RETEST PENDING
+- Tester / reviewer: GitHub Actions Windows runner.
+- Environment / conditions: run 52698153442, commit 5a384583c797e333a96986ead5b17e91bc6bc753.
+- Scenarios completed before failure: Core updater/runtime tests PASS; Usage tests PASS; manifest signing PASS; component payload packaging PASS; live uBOL WebView2 enable/disable/version-switch/rollback PASS; WPF publish PASS; package listing PASS; startup smoke PASS.
+- Failure: final real-app UI script did not parse because the multiline modal-detection condition was syntactically invalid PowerShell.
+- Follow-up / status: corrected in commit 772d78036fc332cf6083ef7f418b364ae8622e9a; retest run 52698501288 is in progress. Overall Build 52698153442 is recorded as FAIL, not PASS.
