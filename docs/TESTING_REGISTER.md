@@ -1386,3 +1386,12 @@ PR #17 initial Windows CI attempt — compile failure
 - Result: PENDING at register time. Earlier isolated real-app run `52838307354` passed the same fix on branch `claude/ux-fixes`; PR #37 now contains the ported fix and test, with exact-head Build/Real App runs `52839088719`, `52839084891`, and `52839084874` queued/in progress.
 - Findings / defects: prior Grid-row relocation did not fix the defect. The actual cause was WebView2's native child HWND occluding WPF overlays (airspace). The exit button is now a child of the toolbar DockPanel, not a floating overlay.
 - Follow-up / status: do not mark PR #37 fullscreen fixed until the exact PR #37 regression-test commit passes Real App and Build.
+
+
+### 2026-12-30 — PR #37 fullscreen airspace regression — Real App retest
+- Tester: GitHub Actions Windows Real App runner.
+- Environment / conditions: integrated PR #37 code/test head `57d691565cad54445239c7110d3c6d812f78ce48`; later docs-only head `87120d50af8040f2708bc753e80abdf4c0ce1c30`.
+- Scenario: enter immersive fullscreen, reveal toolbar, hit-test the exit button against the actual on-screen WebView2 content, invoke it, and verify normal chrome returns.
+- Result: PASS — Real App run `52839088423` passed on exact code/test head `57d6915`; Real App run `52839423344` also passed on later docs-only head `87120d5`. Build run `52839088719` remains in progress on `57d6915`; Build run `52839423343` was pending at last check.
+- Findings / defects: the old WPF overlay was occluded by the WebView2 native child HWND. Moving the button into the toolbar DockPanel solved the hit-testing failure; the actual click and exit path now pass in real-app automation.
+- Follow-up / status: mark the fullscreen fix Real-App-verified, but not fully exact-head green until Build completes. User-PC acceptance remains outstanding.
