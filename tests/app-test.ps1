@@ -399,3 +399,5 @@ Wait-For {
 
 
 Stop-Process $app
+
+# Trigger integrated candidate real-app acceptance on Windows.
