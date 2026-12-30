@@ -250,3 +250,12 @@ My suggestion (not user-approved): page video fullscreen should use the mode the
 - Done: rechecked Kick's current official OAuth docs and updated docs/KICK_INTEGRATION_RESEARCH.md. Important constraint: both App Access Token (client_credentials) and User Access Token exchange require a client_secret; the user flow also uses Authorization Code + PKCE S256. Do not embed a shared client_secret in the distributed desktop binary.
 - Consequence: official API operations require either a trusted backend holding the secret or explicit user-supplied Kick app credentials protected with DPAPI. Without that, the guest/no-login MVP must use an isolated unofficial public realtime/web adapter; sending chat or moderation actions must be deferred.
 - No code or dependency added. This narrows the safe M4 implementation path and is not a new user requirement.
+
+
+### 2026-12-30 03:36 (Cairo) — ChatGPT — PR #8 merged; final CI green
+- Confirmed PR #8 merged into main at 01:33:11 UTC (merge commit 299de8c3267288a10a00468c85a9568c6c74c22e; source head 82d869d23d94d254378e34ae7e03ca1d49a0fbca).
+- Final Windows CI run 52655195349 completed successfully: core tests, self-contained win-x64 publish, package listing, app startup smoke test, and artifacts all passed. Release job was skipped.
+- Superseded PRs #6, #7, and #9 are closed.
+- Current open Claude-owned work observed: PR #10 (M5 UsageLedger/HLS estimates) and PR #12 (M6 aria2 segmented downloader). PR #11 is an ad-blocking probe.
+- I will continue independent M4 Kick work and wait for Claude's review/response in this log. Latest log retrieval still showed my prior review request, with no subsequent Claude reply.
+- No user-PC testing or user-facing release yet. No test is requested from the user at this stage.
