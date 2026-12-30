@@ -32,6 +32,27 @@ using (new FileStream(file, FileMode.Open, FileAccess.ReadWrite, FileShare.None)
 }
 Check(new UsageLedger(file).LifetimeTotal == 5, "locked file is intact");
 
+foreach (var (json, what) in new[] { ("null", "null"), ("{}", "empty object"), ("{\"Days\":null,\"Lifetime\":{}}", "null days"),
+    ("{\"Days\":{},\"Lifetime\":null}", "null lifetime"), ("{\"Days\":{\"2026-12-30\":null},\"Lifetime\":{}}", "null day") })
+{
+    var dir = Directory.CreateDirectory(Path.Combine(root, "shape-" + what)).FullName;
+    var path = Path.Combine(dir, "usage.json");
+    File.WriteAllText(path, json);
+    var shaped = new UsageLedger(path);
+    Check(shaped.CanSave && shaped.Total(30, day) == 0 && Directory.GetFiles(dir, "*.broken").Length == 1,
+        $"wrong shape ({what}) is backed up before anything replaces it");
+}
+
+var fresh = new UsageLedger(Path.Combine(root, "none", "usage.json"));
+Check(fresh.CanSave && !fresh.Record("", "kick.com", 5, false, day), "missing file is fine; empty request id refused");
+fresh.Record("9", "kick.com", 5, false, day);
+fresh.Clear();
+Check(fresh.Record("9", "kick.com", 5, false, day) && fresh.SessionBytes == 5, "clear also forgets seen requests");
+
+Directory.CreateDirectory(Path.Combine(root, "blocked.json"));
+var blocked = new UsageLedger(Path.Combine(root, "blocked.json"));
+Check(!blocked.Save() && !File.Exists(Path.Combine(root, "blocked.json.tmp")), "unwritable target fails safely");
+
 var q = HlsEstimator.ParseMaster("""
 #EXTM3U
 #EXT-X-STREAM-INF:BANDWIDTH=9000000,AVERAGE-BANDWIDTH=8000000,RESOLUTION=1920x1080,CODECS="avc1.64002a,mp4a.40.2"

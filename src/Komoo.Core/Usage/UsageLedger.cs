@@ -5,9 +5,9 @@ namespace Komoo.Core.Usage;
 public sealed class UsageData
 {
     /// <summary>Day (yyyy-MM-dd, local) → site → bytes.</summary>
-    public Dictionary<string, Dictionary<string, long>> Days { get; set; } = [];
+    public Dictionary<string, Dictionary<string, long>>? Days { get; set; }
     /// <summary>Site → bytes since the first record; survives daily pruning.</summary>
-    public Dictionary<string, long> Lifetime { get; set; } = [];
+    public Dictionary<string, long>? Lifetime { get; set; }
 }
 
 /// <summary>
@@ -20,7 +20,8 @@ public sealed class UsageLedger
     private const int RememberedRequests = 4000;
 
     private readonly string _path;
-    private readonly UsageData _data;
+    private Dictionary<string, Dictionary<string, long>> _days = [];
+    private Dictionary<string, long> _lifetime = [];
     private readonly HashSet<string> _seen = [];
     private readonly Queue<string> _seenOrder = [];
 
@@ -31,14 +32,19 @@ public sealed class UsageLedger
     public UsageLedger(string path)
     {
         _path = path;
-        _data = new UsageData();
         CanSave = true;
-        if (!File.Exists(path)) return;
         try
         {
+            // Read directly: File.Exists also returns false for access errors, which must not
+            // be mistaken for "no file yet".
             var loaded = JsonSerializer.Deserialize<UsageData>(File.ReadAllText(path));
-            if (loaded?.Days is not null && loaded.Lifetime is not null) _data = loaded;
+            // Valid JSON of the wrong shape is damage too: back it up instead of overwriting it.
+            if (loaded?.Days is null || loaded.Lifetime is null || loaded.Days.Values.Any(day => day is null))
+                throw new JsonException("Unexpected usage data shape.");
+            _days = loaded.Days;
+            _lifetime = loaded.Lifetime;
         }
+        catch (Exception e) when (e is FileNotFoundException or DirectoryNotFoundException) { }
         catch (JsonException)
         {
             try { File.Copy(path, path + "." + DateTime.UtcNow.Ticks + ".broken"); }
@@ -53,21 +59,22 @@ public sealed class UsageLedger
     /// </summary>
     public bool Record(string requestId, string site, long bytes, bool fromCache, DateTime localTime)
     {
-        if (fromCache || bytes <= 0 || string.IsNullOrWhiteSpace(site) || !_seen.Add(requestId)) return false;
+        if (fromCache || bytes <= 0 || string.IsNullOrWhiteSpace(requestId) || string.IsNullOrWhiteSpace(site)
+            || !_seen.Add(requestId)) return false;
         _seenOrder.Enqueue(requestId);
         if (_seenOrder.Count > RememberedRequests) _seen.Remove(_seenOrder.Dequeue());
 
         site = site.ToLowerInvariant();
         var key = Key(localTime);
-        if (!_data.Days.TryGetValue(key, out var day))
+        if (!_days.TryGetValue(key, out var day))
         {
-            _data.Days[key] = day = [];
+            _days[key] = day = [];
             var oldest = Key(localTime.AddDays(-(KeptDays - 1)));
-            foreach (var old in _data.Days.Keys.Where(k => string.CompareOrdinal(k, oldest) < 0).ToArray())
-                _data.Days.Remove(old);
+            foreach (var old in _days.Keys.Where(k => string.CompareOrdinal(k, oldest) < 0).ToArray())
+                _days.Remove(old);
         }
         day[site] = day.GetValueOrDefault(site) + bytes;
-        _data.Lifetime[site] = _data.Lifetime.GetValueOrDefault(site) + bytes;
+        _lifetime[site] = _lifetime.GetValueOrDefault(site) + bytes;
         SessionBytes += bytes;
         return true;
     }
@@ -75,14 +82,14 @@ public sealed class UsageLedger
     /// <summary>Total for today and the days before it (days = 1 means today only).</summary>
     public long Total(int days, DateTime today) => Sites(days, today).Sum(s => s.Bytes);
 
-    public long LifetimeTotal => _data.Lifetime.Values.Sum();
+    public long LifetimeTotal => _lifetime.Values.Sum();
 
     /// <summary>Sites by usage, largest first.</summary>
     public IReadOnlyList<(string Site, long Bytes)> Sites(int days, DateTime today)
     {
         var from = Key(today.AddDays(-(Math.Clamp(days, 1, KeptDays) - 1)));
         var to = Key(today);
-        return _data.Days
+        return _days
             .Where(d => string.CompareOrdinal(d.Key, from) >= 0 && string.CompareOrdinal(d.Key, to) <= 0)
             .SelectMany(d => d.Value)
             .GroupBy(p => p.Key, p => p.Value)
@@ -93,18 +100,31 @@ public sealed class UsageLedger
 
     public void Clear()
     {
-        _data.Days.Clear();
-        _data.Lifetime.Clear();
+        _days.Clear();
+        _lifetime.Clear();
+        _seen.Clear();
+        _seenOrder.Clear();
         SessionBytes = 0;
     }
 
+    /// <summary>Returns false (and leaves the old file as it was) if the data cannot be written.</summary>
     public bool Save()
     {
         if (!CanSave) return false;
-        Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(_path))!);
-        File.WriteAllText(_path + ".tmp", JsonSerializer.Serialize(_data));
-        File.Move(_path + ".tmp", _path, overwrite: true);
-        return true;
+        var temp = _path + ".tmp";
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(_path))!);
+            File.WriteAllText(temp, JsonSerializer.Serialize(new UsageData { Days = _days, Lifetime = _lifetime }));
+            File.Move(temp, _path, overwrite: true);
+            return true;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            try { File.Delete(temp); }
+            catch (Exception cleanup) when (cleanup is IOException or UnauthorizedAccessException) { }
+            return false;
+        }
     }
 
     private static string Key(DateTime day) => day.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);

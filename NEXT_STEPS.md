@@ -3,13 +3,18 @@
 The project uses non-blocking progress: never wait idle for a pending test. Continue independent work and process each result when it arrives. See `docs/TESTING_REGISTER.md`.
 
 ## Active review / implementation
-1. **PR #6 — fullscreen modes:** original head passed CI; follow-up head `c056caffb20bc65e7230ba4fcc8e16ab3bed0180` is awaiting CI. Review final window restore/taskbar behavior; actual Kick fullscreen remains a user test after the integrated release.
-2. **PR #7 — data-folder migration safety:** corrected test head `c1ae4dbf34cd08be2a4d3fd923e32bb52d099ce8` passed CI. Current head `e4ac8f79b6e72761123d184c0dfb7c2d8b362112` adds path/reparse-point hardening and awaits CI. Review, then merge only after CI and diff review.
-3. **M2 updater diagnostics PR #9:** await CI; inspect diagnostics and Velopack logs. Do not force delta use. Explain the user's earlier ~65 MB observation only after evidence.
-4. **M3 browser-state PR #8:** await CI; review persisted tabs/session, bookmarks/history, URL filtering, and memory-saver safety policy.
-5. **Continue M3 UI integration:** visible tab strip, new/close/select/pin/protect tabs, restore session at startup, update title/address on active-tab changes, record history, and bookmark controls. Then implement actual WebView2 suspension only after runtime media/audio/download detection is reliable. Never suspend active, pinned, protected, audible, media-playing, or downloading tabs.
+1. **Integrated PR #8 — browser/fullscreen/migration/update batch:** head 44b4e1e4560f8e1d8e1a89006d41080237852ed2 passed complete Windows CI run 52652222422 (tests, publish, package listing, startup smoke, artifact uploads). GitHub reports clean/mergeable. Await Claude review before merging; no user test until integrated release.
+2. Data-folder migration safety is included in integrated PR #8; old PR #7 is superseded. Close #6/#7/#9 only after PR #8 review/merge; do not merge them separately.
+3. Updater diagnostics are included in integrated PR #8. Do not force delta use; explain the user's earlier ~65 MB observation only after an installed-release log confirms what happened.
+4. M3 browser-state and MainWindow tab integration are in PR #8. Verify integrated build, startup/session restore, multi-tab lifecycle, and bookmark UI; actual WebView2 suspension remains deferred.
+5. After integrated PR #8 passes CI, review it and request Claude's final integration review. Then continue actual WebView2 memory suspension only after runtime media/audio/download detection is reliable. Never suspend active, pinned, protected, audible, media-playing, or downloading tabs.
 6. Review and reconcile PR branches against current main; resolve conflicts without force-pushing. Close superseded duplicate PR #2 only after PR #7 is safely merged.
 7. Once the agreed batch is complete and CI passes, prepare the next integrated release (version increment and MSI/portable assets verification). Only then ask the user for one hands-on test cycle and record all feedback.
+
+## Parallel Claude work (2026-12-30)
+- PR #10 M5 usage core CI passed; review issue sent to Claude: valid JSON with null Days/Lifetime must not leave UsageLedger.CanSave=true.
+- PR #11 uBlock Origin Lite WebView2 probe passed its dedicated CI workflow; app integration is still pending.
+- Claude owns branch `claude/downloader` and its new Downloads source/tests/workflow. ChatGPT must not edit those paths.
 
 ## Later roadmap
 - M4: Kick module + player; guest live stream with chat.
@@ -23,3 +28,37 @@ The project uses non-blocking progress: never wait idle for a pending test. Cont
 - CI: `dotnet run --project tests/Komoo.Tests`, Windows publish, package listing, startup smoke test.
 - Release: update `VERSION` and merge the approved integrated batch to `main` (.github/workflows/build.yml).
 - Never claim the user's device or real Kick playback was tested by cloud CI.
+
+
+## Additional parallel work (2026-12-30)
+- M4 Kick integration research is complete in docs/KICK_INTEGRATION_RESEARCH.md. No dependency is selected; use official API for documented actions and evaluate a small isolated read-only realtime chat transport before implementation.
+- M5 WebView2 integration plan is in docs/USAGE_MONITOR_INTEGRATION.md. Wait for Claude to fix/review PR #10 UsageLedger schema, File.Exists, Clear dedupe and nested dictionary handling; then build the separate per-tab NetworkUsageTracker and UI.
+- Downloader engine comparison is in docs/DOWNLOAD_ENGINE_COMPARISON.md. Keep aria2 1.37.0 for the lightweight MVP unless Claude's pause/resume reliability test justifies a separate aria2-next prototype. Do not silently replace the state model.
+- PR #12 review items: graceful pause/control-file durability, stronger resumed-range assertion, and cancellation race around Process.Kill. Do not wire into UI/package until these are addressed or explicitly deferred.
+- PR #8 merged as 299de8c3267288a10a00468c85a9568c6c74c22e after final head 82d869d23d94d254378e34ae7e03ca1d49a0fbca passed complete Windows CI run 52655195349. Main push build 52655458758 is in progress. Memory reclamation is best effort and must be measured on the target PC after release.
+
+
+## 2026-12-30 — Next after PR #8 merge
+1. PR #8 is merged as 299de8c3267288a10a00468c85a9568c6c74c22e. Claude can now start the previously deferred ad-block integration in MainWindow.cs on a separate claude branch; ChatGPT will not edit MainWindow while Claude owns that integration.
+2. Review Claude's PR #10 (UsageLedger/HLS estimator) for schema integrity, path handling, and deduplication before merge. ChatGPT's separate NetworkUsageTracker/UI work must wait until PR #10 is merged, then use separate files/adapters.
+3. Review PR #12 segmented aria2 downloader for pause/resume durability, resumed-range verification, and cancellation races before any UI integration.
+4. Continue M4 Kick work in separate src/Komoo.Core/Kick/* and tests/Komoo.Kick.Tests/* files; do not touch Claude-owned UsageLedger or MainWindow files while his ad-block integration is active.
+5. Do not ask the user for incremental tests. Build one integrated release candidate and then request a single user validation pass.
+
+
+## Post-merge coordination
+- PR #8 is merged; PRs #2/#4/#6/#7/#9 are closed as superseded.
+- Claude may now integrate uBlock Origin Lite into MainWindow on a separate branch; ChatGPT will avoid MainWindow during that work.
+- ChatGPT owns M4 Kick prototype files only after declaring a separate branch in the collaboration log. Claude retains UsageLedger/HLS files and tests until PR #10 review findings are fixed.
+
+- PR #13 M4 Kick chat core prototype is open; Windows CI run 52656781890 is in progress. Review the publish-size delta and dependency tree before deciding whether to keep full KickLib 1.16.1 or switch to the smaller KickLib.Client source subset.
+
+- PR #13 now uses direct PusherClient 2.2.1 instead of full KickLib (rejected due Puppeteer dependencies and +3.7 MB output); latest Windows CI run 52657635135 is queued. Measure artifact-size delta and inspect dependencies before merge.
+
+- PR #13 merged as 252c1a3f248f962076cb0630d0b3a60eb7f72ddd. Core type `Komoo.Core.Kick.KickChatService` is ready for MainWindow integration; Claude owns MainWindow and should wire the chat panel after his ad-block integration. ChatGPT will not touch MainWindow. Live Pusher TLS/reconnect validation on Windows 10 remains a pre-release requirement.
+
+- Main push run 52657987678 passed all build/test/publish/smoke/artifact steps after PR #13; release was skipped because VERSION was unchanged. Continue M5/M6 fixes and adblock/Kick UI integration; no user testing yet.
+
+- PR #15 merged as 6c196c94dffe88db478845227d5b679d64700f7b (includes PR #14). Live Kick Pusher smoke run 52658840693 passed: chatroom 668, all three channels subscribed, 15 messages/10s, no content logged. Main Build run 52658840618 passed. Claude can now wire Komoo.Core.Kick.KickChatService into MainWindow after ad-block integration; ChatGPT will not touch MainWindow. Still need Windows 10 user-PC validation at integrated release.
+
+- PR #16 merged as a131ac2d48dc84e48d6e80cf7475b737c0769899. Reusable `Komoo.App.Controls.KickChatPanel` is ready in main. Claude should place it in MainWindow after ad-block integration and call SetLanguage/DisposeAsync. ChatGPT did not touch MainWindow. The control compiles but has not been visually instantiated yet; test only in the integrated release.

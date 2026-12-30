@@ -1,4 +1,5 @@
 using Komoo.Core;
+using Komoo.Core.Kick;
 
 var failed = 0;
 void Check(bool ok, string name) { Console.WriteLine((ok ? "PASS " : "FAIL ") + name); if (!ok) failed++; }
@@ -8,6 +9,9 @@ string P(string n) => Path.Combine(root, n);
 var store = new SettingsStore(P("cfg/settings.json"));
 
 Check(store.Load().Language == "ar", "default language is Arabic");
+var defaultSettings = new AppSettings();
+Check(defaultSettings.MemorySaverEnabled && defaultSettings.MemorySaverIdleMinutes == 15,
+    "memory saver is enabled by default with a conservative 15-minute idle threshold");
 store.Save(new AppSettings { Language = "en" });
 Check(store.Load().Language == "en", "settings round-trip");
 File.WriteAllText(P("cfg/settings.json"), "{broken");
@@ -25,8 +29,52 @@ Check(r.Folder == P("moved") && File.ReadAllText(P("moved/browser/a.txt")) == "h
 Check(File.Exists(P("data/browser/a.txt")), "old data is not deleted");
 
 s.PendingDataFolder = P("moved/inner");
+store.Save(s); // Persist the user's request before the next launch/retry.
 r = DataFolder.Resolve(store, s, P("data"), P("fallback"));
-Check(r.MoveFailed && r.Folder == P("moved") && s.PendingDataFolder is null, "nested move is refused");
+Check(r.MoveFailed && r.Folder == P("moved") && s.PendingDataFolder is null
+    && s.LastFailedDataFolder == P("moved/inner"), "nested move is refused and marked failed without retrying every launch");
+Check(!DataFolder.CanMoveTo(Path.GetPathRoot(root)!, P("drive-root-child")), "drive-root containment is detected");
+Check(!DataFolder.CanMoveTo("bad\0path", P("invalid-path-target")), "invalid migration paths are rejected safely");
+Check(store.Load().PendingDataFolder is null
+    && store.Load().LastFailedDataFolder == P("moved/inner"), "failed move state is persisted without a pending retry");
+
+// A user can explicitly cancel a queued move before restarting the app.
+var queued = new AppSettings { DataFolder = P("data"), PendingDataFolder = P("cancel-target") };
+store.Save(queued);
+Check(DataFolder.CancelPendingMove(store, queued) && queued.PendingDataFolder is null
+    && store.Load().PendingDataFolder is null, "queued data-folder move can be canceled and persisted");
+Check(!DataFolder.CancelPendingMove(store, queued), "canceling with no queued move is harmless");
+
+// Simulate a crash after promotion but before the new path was saved.
+Directory.CreateDirectory(P("recovery-source"));
+Directory.CreateDirectory(P("recovery-target"));
+File.WriteAllText(P("recovery-source/state.db"), "same-data");
+File.WriteAllText(P("recovery-target/state.db"), "same-data");
+var recovery = new AppSettings
+{
+    DataFolder = P("recovery-source"),
+    PendingDataFolder = P("recovery-target")
+};
+r = DataFolder.Resolve(store, recovery, P("unused"), P("fallback"));
+Check(!r.MoveFailed && r.Folder == P("recovery-target") && recovery.PendingDataFolder is null,
+    "completed migration is recovered after restart");
+
+// Never adopt a non-empty destination whose contents differ from the source.
+Directory.CreateDirectory(P("mismatch-source"));
+Directory.CreateDirectory(P("mismatch-target"));
+File.WriteAllText(P("mismatch-source/state.db"), "source");
+File.WriteAllText(P("mismatch-target/state.db"), "different");
+var mismatch = new AppSettings
+{
+    DataFolder = P("mismatch-source"),
+    PendingDataFolder = P("mismatch-target")
+};
+r = DataFolder.Resolve(store, mismatch, P("unused"), P("fallback"));
+Check(r.MoveFailed && r.Folder == P("mismatch-source")
+    && mismatch.PendingDataFolder is null
+    && mismatch.LastFailedDataFolder == P("mismatch-target")
+    && File.ReadAllText(P("mismatch-target/state.db")) == "different",
+    "mismatched destination is preserved and not retried automatically");
 
 File.WriteAllText(P("blocker"), "");
 s.DataFolder = P("blocker/x");
@@ -39,6 +87,275 @@ Check(AddressInput.Resolve("hello world").Host == "www.google.com", "words searc
 Check(AddressInput.Resolve("javascript:alert(1)").Host == "www.google.com", "script address is not executed");
 Check(Texts.All.Values.All(t => t.Ar.Length > 0 && t.En.Length > 0), "every text has both languages");
 
+// M3 browser state: tabs, bookmarks, and history persist without accepting executable schemes.
+var browserStore = new BrowserStateStore(P("browser/state.json"));
+var browserState = new BrowserState
+{
+    Tabs =
+    [
+        new BrowserTabState { Url = "https://example.com/", Title = "Example" },
+        new BrowserTabState { Url = "about:blank", Title = "New tab", IsPinned = true },
+        new BrowserTabState { Url = "javascript:alert(1)", Title = "Unsafe" }
+    ],
+    ActiveTabIndex = 99,
+    Bookmarks = [new BookmarkEntry { Title = "Example", Url = "https://example.com/" },
+                 new BookmarkEntry { Title = "Unsafe", Url = "file:///secret.txt" }],
+    History = [new HistoryEntry { Title = "Example", Url = "https://example.com/" },
+               new HistoryEntry { Title = "Unsafe", Url = "data:text/html,unsafe" }]
+};
+browserStore.Save(browserState);
+var restoredBrowser = browserStore.Load();
+Check(restoredBrowser.Tabs.Count == 2 && restoredBrowser.Tabs[0].Url == "https://example.com/"
+    && restoredBrowser.Tabs[1].IsPinned, "browser tabs persist and unsafe schemes are discarded");
+Check(restoredBrowser.ActiveTabIndex == 1, "active tab index is clamped safely");
+Check(restoredBrowser.Bookmarks.Count == 1 && restoredBrowser.History.Count == 1,
+    "bookmarks and history persist with only web URLs");
+
+// Corrupt browser state is preserved for diagnosis and replaced with a safe empty state.
+File.WriteAllText(P("browser/state.json"), "{broken");
+var recoveredBrowser = browserStore.Load();
+Check(recoveredBrowser.Tabs.Count == 1 && Directory.GetFiles(P("browser"), "state.json.*.broken").Length == 1,
+    "corrupt browser state is backed up and safely reset");
+
+File.WriteAllText(P("browser/state.json"), "{corrupt again");
+_ = browserStore.Load();
+Check(Directory.GetFiles(P("browser"), "state.json.*.broken").Length == 2,
+    "a later corrupt version receives its own backup instead of reusing an older one");
+
+var duplicateTabId = Guid.NewGuid();
+File.WriteAllText(P("browser/state.json"), System.Text.Json.JsonSerializer.Serialize(new BrowserState
+{
+    Tabs =
+    [
+        new BrowserTabState { Id = duplicateTabId, Url = "https://one.example/" },
+        new BrowserTabState { Id = duplicateTabId, Url = "https://two.example/" }
+    ]
+}));
+var normalizedDuplicates = browserStore.Load();
+Check(normalizedDuplicates.Tabs.Select(tab => tab.Id).Distinct().Count() == 2,
+    "duplicate tab identifiers in valid JSON are repaired before creating WebView2 instances");
+
+File.WriteAllText(P("browser/schema.json"), "{\"Tabs\":null,\"Bookmarks\":null,\"History\":null}");
+var schemaStore = new BrowserStateStore(P("browser/schema.json"));
+var schemaRecovery = schemaStore.Load();
+Check(schemaRecovery.Tabs.Count == 1 && Directory.GetFiles(P("browser"), "schema.json.*.broken").Length == 1,
+    "valid JSON with an invalid browser-state schema is backed up before recovery");
+
+ // A read failure must not be converted into an empty state that a later Save could
+ // write over the user's existing data. A directory at the state-file path simulates
+ // an inaccessible/unreadable state entry across Windows and Unix runners.
+Directory.CreateDirectory(P("browser/blocked-state.json"));
+var blockedReadFailed = false;
+try { _ = new BrowserStateStore(P("browser/blocked-state.json")).Load(); }
+catch (Exception e) when (e is IOException or UnauthorizedAccessException) { blockedReadFailed = true; }
+Check(blockedReadFailed && Directory.Exists(P("browser/blocked-state.json")),
+    "browser state read failures propagate instead of returning a saveable empty state");
+
+var now = DateTime.UtcNow;
+var idleTab = new BrowserTabState { LastActiveUtc = now - TimeSpan.FromMinutes(20) };
+var noActivity = new TabRuntimeActivity();
+Check(MemorySaverPolicy.ShouldSuspend(idleTab, Guid.NewGuid(), now, TimeSpan.FromMinutes(10), noActivity),
+    "memory saver suspends an inactive eligible tab");
+Check(!MemorySaverPolicy.ShouldSuspend(idleTab, idleTab.Id, now, TimeSpan.FromMinutes(10), noActivity),
+    "memory saver never suspends the active tab");
+idleTab.IsPinned = true;
+Check(!MemorySaverPolicy.ShouldSuspend(idleTab, Guid.NewGuid(), now, TimeSpan.FromMinutes(10), noActivity),
+    "memory saver never suspends pinned tabs");
+idleTab.IsPinned = false;
+idleTab.IsProtected = true;
+Check(!MemorySaverPolicy.ShouldSuspend(idleTab, Guid.NewGuid(), now, TimeSpan.FromMinutes(10), noActivity),
+    "memory saver respects protected tabs");
+idleTab.IsProtected = false;
+Check(!MemorySaverPolicy.ShouldSuspend(new BrowserTabState { LastActiveUtc = idleTab.LastActiveUtc, IsSuspended = true },
+    Guid.NewGuid(), now, TimeSpan.FromMinutes(10), noActivity), "memory saver does not re-suspend an already suspended tab");
+Check(!MemorySaverPolicy.ShouldSuspend(idleTab, Guid.NewGuid(), now, TimeSpan.FromMinutes(10),
+    new TabRuntimeActivity { IsPlayingMedia = true }), "memory saver protects media playback");
+Check(!MemorySaverPolicy.ShouldSuspend(idleTab, Guid.NewGuid(), now, TimeSpan.FromMinutes(10),
+    new TabRuntimeActivity { IsAudible = true }), "memory saver protects audible tabs");
+Check(!MemorySaverPolicy.ShouldSuspend(idleTab, Guid.NewGuid(), now, TimeSpan.FromMinutes(10),
+    new TabRuntimeActivity { HasActiveDownload = true }), "memory saver protects active downloads");
+
+var sessionStore = new BrowserStateStore(P("browser/session.json"));
+var session = new BrowserSessionManager(sessionStore);
+var firstTab = session.State.Tabs[0];
+firstTab.LastActiveUtc = DateTime.UtcNow - TimeSpan.FromHours(1);
+sessionStore.Save(session.State);
+var firstTabLastUseBeforeOpen = firstTab.LastActiveUtc;
+var secondTab = session.OpenTab("https://example.org/", "Example Org");
+Check(secondTab is not null && session.State.ActiveTabIndex == 1,
+    "opening a tab selects and persists it");
+Check(firstTab.LastActiveUtc > firstTabLastUseBeforeOpen,
+    "opening a new tab records when the previously active tab was last used");
+secondTab!.LastActiveUtc = DateTime.UtcNow - TimeSpan.FromHours(1);
+sessionStore.Save(session.State);
+var secondTabLastUseBeforeSwitch = secondTab.LastActiveUtc;
+Check(session.SelectTab(firstTab.Id) && secondTab.LastActiveUtc > secondTabLastUseBeforeSwitch,
+    "switching tabs records last activity for the tab being left");
+Check(session.SelectTab(secondTab.Id), "switching back to the second tab succeeds");
+Check(session.UpdateTab(secondTab!.Id, "https://example.org/docs", "Docs"),
+    "tab navigation updates its saved URL and title");
+
+Check(session.SetPinned(secondTab.Id, true) && session.State.Tabs.Single(t => t.Id == secondTab.Id).IsPinned,
+    "pin state is persisted for a tab");
+Check(session.SetProtected(secondTab.Id, true) && session.State.Tabs.Single(t => t.Id == secondTab.Id).IsProtected,
+    "protection state is persisted for a tab");
+
+var activityBeforeSnapshot = session.State.Tabs.Single(t => t.Id == secondTab.Id).LastActiveUtc;
+Check(session.UpdateTabSnapshot(secondTab.Id, "https://example.org/snapshot", "Snapshot")
+    && session.State.Tabs.Single(t => t.Id == secondTab.Id).LastActiveUtc == activityBeforeSnapshot,
+    "background tab snapshot updates URL/title without resetting inactivity");
+Check(session.SetSuspended(secondTab.Id, true)
+    && session.State.Tabs.Single(t => t.Id == secondTab.Id).IsSuspended,
+    "suspended state is persisted");
+
+var restoredFlags = new BrowserSessionManager(sessionStore);
+Check(restoredFlags.State.Tabs.Single(t => t.Id == secondTab.Id).IsPinned
+    && restoredFlags.State.Tabs.Single(t => t.Id == secondTab.Id).IsProtected
+    && restoredFlags.State.Tabs.Single(t => t.Id == secondTab.Id).IsSuspended,
+    "pinned, protected and suspended flags survive a browser session restart");
+Check(!session.UpdateTab(secondTab.Id, "javascript:alert(1)", "Unsafe"),
+    "tab navigation rejects executable schemes");
+Check(session.SelectTab(firstTab.Id) && session.State.ActiveTabIndex == 0,
+    "selecting a tab updates the active tab");
+session.RecordVisit("https://example.org/docs", "Docs", now);
+session.RecordVisit("file:///private.txt", "Private", now);
+Check(session.SearchHistory("docs").Count == 1,
+    "history records web visits and supports text search");
+Check(session.AddBookmark("https://example.org/docs", "Docs", "Work")
+    && !session.AddBookmark("https://example.org/docs", "Duplicate"),
+    "bookmarks are persisted without duplicate URLs");
+var savedBookmark = session.State.Bookmarks.Single();
+Check(session.RemoveBookmark(savedBookmark.Id) && session.State.Bookmarks.Count == 0,
+    "bookmarks can be removed");
+var secondTabLastUseBeforeClose = secondTab.LastActiveUtc;
+Check(session.CloseTab(firstTab.Id) && session.State.Tabs.Count == 1
+    && session.State.ActiveTabIndex == 0 && secondTab.LastActiveUtc > secondTabLastUseBeforeClose,
+    "closing the active tab selects the next tab and refreshes its activity timestamp");
+Check(session.CloseTab(secondTab.Id) && session.State.Tabs.Count == 1
+    && session.State.Tabs[0].Url == "about:blank",
+    "closing the final tab creates a safe new tab");
+var reopenedSession = new BrowserSessionManager(sessionStore);
+Check(reopenedSession.State.Tabs.Count == 1 && reopenedSession.State.Tabs[0].Url == "about:blank",
+    "browser session survives a manager restart");
+
+
+// M4 Kick public chat: resolve only the chatroom.id field and provide a manual fallback.
+using (var kickV2Handler = new QueueHttpMessageHandler(
+    new HttpResponseMessage(System.Net.HttpStatusCode.OK)
+    {
+        Content = new StringContent("{\"chatroom\":{\"id\":12345},\"id\":999}")
+    }))
+using (var kickV2Http = new HttpClient(kickV2Handler))
+{
+    var resolver = new KickChatroomResolver(kickV2Http);
+    Check(await resolver.ResolveAsync("sample_channel") == 12345 && kickV2Handler.Requests == 1,
+        "Kick resolver reads chatroom.id rather than the channel's top-level id");
+}
+
+using (var kickFallbackHandler = new QueueHttpMessageHandler(
+    new HttpResponseMessage(System.Net.HttpStatusCode.Forbidden),
+    new HttpResponseMessage(System.Net.HttpStatusCode.OK)
+    {
+        Content = new StringContent("{\"chatroom\":{\"id\":\"67890\"}}")
+    }))
+using (var kickFallbackHttp = new HttpClient(kickFallbackHandler))
+{
+    var resolver = new KickChatroomResolver(kickFallbackHttp);
+    Check(await resolver.ResolveAsync("sample_channel") == 67890 && kickFallbackHandler.Requests == 2,
+        "Kick resolver falls back from v2 to v1 and accepts string chatroom IDs");
+}
+
+using (var manualHandler = new QueueHttpMessageHandler())
+using (var manualHttp = new HttpClient(manualHandler))
+{
+    var resolver = new KickChatroomResolver(manualHttp);
+    Check(await resolver.ResolveAsync("sample_channel", 24680) == 24680 && manualHandler.Requests == 0,
+        "manual Kick chatroom ID avoids public endpoint requests");
+}
+
+var invalidKickSlugRejected = false;
+try
+{
+    using var invalidHttp = new HttpClient(new QueueHttpMessageHandler());
+    await new KickChatroomResolver(invalidHttp).ResolveAsync("../not-a-channel");
+}
+catch (ArgumentException) { invalidKickSlugRejected = true; }
+Check(invalidKickSlugRejected, "Kick channel slug validation rejects path traversal");
+
+var kickResolutionFailed = false;
+try
+{
+    using var blockedHttp = new HttpClient(new QueueHttpMessageHandler(
+        new HttpResponseMessage(System.Net.HttpStatusCode.Forbidden),
+        new HttpResponseMessage(System.Net.HttpStatusCode.Forbidden)));
+    await new KickChatroomResolver(blockedHttp).ResolveAsync("sample_channel");
+}
+catch (KickChatroomResolutionException) { kickResolutionFailed = true; }
+Check(kickResolutionFailed, "Kick resolver reports a manual-ID fallback when public endpoints are blocked");
+
+var kickSegments = KickChatContentParser.Parse("Hello [emote:123:Kappa] world!");
+Check(kickSegments.Count == 3
+    && kickSegments[0].Kind == KickChatSegmentKind.Text
+    && kickSegments[1].Kind == KickChatSegmentKind.Emote
+    && kickSegments[1].EmoteId == 123
+    && kickSegments[1].EmoteName == "Kappa"
+    && kickSegments[2].Text == " world!",
+    "Kick chat content is split into text and emote segments");
+var malformedKickSegments = KickChatContentParser.Parse("[emote:nope:Kappa]");
+Check(malformedKickSegments.Count == 1 && malformedKickSegments[0].Kind == KickChatSegmentKind.Text,
+    "malformed Kick emote tokens remain visible as text");
+
+const string kickMessageJson = """
+{
+  "id": "message-1",
+  "chatroom_id": 12345,
+  "content": "Hi [emote:99:Wave]",
+  "created_at": "2026-12-30T12:00:00Z",
+  "sender": {
+    "id": 77,
+    "username": "viewer",
+    "slug": "viewer",
+    "identity": {
+      "color": "#aabbcc",
+      "badges": [{ "type": "subscriber", "text": "Gifted", "count": 2 }]
+    }
+  }
+}
+""";
+var mappedKickMessage = KickChatMessageParser.ParseMessage(kickMessageJson);
+Check(mappedKickMessage is not null && mappedKickMessage.Username == "viewer"
+    && mappedKickMessage.ChatroomId == 12345 && mappedKickMessage.Color == "#aabbcc"
+    && mappedKickMessage.Badges.Count == 1 && mappedKickMessage.Badges[0].Count == 2
+    && mappedKickMessage.Segments.Count == 2,
+    "Kick JSON mapping preserves sender identity, badges, and emote segments");
+Check(KickChatMessageParser.ParseDeletedMessageId(
+    "{\"id\":\"event-id\",\"message\":{\"id\":\"deleted-message-id\"}}") == "deleted-message-id",
+    "Kick deleted-message events expose the nested message ID");
+
+
 Directory.Delete(root, true);
 Console.WriteLine(failed == 0 ? "ALL PASSED" : $"{failed} FAILED");
 return failed;
+
+
+sealed class QueueHttpMessageHandler : HttpMessageHandler
+{
+    private readonly Queue<HttpResponseMessage> _responses;
+
+    public QueueHttpMessageHandler(params HttpResponseMessage[] responses)
+    {
+        _responses = new Queue<HttpResponseMessage>(responses);
+    }
+
+    public int Requests { get; private set; }
+
+    protected override Task<HttpResponseMessage> SendAsync(
+        HttpRequestMessage request,
+        CancellationToken cancellationToken)
+    {
+        Requests++;
+        if (_responses.Count == 0)
+            throw new InvalidOperationException("Unexpected HTTP request in test.");
+        return Task.FromResult(_responses.Dequeue());
+    }
+}

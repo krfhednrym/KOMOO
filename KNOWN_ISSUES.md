@@ -17,3 +17,4 @@
 | Top navigation button says Kick but opens Home | fix proposed in PR #4; awaiting CI |
 | Kick video fullscreen leaves KOMOO toolbar and Windows taskbar visible | open: implement two explicit fullscreen modes |
 | In-app updater downloaded ~65 MB although a 146,775-byte v0.1.1 delta asset exists | open: inspect Velopack delta selection/fallback; user-observed size is approximate |
+| Fullscreen: two switchable modes (with / without taskbar), app toolbar hidden in both, slides down when mouse hits top edge (user requirement) | open: #6 lacks the reveal; video fullscreen overrides the immersive mode |
