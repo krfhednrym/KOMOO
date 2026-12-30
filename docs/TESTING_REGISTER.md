@@ -918,3 +918,10 @@ PR #17 initial Windows CI attempt — compile failure
 - Build and Real app workflows now fetch official aria2 1.37.0 source tarball and verify SHA-256 `8e7021c6d5e8f8240c9cc19482e0c8589540836747744724d86bf8af5a21f0e8`.
 - Real app test asserts the source archive exists beside the packaged aria2 executable and independently verifies its checksum.
 - Status: pending exact-head Windows CI; source/license obligations for any statically bundled third-party libraries still require release review.
+
+
+## 2026-12-30 — remove obsolete standalone Kick Chat implementation (PR #32)
+- Removed KickChatPanel, Pusher service/resolver/message parser, PusherClient package reference, third-party PusherClient notices, live chat probe project/workflow, and obsolete chat parser/resolver tests.
+- Added no replacement chat UI or transport; native Kick chat remains in the WebView2 Kick page.
+- Corrected stale feature claim: per-channel quality memory is not implemented in current source and must not be counted as complete.
+- Awaiting exact-head Windows Build and remaining CI checks.
