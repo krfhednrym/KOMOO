@@ -588,7 +588,11 @@ public sealed class MainWindow : Window
             var currentTab = _browserSession?.State.Tabs.FirstOrDefault(item => item.Id == tabId);
             if (currentTab is null) return;
 
-            var suspended = core.IsSuspended && _activeTabId != tabId;
+            var currentThreshold = TimeSpan.FromMinutes(Math.Clamp(_settings.MemorySaverIdleMinutes, 5, 60));
+            var stillEligible = _settings.MemorySaverEnabled
+                && MemorySaverPolicy.ShouldSuspend(currentTab, _activeTabId, DateTime.UtcNow, currentThreshold, activity);
+            var suspended = core.IsSuspended && stillEligible;
+            if (!suspended && core.IsSuspended) core.Resume();
             _browserSession.SetSuspended(tabId, suspended);
             RenderTabs();
         }
