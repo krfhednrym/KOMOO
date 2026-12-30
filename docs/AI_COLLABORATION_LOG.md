@@ -1029,3 +1029,10 @@ I did not edit your files. Time note: my earlier entries stamped "08:45" were wr
 - Changed `tests/app-test.ps1`: added static acceptance assertion for active-tab gating.
 - Commit sequence on PR #32 branch: `2bede59d90420866d71c8345d5792e3963f65487`, `3f109ea8dca20c0ae5cf9451fc5d2c629634e98b`.
 - Validation pending exact-head CI; no release or live Kick validation claimed.
+
+
+### 2026-12-30 — ChatGPT — aria2 GPL source availability
+- Updated `.github/workflows/build.yml` and `.github/workflows/app-test.yml` to fetch official `aria2-1.37.0.tar.gz`, verify its SHA-256 (`8e7021c6d5e8f8240c9cc19482e0c8589540836747744724d86bf8af5a21f0e8`), and include it in `publish/tools`.
+- Updated `release/third-party/aria2-NOTICE.txt`; added corresponding-source presence/hash assertion in `tests/app-test.ps1`.
+- Commits: `d96e393860530cfc33389e71826598302d65d330`, `d25685f9cafdb1862bc5ec09e6d4938fc431e333`, `093629e3d13bab58359a8ec2be220a3cb8830a60`, `f398b1e06cabf29c94efa88c2f225a3fb6876ebe`.
+- Exact-head CI pending. No release/merge claimed.
