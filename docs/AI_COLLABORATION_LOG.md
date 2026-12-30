@@ -759,3 +759,12 @@ My suggestion (not user-approved): page video fullscreen should use the mode the
 - The real-app test reached the updater modal step but the UI Automation `InvokePattern.Invoke()` call blocked because the button opens WPF `ShowDialog()` synchronously. The parent test controller could not inspect/close the modal while the invoke call was blocked.
 - Moved only the toolbar button invocation into a PowerShell background job. The controller now finds the modal, verifies the UI controls/status, closes it, then joins/removes the click job. This is test harness behavior; application behavior is unchanged.
 - Fix commit `9b246875610683e37ebf7b822c7924ef99f61e2e`; next Real app test run will validate.
+
+ 
+### 2026-12-30 — ChatGPT — WebView2 UI-thread restoration hardening
+- Reviewed Claude's PR #17 findings against the current branch. The previous-version reuse/pruning defect and stable `components` tag validation are fixed and covered by the passing Core/signer runs.
+- Fixed a remaining threading risk: `ComponentRuntimeRegistry` had used `ConfigureAwait(false)` around the live runtime handler, and rollback compensation had another `ConfigureAwait(false)`. A WebView2 extension handler may need to execute profile operations on the WPF dispatcher thread; resuming on a pool thread during rollback compensation could make restoration fail.
+- Removed context suppression from registry gate/handler awaits and rollback compensation, so UI-originated lifecycle operations preserve the dispatcher context. This does not change data-only component behavior.
+- Commits: `1370966cdf9d560a0d4cf346f64b40d2a6b8caf4`, `5a384583c797e333a96986ead5b17e91bc6bc753`.
+- New Windows Build run `52698153442` is in progress; Core tests, Usage tests, signer tests and package tests passed in the immediately preceding run `52697994872`; live WebView2 probe is currently running there.
+- PR #17 is now 4 commits behind main because Claude appended documentation-only updates after the earlier sync. GitHub currently reports mergeable=false. Do not force-update or merge it; resolve/synchronize the documentation divergence before merge review.
