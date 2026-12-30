@@ -157,9 +157,9 @@ internal sealed class KickPlaybackMemory
 
     private sealed class Message
     {
-        public string? Source { get; set; }
-        public string? Type { get; set; }
-        public string? Channel { get; set; }
+        public string Source { get; set; } = "";
+        public string Type { get; set; } = "";
+        public string Channel { get; set; } = "";
         public string? VodId { get; set; }
         public double? CurrentTime { get; set; }
         public double? Volume { get; set; }
