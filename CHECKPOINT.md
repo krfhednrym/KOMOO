@@ -314,3 +314,10 @@ Checkpoint — 2026-12-29 (Cairo, late evening)
 - Download Manager rows now show actionable reasons for failed aria2 transfers (existing file, wrong partial source, disk full, cannot resume, missing engine, etc.) instead of a generic Failed label.
 - The real-app static acceptance guard now requires the progress bar, segmented connection count, and key failure reasons.
 - Exact-head Build / Real App / Download engine validation is pending; no user test requested.
+
+
+## 2026-12-30 — Network Usage Monitor integration (PR #32)
+- Added `NetworkUsageTracker` in Core: per-tab CDP request IDs, host-only storage, cache/service-worker exclusion, bounded pending-request map, failed-request cleanup, and per-tab cleanup.
+- Added `WebView2UsageAdapter` attaching Network.requestWillBeSent / responseReceived / requestServedFromCache / loadingFinished / loadingFailed before navigation; it records `encodedDataLength` and debounces persistence to the existing data folder.
+- Added bilingual Usage Monitor UI with session/today/7-day/30-day/lifetime totals, top hosts, and user-confirmed clear-history action.
+- Added Core tests and real-app UI automation. Exact-head Windows Build, Usage tests, and Real App checks pending; controlled local HTTP byte-count acceptance still remains.
