@@ -288,13 +288,8 @@ internal sealed class KickPlaybackMemory
         applyRestore();
       };
 
-      const observer = new MutationObserver(announce);
-      const observeDocument = () => {
-        if (document.documentElement)
-          observer.observe(document.documentElement, { childList: true, subtree: true });
-      };
-      if (document.documentElement) observeDocument();
-      else document.addEventListener('DOMContentLoaded', observeDocument, { once: true });
+      // A small fixed poll avoids observing Kick's very chatty DOM subtree.
+      // Route/video/reward changes are picked up within 1.5 seconds.
       const timer = setInterval(() => {
         announce();
         const now = Date.now();
@@ -309,7 +304,6 @@ internal sealed class KickPlaybackMemory
       window.addEventListener('pagehide', () => {
         send('state');
         clearInterval(timer);
-        observer.disconnect();
       });
       announce();
     })();
