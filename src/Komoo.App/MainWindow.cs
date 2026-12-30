@@ -344,7 +344,7 @@ public sealed class MainWindow : Window
                 await EnsureAdblockRuntimeHandlerAsync(web.CoreWebView2.Profile);
                 ConfigureWebView(web, tab);
                 if (string.Equals(tab.Url, "about:blank", StringComparison.OrdinalIgnoreCase))
-                    web.NavigateToString(HomePage.Build(_settings.Language, Path.Combine(_dataFolder, "components")));
+                    web.NavigateToString(HomePage.Build(_settings.Language, Path.Combine(_dataFolder, "components"), _settings.HomeShortcuts));
                 else
                     web.CoreWebView2.Navigate(tab.Url);
             }
@@ -639,7 +639,7 @@ public sealed class MainWindow : Window
             var currentTab = session.State.Tabs.FirstOrDefault(item => item.Id == tabId);
             if (currentTab is null) return;
 
-            var currentThreshold = TimeSpan.FromMinutes(Math.Clamp(_settings.MemorySaverIdleMinutes, 5, 60));
+            var currentThreshold = TimeSpan.FromMinutes(15);
             var downloadActiveNow = false;
             if (_activeDownloads.TryGetValue(tabId, out var currentDownloads))
             {
