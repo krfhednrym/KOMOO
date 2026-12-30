@@ -9,6 +9,34 @@ param(
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
 $AE = [System.Windows.Automation.AutomationElement]
+Add-Type -TypeDefinition @'
+using System;
+using System.Collections.Generic;
+using System.Runtime.InteropServices;
+using System.Text;
+public static class KomooWindowDiscovery {
+    private delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
+    [DllImport("user32.dll")] private static extern bool EnumWindows(EnumWindowsProc callback, IntPtr lParam);
+    [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint processId);
+    [DllImport("user32.dll", CharSet=CharSet.Unicode)] private static extern int GetWindowText(IntPtr hWnd, StringBuilder text, int maxCount);
+    [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr hWnd);
+    public static List<IntPtr> ForProcess(uint targetPid) {
+        var found = new List<IntPtr>();
+        EnumWindows((hWnd, lParam) => {
+            uint pid;
+            GetWindowThreadProcessId(hWnd, out pid);
+            if (pid == targetPid && IsWindowVisible(hWnd)) found.Add(hWnd);
+            return true;
+        }, IntPtr.Zero);
+        return found;
+    }
+    public static string Title(IntPtr hWnd) {
+        var text = new StringBuilder(512);
+        GetWindowText(hWnd, text, text.Capacity);
+        return text.ToString();
+    }
+}
+'@
 $realExe = [IO.Path]::GetFullPath((Join-Path $InstallRoot 'current\KOMOO.exe'))
 $rootExe = Join-Path $InstallRoot 'KOMOO.exe'
 $sqVersion = Join-Path $InstallRoot 'current\sq.version'
@@ -20,16 +48,11 @@ function Find-Descendant($root, [string]$automationId) {
     @($root.FindAll([System.Windows.Automation.TreeScope]::Descendants, $condition))
 }
 function Find-TopWindow([int]$processId, [string]$automationId) {
-    $desktop = $AE::RootElement
-    $windows = $desktop.FindAll([System.Windows.Automation.TreeScope]::Children, [System.Windows.Automation.Condition]::TrueCondition)
-    foreach ($window in $windows) {
-        try {
-            $current = $window.Current
-            $titleMatches = $current.Name -in @('KOMOO Updates', 'تحديثات KOMOO')
-            if ($current.ProcessId -eq $processId -and ($titleMatches -or $current.AutomationId -eq $automationId)) {
-                return $window
-            }
-        } catch { }
+    foreach ($handle in [KomooWindowDiscovery]::ForProcess([uint32]$processId)) {
+        $title = [KomooWindowDiscovery]::Title($handle)
+        if ($title -in @('KOMOO Updates', 'تحديثات KOMOO')) {
+            return $AE::FromHandle($handle)
+        }
     }
     return $null
 }
@@ -81,22 +104,19 @@ function Invoke-UpdateButton($app, [string]$automationId) {
     $buttons[0].GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
 }
 function Confirm-Update($processId) {
-    $yesButton = $null
     Wait-Until {
-        $desktop = $AE::RootElement
-        $windows = $desktop.FindAll([System.Windows.Automation.TreeScope]::Children, [System.Windows.Automation.Condition]::TrueCondition)
-        foreach ($window in $windows) {
-            if ($window.Current.ProcessId -ne $processId) { continue }
+        foreach ($handle in [KomooWindowDiscovery]::ForProcess([uint32]$processId)) {
+            if ([KomooWindowDiscovery]::Title($handle) -ne 'KOMOO') { continue }
+            $dialog = $AE::FromHandle($handle)
             foreach ($name in @('Yes', 'نعم')) {
                 $condition = New-Object System.Windows.Automation.PropertyCondition $AE::NameProperty, $name
-                $buttons = $window.FindAll([System.Windows.Automation.TreeScope]::Descendants, $condition)
+                $buttons = $dialog.FindAll([System.Windows.Automation.TreeScope]::Descendants, $condition)
                 if ($buttons.Count -gt 0) { $script:confirmYes = $buttons[0]; return $true }
             }
         }
         return $false
     } 'the update confirmation dialog' 90
-    $yesButton = $script:confirmYes
-    $yesButton.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+    $script:confirmYes.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
 }
 function Apply-FeedUpdate([string]$source, [bool]$allowDowngrade, [string]$targetVersion, [string]$expectedMarker) {
     $env:KOMOO_TEST_UPDATE_SOURCE = $source
