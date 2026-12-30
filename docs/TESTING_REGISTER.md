@@ -1098,3 +1098,10 @@ PR #17 initial Windows CI attempt — compile failure
 - Result: PASS for compilation/publish of the test-symbol variant (Build step 10 completed successfully). Core/Usage/component tests, uBOL probe, production publish, package listing and startup smoke also passed in this run; portable app UI step is still running.
 - Evidence / source: Build #812 job `163168868638`, step 10.
 - Follow-up / status: This does not yet exercise the local feed or installed-app update. The latest two-version live-update test is Build #832 and remains pending.
+
+
+### 2026-12-30 — Exact-head live update/downgrade test run queued after process-restart correction
+- Tester / environment: GitHub Actions Windows-latest; latest test-code commit `bccd9a3c749383974d34d77df1f109b35210c42b`.
+- Scenario: use the corrected helper that waits for Velopack's automatic restart rather than launching a second root-stub instance; validate v1→v2 delta/apply/restart and v2→v1 downgrade.
+- Result: PENDING. Build #834 (`52722738642`) and Real App #228 (`52722738635`) queued.
+- Follow-up / status: Build #832 is an earlier run and does not include the latest process-restart helper correction. Only Build #834 can validate the current live-update test code.
