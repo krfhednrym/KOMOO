@@ -19,6 +19,8 @@ public static class Texts
         ["cancelMove"] = ("إلغاء نقل البيانات", "Cancel data move"),
         ["moveCanceled"] = ("تم إلغاء نقل البيانات.", "The data-folder move was canceled."),
         ["bookmarks"] = ("المفضلة", "Bookmarks"),
+        ["history"] = ("السجل", "History"),
+        ["searchHistory"] = ("ابحث في سجل التصفح", "Search browsing history"),
         ["addBookmark"] = ("إضافة الصفحة للمفضلة", "Add current page to bookmarks"),
         ["removeBookmark"] = ("إزالة من المفضلة", "Remove bookmark"),
         ["alreadyBookmarked"] = ("الصفحة موجودة بالفعل في المفضلة.", "This page is already bookmarked."),
