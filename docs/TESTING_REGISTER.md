@@ -1059,3 +1059,18 @@ PR #17 initial Windows CI attempt — compile failure
 - Result: PASS. Publish and full portable navigation/updater UI automation succeeded.
 - Evidence / source: Real App #183 job completed successfully.
 - Follow-up / status: Build #774 still needs to validate the focused managed-install UI probe and migration step; Build #761 still needs to finish its explicit D: data-folder assertion.
+
+
+### 2026-12-30 — PR #26 Build #761 exact D: migration acceptance PASS
+- Tester / environment: GitHub Actions Windows-latest; Build #761 run `52719223569`, job `163160482314`; companion Real App #183 run `52719763458`.
+- Scenario: complete portable ZIP → MSI migration test with explicit D: assertions, profile preservation before and after managed startup, managed updater recognition, and local delta package integrity.
+- Result: PASS. Build job completed all 14 steps, including artifact uploads; Real App #183 passed.
+- Evidence:
+  - MSI install exit code 0; install root `D:\\a\\_temp\\KOMOO-Velopack-Migration-Test\\managed-install`.
+  - Required Velopack layout present: root `KOMOO.exe`, `Update.exe`, `current\\KOMOO.exe`, `current\\sq.version`.
+  - Explicit D: assertions passed for both install root and existing data folder `D:\\KOMOO-Data`.
+  - Existing `%APPDATA%\\KOMOO\\settings.json` and marker SHA-256 `C97B9186302B15AB09471FDD974675868FB4BA47CFDBA6358D6AF37AFA697D99` preserved immediately after MSI install and after managed app startup.
+  - Managed UI PASS: Core update check enabled and migration action hidden.
+  - Synthetic delta: 140,270 bytes vs 68,721,617-byte full package; reconstructed target SHA-256 `1F96527BBC6F17226216FB1AD5259346544C7A46639F728571FD8395D0F5AB4D` exactly matched the full target.
+- Findings / limits: This closes MSI install, D: install/data paths, profile preservation, managed-mode recognition and delta package integrity. It still does not prove the installed KOMOO app downloads/applies the delta, restarts after update, or rolls back/recover after a failed update.
+- Follow-up / status: Do not repeat these migration tests unless executable code changes. Next P0 is a separate live installed-app update/apply/restart/recovery test.
