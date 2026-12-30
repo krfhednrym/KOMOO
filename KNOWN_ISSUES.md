@@ -1,24 +1,26 @@
-# Known issues and risks
-| Issue | State |
-|---|---|
-| Address field has no visible Go/arrow button; selecting/replacing the full URL is inconvenient | implementation proposed in PR #3; pending CI/review; Enter navigation works |
-| Home control navigates to Kick; user wants a useful start page with shortcuts and search | implementation proposed in PR #3; fixed default shortcuts for now; pending CI/review |
-| Page translation is absent in v0.1.0 | not implemented; planned feature, not a test failure |
-| User-created D: data folder: exact path and selection/migration route not confirmed | open: confirm and verify safely |
-| Cloud session cannot run/test a Windows GUI; user must test each release | open |
-| Kick's private web APIs may change or reject non-browser requests (not tested) | open: test in M3 |
-| User's laptop had VIDEO_TDR_FAILURE blue screens (Nov 2026); confirm fixed before GPU features | ask user |
-| WebView2 supports only a subset of extension APIs; TubeSize may not run | plan: native port |
-| Windows 10 support horizons (WebView2 updates to Oct 2028 per Microsoft) | watch |
-| First update (delta) not exercised until a second release | open |
-| Setup.exe installs under C: by default; use the Portable zip on D: | documented |
-| Builds are unsigned: Windows SmartScreen may warn | expected |
-| Actions v4 warn about Node 20 deprecation | open, harmless now |
-| Top navigation button says Kick but opens Home | fix proposed in PR #4; awaiting CI |
-| Kick video fullscreen leaves KOMOO toolbar and Windows taskbar visible | open: implement two explicit fullscreen modes |
-| In-app updater downloaded ~65 MB although a 146,775-byte v0.1.1 delta asset exists | open: inspect Velopack delta selection/fallback; user-observed size is approximate |
-| Fullscreen: two switchable modes (with / without taskbar), app toolbar hidden in both, slides down when mouse hits top edge (user requirement) | open: #6 lacks the reveal; video fullscreen overrides the immersive mode |
+# Known Issues — Reconciled 2026-12-30
 
-| Ad blocking is not in main; proven only in probe (#11) and the unmerged claude/release-0.2.0 build (2 of 5 test ad scripts blocked in the probe) | open: ship as signed component |
-| KickChatPanel, usage ledger and downloader are in main but not reachable from the UI | open |
-| Partial downloads are bound to the exact URL; a re-signed URL (new token) returns DifferentSource | open: offer restart/re-link in UI |
+For full status and exact evidence, see [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md).
+
+| Issue / gap | Current state | Next action |
+|---|---|---|
+| Browser foundation mismatch (user expects existing Brave/Chromium browser app) | P0 open, Issue #24; current app is WPF + WebView2 | Pin matching Brave + brave-core, review licenses/toolchain, build on dedicated runner, go/no-go |
+| Existing portable install cannot use Velopack Core updater | P0 open, Issue #25; PR #26 provides guided MSI handoff | Finish MSI install/profile-preservation/delta CI, then actual installed-app apply/restart/rollback test |
+| Component feed unavailable | Deliberately fail-closed in PR #23 | Pin public key, configure matching Actions secret, publish signed test feed |
+| Kick chat panel not visible in app | Component merged in #16, no MainWindow host wiring | Integrate after browser foundation direction and ownership coordination |
+| Kick video/player/VOD functionality | Mostly not implemented | Plan against Master Prompt and Kick addendum |
+| Usage monitor lacks live network tracker/UI | UsageLedger/HLS estimator merged in #10 only | Implement per-CoreWebView2 tracker, UI, controlled local HTTP validation; distinguish actual bytes from estimates |
+| Downloader queue UI absent | Engine #12 merged; saved queue #19 open/unmerged | Review #19, then integrate UI without duplicating engine |
+| uBOL is not production-ready | Probe #11 is narrow (2/5 known scripts blocked); #23 runtime lifecycle CI passes | Verify exact asset/hash/license/runtime and signed component publication; never claim universal ad removal |
+| Subtitles/page translation absent | Not implemented | Planned module |
+| Password manager/privacy/security UI absent | Not implemented | Planned module |
+| Video upscaling/interpolation absent | Not implemented | Planned; benchmark GTX 1650 Ti later |
+| Kick Monitor reward/package popup opening | Requirement exists, no confirmed implementation | Inspect exact original behavior and add user-controlled action; no automatic claim/purchase |
+| User-PC acceptance of current integrated batch | No #23/#26 candidate test by user | Wait for integrated, released milestone; no interim ZIP requests |
+
+## Resolved / superseded — do not reopen without a regression
+- Address bar Go button, address selection, and Home page foundation: PR #3 merged.
+- Home icon and installer location choice: PR #5 merged.
+- Tabs/session, bookmarks/history, Memory Saver, fullscreen/data-folder migration safety, updater diagnostics: PR #8 merged; additional acceptance refinements are in #23.
+- Historical PRs #2/#4/#6/#7/#9/#17/#20/#22 were closed as superseded; their work is represented in later branches.
+- Do not treat a passing CI build as user-PC acceptance.
