@@ -122,7 +122,7 @@ function Invoke-AccessibleElement($element, [string]$description, $window = $nul
             Write-Host "Invoked $description with UIA InvokePattern."
             return
         }
-    } catch { Write-Verbose "InvokePattern unavailable for ${description}: $($_.Exception.Message)" }
+    } catch { Write-Verbose ('InvokePattern unavailable for ' + $description + ': ' + $_.Exception.Message) }
 
     $legacy = $null
     try {
@@ -131,7 +131,7 @@ function Invoke-AccessibleElement($element, [string]$description, $window = $nul
             Write-Host "Invoked $description with LegacyIAccessiblePattern."
             return
         }
-    } catch { Write-Verbose "LegacyIAccessiblePattern unavailable for ${description}: $($_.Exception.Message)" }
+    } catch { Write-Verbose ('LegacyIAccessiblePattern unavailable for ' + $description + ': ' + $_.Exception.Message) }
 
     # Some WebView2 DOM buttons expose neither InvokePattern nor a focusable UIA
     # node. Activate their owning native window and click the center of the
