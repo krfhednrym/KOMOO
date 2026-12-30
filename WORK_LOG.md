@@ -54,3 +54,9 @@
 - Navigation chrome and tab strip hide together in fullscreen and reveal at the screen top edge. The selected fullscreen mode is preserved when a page requests video fullscreen.
 - Data-folder cancellation/failure handling and updater delta diagnostics are included.
 - Latest integrated head 5f9e0e9ee16ee5c464bace9e2b1c2d796ddc921f; Windows CI run 52652064092 pending. No user-PC test and no release.
+
+
+## 2026-12-30 — Integrated PR #8 CI result
+- Head 44b4e1e4560f8e1d8e1a89006d41080237852ed2 passed complete Windows CI run 52652222422: unit/core tests, self-contained win-x64 publish, package listing, startup smoke test, and artifact uploads.
+- GitHub reports the branch clean/mergeable. PR #8 is still open pending Claude's final review; no user-PC validation or release.
+- M4 Kick research has been written to docs/KICK_INTEGRATION_RESEARCH.md; no dependency selected or added.
