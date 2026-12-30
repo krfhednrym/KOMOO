@@ -278,6 +278,17 @@ Wait-For {
     $script:exitButton = $found[0]
     return $true
 } 'fullscreen exit button is really visible on screen'
+
+# The revealed toolbar must not have any of its buttons hidden under the exit button.
+$exitBox = $script:exitButton.Current.BoundingRectangle
+$overlapped = @(Find $app $AE::ControlTypeProperty ([System.Windows.Automation.ControlType]::Button) | Where-Object {
+    $current = $_.Current
+    if ($current.Name -eq $exitName -or $current.IsOffscreen) { return $false }
+    $common = [System.Windows.Rect]::Intersect($current.BoundingRectangle, $exitBox)
+    -not $common.IsEmpty -and $common.Width -gt 2 -and $common.Height -gt 2
+})
+if ($overlapped.Count -gt 0) { throw "FAIL exit button hides toolbar button(s): $(($overlapped | ForEach-Object { $_.Current.Name }) -join ', ')" }
+Write-Host 'PASS exit button does not cover any toolbar button'
 Click $script:exitButton
 Wait-For { @(Buttons $app $exitName).Count -eq 0 -and (PageShown $app) } 'leaving fullscreen restores the window'
 
