@@ -951,3 +951,11 @@ PR #17 initial Windows CI attempt — compile failure
 - WPF adapter subscribes to five CDP Network events per CoreWebView2 and stores only host/byte totals. No full URLs, query strings, headers, cookies, or request bodies are persisted.
 - Real-app UI test opens the Usage Monitor and verifies its clear-history control.
 - Status: exact-head Build / Usage tests / Real App pending. Controlled local HTTP payload and redirect/cache acceptance remains open.
+
+
+## 2026-12-30 — uKick-derived KOMOO Kick Tools package and WebView2 probe (PR #32)
+- Pinned upstream uKick 4.0.0.0 source commit: `1f8549494986ee0d1f548dda85ad6c0e45c004cb`, Apache-2.0. The source license and attribution are included in `release/third-party/uKick-APACHE-2.0.txt` and `release/third-party/uKick-NOTICE.txt`.
+- `tools/KickExtension/Build-KickTools.ps1` clones the exact commit, packages the extension, restricts host access/content matches/web-accessible resources to HTTPS Kick domains, removes background/options/popup/native-messaging/alarms/remote-list surfaces, disables TV redirection and uKick auto-quality, and raises the DOM observer debounce to 100ms. It validates required chat/player modules and logs exact package size (expected roughly 0.37 MiB).
+- Real-app acceptance checks package license/notice, sanitized manifest and feature files, then exercises the `K+` toolbar toggle to disable and re-enable the WebView2 extension.
+- `tests/Komoo.AdBlockProbe` now installs a test copy with a loopback-only test host, navigates three local pages, and checks that uKick's web-accessible modules inject the expected style marker while enabled, stop while disabled, and return when re-enabled.
+- Status: these package/runtime/probe changes are committed, but exact-head Windows execution is still pending. The last full CI pass was on earlier code head `7d99189`; do not treat it as validation for this new extension integration. Live Kick validation also remains open.
