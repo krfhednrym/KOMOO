@@ -25,7 +25,7 @@ public sealed class MainWindow : Window
     private readonly TextBox _address = new() { FlowDirection = FlowDirection.LeftToRight };
     private readonly Button _back = new() { Content = "◀" }, _forward = new() { Content = "▶" },
         _reload = new() { Content = "⟳" }, _home = new(), _go = new() { Content = "➜" },
-        _fullscreenTaskbar = new() { Content = "⛶" }, _fullscreenImmersive = new() { Content = "⛶" },
+        _fullscreenTaskbar = new() { Content = "▣" }, _fullscreenImmersive = new() { Content = "⛶" },
         _update = new(), _data = new(), _language = new();
     private readonly string _dataFolder;
     private readonly bool _usingFallback, _moveFailed;
@@ -35,6 +35,7 @@ public sealed class MainWindow : Window
     private WindowStyle _savedWindowStyle;
     private ResizeMode _savedResizeMode;
     private WindowState _savedWindowState;
+    private Rect _savedBounds;
 
     public MainWindow()
     {
@@ -260,6 +261,7 @@ public sealed class MainWindow : Window
             _savedWindowStyle = WindowStyle;
             _savedResizeMode = ResizeMode;
             _savedWindowState = WindowState;
+            _savedBounds = WindowState == WindowState.Normal ? new Rect(Left, Top, Width, Height) : RestoreBounds;
         }
 
         if (mode == FullscreenMode.Normal)
@@ -267,14 +269,33 @@ public sealed class MainWindow : Window
             _toolbar!.Visibility = Visibility.Visible;
             WindowStyle = _savedWindowStyle;
             ResizeMode = _savedResizeMode;
+            WindowState = WindowState.Normal;
+            Left = _savedBounds.Left;
+            Top = _savedBounds.Top;
+            Width = _savedBounds.Width;
+            Height = _savedBounds.Height;
             WindowState = _savedWindowState;
         }
         else
         {
             _toolbar!.Visibility = Visibility.Collapsed;
             ResizeMode = ResizeMode.NoResize;
-            WindowStyle = mode == FullscreenMode.Immersive ? WindowStyle.None : _savedWindowStyle;
-            WindowState = WindowState.Maximized;
+            if (mode == FullscreenMode.Immersive)
+            {
+                // A borderless maximized WPF window still uses the work area (excluding
+                // the taskbar). Use the full primary-screen bounds for true immersive mode.
+                WindowState = WindowState.Normal;
+                WindowStyle = WindowStyle.None;
+                Left = 0;
+                Top = 0;
+                Width = SystemParameters.PrimaryScreenWidth;
+                Height = SystemParameters.PrimaryScreenHeight;
+            }
+            else
+            {
+                WindowStyle = _savedWindowStyle;
+                WindowState = WindowState.Maximized;
+            }
         }
 
         _fullscreenMode = mode;
