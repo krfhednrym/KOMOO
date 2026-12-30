@@ -151,12 +151,22 @@ function Apply-FeedUpdate([string]$source, [bool]$allowDowngrade, [string]$targe
 
         $log = if (Test-Path -LiteralPath $diagnosticsPath) { Get-Content -LiteralPath $diagnosticsPath -Raw } else { '' }
         $planLine = @($log -split "`r?`n" | Where-Object { $_ -match "Update plan: target=$([regex]::Escape($targetVersion));" } | Select-Object -Last 1)
-        if ($planLine.Count -ne 1) { throw "Update diagnostics do not show target $targetVersion." }
+        if ($planLine.Count -ne 1) { throw "Update diagnostics do not show target $targetVersion. Full diagnostics: $log" }
+        Write-Host "Observed update plan: $($planLine[0])"
         if ($allowDowngrade) {
             if ($planLine[0] -notmatch 'downgrade=True' -or $planLine[0] -notmatch 'deltaCount=0') {
-                throw 'Rollback feed did not produce a full-package downgrade plan.'
+                throw "Rollback feed did not produce a full-package downgrade plan. Observed: $($planLine[0])"
             }
         } elseif ($planLine[0] -notmatch 'downgrade=False' -or $planLine[0] -notmatch 'deltaCount=1') {
+            Write-Host 'Update diagnostic trace:'
+            $log -split '\r?\n' | Where-Object { $_ -match 'TEST ONLY|TEST SOURCE DOWNLOAD|Check started|Update plan' } | ForEach-Object { Write-Host $_ }
+            Write-Host 'Installed package-cache inventory:'
+            foreach ($candidate in @($InstallRoot, (Join-Path $env:LOCALAPPDATA 'KOMOO'))) {
+                if (Test-Path -LiteralPath $candidate -PathType Container) {
+                    Get-ChildItem -LiteralPath $candidate -Filter '*.nupkg' -Recurse -File -ErrorAction SilentlyContinue |
+                        ForEach-Object { Write-Host "$($_.FullName) ($($_.Length) bytes)" }
+                }
+            }
             $feedFiles = @(Get-ChildItem -LiteralPath $source -File | ForEach-Object { "$($_.Name) ($($_.Length) bytes)" }) -join '; '
             $feedManifest = if (Test-Path -LiteralPath (Join-Path $source 'releases.win.json')) {
                 Get-Content -LiteralPath (Join-Path $source 'releases.win.json') -Raw
