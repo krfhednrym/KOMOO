@@ -6,6 +6,7 @@ namespace Komoo.Core.Kick;
 /// <summary>
 /// Anonymous, read-only connection to a public Kick chatroom.
 /// No Kick login, cookies, chat sending, or moderation actions are used.
+/// Events are raised on the transport callback thread; WPF consumers must marshal to the UI dispatcher.
 /// </summary>
 public sealed class KickChatService : IAsyncDisposable
 {
