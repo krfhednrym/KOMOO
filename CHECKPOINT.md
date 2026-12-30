@@ -308,3 +308,9 @@ Checkpoint — 2026-12-29 (Cairo, late evening)
 - Removed the `PusherClient` NuGet dependency from `Komoo.Core` and removed its resolver/parser tests. This eliminates the unused transport dependency rather than merely hiding its UI.
 - Corrected a documentation mismatch: `FEATURE_MATRIX.md` had claimed per-channel quality memory existed, but the active `KickPlaybackMemory.cs` contained no `stream_quality` implementation. It is now explicitly marked NOT implemented; the orphaned MIT attribution note was removed pending actual code integration.
 - Exact-head CI is required to confirm the dependency removal and remaining app build. No merge/release/user test.
+
+
+## 2026-12-30 — Download Manager error visibility
+- Download Manager rows now show actionable reasons for failed aria2 transfers (existing file, wrong partial source, disk full, cannot resume, missing engine, etc.) instead of a generic Failed label.
+- The real-app static acceptance guard now requires the progress bar, segmented connection count, and key failure reasons.
+- Exact-head Build / Real App / Download engine validation is pending; no user test requested.
