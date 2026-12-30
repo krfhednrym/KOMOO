@@ -428,13 +428,20 @@ public sealed class MainWindow : Window
             var threshold = TimeSpan.FromMinutes(Math.Clamp(_settings.MemorySaverIdleMinutes, 5, 60));
             foreach (var tab in _browserSession.State.Tabs.ToArray())
             {
-                if (!_webViews.TryGetValue(tab.Id, out var web)) continue;
-                if (!MemorySaverPolicy.ShouldSuspend(tab, _activeTabId, now, threshold, new TabRuntimeActivity()))
-                    continue;
+                try
+                {
+                    if (!_webViews.TryGetValue(tab.Id, out var web)) continue;
+                    if (!MemorySaverPolicy.ShouldSuspend(tab, _activeTabId, now, threshold, new TabRuntimeActivity()))
+                        continue;
 
-                var activity = await GetTabRuntimeActivityAsync(tab.Id, web);
-                if (MemorySaverPolicy.ShouldSuspend(tab, _activeTabId, DateTime.UtcNow, threshold, activity))
-                    SuspendTab(tab.Id, web);
+                    var activity = await GetTabRuntimeActivityAsync(tab.Id, web);
+                    if (MemorySaverPolicy.ShouldSuspend(tab, _activeTabId, DateTime.UtcNow, threshold, activity))
+                        SuspendTab(tab.Id, web);
+                }
+                catch (Exception e)
+                {
+                    WriteUpdateDiagnostic($"Memory saver skipped tab {tab.Id}: {e.Message}");
+                }
             }
         }
         finally { _memorySaverRunning = false; }
