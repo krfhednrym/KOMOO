@@ -59,3 +59,9 @@
 - Windows CI run 52654567786: all core tests passed, but WPF app publish failed with CS0103 because the activity snapshot was not passed into SuspendTabAsync.
 - Fixed in PR #8 head e540903faba9c5c8bbf318964cb07ddac13260fe by passing the TabRuntimeActivity snapshot into the suspend operation.
 - New Windows CI run 52654716973 is queued; do not claim publish/smoke success until it completes.
+
+
+## 2026-12-30 — Integrated PR #8 CI PASS
+- Latest head e540903faba9c5c8bbf318964cb07ddac13260fe passed complete Windows CI run 52654716973: core tests, self-contained win-x64 publish, package listing, startup smoke test, and artifact uploads all passed.
+- GitHub API reports PR #8 mergeable_state=clean. It supersedes separate PRs #6, #7, and #9.
+- Still open pending final review/merge. No user-PC test, no release; overall project progress remains 10%.
