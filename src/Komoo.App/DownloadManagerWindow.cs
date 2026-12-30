@@ -182,8 +182,9 @@ public sealed class DownloadManagerWindow : Window
             details.Children.Add(new TextBlock { Text = item.FileName, FontWeight = FontWeights.SemiBold });
             var host = Uri.TryCreate(item.Url, UriKind.Absolute, out var itemUri) ? itemUri.Host : Text("invalidSavedUrl");
             var progress = item.Progress;
+            var outcomeText = item.Outcome is null ? "" : " · " + Text(item.Outcome.Value.ToString());
             var progressText = progress is null
-                ? $"{host} · {Text(item.State.ToString())}"
+                ? $"{host} · {Text(item.State.ToString())}{outcomeText}"
                 : $"{host} · {Text(item.State.ToString())} · {progress.Percent}% · {progress.Speed} · {Text("connections")}: {progress.Connections}";
             details.Children.Add(new TextBlock
             {
@@ -236,7 +237,15 @@ public sealed class DownloadManagerWindow : Window
         ("ar", "Running") => "جارٍ التنزيل",
         ("ar", "Paused") => "متوقف مؤقتًا",
         ("ar", "Completed") => "مكتمل",
+        ("ar", "Completed") => "مكتمل",
         ("ar", "Failed") => "فشل",
+        ("ar", "FileExists") => "الملف موجود بالفعل",
+        ("ar", "CannotResume") => "تعذر استئناف الملف الجزئي",
+        ("ar", "NotFound") => "الرابط غير موجود",
+        ("ar", "DiskFull") => "مساحة القرص غير كافية",
+        ("ar", "DifferentSource") => "الملف الجزئي يخص رابطًا مختلفًا",
+        ("ar", "Busy") => "الملف مستخدم في تنزيل آخر",
+        ("ar", "EngineMissing") => "محرك التنزيل غير موجود",
         ("en", "title") => "Download Manager",
         ("en", "url") => "Download URL",
         ("en", "fileName") => "File name (optional)",
@@ -259,7 +268,15 @@ public sealed class DownloadManagerWindow : Window
         ("en", "Running") => "Downloading",
         ("en", "Paused") => "Paused",
         ("en", "Completed") => "Completed",
+        ("en", "Completed") => "Completed",
         ("en", "Failed") => "Failed",
+        ("en", "FileExists") => "File already exists",
+        ("en", "CannotResume") => "Partial file cannot be resumed",
+        ("en", "NotFound") => "URL not found",
+        ("en", "DiskFull") => "Not enough disk space",
+        ("en", "DifferentSource") => "Partial file belongs to another URL",
+        ("en", "Busy") => "File is used by another download",
+        ("en", "EngineMissing") => "Download engine is missing",
         _ => key
     };
 }
