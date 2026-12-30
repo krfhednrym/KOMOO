@@ -11,6 +11,14 @@
       "maximumAppVersion": null,
       "releaseNotes": "Initial independently updateable Home page shortcuts.",
       "packageFile": "shortcuts-1.0.0.zip"
+    },
+    {
+      "id": "homepage",
+      "version": "1.0.0",
+      "minimumAppVersion": "0.1.0",
+      "maximumAppVersion": null,
+      "releaseNotes": "Initial bilingual Home page content, independently managed from the browser executable.",
+      "packageFile": "homepage-1.0.0.zip"
     }
   ]
 }
