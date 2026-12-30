@@ -28,3 +28,11 @@ The project uses non-blocking progress: never wait idle for a pending test. Cont
 - CI: `dotnet run --project tests/Komoo.Tests`, Windows publish, package listing, startup smoke test.
 - Release: update `VERSION` and merge the approved integrated batch to `main` (.github/workflows/build.yml).
 - Never claim the user's device or real Kick playback was tested by cloud CI.
+
+
+## Additional parallel work (2026-12-30)
+- M4 Kick integration research is complete in docs/KICK_INTEGRATION_RESEARCH.md. No dependency is selected; use official API for documented actions and evaluate a small isolated read-only realtime chat transport before implementation.
+- M5 WebView2 integration plan is in docs/USAGE_MONITOR_INTEGRATION.md. Wait for Claude to fix/review PR #10 UsageLedger schema, File.Exists, Clear dedupe and nested dictionary handling; then build the separate per-tab NetworkUsageTracker and UI.
+- Downloader engine comparison is in docs/DOWNLOAD_ENGINE_COMPARISON.md. Keep aria2 1.37.0 for the lightweight MVP unless Claude's pause/resume reliability test justifies a separate aria2-next prototype. Do not silently replace the state model.
+- PR #12 review items: graceful pause/control-file durability, stronger resumed-range assertion, and cancellation race around Process.Kill. Do not wire into UI/package until these are addressed or explicitly deferred.
+- Integrated PR #8 now uses native CoreWebView2.TrySuspendAsync for memory saver; its latest Windows CI is pending. Memory reclamation is best effort and must be measured on the target PC after release.
