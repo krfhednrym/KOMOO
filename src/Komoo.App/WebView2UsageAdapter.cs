@@ -50,7 +50,7 @@ internal sealed class WebView2UsageAdapter : IDisposable
     private void OnEvent(string name, string json)
     {
         if (_disposed || _dispatcher.HasShutdownStarted || _dispatcher.HasShutdownFinished) return;
-        _dispatcher.BeginInvoke(() =>
+        _dispatcher.BeginInvoke(new Action(() =>
         {
             if (_disposed) return;
             try
@@ -103,7 +103,7 @@ internal sealed class WebView2UsageAdapter : IDisposable
             }
             catch (JsonException) { }
             catch (InvalidOperationException) { }
-        });
+        }));
     }
 
     private static string String(JsonElement element, string name) =>
