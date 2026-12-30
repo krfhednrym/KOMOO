@@ -781,7 +781,8 @@ public sealed class MainWindow : Window
             ComponentUpdateConfiguration.SignatureUri,
             ComponentUpdateConfiguration.PinnedPublicKeyPem,
             CheckCoreUpdateAsync,
-            InstallCoreUpdateAsync)
+            InstallCoreUpdateAsync,
+            new UpdateManager(new GithubSource(Repository, null, false)).IsInstalled)
         {
             Owner = this
         };
