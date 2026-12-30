@@ -80,3 +80,10 @@
 - An earlier run 52654567786 passed tests but failed publish due a missing activity parameter; corrected in e540903 and fully rerun successfully.
 - PR #8 is clean/mergeable and supersedes #6/#7/#9. Await Claude final review before merge. No user-PC testing or release.
 - M4 Kick research, M5 usage integration plan, and aria2-vs-aria2-next comparison are recorded in dedicated docs; no new dependencies adopted.
+
+
+## 2026-12-30 — PR #8 merged into main
+- PR #8 integrated browser tabs/session, bookmarks/history search, native WebView2 Memory Saver, fullscreen modes/chrome behavior, migration recovery, and updater diagnostics.
+- Merge commit: 299de8c3267288a10a00468c85a9568c6c74c22e; source head: 82d869d23d94d254378e34ae7e03ca1d49a0fbca.
+- Final CI run 52655195349 passed all core tests, Windows self-contained publish, package listing, startup smoke test, and artifact uploads. Release job was skipped.
+- PRs #6/#7/#9 were closed as superseded. No user-PC validation or public release yet.
