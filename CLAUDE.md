@@ -30,3 +30,8 @@
 17. Keep pending work isolated: do not overwrite or assume success for an unverified change. Use a separate branch/PR or another independent task when necessary. If the next planned task depends on the pending result, choose a different independent task.
 18. When any result arrives, whether from the user, CI, ChatGPT, Claude, or another AI/model, review and record it promptly, fix or incorporate feedback as appropriate, and update the plan/register. A pending user test is not a reason to pause unrelated development.
 19. Follow `docs/TESTING_REGISTER.md` for recording all results and preserving failures. Never claim a pending feature passed.
+
+## Claude availability rule (user instruction)
+20. Claude is optional support, not a project dependency or gatekeeper. If Claude is silent, non-responsive, or shows exhausted/red tokens, assume temporarily unavailable and continue the work independently. Do not wait for a reply and do not let a Claude task block coding, review, tests, or release preparation.
+21. Any work assigned to Claude must be isolated and non-blocking. Check its branch/PR opportunistically; incorporate it only after reviewing the actual commits and tests. Never claim Claude completed or replied unless the repository evidence confirms it.
+22. When reporting status, identify the exact current activity (coding, CI testing, review, waiting on a named external prerequisite, or finished). Do not imply work continues in the background between messages.

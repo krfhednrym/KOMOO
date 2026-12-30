@@ -1,12 +1,44 @@
-# Feature status
-Shell is built and user-tested at the v0.1.x level. The integrated browser/migration/fullscreen/update batch is in PR #8 and still requires its combined CI/review and a later user test.
-| Feature | State |
-|---|---|
-| Shell, AR/EN, storage, updates | Built; user tested general shell/browser and reports it works; update not tested |
-| Browser, data monitor, player, Kick | Browser base smoke-tested by user; address/home UX implemented; integrated tabs/history/bookmarks/fullscreen/migration/update work is in PR #8 pending combined CI and user validation. Data monitor core is in Claude PR #10; Kick/player features remain unimplemented |
-| Extension manager, downloader, segmented downloads | Not started |
-| Subtitles/STT/translation, upscaling, interpolation | Not started; user confirms no page translation in v0.1.0 |
-| Passwords, privacy, eye comfort, diagnostics | Not started |
+# Feature status — reconciled 2026-12-30
+
+This is the current snapshot. Older dated notes below are historical records and may describe earlier PRs or incomplete states; use `CHECKPOINT.md`, `docs/PROJECT_STATUS.md`, `NEXT_STEPS.md`, and `docs/TESTING_REGISTER.md` for live status.
+
+## Current release
+- Public release: **v0.1.1**. No v0.2.0 release has been published.
+- The user asked for one complete official release, not repeated CI/test downloads. Do not give the user a workflow artifact.
+- Current browser host is WPF + WebView2 (Chromium/Edge), **not Brave**. Brave-derived foundation remains an explicit architecture requirement/release gate.
+
+## Current feature matrix
+
+| Feature | Current implementation | Validation / status |
+|---|---|---|
+| Shell, Arabic/English, data folder | Existing WPF shell; data folder configurable and D: preferred; tabs/session restore, history, bookmarks, memory saver, fullscreen and home UX are in the integrated candidate | Main v0.1.1 shell was user-tested at v0.1.0/v0.1.1 for basic opening/navigation. Integrated candidate still needs exact-head CI and one final user acceptance cycle |
+| Core app updates | Velopack full/delta update path and portable-to-managed MSI migration in PR #26 | MSI on D:, profile preservation and delta package integrity passed. Live installed-app download/apply/restart/downgrade test is still running through UIA harness fixes; no live pass yet |
+| Component updater | Signed manifest engine, package validation, per-component update, disable/re-enable and local version rollback; local installed-component inventory now works even when signed feed is not configured | Build #52731074479 PASS for local inventory core/UI compile and tests. New component downloads remain fail-closed until public key + GitHub Actions private-key secret are configured |
+| Ad/tracker blocking | Component ID `adblock`, shown as “Ad & tracker blocker (uBlock Origin Lite)” with bilingual explanation | WebView2 uBOL lifecycle probe passed. This is not universal server-side or in-stream ad removal |
+| Kick chat | Existing read-only Pusher/chat core; PR #31 adds a bilingual resizable window and current-channel prefill | Previous UI run failed to discover the window; lifecycle logging and UIA diagnostics added. Combined Build/UI test pending |
+| Downloads | aria2 1.37.0 segmented engine + persistent DownloadQueue core; PR #31 adds bilingual Download Manager UI, queue pause/resume/remove, save folder and 1–16 connections (default 8) | Core queue tests passed on main; Download Engine #52728852266 passed on an earlier combined head. Latest combined Build #52732142555 queued |
+| Extension management | Existing component framework is the basis; general Chrome/Google extension import/compatibility management is not complete | Not ready to claim complete |
+| Player, Kick video/VOD, subtitles, translation, upscaling/FPS | Planned modules; Kick chat is not Kick video playback | Not implemented/validated as a complete user feature |
+| Password manager, privacy/fingerprint controls, eye comfort | Roadmap items | Not implemented/validated as complete features |
+
+## Active PR map
+- **#23** — integrated browser/component-updater candidate, Draft, based on main.
+- **#26** — managed MSI migration and live update acceptance, Draft, stacked on #23. Latest live updater retest: Build #52731348938.
+- **#31** — combined Kick Chat + Download Manager + aria2 runtime, Draft, stacked on #23. Latest exact combined Build: #52732142555 queued.
+- **#19/#27** — persistent DownloadQueue and hardening, merged to main.
+- **#28/#29/#30** — closed as superseded; do not repeat their work.
+
+## Explicit release gates
+1. Pass the live installed-app update/apply/restart/delta/downgrade test.
+2. Pass exact-head combined Kick + Download Manager + component inventory tests.
+3. Merge #31 into #23's branch and re-run #26 against the final integrated tree.
+4. Resolve the Brave-foundation requirement: complete Brave-derived feasibility/migration or get the user's explicit approval for a clearly labeled WebView2 interim release. Do not call WebView2 a Brave fork.
+5. Configure the production component signing key securely; do not commit private PEM or publish unsigned manifests.
+6. Only after gates pass, bump VERSION to 0.2.0 and publish one official GitHub Release with MSI, Portable ZIP and Velopack assets.
+
+---
+
+# Historical feature notes (superseded by the current snapshot)
 
 ## Kick addendum comparison (2026-12-29)
 Nothing below is implemented. "Covered" means covered by the master prompt. Sources: MK = Mo'Kick, KA = Kick Augmenter, KM = Kick Monitor.

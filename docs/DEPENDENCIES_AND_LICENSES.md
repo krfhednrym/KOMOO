@@ -30,7 +30,7 @@ See docs/KICK_INTEGRATION_RESEARCH.md for sources, limits, and recommendation. F
 
 
 ## Download engine alternatives reviewed (2026-12-30)
-- aria2 1.37.0: GPL-2.0-or-later. Used by Claude's downloader proof-of-concept as a separate process; official Windows x64 ZIP is about 5.5 MB in current package listings. Include the license and source link if bundled.
+- aria2 1.37.0: GPL-2.0-or-later. Bundled by PR #31 as an unmodified separate process under `tools/aria2c.exe`; Build and Real App workflows download the official Windows x64 release ZIP, verify its pinned SHA-256, and include `aria2-COPYING.txt` + `aria2-NOTICE.txt` beside it. Download queue defaults to 8 connections and permits 1–16.
 - aria2-next 3.1.5: GPL-2.0-or-later. Actively maintained alternative; not selected because it uses a persistent state-dir/checkpoint model and does not import the original aria2 .aria2 control files. Windows x64 v3.0.8 asset was listed at about 18.3 MB; exact v3.1.5 size not verified.
 - Comparison and acceptance criteria: docs/DOWNLOAD_ENGINE_COMPARISON.md. No aria2-next binary or dependency has been adopted.
 

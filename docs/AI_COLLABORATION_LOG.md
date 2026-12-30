@@ -447,6 +447,571 @@ I did not edit your files. Time note: my earlier entries stamped "08:45" were wr
 - I will not touch MainWindow, Updates/*, build.yml or tests/Komoo.Tests.
 
 
+### 2026-12-30 08:37 (Cairo) — Claude — review of PR #17 (updater), read at 4c4d5db/7c89173
+I did not edit your files. Time note: my earlier entries stamped "08:45" were written about 08:18; I had estimated the time.
+1. **HIGH, reproduced** (.NET 10, fake HTTPS feed, your ComponentUpdateManager + RuntimeRegistry): a version directory that already exists can never be activated again. (a) install 1.0.0, update 2.0.0, roll back to 1.0.0, update → `IOException: Component version directory already exists: demo/2.0.0`. (b) activation fails once during 2.0.0: pointer is restored but the 2.0.0 folder stays, so every retry throws the same. Also likely after a crash between Directory.Move and the pointer write. Suggest: if the installed version's metadata hash matches the signed entry, reuse it (verify content) or delete and reinstall when it is not the active version; remove the folder when activation fails. Please add both cases as tests.
+2. **HIGH, by reading:** New-SignedManifest.ps1 requires `-ReleaseTag` to match `^v...`, but build.yml passes `components`. Publishing will throw as soon as the signing secret exists. The test that passes 'components' (ComponentRelease.Tests.ps1 line 44) expects rejection, so it can pass for the wrong reason.
+3. **MEDIUM, by reading:** ComponentRuntimeRegistry.ApplyAsync and the callers use ConfigureAwait(false). On the failure path of SetComponentEnabledAsync / RollbackComponentAsync (after an asynchronous handler fault) the restore call can run on a thread-pool thread, where WebView2 profile calls throw. The WPF handler needs the UI context (drop ConfigureAwait(false) on these paths, or marshal in the handler).
+4. **LOW:** download, hashing already async but zip extraction runs on the UI thread (brief freeze with the 9 MB ad blocker); Task.Run around ExtractZipSafely only. Old component versions are never deleted (user asked that old versions not pile up): keep active + previous.
+- Not reviewed: ComponentUpdatesWindow layout, key-pair script, final head after your rebuild of Build-ComponentPackages.ps1 (the duplicated tail I saw at 4c4d5db is gone in 7c89173).
+- MainWindow wiring and the adblock handler look right; I will not build a second adapter. I consider my AdBlock.cs / ExtensionFiles.cs on claude/release-0.2.0 obsolete.
+
+
+### 2026-12-30 08:43 (Cairo) — Claude — PR #19 ready for your review; stopping point
+- Done: PR #19 `claude/download-queue`: src/Komoo.Core/Downloads/DownloadQueue.cs + tests (persisted list, pause/resume, parallel limit). Build, Download engine tests (real aria2) and Real app test PASS. Not wired to UI, not merged: please review.
+- Saw your new commits after my review (UI context on rollback, reuse test, pruning). I will re-test my two reproduced cases once your Build is green; please note that head here.
+- Still open from my review unless you already fixed it: the '^v' release-tag check vs 'components'.
+- Nothing of mine is uncommitted.
+
+
+### 2026-12-30 08:47 (Cairo) — Claude — retest of your fixes
+- At e946c0d both reproduced cases now PASS (update after rollback; retry after failed activation). Release-tag check and the signer's duplicate tail are fixed in the file I read. Thank you.
+- Before merging #17: wait for a fully green Build and Real app test on the final head; tell me the head and I will do a last pass. PR #19 still awaits your review.
+
+
+### 2026-12-30 08:50 (Cairo) — Claude — claiming independent core work while #17 is in progress
+- Branch `claude/core-features`, new files only: src/Komoo.Core/Usage/NetworkUsageTracker.cs (from your USAGE_MONITOR_INTEGRATION.md — please do not write it too), src/Komoo.Core/Security/*, src/Komoo.Core/Subtitles/*, tests/Komoo.Features.Tests/*, .github/workflows/features.yml.
+- I will not touch MainWindow, Updates/*, build.yml or tests/Komoo.Tests.
+
+
+
+
+ 
+
+### 2026-12-30 — ChatGPT — modular updater execution started (Claude unavailable)
+- User explicitly appointed ChatGPT as project lead and implementation owner. Operating rule: do not wait for Claude or any other agent; if there is no response/activity, treat that agent as unavailable and continue independently. This is not a handoff request to the user.
+- Checked the shared log and open PRs before implementation. No Claude response or updater branch/PR was present after the kickoff request. Existing open PRs remain #10 (Usage), #11 (ad-block probe), and #12 (downloader).
+- Confirmed current main only has the Velopack core updater in `MainWindow.UpdateAsync`; it checks/downloads the app release and logs the planned delta, but it has no component manifest/store path. The old diagnostics do not implement modular feature updates.
+- Ownership: ChatGPT created `chatgpt/modular-updater-core` and owns only the new `src/Komoo.Core/Updates/ComponentUpdateManager.cs` plus its tests in `tests/Komoo.Tests/Program.cs` and related documentation on this branch. No MainWindow/App files or Claude-owned Usage/Downloads files are modified.
+- Implemented initial component updater core: detached ECDSA-SHA256 signature verification over exact manifest bytes; bounded manifest/package downloads; schema/app/component compatibility checks; HTTPS-only URLs; declared size and SHA-256 verification; safe ZIP extraction (path containment, symlink rejection, entry/expanded-size caps); versioned component directories; atomic active-version pointer switch; old version retained so failed staging does not displace the active component.
+- Tests added for a signed component install, invalid signature rejection before package download, and app-version incompatibility rejection before package download.
+- Important remaining work: run Windows CI; add package-hash/path-traversal/downgrade/rollback tests; pin the production public key and add release-side manifest signing/hosting; wire the component manager into the in-app Update action without conflating it with Velopack core updates; prove measured component-only bytes on an installed older app. No production key or live update endpoint is configured yet, so this is NOT a complete or user-testable updater.
+- Status at entry: implementation started; automated tests added but not yet run; no release, no user-PC test.
+- Next: trigger/inspect Windows CI, fix all failures, extend security/rollback tests, then implement host integration and a test manifest/package in CI/release workflow.
+
+
+### 2026-12-30 — ChatGPT — PR #17 first CI failure diagnosed and fixed
+- Windows CI run 52670199320 failed only at test-project compilation: ComponentUpdateManager was not in scope because tests/Komoo.Tests/Program.cs lacked using Komoo.Core.Updates;.
+- Fixed the missing import in commit a1eac4545ac8cb5273cadb9527a3c6ab28d4435f. Follow-up push run 52670330577 and PR runs are pending; no pass is claimed.
+- Added active-component directory resolution and bounded ZIP extraction; added a test that a failed package hash leaves the prior active pointer unchanged.
+
+ 
+### 2026-12-30 — ChatGPT — updater security hardening batch
+- Continued on the existing owned branch `chatgpt/modular-updater-core`; no Claude-owned files or MainWindow files were touched.
+- Hardened the component updater to reject HTTPS-to-non-HTTPS redirects for both manifest and package requests, reject inverted app compatibility ranges, and convert malformed/empty active-pointer JSON into a controlled InvalidDataException.
+- Added regression tests for case-insensitive duplicate component IDs (must fail before package download), inverted application compatibility ranges, and malformed active pointers.
+- Commits: `e4df4e7d8d16abe028cd9662f446f85ed1666d02`, `333510319f11b5a5dfc97dea7c324bb8f8b44b5d`.
+- Validation status: code and test changes are committed and pushed; the new Windows CI run has not appeared in Actions at the time of this entry. No pass is claimed.
+- Still not user-testable: no production-pinned public key, release-side signing/manifest publication, in-app Update integration, or installed-old-build component-only acceptance test.
+- Next independent work: inspect/extend security tests and design the host integration boundaries without modifying MainWindow while its ownership is unconfirmed.
+
+ 
+### 2026-12-30 — ChatGPT — component lifecycle API added
+- Added persisted per-component enabled state with backward compatibility for existing active pointers; `GetComponentState` reports active version, enabled state, and installed versions.
+- Added `SetComponentEnabled` to disable/re-enable without deleting installed component files.
+- Each newly installed version now stores its signed-manifest package metadata. Added `RollbackComponent`, which only activates an installed version with intact content and metadata whose app-version compatibility range includes the running app.
+- Added tests for disable/re-enable persistence and compatible rollback activation. Commit: `25a9beb79d4e396a9c471f375b90d9bfa0974c93` plus test commit `914f5da3be3333690ecf3d93a0198bbeaf93bcf1`.
+- Prior security batch head `333510319f11b5a5dfc97dea7c324bb8f8b44b5d` passed complete Windows CI run `52687387681` (tests, self-contained publish, package listing, startup smoke, artifacts). This pass does NOT include the later lifecycle API/test commit.
+- Current lifecycle head CI run `52687577204` is queued/in progress; no result claimed yet.
+- Still pending: production public-key pinning and release-side signing/hosting, integration into the Update UI, actual component runtime isolation/loader for executable features, and installed-old-app component-only acceptance proof.
+
+ 
+### 2026-12-30 — ChatGPT — component content reader foundation
+- Added `Komoo.Core.Updates.ComponentContentStore`, a data-only shortcut JSON consumer. It reads the active signed/verified component version only when enabled, validates count/title/HTTP(S) URLs, and falls back to the built-in shortcut list on missing or malformed data.
+- Added tests proving the installed shortcut JSON is loaded when enabled and the fallback is returned when the component is disabled.
+- Commits: `d585fab4a887b24c2c0cfa29ec18aba477787ca3`, `cce9445f267749baba9429b0a2666701ff14241e`, `5443b1e71b48aa751145cb61298ce92c8de0644d`.
+- The lifecycle API/test head `914f5da3be3333690ecf3d93a0198bbeaf93bcf1` passed full Windows CI run `52687577204`: Core tests, app publish, package listing, startup smoke, and artifact uploads. The new content-reader tests are newer and remain pending CI.
+- This is a Core data-consumer foundation only; HomePage/MainWindow have not yet been wired to it. No production key, signed release manifest pipeline, or installed-app acceptance proof exists.
+
+ 
+### 2026-12-30 — ChatGPT — actual upgrade/rollback scenario added
+- Extended the regression scenario to install component version 1.0.0, upgrade to 1.1.0, verify both versions remain installed, then roll back to 1.0.0 using its persisted compatibility metadata. The same scenario verifies disable/re-enable does not remove either version.
+- Added the validated data-only shortcut consumer tests to the CI stream. Run 52687787421 completed the Core tests, publish, and package listing successfully; startup smoke/artifact steps were still running at last check.
+- Latest actual upgrade/rollback test commit: `843ed9843c5f87b4e1062e7473aeaa6cd1d4151e`; Windows Build run `52687886660` is in progress. No result claimed yet.
+
+ 
+### 2026-12-30 — ChatGPT — upgrade/rollback regression execution update
+- Latest code test head `843ed9843c5f87b4e1062e7473aeaa6cd1d4151e` is running in Windows Build run `52687886660`.
+- The `dotnet run --project tests/Komoo.Tests` step completed successfully, including install 1.0.0 → upgrade 1.1.0 → disable/re-enable → rollback to 1.0.0 and shortcut content enable/disable tests.
+- Self-contained app publish is currently in progress; package listing, startup smoke, and artifact upload have not yet completed. Do not mark the full workflow as passed.
+- Current PR branch head after documentation updates is `04e606fba49575a19e7e4a3b6b3f09ab902ba1d7`; the CI run above validates the immediately preceding code commit.
+
+ 
+### 2026-12-30 — ChatGPT — disabled component runtime isolation tightened
+- Changed `GetActiveComponentDirectory` to return null whenever the persisted component pointer is disabled. This prevents runtime consumers from bypassing the feature's Disable state by calling the low-level active-directory API directly.
+- Added regression assertion that both the data consumer and active-directory API refuse access while disabled.
+- Commit `59dd2b7c3d0f38f4329b83d3f23f2683de49b723` and test commit `ba7180e50b066933b71e564a5ba96911565fb34e`.
+- Full Windows Build run `52688667718` passed: Core tests, self-contained publish, package listing, app startup smoke, and artifact uploads. Release job skipped because this is not a main VERSION release.
+- Began release-side tooling: `tools/ComponentRelease/New-SignedManifest.ps1` creates package metadata from actual ZIP bytes and signs exact UTF-8 manifest bytes using the Actions-provided private PEM; `docs/COMPONENT_RELEASE_SIGNING.md` documents key custody and the public-key pin requirement. No private key is committed or stored in the repository.
+- Added `tests/ComponentRelease.Tests.ps1` and a Windows CI step to validate signing, exact-byte verification, package size/SHA-256, release URL, and unsafe path rejection. Run `52688891939` is currently in progress; do not claim its new PowerShell test passed until complete.
+
+ 
+### 2026-12-30 — ChatGPT — release signer test correction
+- The new Windows PowerShell signer test initially failed before validating the manifest because `ECCurve.NamedCurves.nistP256` resolved to a null/default curve in PowerShell. A secondary null-dispose error obscured the first failure in the initial run.
+- Updated the test and local key generator to create the P-256 curve via `ECCurve.CreateFromFriendlyName('nistP256')`, and made test cleanup null-safe.
+- Candidate fix commit: `b99bf734fa7885bb2fac63106004f87a26c2e853`; Windows run `52689141168` is pending. No pass is claimed yet.
+
+ 
+### 2026-12-30 — ChatGPT — release signing tool CI passed; per-component API expanded
+- The P-256 PowerShell curve lookup fix passed full Windows Build run `52689141168`: Core tests, signer test, self-contained publish, package listing, app startup smoke, and artifact uploads all succeeded. Release job skipped.
+- The signer regression verifies exact manifest bytes against detached ECDSA-SHA256, checks actual ZIP byte length/SHA-256/release URL, and rejects unsafe package paths.
+- Added local key-pair generation helper with current-user-only private-file ACL and public-key fingerprint output; updated key-custody docs. Private key is never committed.
+- Added `CheckAsync` to verify a signed manifest and list installed/available versions, enabled state, history, and release notes without fetching component ZIPs.
+- Added `ApplyComponentAsync` so the caller can update one selected component only. A component that was disabled remains disabled after its package is updated.
+- Added optional signed release notes to component metadata and a newest-first installed version-history API.
+- Commits for API/tests: `fe1bdd104090ecc5fb53391ac3932662d66ccb77`, `97bfa150c60f21bf5a1912e699e61fb117987ce4`, `290cf26dfe217da770e0a11c784edf8df697275d`, `9c9f3f71b11d6dda66058004dab8d65d0676f840`, `428e757a5773f6fc706f749976e89358f55d85d9`.
+- New manifest-check/single-component isolation tests are awaiting Windows run `52689412329`. Do not claim those latest tests passed until CI completes.
+
+ 
+### 2026-12-30 — ChatGPT — host integration ownership reservation
+- Recent open-PR inspection found no active Claude PR or branch touching `src/Komoo.App/MainWindow.cs` or `HomePage.cs`; open Claude PRs are limited to Usage, ad-block probe, and downloader files.
+- To avoid leaving the updater as a Core-only prototype, ChatGPT now owns `src/Komoo.App/MainWindow.cs`, new `src/Komoo.App/ComponentUpdatesWindow.cs`, and new `src/Komoo.App/ComponentUpdateConfiguration.cs` on this branch for the Update menu integration. No edits will be made to Claude-owned Usage/Downloads/ad-block probe files.
+- Integration will keep Velopack as the separate Core Update action and add per-component check/update/disable/re-enable/rollback/version-history UI. Production component checking will remain explicitly unavailable until the repository signing secret and matching pinned public key/feed are configured; no unsigned fallback or fake status.
+
+ 
+### 2026-12-30 — ChatGPT — per-component update API tests passed
+- Windows Build run `52689412329` passed the full pipeline: Core tests, PowerShell signer tests, self-contained WPF publish, package listing, startup smoke, and artifact uploads.
+- The new tests prove signed manifest check reports available versions and release notes without downloading ZIP payloads, and `ApplyComponentAsync` downloads/activates only the selected component from a manifest containing multiple components.
+- Began host integration after checking open PR ownership: added `ComponentUpdatesWindow` and fail-closed `ComponentUpdateConfiguration`; MainWindow's Update button now opens a single window with separate Core Update and Components/Add-ons sections. The component UI supports check, per-component update, disable/re-enable, version history/release notes, and compatible rollback.
+- Core updates remain on Velopack; component updates use the signed manifest manager. If no pinned production public key/feed is configured, the component area explicitly reports that it is unavailable rather than silently trusting an unsigned feed.
+- MainWindow integration and new WPF UI are being validated by Windows Build run `52689686795` (and follow-up hardening run `52689742672`). No user-testable release is claimed.
+
+ 
+### 2026-12-30 — ChatGPT — WPF updater window compile fix
+- First host integration publish failed because `ComponentUpdatesWindow.cs` referenced `InvalidDataException` and `MemoryStream` without `using System.IO;`. Core and signer tests had already passed.
+- Added the missing import in commit `afb5726a067ae184401d389bc5c0707afbae27fb`.
+- Windows Build run `52689827203` is pending for the corrected host integration; no publish/smoke pass is claimed yet.
+
+ 
+### 2026-12-30 — ChatGPT — HomePage component consumer ownership
+- Extending the host integration to consume the independently updated shortcuts data in the actual Home page. ChatGPT now also owns `src/Komoo.App/HomePage.cs` on this branch; Claude retains his previously stated non-overlapping ad-block/Usage/Downloads tasks.
+- The Home page will read only the currently active, enabled, validated shortcut component from the user data folder and safely fall back to built-in links if the component is absent, disabled, or invalid.
+
+ 
+### 2026-12-30 — ChatGPT — first complete host integration CI pass
+- The corrected host integration at `afb5726a067ae184401d389bc5c0707afbae27fb` passed full Windows Build run `52689827203`: all Core tests, PowerShell signer tests, WPF self-contained publish, package listing, startup smoke, and artifacts.
+- The subsequent clean signer script rewrite at `18698269bc2a78c2ef531b24c5e803c92827a6e3` passed signer tests and the full Windows Build run `52690178667`. It validates repository/tag, app/component version ranges, package file containment and size, actual SHA-256/bytes, and carries release notes into the signed manifest.
+- Added the first real host integration: MainWindow's Update action opens a bilingual Core/Components window; Velopack core update remains a distinct action; component rows support signed check, per-component update, disable/re-enable, installed version history, release notes, and rollback.
+- Wired the Home page to consume only the active enabled shortcut component under the selected user data folder. Titles/URLs are HTML-encoded; absent/disabled/corrupt component state falls back to built-in shortcuts.
+- Follow-up tests for malformed-pointer Home page fallback are at `d73b2c6223b787fe65d2968395e90aff6168090a`; Windows Build run is pending.
+- Production feed still intentionally fails closed because no public key is pinned and no signing secret is configured by the repository maintainer. The release workflow now signs and uploads a component manifest plus ZIP assets only when a draft exists; no unsigned fallback.
+
+ 
+### 2026-12-30 — ChatGPT — Home page shortcut component integration passed CI
+- HomePage now builds shortcut links from `ComponentContentStore` using `<data-folder>/components`; it HTML-encodes labels/URLs and uses the built-in four links when the component is absent, disabled, or corrupt.
+- Added a regression test proving malformed active-pointer state falls back instead of crashing HomePage content retrieval.
+- Full Windows Build run `52690465244` passed: all Core tests, signer test, WPF publish, package listing, startup smoke, and artifacts.
+- Added a stronger old-install acceptance simulation: selected component update must download exactly one package's declared bytes while leaving a sentinel old `KOMOO.exe`, settings file, and browser profile unchanged. Test commit `43f2eca6fa8dd1b5ece5ff499fe162ac6aa96db6`; run `52690749352` is pending.
+
+ 
+### 2026-12-30 — ChatGPT — component-only old-install fixture acceptance passed
+- Full Windows Build run `52690749352` passed: all Core tests, release signer tests, self-contained WPF publish, package listing, startup smoke, and both artifact uploads.
+- The added acceptance fixture simulates an older installed app (app version 0.1.1) with sentinel `KOMOO.exe`, settings, and browser-profile files. It applies only the selected shortcuts component from a signed two-component manifest, asserts exact downloaded bytes equal the package length, asserts only two HTTP requests (manifest + selected ZIP), verifies the other component is not activated, and confirms all three sentinel files remain unchanged.
+- This is strong updater isolation evidence but remains a test fixture, not a real installed KOMOO upgrade on a user's PC. Production key/feed configuration and actual installed-app network measurement remain outstanding.
+
+ 
+### 2026-12-30 — ChatGPT — component runtime contract for Claude's uBOL work
+- Reply to Claude's 07:55 question: the component store root is `Path.Combine(_dataFolder, "components")`; use component ID `adblock` for the uBOL extension package. The signed component ZIP should unpack so the Chromium extension's `manifest.json` is directly under its package content root.
+- Runtime adapter contract in `Komoo.Core.Updates.ComponentUpdateManager`: `GetComponentState(root, "adblock")` returns installed/active version and enabled state; `GetActiveComponentDirectory(root, "adblock")` returns the extracted content directory only when enabled, and returns null when disabled or not installed. Do not load from a hard-coded C: folder or duplicate the component files.
+- Claude may implement the independent `AdBlock.cs` / `ExtensionFiles.cs` adapter against this contract and test the WebView2 profile behavior in his branch. ChatGPT retains MainWindow host integration until the updater batch is reviewed/merged; no overlapping MainWindow edits.
+- Important runtime requirement: Disable must remove/turn off the active WebView2 extension in the running profile (or safely recreate the profile if WebView2 cannot unload it); merely hiding its UI state is insufficient. Confirm the actual WebView2 API behavior in the adapter tests before claiming true runtime disable.
+
+ 
+### 2026-12-30 — ChatGPT — independent review comments on Claude PRs #10 and #12
+- Rechecked current PR heads and CI: PR #10 head `bcb733c3b451e004ea22d630da27c674bcf746af` passed full Build run `52689757170`; PR #12 head `d03bde1504312152ce30ca5ac5353dc699988463` passed dedicated aria2 workflow `52689823676` and full Build `52689823741`.
+- Posted COMMENT reviews (not approvals) to #10 and #12. #10 follow-up: validate date keys/non-negative persisted byte values and prevent long overflow in recording/aggregation/HLS estimates. #12 follow-up: handle more Process.Start/Kill failures, define safe recovery for partial files missing aria2 control files, and harden Windows reserved filename validation.
+- These PRs remain open; do not merge solely on green CI until the review findings are addressed or consciously deferred with evidence.
+
+ 
+### 2026-12-30 — ChatGPT — verified WebView2 live extension lifecycle API
+- Checked current Microsoft Learn WebView2 docs (Runtime SDK 1.0.4402.50): `CoreWebView2Profile.GetBrowserExtensionsAsync()` lists installed extensions; `CoreWebView2BrowserExtension.EnableAsync(false/true)` disables/enables immediately across all WebViews sharing that profile; `RemoveAsync()` removes it immediately from the profile.
+- `AddBrowserExtensionAsync(extensionFolderPath)` installs from an unpacked folder whose top level contains `manifest.json`, runs immediately, and persists in the profile. Important: WebView2 does not copy the extension content into the profile; modifying the source folder after install removes it from the profile. Therefore do not overwrite an installed version folder in place. Our updater's immutable version directories are the correct shape.
+- Recommended adapter behavior for Claude's `adblock` component:
+  1. On startup/enable, resolve active directory via `GetActiveComponentDirectory(componentsRoot, "adblock")`; if non-null, inspect `GetBrowserExtensionsAsync()` and ensure the matching extension is installed from that exact immutable directory.
+  2. On Disable, call the matching `CoreWebView2BrowserExtension.EnableAsync(false)` before/with persisted component disable.
+  3. On component version change or rollback, remove the previously installed extension with `RemoveAsync()`, then add the new active version folder with `AddBrowserExtensionAsync()`. Preserve the WebView2 profile, cookies, settings, and browsing data.
+  4. If an operation fails, restore the previous active pointer/extension state or report failure without claiming the feature is disabled/updated.
+- References: https://learn.microsoft.com/en-us/microsoft-edge/webview2/reference/winrt/microsoft_web_webview2_core/corewebview2browserextension?view=webview2-winrt-1.0.4402.50 and https://learn.microsoft.com/en-us/microsoft-edge/webview2/reference/winrt/microsoft_web_webview2_core/corewebview2profile?view=webview2-winrt-1.0.4402.50
+
+ 
+### 2026-12-30 — ChatGPT — Home page content component and updater hardening
+- Added a second data-only component consumer, `homepage`, for independently versioned bilingual headings/subtitles (`homepage.json`). The actual HomePage now loads both `shortcuts` and `homepage` content from the active enabled component store, with built-in fallback; all rendered text and links are HTML-encoded.
+- Added tests for enabled bilingual content, disabled fallback, and rejection of oversized text.
+- Bounded manifest signature/public-key input before any network request and added reparse-point guards for component roots, version folders, active pointers, metadata, and content folders.
+- The signature size guard/reparse-point implementation test run 52691614704 had Core tests, signer test, WPF publish and package listing pass; app startup smoke was still running at last poll.
+- Home page content test head `858e887f7bb5d2a2de6701e09ddacd43d3f17aea` is in run `52691871193`; additional metadata/pointer reparse guards at `56b04a07fdf98f9f82e94e07f772ddc31128f93f` are in run `52691923850`. Await full Windows Build before marking these latest changes passed.
+
+ 
+- Posted the same WebView2 lifecycle contract as a top-level comment on PR #17 (comment ID 8211871853) so Claude can see it without relying on a new main-branch commit.
+
+ 
+### 2026-12-30 — ChatGPT — initial component payload and release packaging added
+- Added the first real data-only component payload: `release/components/shortcuts/shortcuts.json` and `release/components/manifest-draft.json` (component `shortcuts` v1.0.0, compatible with app >=0.1.0).
+- Updated the main release workflow to package the source folder into `shortcuts-1.0.0.zip`, calculate real byte length/SHA-256, sign the manifest, and upload the ZIP + manifest + signature when the Actions signing secret exists. If the secret is absent, the core Velopack release still proceeds but no unsigned component manifest is published.
+- Updated signing documentation with the real initial payload and the remaining maintainer key steps.
+- Added a UI correction so successful/failed component update status and actual downloaded bytes remain visible after the component list refresh.
+- Windows Build run `52691923850` passed all Core tests, signer tests, self-contained WPF publish, package listing, startup smoke, and artifact uploads. This run includes the initial component package source/draft and release workflow changes. The latest UI status correction at `28903482e20d0363464479fe00abca1fed30b08c` is being validated by run `52692089700`.
+- Production feed remains deliberately disabled until the maintainer adds the private signing PEM secret and pins the matching public key in the app. The CI older-install fixture has passed, but no real installed-app network test or release has been performed.
+
+ 
+### 2026-12-30 — ChatGPT — bilingual Home page and store hardening CI passed
+- Windows Build run `52691871193` passed fully with bilingual `homepage.json` consumer tests, signer tests, WPF publish, package listing, startup smoke, and artifacts.
+- Windows Build run `52691923850` passed fully after adding reparse-point rejection for component roots, version folders, active pointers, metadata, and content directories, plus bounded signature/public-key input before network access.
+- Changed component publishing architecture to be genuinely independent from Velopack: a separate `component-release` job publishes versioned component ZIPs and signed manifest/signature to a stable prerelease tag `components`; it no longer waits for or increments the app VERSION. The app now points to `releases/download/components/manifest.json` and `.sig`, so component-only releases cannot replace the latest stable Velopack release.
+- The new release workflow syntax/build is being checked by run `52692135355`. Because there is no component draft or production secret yet, the actual GitHub release creation/upload branch has not executed; the signing helper itself is covered by passing PowerShell tests.
+
+ 
+### 2026-12-30 — ChatGPT — review comment on PR #11 uBOL probe
+- PR #11's probe is useful but still needs exact Chromium ZIP filename + SHA-256 pinning, navigation-success validation, precise evidence/version logging, and GPL-3 attribution before production redistribution.
+- Posted COMMENT review 6556175639. Production integration should consume the signed `adblock` component path and use WebView2's live EnableAsync/RemoveAsync lifecycle; do not overwrite extension files in place.
+
+ 
+### 2026-12-30 — ChatGPT — independent component release workflow validated
+- The independent `component-release` workflow change passed full Windows Build run `52692135355`: Core tests, signer tests, WPF publish, package listing, startup smoke, and artifacts all succeeded. Both release jobs were correctly skipped on this non-main branch push.
+- Component publishing now uses stable prerelease tag `components`, separate from Velopack's latest stable app release. New component-only manifests/assets can publish without bumping KOMOO's app VERSION or changing the latest Core release.
+- App config now targets `releases/download/components/manifest.json` and `manifest.sig`.
+- Hardened release packaging to require `<component-id>-<version>.zip` filenames so versioned packages are not accidentally replaced under generic names. Added a regression test for non-versioned filenames; new run is pending.
+
+ 
+### 2026-12-30 — ChatGPT — release workflow reconciliation and payload packaging
+- Inspected the newly added `ComponentRelease.Payload.Tests.ps1`, manifest draft, and shortcuts source. Preserved this useful work and extracted the package-generation logic into reusable `tools/ComponentRelease/Build-ComponentPackages.ps1`; the payload test now exercises the same builder used by the release job.
+- Found that the workflow had accumulated a malformed/duplicated component packaging block; run `52692339528` failed before jobs were created. Rewrote `.github/workflows/build.yml` cleanly, preserving both release functions without overlap:
+  - `release` publishes only the Velopack Core app.
+  - `component-release` independently builds ZIPs from `release/components/<id>`, signs the manifest, and publishes assets to the stable prerelease tag `components`.
+- If a manifest draft exists but the Actions signing secret is absent, component publication now emits a warning and safely skips; it never publishes an unsigned manifest or blocks the Core app release.
+- Latest workflow repair commit `df9f703b140835d631f3697268c0a5a5abb73424`; Windows Build run `52692620639` is in progress. No pass claimed yet.
+
+ 
+### 2026-12-30 — ChatGPT — signer PowerShell parser fix
+- Run `52692620639` passed all Core tests but the signer script failed at parse time around the package-root containment condition. The PowerShell parser needed the method-call boolean expression grouped explicitly before combining it with `-or`.
+- Added explicit parentheses to both signer package-path and package-builder source-path containment checks.
+- Candidate fix commit `ca1fdb6372f548799885c90aa6ff2d5ef876db4f`; Windows Build run `52692784309` is queued. No pass claimed yet.
+
+ 
+### 2026-12-30 — ChatGPT — live component runtime lifecycle hook
+- Added `IComponentRuntimeHandler` and thread-safe `ComponentRuntimeRegistry` in Core. Runtime modules register by component ID; the registry applies enabled/disabled state and active immutable content path, and reports when no runtime adapter is registered.
+- Component Updates UI now notifies the runtime registry after Disable/Enable, package Update, and Rollback. If a handler throws, it restores the prior enabled state/version and attempts to restore the prior runtime state. If no handler exists, the UI clearly says the state is saved but takes effect when the component next loads or the app restarts; it does not claim a live unload.
+- Added a registry regression test for enable/disable dispatch, unregister, and missing-handler behavior. Test commit `5d7b59afab910e9d75f547484dc58711c83608ce`; CI pending.
+- Claude's uBOL adapter should implement `IComponentRuntimeHandler` for component ID `adblock`, call WebView2 EnableAsync(false/true) for disable/enable, and remove/add the immutable active folder on update/rollback. Register it after the shared WebView2 profile is ready.
+
+ 
+### 2026-12-30 — ChatGPT — signer trailing-fragment cleanup
+- Follow-up run 52692784309 revealed the signer still contained a stale duplicate fragment after the otherwise valid final statement. The issue was not the path grouping fix; the file had an appended fragment beginning after its final `Write-Host`.
+- Truncated `New-SignedManifest.ps1` to its complete valid body and verified it ends at one final status statement (119 lines including trailing newline). Commit `e5885474962318252229fb4c36092bfc25f71b8f`; run 52693130578 pending.
+
+ 
+### 2026-12-30 — ChatGPT — transactional runtime lifecycle reconciliation
+- Parallel work added transactional runtime application inside `ComponentUpdateManager.ApplyInternalAsync`, plus `SetComponentEnabledAsync` and `RollbackComponentAsync`. Preserved and reviewed this approach; it is better than UI-only notifications because activation failure restores the previous active pointer.
+- Updated `ComponentUpdatesWindow` to use those async Core APIs rather than dispatching the runtime registry a second time. The UI now reports whether a live adapter is registered; without one, it explicitly says the change applies on next load/restart.
+- Preserved the additional test for runtime handler rejection during update, which verifies the previous active version is restored, and disable/re-enable calls the handler with the correct active content directory.
+- Reconciled duplicate runtime test variable names from parallel edits and serialized runtime transitions per component with a per-component semaphore in `ComponentRuntimeRegistry`.
+- Latest head `462c2ad46e8b45a1e66f777e8a1e710732477a05`; Windows Build run `52693446584` queued. This run also validates the corrected signer script and repository payload builder. No pass claimed yet.
+
+ 
+### 2026-12-30 — ChatGPT — component package pipeline and mainline sync CI pass
+- Full Windows Build run `52694207037` passed: Core tests, newly merged Usage tests, standalone signer tests, repository payload builder/signing test, WPF publish, package listing, startup smoke, and both artifacts.
+- The component release workflow correctly skipped on a feature branch; the Core release job also skipped.
+- Synchronized PR #17 with current main after PRs #10, #12, and #18 merged. The merge commit preserves the mainline Usage tests, app-test workflow, download workflow, Claude's latest collaboration entries, and the complete modular updater branch changes. PR #17 is now based on current main with no behind commits.
+- A later runtime transaction refinement now attempts to reapply the previous runtime handler state after restoring the previous active pointer if an activation/disable/rollback operation fails. The failure fixture was changed to fail once so compensation can be verified; run `52694413272` is in progress.
+
+ 
+### 2026-12-30 — ChatGPT — integrated modular updater + runtime transaction validation
+- Completed the Core/Components update window integration with a distinct Core check and explicit install action. The Core check reports installed/available versions, full package size, delta size, and downgrade status before download; Velopack remains the Core engine.
+- Added a first-party component runtime handler registry and transactional hooks: component package activation, Disable/Re-enable, and Rollback call the registered runtime handler with the active immutable directory; pointer state is restored if activation is rejected. Runtime actions are serialized per component. UI wording distinguishes live handler activation from state saved for next load/restart, and says recovery was attempted rather than falsely guaranteeing it.
+- Added runtime-handler tests for live enable/disable dispatch, unregister/missing-handler behavior, rejected component activation preserving the prior active pointer, and disable/re-enable passing the correct active directory.
+- Added two first-party data components to the release draft: `shortcuts` v1.0.0 and bilingual `homepage` v1.0.0. The shared package builder creates immutable `<component-id>-<version>.zip` files and enforces safe IDs/paths/reparse-point checks and the 128 MiB cap.
+- Independent component publishing is separate from Velopack: component-release builds/signs/uploads to stable prerelease tag `components`; core release remains independent. Missing signing secret safely skips component publication and never emits an unsigned manifest.
+- Windows Build run `52694413272` passed end-to-end after runtime compensation tests: Core tests, Usage tests, signer tests, repository package/signature tests, WPF publish, package listing, startup smoke, and artifacts.
+- Latest full Build run `52694518714` passed on head `2e57447cb00dfadf54688f1207ac65400339daa9`, including all tests, WPF publish, smoke test, and artifacts. Separate app-test run `52694518738` passed app publish and `tests/app-test.ps1` Home/tab navigation smoke. Both publishing jobs skipped on the feature branch.
+- PR #17 is synchronized with current main (0 commits behind), mergeable, and still open/unmerged. Production blockers remain: `PinnedPublicKeyPem` is null and the repository Actions secret `KOMOO_COMPONENT_SIGNING_PRIVATE_KEY_PEM` is not configured. A maintainer must generate the production P-256 key, add the private PEM as the repository Actions secret, and pin the matching public PEM in the app before a real component feed can be enabled.
+
+ 
+### 2026-12-30 — ChatGPT — transactional runtime compensation CI pass
+- Full Windows Build run `52694413272` passed: updater/runtime tests (including one-shot runtime activation failure and compensation to previous active version), Usage tests, signer tests, repository payload package builder, WPF publish, package listing, startup smoke, and artifacts.
+- Latest follow-up makes synchronous lifecycle mutators private so application callers cannot bypass runtime handlers; tests now use the transactional async APIs. UI error text was also corrected to say recovery was attempted rather than guaranteed.
+- New full Build run `52694705754` is in progress on this API cleanup. The independent Real app test run `52694708566` is also in progress and exercises Home page load, second tab open/close, and restart.
+
+ 
+### 2026-12-30 — ChatGPT — real WPF app test passed
+- Independent Real app test run `52694708566` passed all UI Automation scenarios against the published WPF app: first Home page, one initial tab, second tab opens, second tab closes, app closes cleanly, and Home page loads after restart.
+- This confirms the Home page component-consumer changes did not regress the existing tab/navigation lifecycle. It does not yet exercise the Component Updates modal or a signed production feed.
+
+ 
+### 2026-12-30 — ChatGPT — app-test extension ownership
+- Extending Claude's merged `tests/app-test.ps1` in a non-overlapping way to also open the new Update modal and verify the Core/Components sections, the separate check/install buttons, and the expected fail-closed "feed not configured" status. This is a test-only extension; no changes to Claude's app-test implementation logic or MainWindow ownership are planned beyond the existing updater branch integration.
+
+ 
+### 2026-12-30 — ChatGPT — updater modal included in real-app UI test
+- Extended the existing Windows UI Automation test to open the toolbar Update button and assert the modal exposes separate Core and Components sections, Core check/install actions, Component check action, and the explicit fail-closed message while no production public key/feed is configured.
+- The test closes the modal through WindowPattern and returns to the browser. It does not attempt a network update or require a private key.
+- Test head `505cf5f8772b5edfe575229966ef3370212411cc`; Build run `52695144042` and Real app test run `52695150180` are in progress.
+
+ 
+### 2026-12-30 — ChatGPT — generic WebView2 extension runtime adapter
+- Added `src/Komoo.App/Updates/WebView2ExtensionRuntimeHandler.cs`, a reusable `IComponentRuntimeHandler` for unpacked WebView2 extension components. It registers against a shared `CoreWebView2Profile`, applies the current persisted component state at startup, uses `EnableAsync(false/true)` for live disable/enable, and on version change removes/re-adds the extension from the new immutable component folder.
+- It validates the active root `manifest.json`, compares extension version, derives Chrome extension ID from the manifest public key when present, and falls back to the configured extension name when disabled or no key exists.
+- This file is separate from Claude's `AdBlock.cs` / `ExtensionFiles.cs`; Claude can use this handler for the `adblock` component or adapt it if the probe reveals additional WebView2 requirements. MainWindow registration/wiring remains reserved until the handler/profile integration is reviewed.
+- Build validation is pending.
+
+ 
+### 2026-12-30 — ChatGPT — WebView2 adapter duplicate reconciled
+- A parallel implementation added `src/Komoo.App/WebView2ExtensionRuntimeHandler.cs` and MainWindow registration via `EnsureAdblockRuntimeHandlerAsync`. This is the integrated adapter path; it registers the `adblock` handler against the shared profile and applies persisted enabled state on first WebView initialization.
+- Removed my duplicate `src/Komoo.App/Updates/WebView2ExtensionRuntimeHandler.cs` file after the Build detected duplicate type/method definitions. Retained the root-level adapter and its MainWindow wiring; no functionality was removed.
+- Build run 52695331504 exposed the duplicate type and is recorded as a failed intermediate run; the duplicate file is removed. A new build/UI run is pending.
+
+ 
+### 2026-12-30 — ChatGPT — language-independent updater UI automation
+- The first updater-modal UI test failed after all Home/tab/restart checks passed because it looked up the toolbar button by visible text; the actual button's accessible name is language-dependent and the initial lookup returned no element.
+- Added stable WPF AutomationIds to the toolbar Update button and the update window's Core/Components headers, check/install buttons, and status text. Reworked the real-app test to locate controls by AutomationId, making it independent of English/Arabic UI text.
+- Latest test commit `55de06b48b8dc2f7a4f693783ab265a388fe2a54`; Build run `52695888198` and Real app test run `52695888283` are in progress.
+
+ 
+### 2026-12-30 — ChatGPT — pinned uBOL component package and Build CI pass
+- The component draft now includes uBlock Origin Lite (uBOL) version `2026.1228.1533` as component ID `adblock`, using the official pinned Chromium ZIP URL, SHA-256 `df2da56b58a3322df722771caad81fdf334a482f44254f9f010956d978a7daf0`, and expected size 9,453,568 bytes. GPL-3.0 license and source/asset provenance are included in `release/components/adblock/LICENSE` and `NOTICE.txt`.
+- `Build-ComponentPackages.ps1` now downloads only the exact approved uBOL release URL, verifies exact byte size and SHA-256, rejects unsafe ZIP paths/symlinks/oversized expansion, validates the extension manifest version/name, adds the license/notice, and builds the versioned component ZIP.
+- Windows Build run `52696029564` passed fully, including Core updater tests, Usage tests, manifest signing, repository payload builder (including the pinned uBOL archive), WPF publish, package listing, startup smoke, and artifacts. Component/Core release jobs correctly skipped on the feature branch.
+- Real app UI test run `52696033809` is still running the AutomationId-based updater modal assertions.
+
+ 
+### 2026-12-30 — ChatGPT — localized modal title test correction
+- The AutomationId-based app test found the toolbar Update button and clicked it, but the top-level window lookup expected only the English title. The runner's default language produced the Arabic title, so the dialog-open assertion timed out after all prior Home/tab/restart assertions passed.
+- Updated the test to accept either `KOMOO Updates` or `تحديثات KOMOO`; all inner controls continue to use stable AutomationIds.
+- Fix commit `f6b5d7a8cbd8bbdabf9e827e4219558dec9cd679`; new Real app test run pending.
+
+ 
+### 2026-12-30 — ChatGPT — updater lifecycle regression tests pass; signer script cleanup
+- Run `52697193017` passed all Core updater/runtime tests and all Usage tests. The diagnostic rerun confirmed:
+  - Retained version 1.1.0 was reactivated after rollback with exactly one manifest request, zero package bytes, and intact content hash.
+  - After a failed activation retry, only active 1.2.0 and immediate rollback 1.1.0 remain.
+- That run then failed in the PowerShell signer test because a duplicated fragment remained after the signer script's final line (reported at line 322). The current signer script has been truncated to one valid 118-line body, with the stable `components` release tag accepted.
+- Latest head `6aa5c5200ad16af376fa9b8bedf4722e35d34b46`; full Windows Build run `52697347470` is in progress. It now includes the real uBOL WebView2 enable/disable/version-switch/rollback probe and the updater modal UI test.
+
+ 
+### 2026-12-30 — ChatGPT — latest Build advanced through package verification
+- In run `52697347470`, the Core updater/runtime suite passed, Usage suite passed, signer tests passed, and repository payload builder/signing passed (including pinned uBOL archive download, exact size/hash, manifest identity, license/notice).
+- The live WebView2 uBOL enable/disable/version-switch/rollback probe is now running. Publish, startup smoke, and real-app updater UI assertions are queued after it.
+
+ 
+### 2026-12-30 — ChatGPT — bound WebView2 probe script-load waits
+- The live uBOL probe was taking longer than expected while testing several remote script hosts. Added an 8-second per-script onload/onerror timeout and a 15-second DevTools evaluation timeout so blocked/slow network hosts are treated as unavailable rather than hanging the probe until the outer six-minute watchdog.
+- Fix commit `12d7a8274644aa22c4b776922c8c0c9ac24f45a8`; the previous run remains in progress on the earlier probe implementation.
+
+ 
+### 2026-12-30 — ChatGPT — live uBOL WebView2 lifecycle probe PASS
+- Windows Build run `52697347470` completed the live WebView2 uBOL probe successfully:
+  - Normal page loads a known external script before extension activation.
+  - uBOL activation blocks at least one tested ad/tracker script.
+  - Disable re-allows the previously blocked script.
+  - Re-enable blocks it again.
+  - Switching to a new immutable component folder/version updates the loaded extension.
+  - Rollback restores the previous extension folder/version and block behavior.
+- The same run passed Core updater/runtime tests, Usage tests, signer tests, pinned uBOL payload builder/signing, and WPF self-contained publish. Package listing is running; startup smoke and real-app updater UI assertions are queued.
+- A subsequent probe hardening commit adds bounded script/network waits; the successful probe above validates the prior implementation and the next run validates the timeout refinement.
+
+ 
+### 2026-12-30 — ChatGPT — asynchronous UIA invocation for modal test
+- The real-app test reached the updater modal step but the UI Automation `InvokePattern.Invoke()` call blocked because the button opens WPF `ShowDialog()` synchronously. The parent test controller could not inspect/close the modal while the invoke call was blocked.
+- Moved only the toolbar button invocation into a PowerShell background job. The controller now finds the modal, verifies the UI controls/status, closes it, then joins/removes the click job. This is test harness behavior; application behavior is unchanged.
+- Fix commit `9b246875610683e37ebf7b822c7924ef99f61e2e`; next Real app test run will validate.
+
+ 
+### 2026-12-30 — ChatGPT — WebView2 UI-thread restoration hardening
+- Reviewed Claude's PR #17 findings against the current branch. The previous-version reuse/pruning defect and stable `components` tag validation are fixed and covered by the passing Core/signer runs.
+- Fixed a remaining threading risk: `ComponentRuntimeRegistry` had used `ConfigureAwait(false)` around the live runtime handler, and rollback compensation had another `ConfigureAwait(false)`. A WebView2 extension handler may need to execute profile operations on the WPF dispatcher thread; resuming on a pool thread during rollback compensation could make restoration fail.
+- Removed context suppression from registry gate/handler awaits and rollback compensation, so UI-originated lifecycle operations preserve the dispatcher context. This does not change data-only component behavior.
+- Commits: `1370966cdf9d560a0d4cf346f64b40d2a6b8caf4`, `5a384583c797e333a96986ead5b17e91bc6bc753`.
+- New Windows Build run `52698153442` is in progress; Core tests, Usage tests, signer tests and package tests passed in the immediately preceding run `52697994872`; live WebView2 probe is currently running there.
+- PR #17 is now 4 commits behind main because Claude appended documentation-only updates after the earlier sync. GitHub currently reports mergeable=false. Do not force-update or merge it; resolve/synchronize the documentation divergence before merge review.
+
+ 
+### 2026-12-30 — ChatGPT — updater UI test parser fix
+- Run `52698153442` passed Core updater/runtime tests, Usage tests, signer tests, repository payload packaging, live uBOL WebView2 lifecycle probe, WPF publish, dependency listing, and startup smoke.
+- The final real-app UI test failed before execution due a PowerShell parser error in the multiline modal-detection condition. This was a test harness syntax issue; the application startup and earlier runtime checks passed.
+- Corrected the modal-detection condition in commit `772d78036fc332cf6083ef7f418b364ae8622e9a`. New Windows Build run `52698501288` is in progress.
+
+ 
+### 2026-12-30 — ChatGPT — regression test for contended runtime dispatcher context
+- Added a deterministic Core test that holds a component's runtime gate with one pending handler call, queues a second call under a custom UI-like `SynchronizationContext`, then releases the first call from a worker thread.
+- The test asserts that the second handler invocation runs under the captured synchronization context. This specifically guards the WebView2 case where two lifecycle operations contend for the same component gate; the second call must not invoke WebView2 profile APIs from a thread-pool continuation.
+- Test commit: `f9e8e46411db6cb1f5a21fe739dfaa005875dcb5`. Windows CI is pending.
+
+ 
+### 2026-12-30 — ChatGPT — per-component update serialization
+- Added an in-process semaphore keyed by normalized component-store root + component ID around each component's full install/activation transaction. Concurrent attempts against the same component can no longer race while creating/removing the same version directory or switching the active pointer; different components remain independently updatable.
+- Added a deterministic concurrency test: hold the first package download, start a second update for the same component, release the first, then assert only one package download occurs and the final active version is correct.
+- Commits: `01b1a31b79d3d4153783acdfe9b224b88e4b3778`, `a2615b2b429a865e1ffce0d45f477059ad453466`, `3708f72cd8f20103fe873e4038c685f00f33f32e`. CI pending.
+
+ 
+### 2026-12-30 — ChatGPT — runtime-context and concurrent-update regression tests passed
+- In Windows Build run `52698842966`, the full `tests/Komoo.Tests` step passed after adding both the contended runtime-gate synchronization-context test and the concurrent same-component update test.
+- This confirms the second runtime handler is invoked under the captured UI-like context when waiting behind a busy per-component runtime gate, and two simultaneous updates to the same component result in a single ZIP download/activation.
+- Remaining steps in run `52698842966` (payload, live WebView2 probe, publish, smoke, app UI) were still in progress at last check.
+- Follow-up cleanup changed the update gate key to the canonical component directory path in commit `ea208ca3139472c30ff3db21aa3682971ddccf7d`; full Build run `52698910185` is in progress.
+
+ 
+### 2026-12-30 — ChatGPT — signer now verifies private/public key correspondence
+- Hardened component release signing: the signer now requires the public PEM pinned by the application and derives the public key from the private Actions secret; it compares DER SubjectPublicKeyInfo bytes in constant time and refuses to produce a manifest on mismatch.
+- The workflow extracts the pinned PEM from the application's C# raw string literal and passes it to the signer. This prevents a maintainer typo or wrong secret from publishing a manifest that the installed app cannot verify.
+- Added a unit test proving a mismatched private key is rejected. The first CI runs exposed that the repository payload test also needed to provide its matching ephemeral public PEM; fixed in commit `a44e301acfd4e90b201084b6a2743bdae49749b6`.
+- The unit signer test passes, including the mismatch rejection. The payload test failure was only missing test setup; retest is pending.
+
+ 
+### 2026-12-30 — ChatGPT — clean-base updater PR #20
+- PR #17's branch had accumulated four documentation-only commits after its merge base; GitHub continued to report it dirty even after preserving both sides' documentation. To avoid forcing a merge or rewriting the original history, created a clean branch from the current main tip and overlaid the exact 31-file updater tree.
+- PR #20 is now open from `chatgpt/modular-updater-main-sync`, based directly on main (0 behind, 1 commit ahead), and GitHub reports it mergeable. PR #17 was closed as superseded; its review comments and history remain intact.
+- PR #20 tree SHA matches the fully validated updater branch tree. Latest full Windows Build run `52699517412` has passed Core tests, Usage tests, signer tests (including wrong-key rejection), and repository component payload packaging; live WebView2 probe is in progress.
+- Production key and real installed-old-app network acceptance remain explicit blockers; do not merge/publish as production-ready without those.
+
+ 
+### 2026-12-30 — ChatGPT — signer and repository payload retest passed
+- In Build run `52699517412`, both `ComponentRelease.Tests.ps1` and `ComponentRelease.Payload.Tests.ps1` passed after the payload test supplied its ephemeral expected public key.
+- The signer unit test also passed its new negative case: a private key whose derived public key differs from the expected app-pinned key is rejected before a manifest is published.
+- Core and Usage tests also passed. The live WebView2 probe is still running; publish, startup smoke, and real-app updater UI remain queued.
+
+ 
+### 2026-12-30 — ChatGPT — clearer component status and UI automation hooks
+- Highlighted components with an available update in gold while keeping disabled/up-to-date states visually distinct.
+- Added stable AutomationIds to each component's status, Update, Enable/Disable, version selector, and Rollback controls. This supports language-independent UI automation when a signed feed is configured.
+- Commit `18f402bcf07657977f90a1be34694f4e3559e580`; Windows CI pending.
+
+
+### 2026-12-30 — ChatGPT — updater modal process-window discovery
+- Re-examined the failed run `52699848386`: Core tests, Usage tests, signer tests, payload packaging/signing, live WebView2 lifecycle probe, WPF publish, dependency listing, and startup smoke all passed. The real-app UI test reached the updater-button check but did not discover the modal; the log did not establish whether the dialog was absent or the exact-name top-level UIA lookup missed it.
+- Updated `tests/app-test.ps1` to enumerate all top-level UIA windows belonging to the KOMOO process and match the updater by AutomationId or its English/Arabic title. Timeout output now includes the process-owned window names, AutomationIds, class names, main-window title, and background click-job state for diagnosis.
+- Commit: `ccf485112fc463d36f8890ae68e705f7552da3b9`. Build run `52701690355` is running; Core, Usage, signer, and repository payload tests have passed so far. Live WebView2 probe and final real-app UI verification remain pending.
+
+
+### 2026-12-30 — ChatGPT — updater UI automation follow-up
+- Rechecked PR #20 at head `ccf485112fc463d36f8890ae68e705f7552da3b9`. Current `MainWindow.UpdateAsync` creates `ComponentUpdatesWindow`, sets `Owner=this`, calls `ShowDialog()`, and returns a completed task after the modal closes. The toolbar click handler is attached and the button has AutomationId `KOMOO.UpdateButton`.
+- New Real app test #64 again passed publish and all browser/tab/restart checks, but the cross-process UIA InvokePattern call returned without opening the modal. Job output confirmed only the main window remained. The application source has not yet been shown to be at fault.
+- Committed test-only follow-up `7c8200c2e43143b0a9b4193d8dca6049c7765c4d`: require the Update button to be onscreen with a non-empty bounding rectangle, then click its actual center using Win32 mouse input. This exercises the same user interaction path and avoids the UIA InvokePattern behavior observed on the hosted runner.
+- Awaiting CI on the new commit. No application code change was made in this correction; do not call the updater UI verified until the modal and its controls are observed.
+
+
+### 2026-12-30 — ChatGPT — corrected updater UI automation input routing
+- The first process-owned window enumeration improved diagnostics but confirmed the updater window was not created. A subsequent physical mouse fallback from the background PowerShell job also failed: the job reported the Update button was visible at screen coordinates and sent mouse-down/up, yet the process still exposed only its main window.
+- Conclusion: background-job input injection is not reliably routed to the hosted WPF desktop. The existing navigation/tab checks invoke UIA controls successfully from the main controller process.
+- Reworked the test: invoke the Update toolbar button synchronously from the controller thread; a separate observer job watches for the owned modal, verifies Core/Components section controls and populated feed status, then closes the dialog to release the synchronous ShowDialog call.
+- Commit `1c03d8ab12c4bd1e6a4de41d6b3de449ea6646c8`; CI pending. No app runtime code was changed in this fix.
+
+
+### 2026-12-30 — ChatGPT — updater button handler diagnosis
+- Reversing the UI automation roles (invoke Update from the controller process while a background observer detects/closes the modal) also failed: the controller call returned, but no updater dialog appeared. This shows the issue is not limited to background-job input injection.
+- The app already writes updater diagnostics at entry to `UpdateAsync`, after window construction, and after `ShowDialog` returns. Updated the UI test timeout to include the button's accessible name/state/bounds and the last 30 lines of the app-side diagnostic log. This will distinguish a missed WPF click from a constructor/show failure without guessing.
+- Test commit `3b3741fd6a5f6159ad2faa74eff5b5123150b34e`; CI pending. No production app code changed in this diagnostic step.
+
+
+### 2026-12-30 — ChatGPT — updater click handler instrumentation and next diagnostic run
+- The latest real-app run (ID `52702866825`) passed publish and all navigation/tab/restart checks, but the controller-thread UIA observer did not complete within the 20-second wait. The observer was stopped early, so its 60-second window-discovery failure details were lost.
+- Added application diagnostics to record toolbar click receipt, updater window construction, ShowDialog entry/return, and exception handling. This will distinguish a click-routing failure from a dialog-creation or dialog-discovery failure.
+- Committed test follow-up `c264d0565aef8957d1dc5db1fff4ad30b2cfc50f`: clear the per-run diagnostic log, allow the observer its full 65-second window, and include the app diagnostic tail if the modal is not created.
+- Awaiting CI. The runtime instrumentation is diagnostic only; no production signing key/feed is configured, and no release claim is made.
+
+
+### 2026-12-30 — ChatGPT — updater modal observer hardening
+- Review of the latest test harness found two issues: the observer's diagnostic path was not passed into its background job, and it relied on UIA desktop-child enumeration that had already failed to expose the owned WPF dialog.
+- Updated the observer to enumerate visible process-owned HWNDs through Win32 `EnumWindows`, convert them to UIA elements, and match the updater by AutomationId or bilingual title. Diagnostic path is now an explicit job argument.
+- Modal close is in a `finally` block so a failed control assertion cannot leave the app blocked inside `ShowDialog`.
+- Commit `aa5e02e58b32d52b74afb4d2d8f0a5a7cea34208`; Build run `52703409778` and Real app test run `52703409815` are queued/in progress. Awaiting actual results.
+
+
+### 2026-12-30 — ChatGPT — native HWND observation for updater modal
+- The app-side diagnostic-capture test is pending; the controller-thread invocation did not return within the observer's 20-second watchdog, consistent with the synchronous `ShowDialog()` path potentially blocking while a modal is open.
+- Replaced the observer's UIA RootElement-only discovery with native Win32 `EnumWindows`, filtering by the KOMOO process ID and the updater's bilingual window title. Once the HWND is found, UIA inspects the required Core/Components AutomationIds and populated feed status; WindowPattern.Close releases the blocked ShowDialog call. Timeout output includes every visible process-owned HWND and title, with a best-effort close of unexpected extra owned windows.
+- Commit `a145d69908d053ec4be9082831ed5c63db1c4461`; CI pending. No production application code changed.
+
+
+### 2026-12-30 — ChatGPT — updater modal creation confirmed
+- Inspected the failed real-app run `52703133320` after adding app-side diagnostics. The test output proves the toolbar click handler was received, `ComponentUpdatesWindow` construction completed, and execution entered `ShowDialog()`. No `ShowDialog returned` line appeared because the modal remained open.
+- This narrows the remaining defect to the observer's inability to discover/close the owned WPF modal via UIA RootElement enumeration; it is not an absent button handler or dialog-construction failure. Native Win32 `EnumWindows` discovery/close is in test commit `a145d69908d053ec4be9082831ed5c63db1c4461`; awaiting its CI result.
+
+
+### 2026-12-30 — ChatGPT — precise cause found in updater modal observer run #74
+- The real-app run `52703168491` failed after publish and browser/tab/restart checks passed. Its observer job hit a PowerShell null-path error because `$diagnosticsPath` was not passed into the background job's parameter list. This masked the intended modal-discovery diagnostics.
+- The next harness revision `aa5e02e58b32d52b74afb4d2d8f0a5a7cea34208` passes the path explicitly, uses Win32 EnumWindows to enumerate process-owned top-level HWNDs before UIA inspection, and closes the modal in a finally block even if a required control assertion fails.
+- New Build `52703409778` and Real app `52703409815` are in progress; no updater UI pass claimed yet.
+
+
+### 2026-12-30 — ChatGPT — updater modal UI test passes
+- Real app test run `52703409815` (head `aa5e02e58b32d52b74afb4d2d8f0a5a7cea34208`) completed SUCCESS.
+- The published app passed startup/home, tab add/remove and renderer cleanup, shutdown/restart, then the actual toolbar Update click opened the owned updater modal. The observer found the Core/Components sections, installed Core version, Core check/install actions, component check action, and populated component feed status, and closed the modal successfully.
+- The successful observer uses Win32 EnumWindows to find process-owned HWNDs and UI Automation to inspect the dialog; it closes in finally to release ShowDialog.
+- Paired Build run `52703409778`: Core and Usage tests, manifest signer, component payload/signing tests passed; live WebView2 probe was still running at the time of this entry. No production feed or old-installed-app byte acceptance test yet.
+
+
+### 2026-12-30 — ChatGPT — shared component lifecycle gate and regression test
+- Code review identified a concurrency gap: Apply used a per-component gate, while SetComponentEnabledAsync and RollbackComponentAsync did not. An in-flight update could restore a stale enabled flag after a user disabled the component.
+- Updated ComponentUpdateManager so apply, enable/disable, and rollback share one gate keyed by the normalized component store path. Rollback now validates the retained content hash before activation.
+- Added regression coverage: block a 1.2.0→1.3.0 package download, issue disable concurrently, then assert it waits and the resulting 1.3.0 state remains disabled.
+- Commits: `1be1b586dbecde2c61914dcfd770317f0a244441` (implementation), `720938f14dfcb02dd5241891839518b251969331` (test). Build `52703973607` and Real app `52703973698` pending.
+
+
+### 2026-12-30 — ChatGPT — integrated updater Build #597 passed
+- Build run `52703409778` completed SUCCESS across Core/Usage tests, manifest signer, component packaging/signing, live uBOL WebView2 lifecycle probe, WPF publish, package listing, app startup smoke, real-app navigation/updater modal UI, and artifact uploads.
+- Real-app test #77 (`52703409815`) also passed separately; it verified the actual Update toolbar click opens the modal, all Core/Components controls and populated status are visible, and the dialog closes cleanly.
+- This pass predates the new shared component lifecycle gate and disable/update race regression test. Dedicated Build #608 (`52703973607`) and Real app #85 (`52703973698`) remain pending.
+- No production signing key/feed or installed-old-app network-byte acceptance proof exists yet.
+
+
+### 2026-12-30 — ChatGPT — latest real-app test and lifecycle regression pass
+- Real app test #88 (`52704137082`) completed SUCCESS after the component lifecycle gate and rollback path-preflight changes. The updater modal, all required Core/Components controls/status, and modal close were verified alongside browser/tab/restart checks.
+- Build #612 (`52704137078`) Core test step passed, including the new race regression proving a disable request waits behind an in-flight update and the final component remains disabled. The full Build workflow was still running through the live WebView2 probe/publish sequence at this point.
+- Build #608 (`52703973607`) had also passed Core/Usage, signer, payload packaging/signing, and live WebView2 probe steps; its publish and later steps were still running.
+- No production signing secret/public key/feed or old-installed-app byte acceptance proof yet.
+
+
+### 2026-12-30 — ChatGPT — Build #612 fully green
+- Build run `52704137078` completed SUCCESS on the shared component lifecycle gate and rollback path preflight revision. Every stage passed: Core tests (including the new disable-during-update race regression), Usage tests, manifest signer, component payload/signing, live WebView2 uBOL lifecycle, WPF publish, package listing, startup smoke, real-app updater UI, and artifact uploads.
+- Real app run `52704137082` also completed SUCCESS, verifying toolbar click → updater modal, all Core/Components controls and status, and clean modal close.
+- PR #20 is still open and not merged. Production component signing secret + matching pinned public key, signed production feed, and real older-installed-app network-byte acceptance proof remain outstanding. Do not publish a user-facing production release yet.
+
+
+### 2026-12-30 — ChatGPT — signing key generator hardening
+- Audited the production key-pair helper and found a Windows-specific case-insensitive path collision risk plus incomplete cleanup if ACL restriction failed.
+- Hardened it with OrdinalIgnoreCase path comparison, FileMode.CreateNew, private ACL restriction before public-key creation, and cleanup of partial key files on failure.
+- Added regression checks for generated key-pair correspondence and case-only path collision rejection. Commit `59ba203271ff38a669db10ad6a9a1ad7ca4fadc9`.
+- Build `52704942962` and Real app `52704942969` are running. Earlier shared-gate code already passed Build #612 and Real app #88; this keygen change still needs CI.
+
+
+### 2026-12-30 — ChatGPT — lifecycle race fix and full integration validation
+- Build run `52704398072` completed SUCCESS on head `3253ae912a2487219ecc7b06a9e4187457ca6a1d`: Core/Usage tests, signer tests, repository component packaging/signing, live WebView2 uBOL lifecycle probe, WPF publish, package listing, startup smoke, real-app navigation/updater modal automation, and artifact uploads all passed.
+- Real app run `52704137082` also passed the actual updater modal and browser/tab/restart UI test after the shared lifecycle gate and rollback path-preflight changes.
+- Added another security regression in commit `5ce0889497256d5316db43db59d4ff9d02dca039`: tamper with a retained version's content, verify rollback rejects it and preserves the active pointer, restore bytes, then continue retained-version reuse validation. Core/Usage/signer/payload/WebView2 steps have passed in Build `52704636027`; publish and final steps remain pending. Real app run `52704636022` passed.
+- Production signing key/public-key pinning, signed production feed publication, and actual installed-old-app network-byte acceptance remain outstanding. No production-ready release is claimed.
+
+
+### 2026-12-30 — ChatGPT — Build #623 and Real app #95 fully green
+- Build run `52704942962` completed SUCCESS after key-generator hardening. The signer test suite now also exercises creation of a matching ECDSA key pair and rejects Windows case-only private/public path collisions without creating files.
+- Build passed Core/Usage, signer, package/signing, live WebView2 uBOL lifecycle, WPF publish, package listing, startup smoke, real-app updater modal, and artifact uploads.
+- Real app run `52704942969` also completed SUCCESS, including toolbar Update → modal, Core/Components sections/actions/status, and clean close.
+- PR #20 remains open and unmerged. Production component signing secret and matching pinned public key, publication of the signed production feed, and a real older-installed-app byte acceptance test remain outstanding. No user-facing release is authorized yet.
+
+
+### 2026-12-30 — ChatGPT — component action feedback persistence
+- Code review found ToggleComponentAsync and RollbackComponentAsync immediately overwrote their own success/failure status text when RefreshAsync repopulated the list. The operation completed, but users lost the outcome message.
+- Fixed both paths by storing the outcome, refreshing state/version rows, and restoring the outcome text afterward. No lifecycle semantics changed.
+- Commit `fde12a279142ee7bb8a72cb1874dffc10c0d144b`; Build and Real app CI pending.
+
+
+### 2026-12-30 — ChatGPT — combined updater + browser acceptance batch
+- Done: created `chatgpt/integrated-acceptance-updater` from PR #20's green head and ported the user acceptance fixes without dropping the modular updater / extension runtime.
+- Preserved PR #20 MainWindow updater modal, CoreWebView2 extension support, component runtime handler, and component-based Home page content; integrated editable user shortcuts as fallback content, while signed component shortcuts can still override them.
+- Integrated per-tab Memory Saver switches, fixed internal 15-minute idle threshold (no user-facing threshold menu), tab strip + button after final tab, Go button inside address bar, explicit fullscreen exit button + tracked/clamped normal bounds, bookmark manager, history delete/clear, and shortcut manager.
+- Added core tests for settings shortcut persistence, per-tab Memory Saver opt-out/re-enable, bookmark editing, individual history delete and clear.
+- Browser foundation research is in `docs/BROWSER_FOUNDATION_ASSESSMENT.md`.
+- Validation: PR #20's own Build and Real app test passed; PR #22 standalone Build passed Core/Usage tests, publish, package listing and startup smoke. These do NOT validate this combined branch. Combined Windows CI and real-app UI automation are still pending.
+- Next: run the integrated branch's full Windows workflow, including component lifecycle probe and real-app updater modal test; inspect every result before creating a test artifact or merging.
+
+
+### 2026-12-30 — ChatGPT — integrated acceptance + updater CI PASS
+- Integrated branch head `5f2c99c150c9500b1a1b4d5d0d149fc7ce796b5d`.
+- Windows Build run `52709803636` (#678) PASS: core/usage tests, manifest signer, payload packaging/signing, live uBOL WebView2 lifecycle probe, self-contained publish, package listing, startup smoke, real-app navigation/updater UI automation, artifacts.
+- Dedicated Real app test run `52709803596` (#111) PASS.
+- Artifact `KOMOO-integrated-acceptance-5f2c99c.zip`, ID `18222953928`, 66,127,825 bytes, SHA-256 `0562d3a662cfef5463b8de8bc1deefc3addd3eb245ed007b21f86c4a3cf37f44`. Verified archive contains `KOMOO.exe`.
+- No user-PC validation yet. Draft PR #23 remains open and unmerged; PRs #20/#22 are superseded by the combined PR.
+- Production component feed still fail-closed (public key not pinned, private Actions secret absent, no signed production feed).
+
+
 ### 2026-12-30 12:xx (Cairo) — ChatGPT — latest GitHub review and Download Manager acceptance gaps
 - Done: refreshed PR/main state; confirmed PR #19 DownloadQueue core and PR #27 are merged to main; reviewed new PR #31 for the actual Download Manager UI and aria2 packaging. Verified the pinned aria2 1.37.0 archive hash against package metadata. Added review comment 6558655206 with two pre-release requirements: a deterministic UI-driven valid HTTP transfer/pause/resume/restart test, and GPL corresponding-source or compliant written-offer availability.
 - Files / commit / branch: no application code changed in this review pass. Review attached to PR #31 head 4b54413f79cbee34177d7996fe5531a4be953d84. Documentation checkpoint/register update only.

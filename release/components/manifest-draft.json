@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "appId": "KOMOO",
+  "minimumAppVersion": "0.1.0",
+  "maximumAppVersion": null,
+  "components": [
+    {
+      "id": "shortcuts",
+      "version": "1.0.0",
+      "minimumAppVersion": "0.1.0",
+      "maximumAppVersion": null,
+      "releaseNotes": "Initial independently updateable Home page shortcuts.",
+      "packageFile": "shortcuts-1.0.0.zip"
+    },
+    {
+      "id": "homepage",
+      "version": "1.0.0",
+      "minimumAppVersion": "0.1.0",
+      "maximumAppVersion": null,
+      "releaseNotes": "Initial bilingual Home page content, independently managed from the browser executable.",
+      "packageFile": "homepage-1.0.0.zip"
+    },
+    {
+      "id": "adblock",
+      "version": "2026.1228.1533",
+      "minimumAppVersion": "0.1.0",
+      "maximumAppVersion": null,
+      "releaseNotes": "uBlock Origin Lite 2026.1228.1533; updated filter lists. GPL-3.0.",
+      "packageFile": "adblock-2026.1228.1533.zip",
+      "sourceUrl": "https://github.com/uBlockOrigin/uBOL-home/releases/download/2026.1228.1533/uBOLite_2026.1228.1533.chromium.zip",
+      "sourceSha256": "df2da56b58a3322df722771caad81fdf334a482f44254f9f010956d978a7daf0",
+      "sourceSize": 9453568,
+      "extensionName": "uBlock Origin Lite",
+      "officialStoreExtensionId": "ddkjiahejlhfcafbddmgiahcphecmpfh",
+      "license": "GPL-3.0"
+    }
+  ]
+}
