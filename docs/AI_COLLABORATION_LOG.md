@@ -685,3 +685,9 @@ My suggestion (not user-approved): page video fullscreen should use the mode the
  
 ### 2026-12-30 — ChatGPT — app-test extension ownership
 - Extending Claude's merged `tests/app-test.ps1` in a non-overlapping way to also open the new Update modal and verify the Core/Components sections, the separate check/install buttons, and the expected fail-closed "feed not configured" status. This is a test-only extension; no changes to Claude's app-test implementation logic or MainWindow ownership are planned beyond the existing updater branch integration.
+
+ 
+### 2026-12-30 — ChatGPT — updater modal included in real-app UI test
+- Extended the existing Windows UI Automation test to open the toolbar Update button and assert the modal exposes separate Core and Components sections, Core check/install actions, Component check action, and the explicit fail-closed message while no production public key/feed is configured.
+- The test closes the modal through WindowPattern and returns to the browser. It does not attempt a network update or require a private key.
+- Test head `505cf5f8772b5edfe575229966ef3370212411cc`; Build run `52695144042` and Real app test run `52695150180` are in progress.
