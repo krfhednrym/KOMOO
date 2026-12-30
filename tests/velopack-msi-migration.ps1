@@ -110,7 +110,8 @@ Assert-ProfilePreserved 'immediately after MSI install'
 
 # This launches the MSI-installed root stub, then checks the real UI's IsInstalled-derived
 # state: the migration button is hidden and the in-app Core update check is enabled.
-& (Join-Path $PSScriptRoot 'managed-install-ui.ps1') -Exe (Join-Path $installRoot 'KOMOO.exe')
+& (Join-Path $PSScriptRoot 'app-test.ps1') -Exe (Join-Path $installRoot 'KOMOO.exe') -ManagedInstall
+if ($LASTEXITCODE -ne 0) { throw "Managed-install real-app UI test failed: $LASTEXITCODE" }
 Assert-ProfilePreserved 'after managed app startup'
 
 $result = [ordered]@{
