@@ -191,3 +191,11 @@ The project uses non-blocking progress: never wait idle for a pending test. Cont
 - Candidate artifact `KOMOO-integrated-acceptance-5f2c99c.zip` is available from run 52709803636; SHA-256 recorded in `docs/TESTING_REGISTER.md`.
 - Next: user manual acceptance of fullscreen exit/restore, browser chrome placement, per-tab/global Memory Saver, bookmarks manager, history delete/clear, and homepage shortcut manager. Do not ask user to test component lifecycle until signed feed/key are configured and a visible component catalogue exists.
 - Keep PR #23 unmerged until user acceptance and final review; PR #20 and #22 are superseded by #23.
+
+
+## 2026-12-30 — active integrated batch (PR #32)
+1. Finish exact-head Windows Build, Real app, and Download engine CI. Earlier failure in runs 52730547591 / 52730547571 was a brittle aria2 version assertion; corrected by capturing native exit code before comparing the exact version string. The download-engine test run 52730547588 passed.
+2. PR #32 removes the incorrect standalone Kick Chat window and connects the Download Manager to the existing toolbar; do not merge/release until all current checks pass and review is complete.
+3. Correct Kick scope: Kick Augmenter is the selected functional reference, not a package to copy wholesale. Implement selected capabilities directly in KOMOO. First-party local playback memory now stores VOD position/playback rate and per-channel volume; validate the WebView2 bridge and storage behavior, then add quality memory and Kick Monitor reward/gift/drop popup detection.
+4. Keep native Kick chat; no separate chat window, chat service, or duplicate chat UI. Do not claim Kick Augmenter features are complete until live page tests verify them.
+5. Component updater production signing/feed is still fail-closed pending a pinned public key, Actions private-key secret, and signed feed. No user test until the integrated original app is stable and the update path is proven.
