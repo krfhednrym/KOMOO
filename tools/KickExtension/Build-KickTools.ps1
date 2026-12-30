@@ -131,5 +131,17 @@ if ($finalManifest.name -ne 'KOMOO Kick Tools' -or
     throw 'KOMOO Kick Tools package validation failed.'
 }
 
+$requiredFeatures = @(
+    'modules/features/chat.js',
+    'modules/features/chatlayout.js',
+    'modules/features/danmaku.js',
+    'modules/features/activeusers.js',
+    'modules/features/volume.js'
+)
+foreach ($feature in $requiredFeatures) {
+    if (-not (Test-Path -LiteralPath (Join-Path $destinationPath $feature))) {
+        throw "KOMOO Kick Tools package is missing required in-page feature module: $feature"
+    }
+}
 Write-Host "PASS pinned uKick source packaged and sanitized: $actualCommit"
 Write-Host "PASS background/native messaging/remote optional permissions removed; HTTPS Kick-only scope retained"
