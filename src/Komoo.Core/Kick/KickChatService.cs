@@ -10,6 +10,7 @@ namespace Komoo.Core.Kick;
 /// </summary>
 public sealed class KickChatService : IAsyncDisposable
 {
+    private static readonly TimeSpan ConnectTimeout = TimeSpan.FromSeconds(15);
     private readonly SemaphoreSlim _gate = new(1, 1);
     private KickClient? _client;
     private int? _chatroomId;
@@ -44,7 +45,7 @@ public sealed class KickChatService : IAsyncDisposable
                 cancellationToken.ThrowIfCancellationRequested();
                 _client = client;
                 _chatroomId = chatroomId;
-                await client.ConnectAsync();
+                await client.ConnectAsync().WaitAsync(ConnectTimeout, cancellationToken);
                 cancellationToken.ThrowIfCancellationRequested();
             }
             catch
