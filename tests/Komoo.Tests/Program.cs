@@ -394,6 +394,19 @@ using (var componentHttp = new HttpClient(new QueueHttpMessageHandler(
             == Path.GetFullPath(P("component-store/shortcuts/1.0.0/content")),
         "signed component update verifies payload and atomically activates independent component version");
 }
+
+var installedComponentState = ComponentUpdateManager.GetComponentState(P("component-store"), "shortcuts");
+ComponentUpdateManager.SetComponentEnabled(P("component-store"), "shortcuts", false);
+var disabledComponentState = ComponentUpdateManager.GetComponentState(P("component-store"), "shortcuts");
+ComponentUpdateManager.SetComponentEnabled(P("component-store"), "shortcuts", true);
+var reenabledComponentState = ComponentUpdateManager.GetComponentState(P("component-store"), "shortcuts");
+ComponentUpdateManager.RollbackComponent(P("component-store"), "shortcuts", "1.0.0", "0.1.1");
+Check(installedComponentState.ActiveVersion == "1.0.0" && installedComponentState.Enabled
+    && disabledComponentState.ActiveVersion == "1.0.0" && !disabledComponentState.Enabled
+    && reenabledComponentState.Enabled && reenabledComponentState.InstalledVersions.Contains("1.0.0")
+    && ComponentUpdateManager.GetActiveComponentDirectory(P("component-store"), "shortcuts") is not null,
+    "component can be disabled and re-enabled without deleting its installed files, and compatible rollback activation succeeds");
+
 // A corrupt payload must leave the previously active component untouched.
 var rollbackComponentRoot = P("rollback-store/shortcuts");
 Directory.CreateDirectory(rollbackComponentRoot);
