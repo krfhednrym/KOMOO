@@ -29,6 +29,7 @@ public static class Texts
         ["noBookmarks"] = ("لا توجد صفحات محفوظة.", "No bookmarks saved."),
         ["browserStateReadFailed"] = ("تعذرت قراءة جلسة المتصفح. سيتم استخدام ملف استعادة منفصل مع الحفاظ على الملف الأصلي.", "Could not read the browser session. A separate recovery file will be used; the original is preserved."),
         ["tooManyTabs"] = ("وصلت للحد الأقصى لعلامات التبويب (30).", "The maximum of 30 tabs is open."),
+        ["tabDownloadActive"] = ("لا يمكن إغلاق علامة التبويب أثناء تنزيل ملف منها.", "This tab cannot close while one of its downloads is active."),
         ["moveFailed"] = ("نقل البيانات فشل. البرنامج لسه شغال على الفولدر القديم.", "Moving data failed. The old folder is still used."),
         ["fallback"] = ("فولدر البيانات مش متاح. شغال مؤقتًا على فولدر بديل.", "Data folder unavailable. Using a temporary one."),
         ["upToDate"] = ("إنت على آخر نسخة.", "You have the latest version."),
