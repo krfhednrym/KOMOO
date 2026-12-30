@@ -78,6 +78,13 @@ function TopWindowsForProcess($processId) {
         try { $_.Current.ProcessId -eq $processId } catch { $false }
     })
 }
+function Find-TopWindowsByAutomationId($processId, $id) {
+    $c = New-Object System.Windows.Automation.PropertyCondition $AE::AutomationIdProperty, $id
+    $all = $AE::RootElement.FindAll([System.Windows.Automation.TreeScope]::Descendants, $c)
+    @($all | Where-Object {
+        try { $_.Current.ProcessId -eq $processId } catch { $false }
+    })
+}
 function Find-InWindowByAutomationId($window, $id) {
     $c = New-Object System.Windows.Automation.PropertyCondition $AE::AutomationIdProperty, $id
     @($window.FindAll([System.Windows.Automation.TreeScope]::Descendants, $c))
@@ -241,9 +248,7 @@ if ($downloadButtons.Count -ne 1 -or -not $downloadButtons[0].Current.IsEnabled)
 Click $downloadButtons[0]
 $downloadWindow = $null
 Wait-For {
-    $windows = @(TopWindowsForProcess $app.Id | Where-Object {
-        $_.Current.Name -in @('Download Manager', 'مدير التنزيلات')
-    })
+    $windows = @(Find-TopWindowsByAutomationId $app.Id 'KOMOO.DownloadManagerWindow')
     if ($windows.Count -eq 1) { $script:downloadWindow = $windows[0]; return $true }
     return $false
 } 'Download Manager window opens from toolbar'
@@ -253,11 +258,6 @@ foreach ($id in @('KOMOO.DownloadUrl', 'KOMOO.DownloadFileName', 'KOMOO.Download
     if ($elements.Count -lt 1) { throw "Download Manager is missing UI element '$id'." }
     Write-Host "PASS Download Manager contains $id"
 }
-$kickMonitorButtons = Find-ByAutomationId $app 'KOMOO.KickMonitorButton'
-if ($kickMonitorButtons.Count -ne 1 -or -not $kickMonitorButtons[0].Current.IsEnabled) {
-    throw "Expected one enabled Kick Monitor toggle; found $($kickMonitorButtons.Count)."
-}
-Write-Host 'PASS Kick Monitor toggle is available in the browser toolbar'
 $kickMonitorButtons = Find-ByAutomationId $app 'KOMOO.KickMonitorButton'
 if ($kickMonitorButtons.Count -ne 1 -or -not $kickMonitorButtons[0].Current.IsEnabled) {
     throw "Expected one enabled Kick Monitor toggle; found $($kickMonitorButtons.Count)."
@@ -279,17 +279,13 @@ Wait-For {
 } 'Download Manager adds a valid HTTP URL to the persistent queue'
 $downloadWindow.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).Close()
 Wait-For {
-    @(TopWindowsForProcess $app.Id | Where-Object {
-        $_.Current.Name -in @('Download Manager', 'مدير التنزيلات')
-    }).Count -eq 0
+    (Find-TopWindowsByAutomationId $app.Id 'KOMOO.DownloadManagerWindow').Count -eq 0
 } 'Download Manager closes cleanly and pauses its queue'
 
 $downloadButtons = Find-ByAutomationId $app 'KOMOO.DownloadManagerButton'
 Click $downloadButtons[0]
 Wait-For {
-    $windows = @(TopWindowsForProcess $app.Id | Where-Object {
-        $_.Current.Name -in @('Download Manager', 'مدير التنزيلات')
-    })
+    $windows = @(Find-TopWindowsByAutomationId $app.Id 'KOMOO.DownloadManagerWindow')
     if ($windows.Count -eq 1) { $script:downloadWindow = $windows[0]; return $true }
     return $false
 } 'Download Manager reopens after closing'
@@ -299,17 +295,11 @@ Wait-For {
 } 'Download queue entry survives closing and reopening the manager'
 $downloadWindow.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).Close()
 Wait-For {
-    @(TopWindowsForProcess $app.Id | Where-Object {
-        $_.Current.Name -in @('Download Manager', 'مدير التنزيلات')
-    }).Count -eq 0
+    (Find-TopWindowsByAutomationId $app.Id 'KOMOO.DownloadManagerWindow').Count -eq 0
 } 'Download Manager closes after persistence verification'
 
 
 Stop-Process $app
- -or $kickScript -notmatch 'sessionStorage') {
-    throw 'Kick Monitor must detect only the native Claim Reward entry point and limit auto-open to once per UTC day.'
-}
-Write-Host 'PASS Kick Monitor only opens the native reward dialog; it does not auto-claim'
 
 function Find($app, $property, $value) {
     $app.Refresh()
@@ -523,9 +513,7 @@ if ($downloadButtons.Count -ne 1 -or -not $downloadButtons[0].Current.IsEnabled)
 Click $downloadButtons[0]
 $downloadWindow = $null
 Wait-For {
-    $windows = @(TopWindowsForProcess $app.Id | Where-Object {
-        $_.Current.Name -in @('Download Manager', 'مدير التنزيلات')
-    })
+    $windows = @(Find-TopWindowsByAutomationId $app.Id 'KOMOO.DownloadManagerWindow')
     if ($windows.Count -eq 1) { $script:downloadWindow = $windows[0]; return $true }
     return $false
 } 'Download Manager window opens from toolbar'
@@ -551,17 +539,13 @@ Wait-For {
 } 'Download Manager adds a valid HTTP URL to the persistent queue'
 $downloadWindow.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).Close()
 Wait-For {
-    @(TopWindowsForProcess $app.Id | Where-Object {
-        $_.Current.Name -in @('Download Manager', 'مدير التنزيلات')
-    }).Count -eq 0
+    (Find-TopWindowsByAutomationId $app.Id 'KOMOO.DownloadManagerWindow').Count -eq 0
 } 'Download Manager closes cleanly and pauses its queue'
 
 $downloadButtons = Find-ByAutomationId $app 'KOMOO.DownloadManagerButton'
 Click $downloadButtons[0]
 Wait-For {
-    $windows = @(TopWindowsForProcess $app.Id | Where-Object {
-        $_.Current.Name -in @('Download Manager', 'مدير التنزيلات')
-    })
+    $windows = @(Find-TopWindowsByAutomationId $app.Id 'KOMOO.DownloadManagerWindow')
     if ($windows.Count -eq 1) { $script:downloadWindow = $windows[0]; return $true }
     return $false
 } 'Download Manager reopens after closing'
@@ -571,9 +555,7 @@ Wait-For {
 } 'Download queue entry survives closing and reopening the manager'
 $downloadWindow.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).Close()
 Wait-For {
-    @(TopWindowsForProcess $app.Id | Where-Object {
-        $_.Current.Name -in @('Download Manager', 'مدير التنزيلات')
-    }).Count -eq 0
+    (Find-TopWindowsByAutomationId $app.Id 'KOMOO.DownloadManagerWindow').Count -eq 0
 } 'Download Manager closes after persistence verification'
 
 
