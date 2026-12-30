@@ -78,11 +78,14 @@ foreach ($fragment in $required) {
         throw "Pinned uKick main.js changed unexpectedly; expected modification anchor: $fragment"
     }
 }
-$main = $main.Replace('import { initPlatformRedirect } from "./features/platform.js";' + $newline, '')
-$main = $main.Replace('import { initAutoQualityControl } from "./features/quality.js";' + $newline, '')
-$main = $main.Replace('initAutoQualityControl();' + $newline, '')
-$main = $main.Replace('  if (await initPlatformRedirect()) return;' + $newline, '')
+$main = [regex]::Replace($main, '(?m)^import \{ initPlatformRedirect \} from "\./features/platform\.js";\r?\n', '')
+$main = [regex]::Replace($main, '(?m)^import \{ initAutoQualityControl \} from "\./features/quality\.js";\r?\n', '')
+$main = [regex]::Replace($main, '(?m)^initAutoQualityControl\(\);\r?\n', '')
+$main = [regex]::Replace($main, '(?m)^\s*if \(await initPlatformRedirect\(\)\) return;\r?\n', '')
 $main = $main.Replace('}, 50),', '}, 100),')
+if ($main.Contains('initPlatformRedirect') -or $main.Contains('initAutoQualityControl')) {
+    throw 'KOMOO-owned Kick playback features must not conflict with uKick auto-quality or TV redirection.'
+}
 $main = "// KOMOO modifications: disable TV redirection and uKick auto-quality (KOMOO owns per-channel quality memory); use a 100ms DOM debounce to reduce repeated work." + $newline + $main
 [System.IO.File]::WriteAllText($mainPath, $main, [System.Text.UTF8Encoding]::new($false))
 
