@@ -296,6 +296,26 @@ if ($kickMonitorButtons.Count -ne 1 -or -not $kickMonitorButtons[0].Current.IsEn
     throw "Expected one enabled Kick Monitor toggle; found $($kickMonitorButtons.Count)."
 }
 Write-Host 'PASS Kick Monitor toggle is available in the browser toolbar'
+$usageButtons = Find-ByAutomationId $app 'KOMOO.UsageMonitorButton'
+if ($usageButtons.Count -ne 1 -or -not $usageButtons[0].Current.IsEnabled) {
+    throw "Expected one enabled Network Usage toolbar button; found $($usageButtons.Count)."
+}
+Click $usageButtons[0]
+$usageWindow = $null
+Wait-For {
+    $windows = @(Find-TopWindowsByAutomationId $app.Id 'KOMOO.UsageMonitorWindow')
+    if ($windows.Count -eq 1) { $script:usageWindow = $windows[0]; return $true }
+    return $false
+} 'Network Usage Monitor opens from the browser toolbar'
+$usageWindow = $script:usageWindow
+if ((Find-InWindowByAutomationId $usageWindow 'KOMOO.ClearUsage').Count -ne 1) {
+    throw 'Network Usage Monitor is missing its clear-history control.'
+}
+$usageWindow.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).Close()
+Wait-For {
+    (Find-TopWindowsByAutomationId $app.Id 'KOMOO.UsageMonitorWindow').Count -eq 0
+} 'Network Usage Monitor closes cleanly'
+Write-Host 'PASS Network Usage Monitor UI and clear-history action are available'
 $urlInput = (Find-InWindowByAutomationId $downloadWindow 'KOMOO.DownloadUrl')[0]
 $urlInput.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue('ftp://example.com/file.bin')
 Click (Find-InWindowByAutomationId $downloadWindow 'KOMOO.AddDownload')[0]
