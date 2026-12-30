@@ -681,3 +681,7 @@ My suggestion (not user-approved): page video fullscreen should use the mode the
 ### 2026-12-30 — ChatGPT — real WPF app test passed
 - Independent Real app test run `52694708566` passed all UI Automation scenarios against the published WPF app: first Home page, one initial tab, second tab opens, second tab closes, app closes cleanly, and Home page loads after restart.
 - This confirms the Home page component-consumer changes did not regress the existing tab/navigation lifecycle. It does not yet exercise the Component Updates modal or a signed production feed.
+
+ 
+### 2026-12-30 — ChatGPT — app-test extension ownership
+- Extending Claude's merged `tests/app-test.ps1` in a non-overlapping way to also open the new Update modal and verify the Core/Components sections, the separate check/install buttons, and the expected fail-closed "feed not configured" status. This is a test-only extension; no changes to Claude's app-test implementation logic or MainWindow ownership are planned beyond the existing updater branch integration.
