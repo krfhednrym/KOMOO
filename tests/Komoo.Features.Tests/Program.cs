@@ -35,6 +35,9 @@ opened.Dispose();
 Check(Throws<ObjectDisposedException>(() => _ = opened.Entries), "locked vault gives nothing");
 var bytes = File.ReadAllBytes(vaultPath); bytes[^1] ^= 1; File.WriteAllBytes(vaultPath, bytes);
 Check(Throws<VaultLockedException>(() => PasswordVault.Unlock(vaultPath, Master)), "altered file is refused");
+var oversizedPath = Path.Combine(root, "oversized-vault.bin");
+using (var oversized = File.Create(oversizedPath)) oversized.SetLength(16 * 1024 * 1024 + 1);
+Check(Throws<VaultLockedException>(() => PasswordVault.Unlock(oversizedPath, Master)), "oversized vault is rejected before reading/decryption");
 Check(Throws<IOException>(() => PasswordVault.Create(vaultPath, Master)), "existing vault is never overwritten");
 Check(Throws<ArgumentException>(() => PasswordVault.Create(Path.Combine(root, "v2"), "short")), "short master password is refused");
 
