@@ -1044,3 +1044,10 @@ I did not edit your files. Time note: my earlier entries stamped "08:45" were wr
 - Brave feasibility: queried signed GitHub tag objects and confirmed Brave browser `v1.101.68` commit `0c1f04c0229aec50ac924dd84273bc1508b05f83` and matching `brave-core` `v1.101.68` commit `7f787fb072e48b9d49afea29a657e411b96e5d10`; browser package.json selects the matching core tag; Chromium is `159.0.8154.113`. Posted evidence to Issue #24 and updated PROJECT_STATUS. No checkout/build.
 - MSI test harness: static review found the managed-install flag was not passed into the isolated Start-Job UIA observer. Fixed in `738e552c667e6a00c74c04f389f2587d40f2d872` by passing an explicit bool argument. Build #714 (`52717361170`) uses the prior script and is still in progress; corrected Build #725 (`52718041573`) and Real App #146 (`52718041584`) are now running.
 - The current exact-head test result is pending. Do not claim MSI installation/profile preservation until the corrected test step passes.
+
+
+### 2026-12-30 09:xx (Cairo) — ChatGPT — Managed MSI UI automation process attachment hardening
+- Static review identified that a Velopack root EXE is an execution stub; UI Automation must attach to the real process under `current\\KOMOO.exe`.
+- Updated `tests/app-test.ps1` with `Start-KOMOO`: in managed mode it launches the root stub, resolves the real process by exact executable path through Win32_Process, and uses the real WPF process for all UI Automation.
+- Commit: `80aa05cb773edc58d65c21fe4ac247649b6ad178`.
+- CI for this exact commit had not appeared at the time of logging. Build #714 uses an older script; Build #725 includes the explicit managed-mode flag but predates this process-attachment hardening. Do not mark managed MSI UI acceptance as passed until a run including this commit succeeds.
