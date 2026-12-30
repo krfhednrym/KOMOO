@@ -15,7 +15,7 @@ This is the single current-state source of truth. `CHECKPOINT.md` is chronologic
 |---|---|---|
 | [#23](https://github.com/krfhednrym/KOMOO/pull/23) | Integrated browser/update candidate | Open, Draft, unmerged; base `main`; head `1b94c22`. |
 | [#26](https://github.com/krfhednrym/KOMOO/pull/26) | One-time portable ZIP → managed MSI migration and updater validation | Open, Draft, unmerged; stacked on PR #23; head `dc8d752`. The three-version MSI/delta/rollback workflow passed on earlier code SHA `cc5...`; latest head changes after that were documentation-only. |
-| [#32](https://github.com/krfhednrym/KOMOO/pull/32) | Download Manager + Network Usage Monitor + Kick Tools; remove standalone Kick Chat | Open, Draft, unmerged; stacked on PR #23; current head `6fa1704`. |
+| [#32](https://github.com/krfhednrym/KOMOO/pull/32) | Download Manager + Network Usage Monitor + Kick Tools; remove standalone Kick Chat | Open, Draft, unmerged; stacked on PR #23; code-bearing head `5a8f8bb`; latest branch head `4989759` is documentation-only. |
 
 ## PR #32 — current feature contents
 
@@ -47,14 +47,14 @@ This is the single current-state source of truth. `CHECKPOINT.md` is chronologic
   - Build run `52740423049` — PASS.
   - Real App run `52740423120` — PASS, including Kick playback Node behavior tests, Usage Monitor UI, Download Manager queue persistence, and updater UI.
   - Download Engine run `52740423032` — PASS.
-- After that pass, the uKick-based Kick Tools package builder, WebView2 extension install/disable persistence, and their acceptance assertions were added. The current head `6fa1704` has **not** yet had exact-head Windows CI.
+- After that pass, the uKick-based Kick Tools package builder, WebView2 extension install/disable persistence, and their acceptance assertions were added. A loopback WebView2 runtime probe was also added: it installs a test copy, verifies content-script/module injection, disables it, and re-enables it. The current code-bearing head `5a8f8bb` has **not** yet had exact-head Windows CI.
 - PR #32 is stacked on a `chatgpt/**` base branch; the repository's main-targeted workflow filters do not automatically run for this stacked base. A temporary validation PR was attempted and closed without merging; no run was produced. A read-only Copilot review/CI request has been posted. Continue implementation and review independently; do not claim the new extension is validated yet.
 - PR #33's fixes (Kick state-preservation, exception variable scope, PowerShell continuation, and isolated already-open reward-dialog test) were applied to PR #32 and PR #33 was closed as superseded.
 
 ## Remaining release blockers
 
 1. Obtain exact-head Windows validation for current PR #32, especially the Kick Tools package builder, WebView2 extension install/enable/disable lifecycle, and full real-app test.
-2. Add/complete a browser-runtime probe proving the trimmed Kick Tools content script and its web-accessible modules actually execute; then perform live Kick validation. Weekly/event/Drops popup handling remains open.
+2. Run the new loopback WebView2 runtime probe on the current code head, then perform live Kick validation. Weekly/event/Drops popup handling remains open.
 3. Complete controlled local HTTP usage-byte acceptance.
 4. Integrate PR #26 managed migration/delta/rollback work with the final PR #23 + PR #32 candidate and re-run the complete acceptance sequence.
 5. Complete final updater/security review. Production component updates remain fail-closed until the public signing key is pinned, matching Actions private-key secret is configured, and a signed production feed exists.
