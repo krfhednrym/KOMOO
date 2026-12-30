@@ -162,3 +162,13 @@ This file is the project's durable source of truth for test evidence and feedbac
 - Evidence / source: GitHub Actions job 162947765005 logs.
 - Findings / defects: SuspendTabAsync referenced the activity snapshot without receiving it as a parameter.
 - Follow-up / status: fixed in head e540903faba9c5c8bbf318964cb07ddac13260fe by passing TabRuntimeActivity; rerun 52654716973 is queued. Await full publish/smoke result.
+
+
+### 2026-12-30 — PR #8 native Memory Saver integration — FINAL CI PASS
+- Tester / reviewer: GitHub Actions Windows runner.
+- Environment / conditions: integrated head e540903faba9c5c8bbf318964cb07ddac13260fe; run 52654716973.
+- Scenario: combined migration, browser state, multi-tab MainWindow, history search, native TrySuspendAsync Memory Saver, fullscreen chrome, bookmarks, and updater diagnostics build/test/smoke.
+- Result: PASS. All core tests, Windows self-contained publish, package listing, app startup smoke test, and artifact uploads passed.
+- Evidence / source: GitHub Actions run 52654716973.
+- Findings / defects: earlier run 52654567786 had a compile failure from a missing activity parameter; fixed in e540903 and the full rerun passed.
+- Follow-up / status: PR #8 is clean/mergeable and supersedes PRs #6/#7/#9. Await Claude final review before merge. No user-PC validation or release.
