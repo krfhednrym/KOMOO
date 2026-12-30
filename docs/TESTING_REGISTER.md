@@ -733,3 +733,11 @@ PR #17 initial Windows CI attempt — compile failure
 - Scenario: invoke Update from the controller thread while a background observer searches for and closes the WPF modal.
 - Result: FAIL. The controller returned without a modal; the observer timed out. This disproves the assumption that only background-job input routing caused the problem. App-side updater diagnostics are now captured by the test on timeout to establish whether the WPF click handler ran and whether dialog construction/ShowDialog was reached.
 - Follow-up / status: new test commit `3b3741fd6a5f6159ad2faa74eff5b5123150b34e`; await CI for diagnostic output before changing app runtime code.
+
+
+### 2026-12-30 — Updater modal controller-thread UIA — FAIL, diagnostic follow-up pending
+- Run: Real app test #72, run ID 52702866825, merge checkout for PR #20 head `fab658611d76adb85519df36c87813a8d6d9f6d9`.
+- Passed: publish, startup/home page, tab creation/close, renderer lifecycle, shutdown, and restart/page reload.
+- Failure: the controller-thread UIA Invoke call did not result in the observer completing within its 20-second wait. The observer was stopped before its 60-second discovery timeout, so this run does not yet establish whether the app click handler ran or whether the modal was missed by window enumeration.
+- App diagnostics were added around the toolbar click handler and `ShowDialog` lifecycle. Follow-up test commit `c264d0565aef8957d1dc5db1fff4ad30b2cfc50f` clears the diagnostic log before launch, waits for the observer's full timeout, and includes app-side diagnostic lines in the failure report.
+- Result: PENDING CI. Do not claim updater modal verification until the observer finds the dialog, validates all required AutomationIds and populated feed status, and closes it successfully.
