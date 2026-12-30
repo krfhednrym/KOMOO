@@ -71,6 +71,7 @@ public sealed class UsageMonitorWindow : Window
             HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
             MaxHeight = 210
         };
+        AutomationProperties.SetAutomationId(sitesScroll, "KOMOO.UsageSites");
         root.Children.Add(sitesScroll);
 
         _status.Text = language == "ar"
