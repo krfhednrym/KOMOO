@@ -12,7 +12,7 @@ $privatePem = $env:KOMOO_COMPONENT_SIGNING_PRIVATE_KEY_PEM
 if ([string]::IsNullOrWhiteSpace($privatePem)) {
     throw 'KOMOO_COMPONENT_SIGNING_PRIVATE_KEY_PEM is not configured. No unsigned manifest was produced.'
 }
-if ($Repository -notmatch '^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+) {
+if ($Repository -notmatch '^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$' -or $ReleaseTag -notmatch '^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$') {
     throw 'Repository or release tag is invalid.'
 }
 
