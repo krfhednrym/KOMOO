@@ -813,15 +813,16 @@ try
         "failed component activation restores the old pointer and removes the poisoned inactive version directory");
 
     transactionHandler.FailWhenEnabled = false;
-    using (var retryHttp = new HttpClient(new QueueHttpMessageHandler(
+    var retryHandler = new QueueHttpMessageHandler(
         new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new ByteArrayContent(runtimeUpdateManifest) },
-        new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new ByteArrayContent(componentPackageBytes) })))
+        new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new ByteArrayContent(componentPackageBytes) });
+    using (var retryHttp = new HttpClient(retryHandler))
     {
         var retried = await new ComponentUpdateManager(retryHttp).ApplyAsync(
             new Uri("https://updates.example/manifest.json"), runtimeUpdateSignature,
             componentSigningKey.ExportSubjectPublicKeyInfoPem(), "0.1.1", P("component-store"));
         var postRetryState = ComponentUpdateManager.GetComponentState(P("component-store"), "shortcuts");
-        Console.WriteLine($"RETENTION DIAGNOSTIC results={retried.Count} requests={retryHttp.DefaultRequestVersion} active={postRetryState.ActiveVersion} versions={string.Join(",", postRetryState.InstalledVersions)} bytes={(retried.Count > 0 ? retried[0].DownloadedBytes : -1)}");
+        Console.WriteLine($"RETENTION DIAGNOSTIC results={retried.Count} requests={retryHandler.Requests} active={postRetryState.ActiveVersion} versions={string.Join(",", postRetryState.InstalledVersions)} bytes={(retried.Count > 0 ? retried[0].DownloadedBytes : -1)}");
         Check(retried.Count == 1
             && postRetryState.ActiveVersion == "1.2.0"
             && postRetryState.InstalledVersions.Contains("1.2.0")
