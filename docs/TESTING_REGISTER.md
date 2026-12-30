@@ -221,3 +221,12 @@ This file is the project's durable source of truth for test evidence and feedbac
 - Evidence / source: GitHub Actions run 52657635135.
 - Findings / defects: direct PusherClient artifact is 66,049,206 bytes vs 65,663,517 baseline (+385,689 bytes / ~0.59%). Full KickLib was rejected due Puppeteer dependencies and +3,706,354 bytes.
 - Follow-up / status: merged; no live Kick connection test or user-PC validation. PusherClient 2.2.1 TLS/reconnect and chat UI remain pre-release work.
+
+
+### 2026-12-30 — main after M4 merge — PASS
+- Tester / reviewer: GitHub Actions Windows runner.
+- Environment / conditions: main merge commit 252c1a3f248f962076cb0630d0b3a60eb7f72ddd; push run 52657987678.
+- Scenario: full main Build workflow after merging M4 Kick core; core tests, self-contained publish, package listing, startup smoke, and artifact uploads.
+- Result: PASS. All build/test/publish/smoke/artifact steps succeeded; release job skipped because VERSION did not change.
+- Evidence / source: GitHub Actions run 52657987678.
+- Findings / defects: no CI failures. No release and no user-PC testing.
