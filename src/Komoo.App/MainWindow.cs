@@ -5,6 +5,8 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
+using System.Windows.Threading;
 using Komoo.Core;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.Wpf;
@@ -25,10 +27,20 @@ public sealed class MainWindow : Window
     private readonly TextBox _address = new() { FlowDirection = FlowDirection.LeftToRight };
     private readonly Button _back = new() { Content = "◀" }, _forward = new() { Content = "▶" },
         _reload = new() { Content = "⟳" }, _home = new(), _go = new() { Content = "➜" },
-        _update = new(), _data = new(), _language = new();
+        _fullscreenTaskbar = new() { Content = "▣" }, _fullscreenImmersive = new() { Content = "⛶" },
+        _update = new(), _data = new(), _language = new(), _cancelMove = new();
     private readonly string _dataFolder;
     private readonly bool _usingFallback, _moveFailed;
     private bool _showingHome;
+    private DockPanel? _toolbar;
+    private FullscreenMode _fullscreenMode;
+    private WindowStyle _savedWindowStyle;
+    private ResizeMode _savedResizeMode;
+    private WindowState _savedWindowState;
+    private Rect _savedBounds;
+    private readonly DispatcherTimer _fullscreenHoverTimer = new() { Interval = TimeSpan.FromMilliseconds(70) };
+    private bool _toolbarRevealRequested;
+    private bool _pageFullscreenOwnsMode;
 
     public MainWindow()
     {
@@ -44,12 +56,15 @@ public sealed class MainWindow : Window
         Background = (Brush)Application.Current.FindResource("Back");
 
         var bar = new DockPanel { Margin = new Thickness(6) };
-        foreach (var button in new[] { _back, _forward, _reload, _home, _go })
+        _toolbar = bar;
+        bar.RenderTransform = new TranslateTransform();
+        _fullscreenHoverTimer.Tick += (_, _) => UpdateFullscreenToolbarReveal();
+        foreach (var button in new[] { _back, _forward, _reload, _home, _go, _fullscreenTaskbar, _fullscreenImmersive })
         {
             DockPanel.SetDock(button, Dock.Left);
             bar.Children.Add(button);
         }
-        foreach (var button in new[] { _language, _data, _update })
+        foreach (var button in new[] { _language, _data, _update, _cancelMove })
         {
             DockPanel.SetDock(button, Dock.Right);
             bar.Children.Add(button);
@@ -66,6 +81,11 @@ public sealed class MainWindow : Window
         _forward.Click += (_, _) => { if (_web.CoreWebView2 is not null) _web.GoForward(); };
         _reload.Click += (_, _) => _web.CoreWebView2?.Reload();
         _home.Click += (_, _) => NavigateHome();
+        _fullscreenTaskbar.Click += (_, _) => SetFullscreenMode(
+            _fullscreenMode == FullscreenMode.AppOnly ? FullscreenMode.Normal : FullscreenMode.AppOnly);
+        _fullscreenImmersive.Click += (_, _) => SetFullscreenMode(
+            _fullscreenMode == FullscreenMode.Immersive ? FullscreenMode.Normal : FullscreenMode.Immersive);
+        PreviewKeyDown += HandleFullscreenKey;
         _go.ToolTip = "Go";
         _go.Click += (_, _) => NavigateAddress();
         _address.KeyDown += (_, e) =>
@@ -95,6 +115,14 @@ public sealed class MainWindow : Window
             if (_showingHome) NavigateHome();
         };
         _data.Click += (_, _) => ChooseDataFolder();
+        _cancelMove.Click += (_, _) =>
+        {
+            if (string.IsNullOrWhiteSpace(_settings.PendingDataFolder)) return;
+            _settings.PendingDataFolder = null;
+            _store.Save(_settings);
+            _cancelMove.Visibility = Visibility.Collapsed;
+            MessageBox.Show(this, T("moveCanceled"), "KOMOO");
+        };
         _update.Click += async (_, _) => await UpdateAsync();
 
         ApplyLanguage();
@@ -112,10 +140,15 @@ public sealed class MainWindow : Window
         _reload.ToolTip = T("reload");
         _home.Content = "⌂";
         _home.ToolTip = T("home");
+        _fullscreenTaskbar.ToolTip = T("fullscreenTaskbar");
+        _fullscreenImmersive.ToolTip = T("fullscreenImmersive");
         _go.ToolTip = _settings.Language == "ar" ? "انتقال" : "Go";
         _update.Content = T("update");
         _data.Content = T("data");
         _data.ToolTip = _dataFolder;
+        _cancelMove.Content = T("cancelMove");
+        _cancelMove.Visibility = string.IsNullOrWhiteSpace(_settings.PendingDataFolder)
+            ? Visibility.Collapsed : Visibility.Visible;
         _language.Content = T("language");
     }
 
@@ -150,6 +183,22 @@ public sealed class MainWindow : Window
         }
         var core = _web.CoreWebView2;
         core.Profile.PreferredColorScheme = CoreWebView2PreferredColorScheme.Dark;
+        core.ContainsFullScreenElementChanged += (_, _) =>
+        {
+            if (core.ContainsFullScreenElement)
+            {
+                // Page video fullscreen must not downgrade a mode the user already chose.
+                _pageFullscreenOwnsMode = _fullscreenMode == FullscreenMode.Normal;
+                if (_pageFullscreenOwnsMode)
+                    SetFullscreenMode(FullscreenMode.AppOnly);
+            }
+            else
+            {
+                if (_pageFullscreenOwnsMode && _fullscreenMode == FullscreenMode.AppOnly)
+                    SetFullscreenMode(FullscreenMode.Normal);
+                _pageFullscreenOwnsMode = false;
+            }
+        };
         core.SourceChanged += (_, _) =>
         {
             if (!_showingHome && !string.IsNullOrWhiteSpace(core.Source))
@@ -183,6 +232,7 @@ public sealed class MainWindow : Window
         }
         _settings.PendingDataFolder = dialog.FolderName;
         _store.Save(_settings);
+        _cancelMove.Visibility = Visibility.Visible;
         MessageBox.Show(this, T("restartToMove"), "KOMOO");
     }
 
@@ -209,6 +259,163 @@ public sealed class MainWindow : Window
             _update.IsEnabled = true;
             _update.Content = T("update");
         }
+    }
+
+
+    private enum FullscreenMode { Normal, AppOnly, Immersive }
+
+    private void HandleFullscreenKey(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Escape && _fullscreenMode != FullscreenMode.Normal)
+        {
+            SetFullscreenMode(FullscreenMode.Normal);
+            e.Handled = true;
+        }
+        else if (e.Key == Key.F11)
+        {
+            var appOnly = (Keyboard.Modifiers & ModifierKeys.Shift) != 0;
+            var target = appOnly ? FullscreenMode.AppOnly : FullscreenMode.Immersive;
+            SetFullscreenMode(_fullscreenMode == target ? FullscreenMode.Normal : target);
+            e.Handled = true;
+        }
+    }
+
+    private void SetFullscreenMode(FullscreenMode mode)
+    {
+        if (mode == _fullscreenMode) return;
+
+        if (mode == FullscreenMode.Normal)
+        {
+            _fullscreenHoverTimer.Stop();
+            _toolbarRevealRequested = false;
+            _toolbar!.Visibility = Visibility.Visible;
+            var restoreTransform = (TranslateTransform)_toolbar.RenderTransform;
+            restoreTransform.BeginAnimation(TranslateTransform.YProperty, null);
+            restoreTransform.Y = 0;
+        }
+        else
+        {
+            _fullscreenHoverTimer.Start();
+        }
+
+        if (_fullscreenMode == FullscreenMode.Normal)
+        {
+            _savedWindowStyle = WindowStyle;
+            _savedResizeMode = ResizeMode;
+            _savedWindowState = WindowState;
+            _savedBounds = WindowState == WindowState.Normal ? new Rect(Left, Top, Width, Height) : RestoreBounds;
+        }
+
+        if (mode == FullscreenMode.Normal)
+        {
+            WindowStyle = _savedWindowStyle;
+            ResizeMode = _savedResizeMode;
+            WindowState = WindowState.Normal;
+            Left = _savedBounds.Left;
+            Top = _savedBounds.Top;
+            Width = _savedBounds.Width;
+            Height = _savedBounds.Height;
+            WindowState = _savedWindowState;
+        }
+        else
+        {
+            _toolbar!.Visibility = Visibility.Collapsed;
+            ResizeMode = ResizeMode.NoResize;
+            if (mode == FullscreenMode.Immersive)
+            {
+                // A borderless maximized WPF window still uses the work area (excluding
+                // the taskbar). Use the full primary-screen bounds for true immersive mode.
+                WindowState = WindowState.Normal;
+                WindowStyle = WindowStyle.None;
+                Left = 0;
+                Top = 0;
+                Width = SystemParameters.PrimaryScreenWidth;
+                Height = SystemParameters.PrimaryScreenHeight;
+            }
+            else
+            {
+                // Borderless work-area fullscreen: the Windows taskbar remains visible.
+                WindowStyle = WindowStyle.None;
+                var workArea = SystemParameters.WorkArea;
+                Left = workArea.Left;
+                Top = workArea.Top;
+                Width = workArea.Width;
+                Height = workArea.Height;
+            }
+        }
+
+        _fullscreenMode = mode;
+        if (mode != FullscreenMode.Normal)
+        {
+            _toolbarRevealRequested = false;
+            _toolbar!.Visibility = Visibility.Collapsed;
+            ((TranslateTransform)_toolbar.RenderTransform).Y = -Math.Max(1, _toolbar.ActualHeight);
+        }
+    }
+
+    private void UpdateFullscreenToolbarReveal()
+    {
+        if (_fullscreenMode == FullscreenMode.Normal || _toolbar is null) return;
+        if (!GetCursorPos(out var cursor)) return;
+
+        Point local;
+        try { local = PointFromScreen(new Point(cursor.X, cursor.Y)); }
+        catch (InvalidOperationException) { return; }
+
+        var addressFocused = _address.IsKeyboardFocusWithin;
+        var nearTopEdge = local.Y <= 3;
+        var overToolbar = _toolbar.Visibility == Visibility.Visible
+            && local.Y >= 0 && local.Y <= _toolbar.ActualHeight + 6
+            && local.X >= 0 && local.X <= ActualWidth;
+
+        if (addressFocused || nearTopEdge || overToolbar)
+            ShowFullscreenToolbar();
+        else
+            HideFullscreenToolbar();
+    }
+
+    private void ShowFullscreenToolbar()
+    {
+        if (_toolbar is null || _toolbarRevealRequested) return;
+        _toolbarRevealRequested = true;
+        _toolbar.Visibility = Visibility.Visible;
+        var transform = (TranslateTransform)_toolbar.RenderTransform;
+        var from = transform.Y;
+        var to = 0d;
+        var animation = new DoubleAnimation(from, to, TimeSpan.FromMilliseconds(190))
+        {
+            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+        };
+        transform.BeginAnimation(TranslateTransform.YProperty, animation);
+    }
+
+    private void HideFullscreenToolbar()
+    {
+        if (_toolbar is null || !_toolbarRevealRequested) return;
+        _toolbarRevealRequested = false;
+        var transform = (TranslateTransform)_toolbar.RenderTransform;
+        var from = transform.Y;
+        var to = -Math.Max(1, _toolbar.ActualHeight);
+        var animation = new DoubleAnimation(from, to, TimeSpan.FromMilliseconds(160))
+        {
+            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseIn }
+        };
+        animation.Completed += (_, _) =>
+        {
+            if (!_toolbarRevealRequested && _fullscreenMode != FullscreenMode.Normal)
+                _toolbar.Visibility = Visibility.Collapsed;
+        };
+        transform.BeginAnimation(TranslateTransform.YProperty, animation);
+    }
+
+    [DllImport("user32.dll")]
+    private static extern bool GetCursorPos(out NativePoint point);
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct NativePoint
+    {
+        public int X;
+        public int Y;
     }
 
     [DllImport("dwmapi.dll")]
