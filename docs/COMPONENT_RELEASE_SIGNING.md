@@ -12,7 +12,7 @@ KOMOO component packages are separate from Velopack application releases. The co
 
    The helper restricts the private file ACL to the current Windows account and prints the public-key SHA-256 fingerprint. Verify the ACL and keep a secure offline backup.
 2. Store the **private PEM** only as the repository Actions secret `KOMOO_COMPONENT_SIGNING_PRIVATE_KEY_PEM`. Never commit it, put it in a package, or write it to build logs/artifacts.
-3. Pin the matching **public SubjectPublicKeyInfo PEM** in the application as a reviewed constant/resource before enabling production component updates. The application must not accept a public key supplied by the downloaded manifest.
+3. Pin the matching **public SubjectPublicKeyInfo PEM** in `ComponentUpdateConfiguration.cs` as a C# raw string literal, for example `PinnedPublicKeyPem = """ ... """;`. The release workflow extracts this exact PEM and passes it to the signer. The application must not accept a public key supplied by the downloaded manifest.
 4. Back up the private key securely offline. Rotation requires shipping the next trusted public key through a reviewed application-core update before signing with it.
 
 The repository automation cannot create repository secrets through the current GitHub integration. A maintainer must add the secret explicitly in repository Settings → Secrets and variables → Actions.
@@ -55,7 +55,7 @@ $env:KOMOO_COMPONENT_SIGNING_PRIVATE_KEY_PEM = '<load from secret store; do not 
   -ReleaseTag 'components'
 ```
 
-The script calculates each package's exact byte length and SHA-256, constructs immutable GitHub release-asset URLs, signs the exact UTF-8 manifest bytes, and writes only `manifest.json` and `manifest.sig`. It refuses missing secrets, duplicate/invalid IDs, unsafe filenames, missing packages, and packages larger than the updater's 128 MiB limit.
+The script requires both `KOMOO_COMPONENT_SIGNING_PRIVATE_KEY_PEM` and `KOMOO_COMPONENT_EXPECTED_PUBLIC_KEY_PEM`. The expected public PEM must be the exact key pinned in the app; the signer derives the public key from the private PEM and compares the DER SubjectPublicKeyInfo bytes in constant time before producing any signature. A mismatched private key is rejected. The script then calculates each package's exact byte length and SHA-256, constructs immutable GitHub release-asset URLs, signs the exact UTF-8 manifest bytes, and writes only `manifest.json` and `manifest.sig`. It refuses missing keys, key mismatch, duplicate/invalid IDs, unsafe filenames, missing packages, and packages larger than the updater's 128 MiB limit.
 
 ## Initial release payload
 
