@@ -355,7 +355,8 @@ public sealed class ComponentUpdateManager(HttpClient httpClient)
             || Path.IsPathRooted(entryName) || entryName.Contains(':'))
             throw new InvalidDataException("Component archive contains a rooted or invalid path.");
 
-        var segments = entryName.Replace('\\', '/').Split('/');
+        var normalized = entryName.Replace('\\', '/');
+        var segments = normalized.TrimEnd('/').Split('/');
         foreach (var segment in segments)
         {
             if (segment.Length == 0 || segment is "." or ".."
