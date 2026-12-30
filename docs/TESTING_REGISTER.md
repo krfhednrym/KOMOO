@@ -682,3 +682,11 @@ PR #17 initial Windows CI attempt — compile failure
 - Scenarios completed: Core tests PASS (including component concurrency and UI-context regressions); Usage tests PASS; signer tests PASS including rejection of a private key that does not match the pinned public key; repository component packaging and signed-manifest payload tests PASS.
 - Result: PARTIAL PASS. Live WebView2 lifecycle probe is running; publish, startup smoke, and real-app updater UI test remain queued.
 - Follow-up / status: PR #20 is based directly on current main and mergeable. PR #17 was closed as superseded. Production key provisioning and real installed-old-app byte acceptance remain outstanding.
+
+ 
+### 2026-12-30 — Signer key matching and repository payload retest — PASS
+- Tester / reviewer: GitHub Actions Windows runner.
+- Environment / conditions: run 52699517412.
+- Scenarios: sign and verify a manifest with matching ephemeral key pair; reject mismatched private/public key; build all repository component ZIPs, sign the generated manifest, verify exact package size and SHA-256.
+- Result: PASS. Both manifest signing tests and repository payload packaging/signing tests passed.
+- Follow-up / status: Core and Usage tests also passed; live WebView2 probe is still in progress, with app publish/smoke/UI checks queued.
