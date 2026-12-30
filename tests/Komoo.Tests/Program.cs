@@ -231,10 +231,20 @@ session.RecordVisit("https://example.org/docs", "Docs", now);
 session.RecordVisit("file:///private.txt", "Private", now);
 Check(session.SearchHistory("docs").Count == 1,
     "history records web visits and supports text search");
+var historyId = session.State.History.Single().Id;
+Check(session.RemoveHistoryEntry(historyId) && session.State.History.Count == 0,
+    "individual history entries can be deleted");
+session.RecordVisit("https://example.org/again", "Again");
+session.ClearHistory();
+Check(session.State.History.Count == 0, "browsing history can be cleared");
 Check(session.AddBookmark("https://example.org/docs", "Docs", "Work")
     && !session.AddBookmark("https://example.org/docs", "Duplicate"),
     "bookmarks are persisted without duplicate URLs");
 var savedBookmark = session.State.Bookmarks.Single();
+Check(session.UpdateBookmark(savedBookmark.Id, "Edited docs", "https://example.org/updated", "Work")
+    && session.State.Bookmarks.Single().Title == "Edited docs"
+    && session.State.Bookmarks.Single().Folder == "Work",
+    "bookmarks can be edited without losing their identity");
 Check(session.RemoveBookmark(savedBookmark.Id) && session.State.Bookmarks.Count == 0,
     "bookmarks can be removed");
 var secondTabLastUseBeforeClose = secondTab.LastActiveUtc;
