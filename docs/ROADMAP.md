@@ -1,39 +1,28 @@
-# Roadmap
-| M | Content | Accept when |
-|---|---|---|
-| 1 | Shell, theme, AR/EN, D: folder, one browser tab, CI build | installs and opens Kick on user's PC |
-| 2 | In-app delta update | small update arrives without reinstall |
-| 3 | Tabs, history, bookmarks, memory saver | PR #8 merged; user verifies tabs restore and memory saver on Windows 10 |
-| 4 | Kick module + player | guest live stream with chat; official API metadata + isolated read-only realtime chat transport validated |
-| 5 | Data monitor | per-site totals persist; Claude PR #10 core pending review/integration |
-| 6 | Downloader + segmented engine | pause/resume survives restart |
-| 7 | Passwords, privacy | secrets encrypted on disk |
-| 8 | Subtitles/translation | Arabic subtitles on a local file |
-| 9 | Upscaling, interpolation | benchmarks on GTX 1650 Ti |
+# KOMOO Roadmap — Reconciled 2026-12-30
 
-Kick addendum: Player items with M4, chat extras as M4b after basic chat, recording with M6. See FEATURE_MATRIX.md.
+> This roadmap is ordered by dependencies and acceptance evidence, not by the historical M-number sequence. Exact state is in [PROJECT_STATUS.md](PROJECT_STATUS.md). Do not repeat merged work.
 
+| Priority | Milestone | Current state | Accept when |
+|---|---|---|---|
+| P0-A | Recover project state and stop duplicate work | Reconciled snapshot, mindmap, feature matrix, checkpoint, and logs updated on PR #26 branch | Every session starts from current PR/CI state and does not repeat completed work |
+| P0-B | Browser foundation decision | Current app is WPF + WebView2; Brave v1.101.68 + matching brave-core tag pinned; no source build yet | Dedicated Windows runner builds an unmodified Brave baseline reproducibly; licenses, toolchain, resource cost and module integration reviewed; explicit go/no-go |
+| P0-C | Portable ZIP → managed updates | PR #26 adds migration UI and MSI test; Build #699 exposed/fixed MSI filename and runtime issues; corrected retest pending | MSI install works, D: custom install path is honored, portable settings/data survive, managed app recognized, delta generated and verified |
+| P0-D | Real core update acceptance | Not complete | Installed app checks local feed, downloads delta (or documented fallback), applies update, restarts, preserves profile, and supports a tested recovery/rollback procedure |
+| P0-E | Production component updates | Engine/UI in PR #23; production public key is null and signing secret not provisioned | Public key pinned, matching secret configured, signed feed published, independent component update/disable/re-enable/history/rollback tested |
+| M1 | Existing shell and browser baseline | Main; v0.1.1 user-tested | Maintain stable AR/EN, data folder, basic browsing, Home and controls on Windows 10 |
+| M2 | Browser acceptance and missing browser basics | PR #23 integrated batch CI-green; user acceptance pending | Verify tab/session, bookmarks/history, Memory Saver, fullscreen and shortcuts; then plan missing private mode, tab groups, PIP, reading list, zoom/accessibility |
+| M3 | Kick chat UI integration | Transport and panel component merged; panel not mounted in MainWindow | Display read-only chat in selected browser host, with reconnect/TLS and Windows 10 validation |
+| M4 | Kick player/VOD/media | Mostly not implemented | Live/VOD playback controls, quality, resume, seek, mini-player, diagnostics and legally permitted recording/download acceptance |
+| M5 | Usage monitor | UsageLedger/HLS estimator core merged; NetworkUsageTracker/UI absent | Controlled local HTTP test proves per-tab/per-host accounting, cache handling, no double count, retention and clear/export |
+| M6 | Downloader | aria2 segmented engine merged; saved queue PR #19 open/unmerged; UI absent | Review/fix PR #19, integrate queue/UI, verify pause/resume after restart and byte integrity |
+| M7 | Privacy and extensions | uBOL probe/runtime test only; general manager absent | Signed component, permissions, per-site controls, realistic limits and Windows 10 compatibility |
+| M8 | Password manager and credential security | Not started | DPAPI/credential storage, origin-safe autofill, unlock and secret redaction tests |
+| M9 | Subtitles/STT/translation | Not started | Existing captions first, then progressive audio STT, Arabic/target-language translation, timed SRT/VTT export and cost controls |
+| M10 | Upscaling/interpolation | Not started | Benchmark maintained engines on GTX 1650 Ti; manual opt-in, latency/artifact controls |
+| M11 | Eye comfort/reading and remaining Kick addendum | Not started / not confirmed | Compare against Master Prompt and Kick addendum; avoid duplicates and automatic purchases/claims |
 
-## M4 research checkpoint — 2026-12-30
-- Kick integration candidates and API surface compared in docs/KICK_INTEGRATION_RESEARCH.md.
-- Recommended architecture: official Kick API for documented authenticated actions; isolated read-only Centrifugo/Pusher adapter for guest chat only if the public feed remains usable; existing WebView2/libmpv plan for playback. No new dependency adopted.
-
-
-## M3 integration checkpoint — 2026-12-30
-- PR #8 merged as 299de8c3267288a10a00468c85a9568c6c74c22e; final Windows CI run 52655195349 passed.
-- M3 code is integrated, but milestone acceptance remains pending user validation on Windows 10 and a published integrated release.
-
-
-## M4 Kick chat core checkpoint — 2026-12-30
-- PR #13 merged as 252c1a3f248f962076cb0630d0b3a60eb7f72ddd; CI run 52657635135 passed.
-- Core service is integrated; acceptance still requires MainWindow chat UI, live Pusher connection/TLS/reconnect verification on Windows 10, and later user validation.
-
-
-## M4 live Pusher validation — 2026-12-30
-- PR #15 merged as 6c196c94dffe88db478845227d5b679d64700f7b; live smoke 52658840693 passed (public chatroom 668, three channel subscriptions, 15 messages/10 seconds, clean disconnect).
-- Transport validated on GitHub Windows runner. MainWindow integration and user's Windows 10 validation remain acceptance criteria.
-
-
-## M4 WPF chat panel component — 2026-12-30
-- PR #16 merged as a131ac2d48dc84e48d6e80cf7475b737c0769899; Build run 52660294392 passed.
-- The reusable panel is ready, but MainWindow placement and visual validation remain. Keep no-login/read-only behavior.
+## Execution rules
+- No interim ZIPs or tiny user test cycles. Group changes into one coherent candidate.
+- Keep CI and user acceptance separate; no CI pass implies user-PC pass.
+- Work on independent tasks while a workflow is running; record the exact pending test.
+- Do not merge PR #23/#26 until code review and acceptance gates pass.
