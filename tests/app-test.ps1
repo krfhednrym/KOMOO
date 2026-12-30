@@ -70,8 +70,8 @@ Wait-For { PageShown $app } 'page loads again after restart'
 
 # Verify the in-app updater surface without requiring a production signing key or network feed.
 Click (Find-ByAutomationId $app 'KOMOO.UpdateButton')[0]
-Wait-For { (TopWindowByAutomationId 'KOMOO.UpdateWindow').Count -eq 1 } 'Update button opens the update manager'
-$updateDialog = (TopWindowByAutomationId 'KOMOO.UpdateWindow')[0]
+Wait-For { (TopWindow 'KOMOO Updates').Count -eq 1 } 'Update button opens the update manager'
+$updateDialog = (TopWindow 'KOMOO Updates')[0]
 Wait-For { (Find-InWindowByAutomationId $updateDialog 'KOMOO.CoreUpdateHeader').Count -ge 1 } 'Core update section is visible'
 Wait-For { (Find-InWindowByAutomationId $updateDialog 'KOMOO.ComponentUpdateHeader').Count -ge 1 } 'Components section is visible'
 Wait-For { (Find-InWindowByAutomationId $updateDialog 'KOMOO.CheckCoreUpdate').Count -ge 1 } 'Core update check action is visible'
