@@ -74,7 +74,7 @@ foreach ($item in $draft.components) {
     }
     $packagePath = [System.IO.Path]::GetFullPath((Join-Path $root $relative))
     $rootPrefix = $root.TrimEnd([System.IO.Path]::DirectorySeparatorChar) + [System.IO.Path]::DirectorySeparatorChar
-    if (-not $packagePath.StartsWith($rootPrefix, [System.StringComparison]::OrdinalIgnoreCase) -or
+    if (-not ($packagePath.StartsWith($rootPrefix, [System.StringComparison]::OrdinalIgnoreCase)) -or
         -not (Test-Path -LiteralPath $packagePath -PathType Leaf)) {
         throw "Component package for '$($item.id)' is missing or outside the package root."
     }
