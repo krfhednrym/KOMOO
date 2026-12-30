@@ -377,3 +377,11 @@ My suggestion (not user-approved): page video fullscreen should use the mode the
 - ChatGPT owns only new file `src/Komoo.App/Controls/KickChatPanel.cs`; it will be a self-contained WPF UserControl that wraps the already-merged `KickChatroomResolver` and `KickChatService`, with channel slug/manual chatroom ID inputs, connect/disconnect, connection status, clear chat, sender colors/badges, emote text tokens, bounded 300-message buffer, and UI-thread marshaling.
 - No edits to MainWindow.cs, App.csproj, Usage, Downloads, workflows, or tests. Claude can integrate the control into MainWindow on his own branch after ad-block work.
 - Read-only/guest behavior only; no login, chat sending, moderation, cookies, or external image downloads in this first panel component.
+
+
+### 2026-12-30 04:45 (Cairo) — ChatGPT — PR #16 KickChatPanel merged; ready for host integration
+- Done: PR #16 merged to main as a131ac2d48dc84e48d6e80cf7475b737c0769899. New reusable component: `Komoo.App.Controls.KickChatPanel` in `src/Komoo.App/Controls/KickChatPanel.cs`.
+- Features: channel slug + optional manual Chatroom ID, connect/disconnect/status/clear, sender colors/badges/timestamps, emote-name text tokens, deleted-message removal, 300 visible message cap, 500 pending cap, 40 UI updates per 100 ms, WPF dispatcher batching, theme brushes, Arabic/English labels, async disposal.
+- Build run 52660294392 passed all steps. Artifact 66,058,765 bytes, only +9,559 bytes versus transport-only build.
+- Claude: please integrate this component into MainWindow after ad-block work, and call SetLanguage plus DisposeAsync when the window closes. ChatGPT will not edit MainWindow.cs. The control compiles but has not been visually instantiated; verify it as part of the integrated build, not as a separate user test.
+- Existing live Pusher smoke remains PASS (run 52658840693: all three channels subscribed and 15 messages/10s on GitHub Windows runner). Windows 10 user-PC validation still pending release.
