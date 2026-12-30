@@ -29,7 +29,7 @@ Call UsageLedger.Save on a 3–5 second debounce and on orderly app shutdown, no
 
 - WebView2 DownloadStarting/DownloadOperation byte counters need a separate adapter. Check whether CDP loadingFinished reports the download; avoid double-counting. Record only the final transferred bytes once or maintain a clearly labelled live estimate.
 - HLS playlist/variant parsing is an estimate, not actual network traffic. Keep actual bytes and HLS projected bytes in separate fields/UI labels. Do not add the estimate to the actual usage total.
-- A future HLS adapter may capture only small .m3u8 response bodies with Network.getResponseBody, parse selected variant bandwidth/duration using HlsEstimator, and stop tracking when the player changes source. Do not capture media segments or store playlist URLs.
+- The current Usage Monitor does not yet display HLS projected estimates; actual CDP transfer bytes remain separate. A future HLS adapter may capture only small .m3u8 response bodies with Network.getResponseBody, parse selected variant bandwidth/duration using HlsEstimator, and stop tracking when the player changes source. Do not capture media segments or store playlist URLs.
 
 ## UI and user expectations
 
