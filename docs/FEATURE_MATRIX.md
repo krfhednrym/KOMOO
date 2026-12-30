@@ -3,8 +3,8 @@ Shell is built and user-tested at the v0.1.x level. The integrated browser/migra
 | Feature | State |
 |---|---|
 | Shell, AR/EN, storage, updates | Built; user tested general shell/browser and reports it works; update not tested |
-| Browser, data monitor, player, Kick | Browser base smoke-tested by user; address/home UX implemented; integrated tabs/history/bookmarks/fullscreen/migration/update work is in PR #8 pending combined CI and user validation. Data monitor core is in Claude PR #10; Kick/player features remain unimplemented |
-| Extension manager, downloader, segmented downloads | Not started |
+| Browser, data monitor, player, Kick | Browser base was smoke-tested by user; tabs/history/bookmarks/fullscreen/migration/update are merged in main. PR #35 wires actual WebView2 network usage into a UI; PR #32 adds Kick Monitor, per-channel quality, VOD resume/Undo, and volume memory (CI pending). |
+| Extension manager, downloader, segmented downloads | PR #32 adds persistent segmented Download Manager UI and pinned aria2 runtime; exact-head CI pending. Component extension manager remains in PR #23. |
 | Subtitles/STT/translation, upscaling, interpolation | Not started; user confirms no page translation in v0.1.0 |
 | Passwords, privacy, eye comfort, diagnostics | Not started |
 
@@ -83,6 +83,13 @@ Source availability and license of Mo'Kick, Kick Augmenter and Kick Monitor: **n
 - The intended browser add-on reference is **Kick Augmenter** (Chrome Web Store, approx. 1.78 MiB at version 0.0.39), not WesUtil. The user explicitly does not want a separate Kick Chat feature/window or a second chat implementation.
 - The user wants selected Kick Augmenter capabilities integrated into KOMOO's existing browser/player, not the extension copied wholesale. Priority is Kick Monitor (surface gift/daily-reward/drop popups; optional user-controlled claim behavior), local VOD position/resume, and per-channel quality/volume memory. Other player/chat conveniences are later and must not duplicate Kick's native chat.
 - Kick Augmenter is currently a functional reference only. Its store privacy disclosure includes authentication information, location, user activity, personally identifiable information, and website content. No package/code is being redistributed until exact license/source and privacy behavior are verified.
-- PR #32 removes the separate Kick Chat window and adds a first-party Kick Monitor toggle. It auto-opens Kick's native Daily Reward dialog once per UTC day when the top-bar button becomes `Claim Reward`; it does not press the Claim button. The same branch stores per-channel volume and per-VOD position/playback rate locally. Per-channel quality-selection memory is NOT implemented in the current source; weekly/event/drop popup handling also remains open. All new behavior awaits exact-head CI and live Kick validation.
+- PR #32 removes the separate Kick Chat window and PusherClient transport. It adds a first-party Kick Monitor toggle that auto-opens Kick's native Daily Reward dialog once per UTC day using a profile-shared localStorage flag; it never presses the Claim button. The same branch stores per-channel volume, per-channel quality selection via Kick's native stream_quality key, and per-VOD position/playback rate with a visible Undo affordance. Weekly/event/drop popup handling remains open. Exact-head Windows CI and live Kick validation are pending.
 - PR #32 remains an unmerged candidate. Windows Build, Real app, and Download engine checks are pending on the latest branch commits. No release or user-PC validation.
 - Detailed scope and safety criteria: docs/KICK_EXTENSION_INTEGRATION.md.
+
+
+## Usage Monitor implementation — PR #35
+- PR #35 adds a WebView2 Network-domain adapter for every browser tab, a testable Core NetworkUsageTracker, and a bilingual Usage Monitor window with session/today/7-day/30-day/lifetime totals, top hosts, and confirmed clear.
+- It stores host names, byte counts and timestamps only; full URLs, query strings, headers, cookies, tokens and page content are not persisted. Disk-cache, service-worker and prefetch-cache responses are excluded.
+- It measures KOMOO browser traffic only, not Windows-wide/ISP usage. aria2 transfers run in a separate process and are not included. Redirect overhead is attributed to the final response host.
+- Core tracker tests and a real-app loopback HTTP payload test are added. Windows CI is pending; do not mark released or user-tested.
