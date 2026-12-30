@@ -1,6 +1,6 @@
 # التالي (محدّث 2026-12-30 08:45 — Claude)
-1. مراجعة محرك التحديث المعياري لـChatGPT (أمان التوقيع/المسارات/الرجوع) عند طلبه المراجعة.
-2. حجب الإعلانات كأول مكوّن موقّع `adblock` (uBOL 2026.1228.1533، SHA-256 DF2DA56B58A3322DF722771CAAD81FDF334A482F44254F9F010956D978A7DAF0، GPL-3.0) بعد ثبات واجهة المكوّنات. EnableAsync/RemoveAsync، بدون الكتابة فوق الملفات.
+1. (تمت المراجعة، النتائج في AI log) إعادة اختبار PR #17 بعد إصلاح ChatGPT للمشاكل الأربعة.
+2. (يبنيه ChatGPT داخل PR #17 — لا تكرره) حجب الإعلانات كأول مكوّن موقّع `adblock` (uBOL 2026.1228.1533، SHA-256 DF2DA56B58A3322DF722771CAAD81FDF334A482F44254F9F010956D978A7DAF0، GPL-3.0) بعد ثبات واجهة المكوّنات. EnableAsync/RemoveAsync، بدون الكتابة فوق الملفات.
 3. بعد تحرير MainWindow: تركيب KickChatPanel (SetLanguage + DisposeAsync)، ثم زر حجب الإعلانات.
 4. واجهة التحميل (Aria2Downloader) وتضمين aria2c 1.37.0 كمكوّن مع رخصته وSHA-256.
 5. واجهة مراقبة الاستهلاك حسب docs/USAGE_MONITOR_INTEGRATION.md.
@@ -72,6 +72,8 @@ The project uses non-blocking progress: never wait idle for a pending test. Cont
 - PR #15 merged as 6c196c94dffe88db478845227d5b679d64700f7b (includes PR #14). Live Kick Pusher smoke run 52658840693 passed: chatroom 668, all three channels subscribed, 15 messages/10s, no content logged. Main Build run 52658840618 passed. Claude can now wire Komoo.Core.Kick.KickChatService into MainWindow after ad-block integration; ChatGPT will not touch MainWindow. Still need Windows 10 user-PC validation at integrated release.
 
 - PR #16 merged as a131ac2d48dc84e48d6e80cf7475b737c0769899. Reusable `Komoo.App.Controls.KickChatPanel` is ready in main. Claude should place it in MainWindow after ad-block integration and call SetLanguage/DisposeAsync. ChatGPT did not touch MainWindow. The control compiles but has not been visually instantiated yet; test only in the integrated release.
+
+
 
 
 
