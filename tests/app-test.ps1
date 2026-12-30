@@ -91,6 +91,40 @@ Start-Sleep 5
 $app = Start-Process $Exe -PassThru
 Wait-For { PageShown $app } 'page loads again after restart'
 
+# Verify the bundled aria2 runtime and persistent download manager UI.
+$aria2 = Join-Path (Split-Path -Parent $Exe) 'tools\aria2c.exe'
+if (-not (Test-Path -LiteralPath $aria2 -PathType Leaf)) { throw "Bundled aria2 runtime missing: $aria2" }
+$aria2Version = & $aria2 --version 2>&1 | Select-Object -First 1
+if ($LASTEXITCODE -ne 0 -or $aria2Version -notmatch 'aria2 version 1\.37\.0') {
+    throw "Bundled aria2 runtime version check failed: $aria2Version"
+}
+Write-Host 'PASS bundled aria2 1.37.0 runtime starts'
+$downloadButtons = Find-ByAutomationId $app 'KOMOO.DownloadManagerButton'
+if ($downloadButtons.Count -ne 1 -or -not $downloadButtons[0].Current.IsEnabled) {
+    throw "Expected one enabled Download Manager toolbar button; found $($downloadButtons.Count)."
+}
+Click $downloadButtons[0]
+$downloadWindow = $null
+Wait-For {
+    $windows = @(TopWindowsForProcess $app.Id | Where-Object {
+        $_.Current.Name -in @('Download Manager', 'مدير التنزيلات')
+    })
+    if ($windows.Count -eq 1) { $script:downloadWindow = $windows[0]; return $true }
+    return $false
+} 'Download Manager window opens from toolbar'
+$downloadWindow = $script:downloadWindow
+foreach ($id in @('KOMOO.DownloadUrl', 'KOMOO.DownloadFileName', 'KOMOO.DownloadFolder', 'KOMOO.AddDownload', 'KOMOO.DownloadQueue')) {
+    $elements = Find-InWindowByAutomationId $downloadWindow $id
+    if ($elements.Count -lt 1) { throw "Download Manager is missing UI element '$id'." }
+    Write-Host "PASS Download Manager contains $id"
+}
+$downloadWindow.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).Close()
+Wait-For {
+    @(TopWindowsForProcess $app.Id | Where-Object {
+        $_.Current.Name -in @('Download Manager', 'مدير التنزيلات')
+    }).Count -eq 0
+} 'Download Manager closes cleanly'
+
 # Verify the in-app updater surface without requiring a production signing key or network feed.
 # ShowDialog is synchronous; invoke the toolbar button in a background job so this
 # controller can inspect and close the modal while the UIA Invoke call is blocked.
