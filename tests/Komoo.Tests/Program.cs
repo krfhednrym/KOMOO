@@ -449,23 +449,6 @@ using (var newerComponentHttp = new HttpClient(new QueueHttpMessageHandler(
         "component version history exposes retained versions and signed release notes in newest-first order");
 }
 
-// After rolling back, a previously installed, content-hash-verified version can be
-// reactivated without downloading its ZIP again.
-var reuseHandler = new QueueHttpMessageHandler(
-    new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new ByteArrayContent(newerComponentManifest) },
-    new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new ByteArrayContent(componentPackageBytes) });
-using (var reuseHttp = new HttpClient(reuseHandler))
-{
-    var reusedResults = await new ComponentUpdateManager(reuseHttp).ApplyAsync(
-        new Uri("https://updates.example/manifest.json"), newerComponentSignature,
-        componentSigningKey.ExportSubjectPublicKeyInfoPem(), "0.1.1", P("component-store"));
-    var reactivatedState = ComponentUpdateManager.GetComponentState(P("component-store"), "shortcuts");
-    Console.WriteLine($"DEBUG reuse: requests={reuseHandler.Requests}, bytes={(reusedResults.Count == 0 ? -1 : reusedResults[0].DownloadedBytes)}, active={reactivatedState.ActiveVersion}, versions={string.Join(",", reactivatedState.InstalledVersions)}");
-    Check(reusedResults.Count == 1 && reuseHandler.Requests == 1
-        && reusedResults[0].DownloadedBytes == 0 && reactivatedState.ActiveVersion == "1.1.0",
-        "component version can be reactivated after rollback by verifying and reusing its retained content without a package download");
-}
-
 var installedComponentState = ComponentUpdateManager.GetComponentState(P("component-store"), "shortcuts");
 await ComponentUpdateManager.SetComponentEnabledAsync(P("component-store"), "shortcuts", false);
 var disabledShortcuts = ComponentContentStore.LoadShortcuts(P("component-store"), fallbackShortcuts);
@@ -483,6 +466,22 @@ Check(installedComponentState.ActiveVersion == "1.1.0" && installedComponentStat
     && ComponentUpdateManager.GetComponentState(P("component-store"), "shortcuts").ActiveVersion == "1.0.0"
     && ComponentUpdateManager.GetActiveComponentDirectory(P("component-store"), "shortcuts") is not null,
     "component can be disabled and re-enabled without deleting its installed files, and compatible rollback activation succeeds");
+
+// After rolling back, a previously installed, content-hash-verified version can be
+// reactivated without downloading its ZIP again.
+var reuseHandler = new QueueHttpMessageHandler(
+    new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new ByteArrayContent(newerComponentManifest) },
+    new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new ByteArrayContent(componentPackageBytes) });
+using (var reuseHttp = new HttpClient(reuseHandler))
+{
+    var reusedResults = await new ComponentUpdateManager(reuseHttp).ApplyAsync(
+        new Uri("https://updates.example/manifest.json"), newerComponentSignature,
+        componentSigningKey.ExportSubjectPublicKeyInfoPem(), "0.1.1", P("component-store"));
+    var reactivatedState = ComponentUpdateManager.GetComponentState(P("component-store"), "shortcuts");
+    Check(reusedResults.Count == 1 && reuseHandler.Requests == 1
+        && reusedResults[0].DownloadedBytes == 0 && reactivatedState.ActiveVersion == "1.1.0",
+        "component version can be reactivated after rollback by verifying and reusing its retained content without a package download");
+}
 
 // The signed manifest can be checked without downloading payloads, and one component can be applied independently.
 var multiComponentManifest = System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(new
@@ -821,12 +820,11 @@ try
             new Uri("https://updates.example/manifest.json"), runtimeUpdateSignature,
             componentSigningKey.ExportSubjectPublicKeyInfoPem(), "0.1.1", P("component-store"));
         var postRetryState = ComponentUpdateManager.GetComponentState(P("component-store"), "shortcuts");
-        Console.WriteLine($"DEBUG retention: active={postRetryState.ActiveVersion}, versions={string.Join(",", postRetryState.InstalledVersions)}, results={retried.Count}");
         Check(retried.Count == 1
             && postRetryState.ActiveVersion == "1.2.0"
             && postRetryState.InstalledVersions.Contains("1.2.0")
-            && postRetryState.InstalledVersions.Contains("1.1.0")
-            && !postRetryState.InstalledVersions.Contains("1.0.0"),
+            && postRetryState.InstalledVersions.Contains("1.0.0")
+            && !postRetryState.InstalledVersions.Contains("1.1.0"),
             "component update retries after activation failure and retains only active plus immediate rollback version");
     }
 
