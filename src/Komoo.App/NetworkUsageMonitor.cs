@@ -94,6 +94,7 @@ public sealed class NetworkUsageMonitor : IDisposable
     public bool Clear()
     {
         if (_disposed) return false;
+        _tracker.ClearAll();
         _ledger.Clear();
         _dirty = true;
         return SaveNow();
