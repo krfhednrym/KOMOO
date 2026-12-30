@@ -83,6 +83,7 @@ public sealed class DownloadManagerWindow : Window
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
             HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled
         };
+        System.Windows.Automation.AutomationProperties.SetAutomationId(scroll, "KOMOO.DownloadQueue");
         root.Children.Add(scroll);
         Content = root;
 
