@@ -47,7 +47,7 @@ Run on Windows PowerShell with the private PEM provided through the Actions secr
 
 ```powershell
 $env:KOMOO_COMPONENT_SIGNING_PRIVATE_KEY_PEM = '<load from secret store; do not paste into shell history>'
-.	ools\ComponentRelease\New-SignedManifest.ps1 `
+.\tools\ComponentRelease\New-SignedManifest.ps1 `
   -DraftPath .\release\components\manifest-draft.json `
   -PackageRoot .\release\components\packages `
   -OutputDirectory .\release\components\signed `
@@ -57,9 +57,16 @@ $env:KOMOO_COMPONENT_SIGNING_PRIVATE_KEY_PEM = '<load from secret store; do not 
 
 The script calculates each package's exact byte length and SHA-256, constructs immutable GitHub release-asset URLs, signs the exact UTF-8 manifest bytes, and writes only `manifest.json` and `manifest.sig`. It refuses missing secrets, duplicate/invalid IDs, unsafe filenames, missing packages, and packages larger than the updater's 128 MiB limit.
 
+## Initial release payload
+
+The repository now contains:
+- `release/components/shortcuts/shortcuts.json`: the initial four Home page shortcuts.
+- `release/components/manifest-draft.json`: the first `shortcuts` component release at version `1.0.0`.
+- The main release workflow packages the source folder into `shortcuts-1.0.0.zip`, then signs the manifest and uploads the ZIP, manifest, and signature when the signing secret is configured. If the secret is absent, the core Velopack release can still proceed, but no unsigned component feed is published.
+
 ## Not yet production-enabled
 
-The script is release tooling only. Before the app can consume it, KOMOO still needs a production-pinned public key, a published stable manifest/signature endpoint, a trusted runtime configuration, and an installed-older-build acceptance test proving that only the selected component ZIP is downloaded. Do not enable a production updater with a placeholder key or unsigned fallback.
+The component UI remains fail-closed because the production public key is intentionally not pinned in `ComponentUpdateConfiguration.cs`. Before the app can consume the feed, a maintainer must generate the P-256 key pair, add the private PEM as the Actions secret, review and pin the matching public PEM in the app, then publish the signed release assets. The CI older-install fixture has passed, but it is not a real installed KOMOO upgrade on a user's PC; actual installed-app network-byte measurement remains a final acceptance step. Do not enable a production updater with a placeholder key or unsigned fallback.
 
 ## First-party component payload layouts
 
