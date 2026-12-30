@@ -1244,3 +1244,13 @@ PR #17 initial Windows CI attempt — compile failure
 - Result: ALL PASS — Core tests (including inventory visibility and disabled-state retention), Usage tests, component manifest signing, repository component packaging/signing, live uBOL lifecycle probe, production publish, package listing, startup smoke, and real-app navigation/updater UI.
 - Evidence: all 15 build steps succeeded. Component-release and public-release jobs were correctly skipped for a pull-request build.
 - Follow-up: PR #31 contains the same local inventory code plus UI fixtures to assert the friendly uBlock Origin Lite label and local disable/rollback controls in the combined app test. Exact-head Build #52732142555 is queued.
+
+
+### 2026-12-30 — PR #26 — Real MSI migration, delta apply/restart, and manual rollback — PASS
+- Tester / reviewer: GitHub Actions Windows runner.
+- Environment / conditions: run 52736194282, tested commit b64a86baf46b07a5b384e44072d37c040ae63915; Windows x64, Velopack 1.2.161, isolated D: install root, portable source profile in D:\KOMOO-Data.
+- Scenario: Install the v1 MSI, verify managed install and preserved AppData settings/data marker, run the installed app, bootstrap to v2, update from v2 to v3 through a real downloaded delta, restart, then manually downgrade to v1 and restart.
+- Result: PASS. Build workflow completed successfully. MSI install exit code 0; settings and D:\KOMOO-Data marker preserved. Initial v1-to-v2 migration correctly used the full package because the MSI bootstrap did not have a cached base nupkg. The subsequent v2-to-v3 update selected exactly one delta: 141,136 bytes versus a 68,722,186-byte full package; the installed app downloaded, applied, restarted, and reached v3. Manual downgrade to v1 also completed and restarted successfully.
+- Evidence / source: workflow run 52736194282; migration result JSON in the run log. v2 and v3 delta packages reconstructed byte-for-byte to the expected full package SHA-256 values.
+- Findings / defects: UI automation required a native mouse fallback for WebView2 controls without a focusable UIA node. This was included in the successful run. A later parallel run 52736179891 failed at PowerShell parse time before the live update stage; diagnostic interpolation was simplified in follow-up commit cc5ab41471e92254695be445b8ccd656812c63ba.
+- Follow-up / status: The successful run proves managed MSI bootstrap, real delta apply/restart, and manual downgrade. Retest the latest branch head cc5ab41471e92254695be445b8ccd656812c63ba. Failed/corrupt-package recovery remains NOT TESTED. Production signed component feed remains blocked until its public key, Actions private-key secret, and signed feed are configured.
