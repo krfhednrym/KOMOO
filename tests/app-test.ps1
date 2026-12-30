@@ -67,9 +67,26 @@ function Wait-For([scriptblock]$test, $what) {
 }
 function Click($element) { $element.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke() }
 function Renderers { @(Get-CimInstance Win32_Process -Filter "name='msedgewebview2.exe'" | Where-Object CommandLine -match '--type=renderer').Count }
+function Start-KOMOO([string]$path, [bool]$managed) {
+    $launcher = Start-Process $path -PassThru
+    if (-not $managed) { return $launcher }
+
+    # Velopack's root-level EXE is a launcher stub. UI Automation must attach to
+    # the real process under current, not the root stub process.
+    $installRoot = Split-Path -Parent $path
+    $realExe = [IO.Path]::GetFullPath((Join-Path $installRoot 'current\KOMOO.exe'))
+    foreach ($attempt in 1..30) {
+        $candidate = Get-CimInstance Win32_Process -Filter "Name='KOMOO.exe'" |
+            Where-Object { $_.ExecutablePath -and [IO.Path]::GetFullPath($_.ExecutablePath) -ieq $realExe } |
+            Select-Object -First 1
+        if ($candidate) { return Get-Process -Id $candidate.ProcessId }
+        Start-Sleep 1
+    }
+    throw "Velopack launcher did not start the managed executable at '$realExe'. Launcher PID=$($launcher.Id), exited=$($launcher.HasExited)"
+}
 $x = [string][char]0x00D7
 
-$app = Start-Process $Exe -PassThru
+$app = Start-KOMOO -path $Exe -managed ([bool]$ManagedInstall)
 Wait-For { PageShown $app } 'first tab shows the home page'
 Start-Sleep 5
 Wait-For { (Buttons $app $x).Count -eq 1 } 'starts with one tab'
