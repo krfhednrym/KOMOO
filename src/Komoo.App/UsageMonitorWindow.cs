@@ -105,14 +105,14 @@ public sealed class UsageMonitorWindow : Window
         if (string.IsNullOrWhiteSpace(_sites.Text)) _sites.Text = Text("noSites");
     }
 
-    private static void AddMetric(Panel panel, string key, TextBlock value)
+    private void AddMetric(Panel panel, string key, TextBlock value)
     {
         var row = new DockPanel { Margin = new Thickness(0, 4, 0, 4) };
         value.HorizontalAlignment = HorizontalAlignment.Right;
         value.FontWeight = FontWeights.SemiBold;
         DockPanel.SetDock(value, Dock.Right);
         row.Children.Add(value);
-        row.Children.Add(new TextBlock { Text = key, Opacity = 0.8 });
+        row.Children.Add(new TextBlock { Text = Text(key), Opacity = 0.8 });
         panel.Children.Add(row);
     }
 
