@@ -202,4 +202,32 @@ $watchOutput | ForEach-Object { Write-Host $_ }
 Remove-Job $updateWatchJob -Force
 
 
+# Verify the reusable Kick chat panel is reachable from the browser toolbar and disposes cleanly.
+$kickButtons = Find-ByAutomationId $app 'KOMOO.KickChatButton'
+if ($kickButtons.Count -ne 1 -or -not $kickButtons[0].Current.IsEnabled) {
+    throw "Expected one enabled Kick chat toolbar button; found $($kickButtons.Count)."
+}
+Click $kickButtons[0]
+$kickWindow = $null
+Wait-For {
+    $windows = @(TopWindowsForProcess $app.Id | Where-Object {
+        $_.Current.Name -in @('Kick Chat', 'دردشة Kick')
+    })
+    if ($windows.Count -eq 1) { $script:kickWindow = $windows[0]; return $true }
+    return $false
+} 'Kick chat window opens from toolbar'
+$kickWindow = $script:kickWindow
+foreach ($id in @('KOMOO.KickChatChannel', 'KOMOO.KickChatroomId', 'KOMOO.KickChatConnect', 'KOMOO.KickChatClear', 'KOMOO.KickChatStatus')) {
+    $elements = Find-InWindowByAutomationId $kickWindow $id
+    if ($elements.Count -lt 1) { throw "Kick chat window is missing UI element '$id'." }
+    Write-Host "PASS Kick chat contains $id"
+}
+$kickWindow.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).Close()
+Wait-For {
+    @(TopWindowsForProcess $app.Id | Where-Object {
+        $_.Current.Name -in @('Kick Chat', 'دردشة Kick')
+    }).Count -eq 0
+} 'Kick chat window closes cleanly'
+
+
 Stop-Process $app
