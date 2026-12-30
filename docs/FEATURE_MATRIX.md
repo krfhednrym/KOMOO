@@ -71,3 +71,10 @@ Source availability and license of Mo'Kick, Kick Augmenter and Kick Monitor: **n
 - Windows CI run 52655195349 passed tests, publish, package listing, startup smoke, and artifacts.
 - Includes multi-tab/session restore, searchable history, bookmarks, native WebView2 Memory Saver, fullscreen top-edge reveal, migration recovery/cancel, and updater diagnostics.
 - Not released or tested on the user's PC yet; memory reduction and real Kick fullscreen behavior remain user-validation items.
+
+
+## M4 Kick chat core status — merged, awaiting UI and live validation
+- PR #13 merged to main as 252c1a3f248f962076cb0630d0b3a60eb7f72ddd.
+- Read-only anonymous Pusher transport, public chatroom resolver/manual ID fallback, message/sender/badge/deleted-message mapping, and emote segmentation are integrated.
+- PusherClient 2.2.1 increased the self-contained win-x64 artifact by 385,689 bytes (~0.59%); full KickLib was rejected due Puppeteer dependencies and +3.7MB footprint.
+- Not UI-integrated, not live-tested against Kick, and not tested on user's PC. No release until these checks are completed.
