@@ -986,6 +986,54 @@ public sealed class MainWindow : Window
         MessageBox.Show(this, T("restartToMove"), "KOMOO");
     }
 
+    private static UpdateManager CreateCoreUpdateManager()
+    {
+#if KOMOO_LOCAL_UPDATE_TEST
+        var localSourcePath = Environment.GetEnvironmentVariable("KOMOO_TEST_UPDATE_SOURCE");
+        if (!string.IsNullOrWhiteSpace(localSourcePath))
+        {
+            var allowDowngrade = string.Equals(
+                Environment.GetEnvironmentVariable("KOMOO_TEST_ALLOW_DOWNGRADE"),
+                "true",
+                StringComparison.OrdinalIgnoreCase);
+            WriteUpdateDiagnostic($"TEST ONLY: local update source enabled at '{Path.GetFullPath(localSourcePath)}'; allowDowngrade={allowDowngrade}.");
+            var source = new TracingUpdateSource(new SimpleFileSource(new DirectoryInfo(localSourcePath)));
+            return new UpdateManager(
+                source,
+                new UpdateOptions { AllowVersionDowngrade = allowDowngrade });
+        }
+#endif
+        return new UpdateManager(new GithubSource(Repository, null, false));
+    }
+
+#if KOMOO_LOCAL_UPDATE_TEST
+    private sealed class TracingUpdateSource : IUpdateSource
+    {
+        private readonly SimpleFileSource _inner;
+
+        public TracingUpdateSource(SimpleFileSource inner) => _inner = inner;
+
+        public Task<VelopackAssetFeed> GetReleaseFeed(
+            Velopack.Logging.IVelopackLogger logger,
+            string? appId,
+            string channel,
+            Guid? stagingId = null,
+            VelopackAsset? latestLocalRelease = null)
+            => _inner.GetReleaseFeed(logger, appId, channel, stagingId, latestLocalRelease);
+
+        public Task DownloadReleaseEntry(
+            Velopack.Logging.IVelopackLogger logger,
+            VelopackAsset releaseEntry,
+            string localFile,
+            Action<int> progress,
+            CancellationToken cancelToken = default)
+        {
+            WriteUpdateDiagnostic($"TEST SOURCE DOWNLOAD: {releaseEntry.FileName} ({releaseEntry.Size} bytes)");
+            return _inner.DownloadReleaseEntry(logger, releaseEntry, localFile, progress, cancelToken);
+        }
+    }
+#endif
+
     private static void WriteUpdateDiagnostic(string message)
     {
         try
@@ -1016,7 +1064,8 @@ public sealed class MainWindow : Window
             ComponentUpdateConfiguration.SignatureUri,
             ComponentUpdateConfiguration.PinnedPublicKeyPem,
             CheckCoreUpdateAsync,
-            InstallCoreUpdateAsync)
+            InstallCoreUpdateAsync,
+            CreateCoreUpdateManager().IsInstalled)
         {
             Owner = this
         };
@@ -1028,7 +1077,7 @@ public sealed class MainWindow : Window
 
     private async Task<CoreUpdateStatus> CheckCoreUpdateAsync()
     {
-        var manager = new UpdateManager(new GithubSource(Repository, null, false));
+        var manager = CreateCoreUpdateManager();
         WriteUpdateDiagnostic($"Check started; installed={manager.IsInstalled}; portable={manager.IsPortable}; current={manager.CurrentVersion}");
         if (!manager.IsInstalled)
         {
