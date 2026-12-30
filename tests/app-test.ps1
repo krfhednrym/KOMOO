@@ -16,6 +16,27 @@ function Find($app, $property, $value) {
 function Buttons($app, $name) {
     @(Find $app $AE::NameProperty $name | Where-Object { $_.Current.ControlType -eq [System.Windows.Automation.ControlType]::Button })
 }
+function TopWindow($name) {
+    $c = New-Object System.Windows.Automation.PropertyCondition $AE::NameProperty, $name
+    @($AE::RootElement.FindAll([System.Windows.Automation.TreeScope]::Children, $c))
+}
+function Find-InWindow($window, $name) {
+    $c = New-Object System.Windows.Automation.PropertyCondition $AE::NameProperty, $name
+    @($window.FindAll([System.Windows.Automation.TreeScope]::Descendants, $c))
+}
+function Find-ByAutomationId($app, $id) {
+    $root = $AE::FromHandle([IntPtr]$app.MainWindowHandle)
+    $c = New-Object System.Windows.Automation.PropertyCondition $AE::AutomationIdProperty, $id
+    @($root.FindAll([System.Windows.Automation.TreeScope]::Descendants, $c))
+}
+function TopWindowByAutomationId($id) {
+    $c = New-Object System.Windows.Automation.PropertyCondition $AE::AutomationIdProperty, $id
+    @($AE::RootElement.FindAll([System.Windows.Automation.TreeScope]::Children, $c))
+}
+function Find-InWindowByAutomationId($window, $id) {
+    $c = New-Object System.Windows.Automation.PropertyCondition $AE::AutomationIdProperty, $id
+    @($window.FindAll([System.Windows.Automation.TreeScope]::Descendants, $c))
+}
 function PageShown($app) { (Find $app $AE::NameProperty 'KOMOO Home - Web content').Count -ge 1 }
 function Wait-For([scriptblock]$test, $what) {
     foreach ($i in 1..60) { if (& $test) { Write-Host "PASS $what"; return }; Start-Sleep 1 }
@@ -46,4 +67,73 @@ Write-Host 'PASS app closes'
 Start-Sleep 5
 $app = Start-Process $Exe -PassThru
 Wait-For { PageShown $app } 'page loads again after restart'
+
+# Verify the in-app updater surface without requiring a production signing key or network feed.
+# ShowDialog is synchronous; invoke the toolbar button in a background job so this
+# controller can inspect and close the modal while the UIA Invoke call is blocked.
+$updateClickJob = Start-Job -ArgumentList $app.Id -ScriptBlock {
+    param($targetProcessId)
+    Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+    $automationElement = [System.Windows.Automation.AutomationElement]
+    $process = Get-Process -Id $targetProcessId
+    for ($attempt = 0; $attempt -lt 30 -and $process.MainWindowHandle -eq 0; $attempt++) {
+        Start-Sleep -Milliseconds 500
+        $process.Refresh()
+    }
+    if ($process.MainWindowHandle -eq 0) { throw 'KOMOO main window handle was not available for updater click.' }
+    Write-Output "Main window handle: $($process.MainWindowHandle)"
+    $root = $automationElement::FromHandle([IntPtr]$process.MainWindowHandle)
+    $condition = New-Object System.Windows.Automation.PropertyCondition $automationElement::AutomationIdProperty, 'KOMOO.UpdateButton'
+    $button = $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $condition)
+    if ($null -eq $button) { throw 'Toolbar Update button AutomationId was not found.' }
+    if (-not $button.Current.IsEnabled) { throw 'Toolbar Update button is disabled.' }
+    $button.SetFocus()
+    Write-Output "Invoking Update button: $($button.Current.Name)"
+    $button.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+    Write-Output 'Update button Invoke completed.'
+}
+$modalOpened = $false
+for ($attempt = 0; $attempt -lt 60; $attempt++) {
+    $automationIdWindows = TopWindowByAutomationId 'KOMOO.UpdateWindow'
+    $englishWindows = TopWindow 'KOMOO Updates'
+    $arabicWindows = TopWindow 'تحديثات KOMOO'
+    if ($automationIdWindows.Count -eq 1 -or $englishWindows.Count -eq 1 -or $arabicWindows.Count -eq 1) {
+        $modalOpened = $true
+        break
+    }
+    if ($updateClickJob.State -eq 'Failed') {
+        Receive-Job $updateClickJob -ErrorAction Stop
+    }
+    Start-Sleep 1
+}
+if (-not $modalOpened) {
+    if ($updateClickJob.State -eq 'Failed') { Receive-Job $updateClickJob -ErrorAction Stop }
+    throw 'FAIL Update button opens the update manager'
+}
+$automationIdWindows = TopWindowByAutomationId 'KOMOO.UpdateWindow'
+$englishWindows = TopWindow 'KOMOO Updates'
+$arabicWindows = TopWindow 'تحديثات KOMOO'
+if ($automationIdWindows.Count -eq 1) {
+    $updateDialog = $automationIdWindows[0]
+} elseif ($englishWindows.Count -eq 1) {
+    $updateDialog = $englishWindows[0]
+} else {
+    $updateDialog = $arabicWindows[0]
+}
+Wait-For { (Find-InWindowByAutomationId $updateDialog 'KOMOO.CoreUpdateHeader').Count -ge 1 } 'Core update section is visible'
+Wait-For { (Find-InWindowByAutomationId $updateDialog 'KOMOO.CoreInstalledVersion').Count -ge 1 } 'Installed Core version is visible'
+Wait-For { (Find-InWindowByAutomationId $updateDialog 'KOMOO.ComponentUpdateHeader').Count -ge 1 } 'Components section is visible'
+Wait-For { (Find-InWindowByAutomationId $updateDialog 'KOMOO.CheckCoreUpdate').Count -ge 1 } 'Core update check action is visible'
+Wait-For { (Find-InWindowByAutomationId $updateDialog 'KOMOO.InstallCoreUpdate').Count -ge 1 } 'Core install action is visible'
+Wait-For { (Find-InWindowByAutomationId $updateDialog 'KOMOO.CheckComponents').Count -ge 1 } 'Component check action is visible'
+Wait-For {
+    $statusElements = Find-InWindowByAutomationId $updateDialog 'KOMOO.UpdateStatus'
+    $statusElements.Count -ge 1 -and -not [string]::IsNullOrWhiteSpace($statusElements[0].Current.Name)
+} 'component feed status is visible and populated'
+$updateDialog.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).Close()
+Wait-Job $updateClickJob -Timeout 20 | Out-Null
+if ($updateClickJob.State -eq 'Failed') { Receive-Job $updateClickJob -ErrorAction Stop }
+Remove-Job $updateClickJob -Force
+Write-Host 'PASS updater modal closes and returns to the browser'
+
 Stop-Process $app

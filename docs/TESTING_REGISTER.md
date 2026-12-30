@@ -282,3 +282,387 @@ This file is the project's durable source of truth for test evidence and feedbac
 ### 2026-12-30 08:47 — Component updater retest at e946c0d (Claude) — PASS (the 2 reproduced cases)
 - Same harness as the FAIL above (Linux, .NET 10, engine only). Update after rollback: PASS. Retry after failed activation: PASS.
 - Not covered: Windows, app UI, real signed feed. PR #17 Windows CI for the newest heads still running at this time.
+
+
+
+
+PR #17 initial Windows CI attempt — compile failure
+- Tester / reviewer: GitHub Actions Windows runner.
+- Environment / conditions: Windows-latest, .NET SDK 10.0.405; PR #17 merge ref; run 52670199320; source head at run time 679e543744b004667f1d03af9f0674b1655510ad.
+- Scenario: compile and execute the Core/test harness after introducing the component updater.
+- Result: FAIL. tests/Komoo.Tests/Program.cs could not resolve ComponentUpdateManager because the new Komoo.Core.Updates namespace was not imported.
+- Evidence / source: Build job 162999357342 log; failure occurred in the test project before app publish/smoke.
+- Findings / defects: namespace import omission; no runtime behavior was exercised.
+- Follow-up / status: fixed in commit a1eac4545ac8cb5273cadb9527a3c6ab28d4435f by importing Komoo.Core.Updates. Retest runs 52670330577 (push) and associated PR checks are pending. Preserve this failure record.
+
+ 
+### 2026-12-30 — PR #17 updater security hardening — PENDING CI
+- Tester / reviewer: automated regression tests authored; Windows GitHub Actions run not yet returned at time of entry.
+- Environment / conditions: branch `chatgpt/modular-updater-core`; head `333510319f11b5a5dfc97dea7c324bb8f8b44b5d`.
+- Scenarios added: duplicate component IDs differing only by case are rejected before package download; inverted application compatibility ranges are rejected; malformed active pointer JSON fails closed as InvalidDataException.
+- Additional implementation guards: manifest/package redirects must remain HTTPS; component and manifest compatibility maximum versions cannot be lower than their minimum versions; malformed active pointer data is normalized to a controlled data error.
+- Result: PENDING. These tests have not yet been executed by CI; do not mark them passed.
+- Follow-up / status: inspect the next Windows Build run and fix any failures before proceeding to release-side signing and host integration.
+
+ 
+### 2026-12-30 — PR #17 component lifecycle controls — PENDING CI
+- Tester / reviewer: automated regression tests authored; GitHub Actions run 52687577204 is queued/in progress.
+- Environment / conditions: Windows-latest, .NET 10; branch `chatgpt/modular-updater-core`; latest test head `914f5da3be3333690ecf3d93a0198bbeaf93bcf1`.
+- Scenarios added: read installed component state; disable and re-enable a component while preserving its installed version/files; activate an installed rollback version only when its persisted metadata and app compatibility range are valid.
+- Result: PENDING. Do not mark the new lifecycle tests passed until run 52687577204 completes successfully at this head.
+- Earlier head `333510319f11b5a5dfc97dea7c324bb8f8b44b5d` passed complete Windows CI run 52687387681; that run does not cover lifecycle changes.
+
+ 
+### 2026-12-30 — PR #17 component lifecycle controls — PASS
+- Tester / reviewer: GitHub Actions Windows runner.
+- Environment / conditions: Windows-latest, .NET 10; test head `914f5da3be3333690ecf3d93a0198bbeaf93bcf1`; run 52687577204.
+- Scenario: full Core/test harness, self-contained WPF publish, package listing, startup smoke, artifact uploads. Includes component disable/re-enable and compatible rollback API tests.
+- Result: PASS. All build job steps succeeded.
+- Evidence / source: GitHub Actions run 52687577204.
+- Findings / defects: no failures. Release job skipped as expected for a branch build.
+- Follow-up / status: later shortcut content-reader implementation/tests are not included in this run and await their own CI.
+ 
+### 2026-12-30 — PR #17 data-only shortcut content reader — PENDING CI
+- Tester / reviewer: automated regression tests authored; run for the latest content-reader commit has not yet appeared.
+- Environment / conditions: branch `chatgpt/modular-updater-core`; test head `5443b1e71b48aa751145cb61298ce92c8de0644d`.
+- Scenarios added: load a validated shortcut JSON package while enabled; return the built-in fallback while the component is disabled.
+- Result: PENDING. Do not claim these latest tests passed until the corresponding Windows Build run completes.
+- Follow-up / status: wire this reader into the Home page only after the active MainWindow ownership is reconciled; retain a fallback if content is unavailable.
+
+ 
+### 2026-12-30 — PR #17 shortcut consumer tests — TEST STEP PASS
+- Tester / reviewer: GitHub Actions Windows runner.
+- Environment / conditions: head `5443b1e71b48aa751145cb61298ce92c8de0644d`; run 52687787421.
+- Scenario: validated shortcut component content is loaded when enabled and built-in fallback is returned when disabled; full test harness and app publish.
+- Result: Core test step PASS; app publish and package listing PASS. Startup smoke/artifact steps were still in progress at last check, so the full workflow is not yet marked complete.
+- Follow-up / status: a stronger install-1.0.0 → install-1.1.0 → rollback-to-1.0.0 test was added at head `843ed9843c5f87b4e1062e7473aeaa6cd1d4151e`; run 52687886660 is pending/in progress.
+
+ 
+### 2026-12-30 — PR #17 real component upgrade/rollback scenario — TEST STEP PASS, WORKFLOW IN PROGRESS
+- Tester / reviewer: GitHub Actions Windows runner.
+- Environment / conditions: test code head `843ed9843c5f87b4e1062e7473aeaa6cd1d4151e`; run 52687886660.
+- Scenario: install 1.0.0, upgrade to 1.1.0, confirm both versions retained, disable/re-enable without removing files, roll back to compatible 1.0.0; also validate shortcut content enabled/disabled behavior.
+- Result: Core test step PASS. Self-contained app publish is in progress; package listing, startup smoke, and artifact uploads are not complete yet.
+- Evidence / source: GitHub Actions run 52687886660.
+- Follow-up / status: wait for the complete Build job before recording an overall CI pass. No user-PC test or release is requested.
+
+ 
+### 2026-12-30 — PR #17 disabled runtime access guard — PASS
+- Tester / reviewer: GitHub Actions Windows runner.
+- Environment / conditions: head `ba7180e50b066933b71e564a5ba96911565fb34e`; run 52688667718.
+- Scenario: disabled component cannot be read through ComponentContentStore or GetActiveComponentDirectory; lifecycle upgrade/rollback and other Core tests remain covered.
+- Result: PASS. Full Windows Build succeeded: Core tests, app publish, package listing, startup smoke, and artifacts.
+- Evidence / source: GitHub Actions run 52688667718.
+- Follow-up / status: release signing script and its PowerShell CI test were added after this run and await run 52688891939.
+
+ 
+### 2026-12-30 — Component release signer PowerShell test — FAIL, FIXED CANDIDATE PENDING
+- Tester / reviewer: GitHub Actions Windows runner.
+- Environment / conditions: Windows-latest; initial run 52688891939 and follow-up run 52689029088.
+- Scenario: create ephemeral P-256 key, package a small shortcut payload, generate manifest/signature, verify signature and package metadata, reject unsafe package path.
+- Result: FAIL. First attempt surfaced a null-key cleanup error; follow-up identified the actual cause: PowerShell/.NET did not resolve `ECCurve.NamedCurves.nistP256` as expected, yielding a default/null curve. Updated test and local key-generation helper to use `ECCurve.CreateFromFriendlyName('nistP256')`.
+- Evidence / source: Windows job 163060459474 and 163061069454 logs.
+- Follow-up / status: candidate fix is at commit `b99bf734fa7885bb2fac63106004f87a26c2e853`; Windows run 52689141168 is queued/in progress. Do not mark signer test passed until this run completes.
+
+ 
+### 2026-12-30 — Component release manifest signing tool — PASS
+- Tester / reviewer: GitHub Actions Windows runner.
+- Environment / conditions: candidate commit `b99bf734fa7885bb2fac63106004f87a26c2e853`; run 52689141168.
+- Scenario: create ephemeral P-256 signing key, package shortcut content, generate signed manifest, verify signature over exact emitted bytes, compare package byte count and SHA-256, check immutable release asset URL, reject unsafe package path.
+- Result: PASS. The complete Windows Build also passed Core tests, app publish, package listing, startup smoke, and artifact uploads.
+- Evidence / source: GitHub Actions run 52689141168.
+- Follow-up / status: release script has no production private key configured; actual release signing remains disabled until maintainer adds the documented Actions secret and app pins the matching public key.
+ 
+### 2026-12-30 — Component check / selected component update APIs — PENDING CI
+- Tester / reviewer: automated tests authored; Windows CI run 52689412329 queued.
+- Environment / conditions: branch `chatgpt/modular-updater-core`; test head `428e757a5773f6fc706f749976e89358f55d85d9`.
+- Scenarios added: verify signed manifest and enumerate available components without downloading packages; apply only the selected component and assert no other component is downloaded or activated.
+- Result: PENDING. Await full Windows Build before marking pass.
+- Follow-up / status: these APIs are the host integration surface for the independent component update UI.
+
+ 
+### 2026-12-30 — Signed manifest check and independent component apply — PASS
+- Tester / reviewer: GitHub Actions Windows runner.
+- Environment / conditions: test head `428e757a5773f6fc706f749976e89358f55d85d9`; run 52689412329.
+- Scenarios: signed manifest check lists available components/release notes without downloading package payloads; selected-component apply downloads exactly one ZIP and leaves other components inactive.
+- Result: PASS. Full Windows Build passed Core tests, signer tests, WPF publish, package listing, startup smoke, and artifact uploads.
+- Evidence / source: GitHub Actions run 52689412329.
+- Follow-up / status: host UI integration is in progress and requires a separate build/smoke validation; production public key/feed remains unconfigured.
+ 
+### 2026-12-30 — Component Updates WPF host integration — PENDING CI
+- Tester / reviewer: automated Windows Build; runs 52689686795 and 52689742672.
+- Environment / conditions: branch `chatgpt/modular-updater-core`; initial integration commit `9c670f86da2a52061e54c951b1e1d0e245322e11`, follow-up hardening commit `d53bba0cd5e31207f0c3bc22e7dd478b134c566a`.
+- Scenarios: WPF app compiles with integrated Update window; Core Update remains a distinct Velopack action; component UI fails closed without pinned key/feed; signed component list exposes update, disable/re-enable, history, rollback, and selected package download.
+- Result: PENDING. Await full Windows Build and startup smoke before marking pass.
+- Follow-up / status: no production key has been pinned and no release manifest has been published; do not request user testing yet.
+
+ 
+### 2026-12-30 — Component Updates window first publish — FAIL, FIXED CANDIDATE PENDING
+- Tester / reviewer: GitHub Actions Windows runner.
+- Environment / conditions: initial host integration run 52689686795; follow-up hardening run 52689742672.
+- Scenario: compile/publish the WPF app after wiring the Update button to the new Core/Components window.
+- Result: FAIL at app publish because `ComponentUpdatesWindow.cs` used `InvalidDataException` and `MemoryStream` without importing `System.IO`. Core tests and component release signer tests passed before publish.
+- Evidence / source: Build job 163063223430 log.
+- Follow-up / status: added `using System.IO;` in commit `afb5726a067ae184401d389bc5c0707afbae27fb`; Windows Build run 52689827203 is pending. Do not claim host UI build passed until that run completes.
+
+ 
+### 2026-12-30 — First Component Updates host integration — PASS
+- Tester / reviewer: GitHub Actions Windows runner.
+- Environment / conditions: app/UI head `afb5726a067ae184401d389bc5c0707afbae27fb`; run 52689827203.
+- Scenario: Core tests and signer tests; self-contained WPF publish; package listing; app startup smoke; artifact uploads.
+- Result: PASS. Full Windows Build succeeded. This validates compilation and startup, not interactive clicking/visual behavior of the new modal window.
+- Evidence / source: GitHub Actions run 52689827203.
+- Follow-up / status: later clean release-signer script at `18698269bc2a78c2ef531b24c5e803c92827a6e3` also passed full run 52690178667. Home page component consumption and malformed-pointer fallback tests were added after those runs and await latest CI.
+
+ 
+### 2026-12-30 — Home page shortcut consumer fallback — PASS
+- Tester / reviewer: GitHub Actions Windows runner.
+- Environment / conditions: commit `d73b2c6223b787fe65d2968395e90aff6168090a`; run 52690465244.
+- Scenario: full Core tests including malformed active-pointer rejection and ComponentContentStore fallback, WPF publish, package listing, startup smoke, artifacts.
+- Result: PASS. Full Windows Build succeeded.
+- Evidence / source: GitHub Actions run 52690465244.
+- Follow-up / status: later stronger installed-old-app/user-data-preservation test added at `43f2eca6fa8dd1b5ece5ff499fe162ac6aa96db6`; run 52690749352 pending.
+ 
+### 2026-12-30 — Component release signer validation hardening — PASS
+- Tester / reviewer: GitHub Actions Windows runner.
+- Environment / conditions: clean signer implementation commit `18698269bc2a78c2ef531b24c5e803c92827a6e3`; run 52690178667.
+- Scenario: sign a generated manifest with ephemeral P-256 key; verify exact bytes; verify ZIP size/SHA-256/release URL and release notes; reject unsafe package path.
+- Result: PASS. Full Windows Build also passed WPF publish, package listing, startup smoke, and artifacts.
+- Evidence / source: GitHub Actions run 52690178667.
+- Follow-up / status: actual production signing awaits repository secret and pinned public key.
+
+ 
+### 2026-12-30 — Component-only older-install fixture acceptance — PASS
+- Tester / reviewer: GitHub Actions Windows runner.
+- Environment / conditions: test head `43f2eca6fa8dd1b5ece5ff499fe162ac6aa96db6`; run 52690749352.
+- Scenario: simulate an older installed app at version 0.1.1 with sentinel app binary, settings, and browser-profile files; apply one selected component from a signed manifest containing two components.
+- Result: PASS. Exactly one component ZIP was downloaded; reported bytes equal the package byte length; only manifest + selected package were requested; unselected component remained inactive; app binary, settings, and browser data sentinels remained unchanged. Full Windows Build, signer test, publish, package listing, startup smoke, and artifacts all passed.
+- Evidence / source: GitHub Actions run 52690749352.
+- Findings / defects: none.
+- Follow-up / status: this is a CI fixture, not a real installed-old-app network acceptance test. Production public key, Actions secret, published component feed, and actual installed-app byte measurement remain required before release.
+
+ 
+### 2026-12-30 — Bilingual Home page content component — PENDING CI
+- Tester / reviewer: automated Windows Build.
+- Environment / conditions: Home page content test commit `858e887f7bb5d2a2de6701e09ddacd43d3f17aea`; run 52691871193.
+- Scenarios: load enabled bilingual heading/subtitle content; disabled component falls back; overlong content falls back; existing shortcut reader and HomePage rendering compile.
+- Result: PENDING. Core test step is running; await full build and startup smoke.
+- Follow-up / status: later reparse-point metadata/pointer guards are at commit `56b04a07fdf98f9f82e94e07f772ddc31128f93f`, run 52691923850.
+
+ 
+### 2026-12-30 — Initial shortcuts release package and release workflow — PASS
+- Tester / reviewer: GitHub Actions Windows runner.
+- Environment / conditions: run 52691923850, branch `chatgpt/modular-updater-core`; included commit `1bd911441537a8a081f49cedf86f6ba2a2e3980a`.
+- Scenarios: Core updater tests, component signer tests, self-contained WPF publish, package listing, app startup smoke, artifact uploads. This run included the initial shortcuts JSON source, manifest draft, and release workflow package-build path.
+- Result: PASS. All Build steps completed successfully; Release job correctly skipped on the feature branch.
+- Evidence / source: GitHub Actions run 52691923850.
+- Follow-up / status: production signing is still disabled until the repository secret and matching pinned public key are configured. Latest UI byte/status persistence correction is in run 52692089700 and remains pending.
+
+ 
+### 2026-12-30 — Bilingual Home page component and data validation — PASS
+- Tester / reviewer: GitHub Actions Windows runner.
+- Environment / conditions: test head `858e887f7bb5d2a2de6701e09ddacd43d3f17aea`; run 52691871193.
+- Scenarios: load enabled bilingual Home page text; disabled component fallback; overlong text fallback; shortcut consumer and HomePage compile; signer, WPF publish, package listing, startup smoke, artifacts.
+- Result: PASS. Full Windows Build succeeded.
+- Evidence / source: GitHub Actions run 52691871193.
+ 
+### 2026-12-30 — Component store reparse-point and trust-input guards — PASS
+- Tester / reviewer: GitHub Actions Windows runner.
+- Environment / conditions: test head `56b04a07fdf98f9f82e94e07f772ddc31128f93f`; run 52691923850.
+- Scenarios: all Core tests including oversized signature rejection before network; release signer tests; WPF publish; package listing; startup smoke; artifact uploads.
+- Result: PASS. Full Windows Build succeeded.
+- Evidence / source: GitHub Actions run 52691923850.
+- Follow-up / status: independent component release channel workflow changes are in run 52692135355; actual release publishing remains unexecuted until a signed manifest draft and repository secret exist.
+
+ 
+### 2026-12-30 — Independent component-release workflow syntax/build — PASS
+- Tester / reviewer: GitHub Actions Windows runner.
+- Environment / conditions: workflow commit `1dff64f4363f8948a0b74d13d4be390b4913b327`; run 52692135355.
+- Scenario: parse and execute updated Build workflow with separate `component-release` job, run Core tests and signer tests, publish WPF app, package listing, startup smoke, artifacts.
+- Result: PASS. Build succeeded; app release and component-release jobs correctly skipped on a feature-branch push. The actual `main` release-upload branch was not executed because this was not a main push and no manifest draft exists.
+- Evidence / source: GitHub Actions run 52692135355.
+- Follow-up / status: immutable versioned package filename validation/test was added afterward and awaits CI.
+
+ 
+### 2026-12-30 — Component release workflow reconciliation — PENDING CI
+- Tester / reviewer: GitHub Actions Windows runner.
+- Environment / conditions: workflow commit `df9f703b140835d631f3697268c0a5a5abb73424`; run 52692620639.
+- Scenarios: Core tests; standalone signer tests; repository payload packaging test using the shared Build-ComponentPackages script; WPF publish; package listing; startup smoke; artifact upload.
+- Result: PENDING. Previous malformed workflow run 52692339528 failed before job creation; workflow has now been rewritten as one clean YAML file.
+- Follow-up / status: confirm the shared package builder and payload test pass, then inspect the component-release branch conditions. On a feature branch, both publishing jobs must skip.
+
+ 
+### 2026-12-30 — Component release signer parser regression — FAIL, FIX CANDIDATE PENDING
+- Tester / reviewer: GitHub Actions Windows runner.
+- Environment / conditions: workflow repair commit `df9f703b140835d631f3697268c0a5a5abb73424`; run 52692620639.
+- Scenario: full Core tests then PowerShell signer regression test.
+- Result: Core tests PASS; signer script failed during PowerShell parsing at the path-containment boolean expression. The app publish and later steps were skipped.
+- Follow-up / status: grouped the `StartsWith` method-call expressions explicitly in both signer and package-builder scripts. Candidate fix `ca1fdb6372f548799885c90aa6ff2d5ef876db4f`; run 52692784309 pending.
+
+ 
+### 2026-12-30 — Component release signer duplicated tail — FAIL, TRUNCATED FIX PENDING
+- Tester / reviewer: GitHub Actions Windows runner.
+- Environment / conditions: workflow head `ca1fdb6372f548799885c90aa6ff2d5ef876db4f`; run 52692784309.
+- Scenario: Core tests and PowerShell signer test.
+- Result: Core tests PASS; signer test failed to parse because an obsolete duplicated fragment remained after the valid final `Write-Host` statement. The earlier path-expression grouping fix was valid; the failure was trailing duplicate text appended after the script body.
+- Follow-up / status: truncated the signer script to its complete valid 118-line body and rechecked that the file ends at the single final status line (119 lines including terminal newline). Fix commit `e5885474962318252229fb4c36092bfc25f71b8f`; run 52693130578 pending.
+
+ 
+### 2026-12-30 — Transactional live component runtime lifecycle — PENDING CI
+- Tester / reviewer: Windows GitHub Actions Build.
+- Environment / conditions: latest runtime registry/Core/UI/test head `462c2ad46e8b45a1e66f777e8a1e710732477a05`; run 52693446584.
+- Scenarios: runtime handler enable/disable; failed runtime activation restores previous component active pointer; async disable/re-enable invokes runtime handler with active directory; per-component runtime calls serialized; signer and payload builder scripts; full WPF publish/startup smoke.
+- Result: PENDING. Earlier run 52693130578 failed due duplicate test variable names and mismatched runtime handler fixture names from parallel edits; these were reconciled before the latest run.
+- Follow-up / status: await full Windows Build. Do not claim live runtime disable for uBOL until Claude's WebView2 adapter registers `IComponentRuntimeHandler` and its own profile-level tests pass.
+
+ 
+### 2026-12-30 — Merged-main integration and repository component payload pipeline — PASS
+- Tester / reviewer: GitHub Actions Windows runner.
+- Environment / conditions: synchronized branch head before the final runtime compensation refinement; run 52694207037.
+- Scenarios: Core updater/runtime tests; Usage test project; signer script tests; repository package builder + payload/signature validation; WPF self-contained publish; package listing; startup smoke; artifacts.
+- Result: PASS. All build steps succeeded. Both app and component release jobs correctly skipped on the feature branch.
+- Evidence / source: GitHub Actions run 52694207037.
+- Follow-up / status: final runtime compensation test changes are in run 52694413272; await that full run before claiming the latest branch head is green.
+
+ 
+### 2026-12-30 — Integrated updater, runtime lifecycle, and component release pipeline — PASS
+- Tester / reviewer: GitHub Actions Windows runners.
+- Environment / conditions: runtime compensation run 52694413272; final integrated UI head `2e57447cb00dfadf54688f1207ac65400339daa9`; Build run 52694518714; app integration run 52694518738.
+- Scenarios: Core component updater/runtime tests; Usage tests; signer tests; repository component package builder + exact size/hash/signature validation; self-contained WPF publish; dependency listing; startup smoke; artifact upload; separate app test exercising startup and Home/tab navigation.
+- Result: PASS. Run 52694413272 passed all Build steps including runtime compensation tests. Run 52694518714 passed all Build steps on the integrated UI head. Run 52694518738 passed app publish and app-test.ps1.
+- Evidence / source: GitHub Actions runs 52694413272, 52694518714, 52694518738.
+- Findings / defects: none in these runs.
+- Follow-up / status: both release jobs skipped on the feature branch. Production signing key/secret and real installed-old-app network-byte acceptance remain release blockers; do not request user testing yet.
+
+ 
+### 2026-12-30 — Transactional runtime failure compensation — PASS
+- Tester / reviewer: GitHub Actions Windows runner.
+- Environment / conditions: run 52694413272.
+- Scenario: fail a live runtime activation once during component update; restore previous active pointer and reapply prior runtime state; then disable/re-enable through async lifecycle APIs; full Usage, signer, package builder, publish, package listing, startup smoke, artifacts.
+- Result: PASS. Full Build succeeded.
+- Evidence / source: GitHub Actions run 52694413272.
+- Follow-up / status: sync lifecycle mutators were made private after this pass; run 52694705754 validates that API cleanup. Real app test 52694708566 is separately exercising tabs/home/restart.
+
+ 
+### 2026-12-30 — Real WPF app tabs/Home/restart test — PASS
+- Tester / reviewer: GitHub Actions Windows UI Automation runner.
+- Environment / conditions: PR head `749978a34eccea612291f18adadf16f8852bb543`; run 52694708566; Windows-latest, self-contained WPF publish.
+- Scenarios: first tab shows Home page; app starts with one tab; second tab opens and shows Home; second tab closes and returns to first; app closes; app restarts and Home page loads again.
+- Result: PASS. The published app passed every UI Automation scenario.
+- Evidence / source: GitHub Actions run 52694708566 (Real app test).
+- Follow-up / status: this verifies tab/Home/restart behavior, not the interactive Component Updates window or actual signed feed installation.
+
+ 
+### 2026-12-30 — Updater modal UI automation — PENDING CI
+- Tester / reviewer: GitHub Actions Windows UI Automation runner.
+- Environment / conditions: app-test commit `505cf5f8772b5edfe575229966ef3370212411cc`; Real app test run 52695150180.
+- Scenarios: existing Home/tab/restart checks plus opening the toolbar Update action, verifying separate Core and Components sections, check/install actions, fail-closed feed-not-configured message, and closing the modal.
+- Result: PENDING. The published app build is running; the UI Automation step has not started yet.
+- Follow-up / status: no signed production feed is required for this test; it only verifies the UI surfaces and safe unconfigured state.
+
+ 
+### 2026-12-30 — Language-independent updater modal UI test — PENDING CI
+- Tester / reviewer: GitHub Actions Windows UI Automation runner.
+- Environment / conditions: commit `55de06b48b8dc2f7a4f693783ab265a388fe2a54`; Real app test run 52695888283.
+- Scenarios: after existing Home/tab/restart tests, find toolbar Update and the modal via stable AutomationIds; assert Core/Components headers, Core check/install buttons, Component check button, and visible component status; close modal.
+- Result: PENDING. Previous run 52695532954 failed only at the new toolbar button lookup after all existing Home/tab/restart checks passed; the test has been changed to use stable AutomationIds instead of visible localized text.
+- Follow-up / status: await run 52695888283; no production feed or signing key is required.
+
+ 
+### 2026-12-30 — Pinned uBOL component payload packaging — PASS
+- Tester / reviewer: GitHub Actions Windows runner.
+- Environment / conditions: branch head `7c89173b36a0c15bd0fbbd882b413cbf45a38f40`; run 52696029564.
+- Scenarios: Core updater and runtime lifecycle tests; Usage tests; signer tests; repository package builder downloads pinned uBOL Chromium ZIP, validates exact size/hash/manifest identity, packages GPL-3.0 license and notice; WPF publish; package listing; startup smoke; artifacts.
+- Result: PASS. Full Windows Build succeeded.
+- Evidence / source: GitHub Actions run 52696029564.
+- Follow-up / status: this proves package creation/provenance checks in CI, not runtime installation of the extension into a real WebView2 profile. Real-app modal UI test 52696033809 remains in progress.
+
+ 
+### 2026-12-30 — Updater modal localized title lookup — FAIL, FIX PENDING
+- Tester / reviewer: GitHub Actions Windows UI Automation runner.
+- Environment / conditions: Real app test run 52696033809.
+- Scenario: existing Home/tab/restart assertions passed; Update button was located by AutomationId and clicked; top-level modal lookup expected English title only.
+- Result: FAIL at the dialog-open assertion because the runner displayed the Arabic title. This was a test localization issue, not an app failure.
+- Follow-up / status: test now accepts both English `KOMOO Updates` and Arabic `تحديثات KOMOO`; commit `f6b5d7a8cbd8bbdabf9e827e4219558dec9cd679` awaits a new Real app test run.
+
+ 
+### 2026-12-30 — Component retention/reuse regression — PASS; signer duplicate-tail — FAIL, FIX PENDING
+- Tester / reviewer: GitHub Actions Windows runner.
+- Environment / conditions: run 52697193017.
+- Scenarios: verify retained version reactivation without package download; fail runtime activation once, restore previous pointer, retry update, retain only active plus immediate rollback version; full Core and Usage tests.
+- Result: Core and Usage suites PASS. Diagnostic values: reactivation used 1 manifest request, 0 package bytes, active 1.1.0; retry resulted in active 1.2.0 and installed versions 1.1.0/1.2.0.
+- Failure: signer script parser failed due an appended duplicate fragment after the final valid body.
+- Follow-up / status: signer file is now one clean body with stable `components` tag validation; run 52697347470 is pending full Build, signer, payload, live WebView2 probe, publish, and app UI test.
+
+ 
+### 2026-12-30 — Latest Build component payload pipeline — PARTIAL PASS
+- Tester / reviewer: GitHub Actions Windows runner.
+- Environment / conditions: run 52697347470.
+- Scenarios completed: Core updater/runtime tests PASS; Usage tests PASS; component manifest signer tests PASS; repository payload builder/signing PASS including pinned uBOL archive and provenance validation.
+- Result: all completed steps passed. Live WebView2 extension runtime probe is currently in progress; app publish/smoke/UI test remain queued.
+- Follow-up / status: wait for the real WebView2 probe and final app UI test before recording the overall Build as PASS.
+
+ 
+### 2026-12-30 — WebView2 uBOL probe timeout hardening — PENDING CI
+- Tester / reviewer: GitHub Actions Windows runner.
+- Environment / conditions: new probe commit `12d7a8274644aa22c4b776922c8c0c9ac24f45a8`.
+- Scenario: live extension probe loads several external script hosts to observe block/unblock behavior.
+- Change: each injected script now resolves on load/error or an 8-second timeout; DevTools evaluation has a 15-second timeout. This prevents a blocked/black-holed network request from stalling the six-minute probe watchdog.
+- Result: PENDING. Await a new Build run after the bounded-wait change.
+
+ 
+### 2026-12-30 — Live uBOL WebView2 lifecycle probe — PASS
+- Tester / reviewer: GitHub Actions Windows runner, real WebView2 profile.
+- Environment / conditions: run 52697347470; official pinned uBOL package version `2026.1228.1533`; temporary WebView2 user-data profile.
+- Scenarios: external script loads before extension; extension activation blocks at least one candidate; disable restores script loading; re-enable blocks again; switch to new immutable extension folder/version; rollback to previous folder/version and verify behavior.
+- Result: PASS. The real WebView2 probe completed successfully.
+- Evidence / source: GitHub Actions run 52697347470.
+- Follow-up / status: this validates live WebView2 adapter behavior; it does not yet prove the signed production feed's installed-old-app network acceptance path. Remaining run steps: package listing, startup smoke, and updater modal UI automation.
+
+ 
+### 2026-12-30 — Updater modal UIA invocation blocking — FAIL, FIX PENDING
+- Tester / reviewer: GitHub Actions Windows UI Automation runner.
+- Environment / conditions: run 52697347470; existing app navigation and tab checks passed; live uBOL WebView2 probe passed.
+- Scenario: open the modal through the Update toolbar button.
+- Result: the UIA Invoke call blocked because the WPF click handler uses synchronous `ShowDialog()`, preventing the test controller from inspecting/closing the modal.
+- Follow-up / status: test now invokes the button in a background PowerShell job while the controller inspects and closes the dialog, then joins the job. App code is unchanged. Fix commit `9b246875610683e37ebf7b822c7924ef99f61e2e`; new run pending.
+
+ 
+### 2026-12-30 — WebView2 lifecycle synchronization-context preservation — PENDING CI
+- Tester / reviewer: GitHub Actions Windows runner.
+- Environment / conditions: PR #17 head `5a384583c797e333a96986ead5b17e91bc6bc753`; Build run 52698153442.
+- Scenario: preserve the WPF synchronization context through runtime registry serialization and through rollback compensation so WebView2 profile operations are not resumed on a thread-pool context after a handler fault.
+- Result: PENDING. Earlier run 52697994872 passed Core updater tests, Usage tests, signer tests, and component payload packaging; its live WebView2 lifecycle probe was still running when checked.
+- Follow-up / status: await the current run; PR #17 is 4 documentation commits behind main and GitHub reports mergeable=false, so branch synchronization/conflict resolution is required before merge.
+
+ 
+### 2026-12-30 — Updater UI test PowerShell parser — FAIL, FIXED / RETEST PENDING
+- Tester / reviewer: GitHub Actions Windows runner.
+- Environment / conditions: run 52698153442, commit 5a384583c797e333a96986ead5b17e91bc6bc753.
+- Scenarios completed before failure: Core updater/runtime tests PASS; Usage tests PASS; manifest signing PASS; component payload packaging PASS; live uBOL WebView2 enable/disable/version-switch/rollback PASS; WPF publish PASS; package listing PASS; startup smoke PASS.
+- Failure: final real-app UI script did not parse because the multiline modal-detection condition was syntactically invalid PowerShell.
+- Follow-up / status: corrected in commit 772d78036fc332cf6083ef7f418b364ae8622e9a; retest run 52698501288 is in progress. Overall Build 52698153442 is recorded as FAIL, not PASS.
+
+ 
+### 2026-12-30 — Contended runtime gate dispatcher-context regression — PENDING CI
+- Tester / reviewer: GitHub Actions Windows runner.
+- Environment / conditions: test commit `f9e8e46411db6cb1f5a21fe739dfaa005875dcb5`.
+- Scenario: first runtime handler call holds the per-component semaphore; a second call queues under a UI-like synchronization context; first call completes on a worker thread; assert second handler starts with the captured context.
+- Result: PENDING. This test targets the dispatcher-thread regression found during review of WebView2 runtime lifecycle compensation.
+- Follow-up / status: await Core test and full Build result.
+
+ 
+### 2026-12-30 — Concurrent same-component update serialization — PENDING CI
+- Tester / reviewer: GitHub Actions Windows runner.
+- Environment / conditions: test commit `3708f72cd8f20103fe873e4038c685f00f33f32e`.
+- Scenario: block the first update after its manifest request while its package download is pending; start a second update for the same store/component; release the first; assert only one package ZIP is downloaded and the active version is correct.
+- Result: PENDING. Per-component in-process serialization was added to prevent version-directory and active-pointer races. Different component IDs use independent gates.
+- Follow-up / status: await Core test and full Windows Build.
+
+ 
+### 2026-12-30 — Runtime-context + concurrent-update regression tests — CORE PASS
+- Tester / reviewer: GitHub Actions Windows runner.
+- Environment / conditions: run 52698842966, commit 3708f72cd8f20103fe873e4038c685f00f33f32e.
+- Scenarios: (1) contended runtime gate preserves UI-like SynchronizationContext for the second WebView2 handler invocation; (2) concurrent same-component update attempts serialize and only one component ZIP is downloaded.
+- Result: PASS. The complete `tests/Komoo.Tests` step passed.
+- Follow-up / status: full Build 52698842966 was still running component payload tests and later integration checks. Canonical path-key cleanup is covered by newer full Build run 52698910185.

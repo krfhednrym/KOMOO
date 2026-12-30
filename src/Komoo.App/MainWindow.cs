@@ -9,6 +9,7 @@ using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using Komoo.Core;
+using Komoo.Core.Updates;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.Wpf;
 using Microsoft.Win32;
@@ -48,6 +49,9 @@ public sealed class MainWindow : Window
     private readonly DispatcherTimer _memorySaverTimer = new() { Interval = TimeSpan.FromMinutes(2) };
     private readonly Dictionary<Guid, HashSet<CoreWebView2DownloadOperation>> _activeDownloads = [];
     private bool _memorySaverRunning;
+    private UpdateManager? _pendingCoreUpdateManager;
+    private UpdateInfo? _pendingCoreUpdate;
+    private WebView2ExtensionRuntimeHandler? _adblockRuntimeHandler;
     private bool _toolbarRevealRequested;
     private bool _pageFullscreenOwnsMode;
 
@@ -224,6 +228,7 @@ public sealed class MainWindow : Window
         _fullscreenImmersive.ToolTip = T("fullscreenImmersive");
         _go.ToolTip = _settings.Language == "ar" ? "انتقال" : "Go";
         _update.Content = T("update");
+        System.Windows.Automation.AutomationProperties.SetAutomationId(_update, "KOMOO.UpdateButton");
         _data.Content = T("data");
         _data.ToolTip = _dataFolder;
         _cancelMove.Content = T("cancelMove");
@@ -256,7 +261,7 @@ public sealed class MainWindow : Window
         if (web is null) return;
         _showingHome = true;
         _address.Text = "";
-        web.NavigateToString(HomePage.Build(_settings.Language));
+        web.NavigateToString(HomePage.Build(_settings.Language, Path.Combine(_dataFolder, "components")));
         _browserSession?.UpdateTab(_activeTabId, "about:blank", T("home"));
         RenderTabs();
     }
@@ -270,7 +275,12 @@ public sealed class MainWindow : Window
         if (_usingFallback) MessageBox.Show(this, T("fallback") + "\n" + _dataFolder, "KOMOO");
         try
         {
-            _webEnvironment = await CoreWebView2Environment.CreateAsync(null, Path.Combine(_dataFolder, "browser"));
+            var environmentOptions = new CoreWebView2EnvironmentOptions
+            {
+                AreBrowserExtensionsEnabled = true
+            };
+            _webEnvironment = await CoreWebView2Environment.CreateAsync(
+                null, Path.Combine(_dataFolder, "browser"), environmentOptions);
         }
         catch (Exception e)
         {
@@ -320,9 +330,10 @@ public sealed class MainWindow : Window
             try
             {
                 await web.EnsureCoreWebView2Async(_webEnvironment);
+                await EnsureAdblockRuntimeHandlerAsync(web.CoreWebView2.Profile);
                 ConfigureWebView(web, tab);
                 if (string.Equals(tab.Url, "about:blank", StringComparison.OrdinalIgnoreCase))
-                    web.NavigateToString(HomePage.Build(_settings.Language));
+                    web.NavigateToString(HomePage.Build(_settings.Language, Path.Combine(_dataFolder, "components")));
                 else
                     web.CoreWebView2.Navigate(tab.Url);
             }
@@ -344,6 +355,30 @@ public sealed class MainWindow : Window
         _back.IsEnabled = core?.CanGoBack == true;
         _forward.IsEnabled = core?.CanGoForward == true;
         RenderTabs();
+    }
+
+    private async Task EnsureAdblockRuntimeHandlerAsync(CoreWebView2Profile profile)
+    {
+        if (_adblockRuntimeHandler is not null) return;
+
+        var handler = new WebView2ExtensionRuntimeHandler(profile, "adblock", "uBlock Origin Lite");
+        try
+        {
+            ComponentRuntimeRegistry.Register(handler);
+            _adblockRuntimeHandler = handler;
+            var componentsRoot = Path.Combine(_dataFolder, "components");
+            var state = ComponentUpdateManager.GetComponentState(componentsRoot, "adblock");
+            var activeDirectory = state.Enabled
+                ? ComponentUpdateManager.GetActiveComponentDirectory(componentsRoot, "adblock")
+                : null;
+            await handler.ApplyAsync(activeDirectory is not null, activeDirectory);
+        }
+        catch (Exception e)
+        {
+            ComponentRuntimeRegistry.Unregister("adblock", handler);
+            _adblockRuntimeHandler = null;
+            WriteUpdateDiagnostic($"WebView2 adblock runtime adapter could not initialize: {e.Message}");
+        }
     }
 
     private void ConfigureWebView(WebView2 web, BrowserTabState tab)
@@ -756,37 +791,69 @@ public sealed class MainWindow : Window
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
     }
 
-    private async Task UpdateAsync()
+    private Task UpdateAsync()
     {
+        var appVersion = typeof(MainWindow).Assembly.GetName().Version?.ToString(3) ?? "0.0.0";
+        var window = new ComponentUpdatesWindow(
+            appVersion,
+            Path.Combine(_dataFolder, "components"),
+            _settings.Language,
+            ComponentUpdateConfiguration.ManifestUri,
+            ComponentUpdateConfiguration.SignatureUri,
+            ComponentUpdateConfiguration.PinnedPublicKeyPem,
+            CheckCoreUpdateAsync,
+            InstallCoreUpdateAsync)
+        {
+            Owner = this
+        };
+        window.ShowDialog();
+        return Task.CompletedTask;
+    }
+
+    private async Task<CoreUpdateStatus> CheckCoreUpdateAsync()
+    {
+        var manager = new UpdateManager(new GithubSource(Repository, null, false));
+        WriteUpdateDiagnostic($"Check started; installed={manager.IsInstalled}; portable={manager.IsPortable}; current={manager.CurrentVersion}");
+        if (!manager.IsInstalled)
+        {
+            WriteUpdateDiagnostic("Check stopped: this build is not a Velopack installation.");
+            throw new InvalidOperationException(T("notInstalled"));
+        }
+
+        var update = await manager.CheckForUpdatesAsync();
+        _pendingCoreUpdateManager = manager;
+        _pendingCoreUpdate = update;
+        if (update is null)
+        {
+            WriteUpdateDiagnostic("No update available.");
+            return new CoreUpdateStatus(null, 0, 0, false);
+        }
+
+        var deltas = update.DeltasToTarget;
+        var deltaBytes = deltas.Sum(asset => asset.Size);
+        var deltaDescription = deltas.Length == 0 ? "none"
+            : string.Join("; ", deltas.Select(asset => $"{asset.FileName} ({asset.Size} bytes)"));
+        var baseDescription = update.BaseRelease is null ? "installed-version candidate"
+            : $"{update.BaseRelease.FileName} ({update.BaseRelease.Version})";
+        WriteUpdateDiagnostic($"Update plan: target={update.TargetFullRelease.Version}; full={update.TargetFullRelease.FileName} ({update.TargetFullRelease.Size} bytes); base={baseDescription}; deltaCount={deltas.Length}; deltaBytes={deltaBytes}; deltas={deltaDescription}; downgrade={update.IsDowngrade}");
+        return new CoreUpdateStatus(
+            update.TargetFullRelease.Version.ToString(),
+            update.TargetFullRelease.Size,
+            deltaBytes,
+            update.IsDowngrade);
+    }
+
+    private async Task InstallCoreUpdateAsync()
+    {
+        if (_pendingCoreUpdateManager is null || _pendingCoreUpdate is null)
+            throw new InvalidOperationException(T("upToDate"));
+
         _update.IsEnabled = false;
         var timer = Stopwatch.StartNew();
         try
         {
-            var manager = new UpdateManager(new GithubSource(Repository, null, false));
-            WriteUpdateDiagnostic($"Check started; installed={manager.IsInstalled}; portable={manager.IsPortable}; current={manager.CurrentVersion}");
-            if (!manager.IsInstalled)
-            {
-                WriteUpdateDiagnostic("Check stopped: this build is not a Velopack installation.");
-                MessageBox.Show(this, T("notInstalled"), "KOMOO");
-                return;
-            }
-
-            var update = await manager.CheckForUpdatesAsync();
-            if (update is null)
-            {
-                WriteUpdateDiagnostic("No update available.");
-                MessageBox.Show(this, T("upToDate"), "KOMOO");
-                return;
-            }
-
-            var deltas = update.DeltasToTarget;
-            var deltaBytes = deltas.Sum(asset => asset.Size);
-            var deltaDescription = deltas.Length == 0 ? "none"
-                : string.Join("; ", deltas.Select(asset => $"{asset.FileName} ({asset.Size} bytes)"));
-            var baseDescription = update.BaseRelease is null ? "installed-version candidate"
-                : $"{update.BaseRelease.FileName} ({update.BaseRelease.Version})";
-            WriteUpdateDiagnostic($"Update plan: target={update.TargetFullRelease.Version}; full={update.TargetFullRelease.FileName} ({update.TargetFullRelease.Size} bytes); base={baseDescription}; deltaCount={deltas.Length}; deltaBytes={deltaBytes}; deltas={deltaDescription}; downgrade={update.IsDowngrade}");
-
+            var manager = _pendingCoreUpdateManager;
+            var update = _pendingCoreUpdate;
             await manager.DownloadUpdatesAsync(update,
                 percent => Dispatcher.BeginInvoke(() => _update.Content = $"{T("updating")} {percent}%"));
 
@@ -801,7 +868,7 @@ public sealed class MainWindow : Window
         {
             timer.Stop();
             WriteUpdateDiagnostic($"Update failed after {timer.Elapsed}: {e}");
-            MessageBox.Show(this, T("updateFailed") + "\n\n" + e.Message, "KOMOO");
+            throw;
         }
         finally
         {

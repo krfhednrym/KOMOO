@@ -1,10 +1,35 @@
+using System.Net;
+using Komoo.Core.Updates;
+
 namespace Komoo.App;
 
 internal static class HomePage
 {
-    public static string Build(string language)
+    public static string Build(string language, string? componentsRoot = null)
     {
         var arabic = language == "ar";
+        ComponentShortcut[] defaults =
+        [
+            new("YouTube", "https://www.youtube.com/"),
+            new("Kick", "https://kick.com/"),
+            new("Google", "https://www.google.com/"),
+            new("GitHub", "https://github.com/")
+        ];
+        var shortcuts = componentsRoot is null
+            ? defaults
+            : ComponentContentStore.LoadShortcuts(componentsRoot, defaults);
+        var defaultContent = new HomePageContent(
+            "Welcome to KOMOO",
+            "Search the web or open one of your favorite sites",
+            "أهلاً بيك في KOMOO",
+            "ابحث على الإنترنت أو افتح موقعك المفضل");
+        var pageContent = componentsRoot is null
+            ? defaultContent
+            : ComponentContentStore.LoadHomePageContent(componentsRoot, defaultContent);
+        var heading = WebUtility.HtmlEncode(arabic ? pageContent.HeadingAr : pageContent.HeadingEn);
+        var subtitle = WebUtility.HtmlEncode(arabic ? pageContent.SubtitleAr : pageContent.SubtitleEn);
+        var links = string.Join(Environment.NewLine, shortcuts.Select(item =>
+            $"<a href=\"{WebUtility.HtmlEncode(item.Url)}\">{WebUtility.HtmlEncode(item.Title)}</a>"));
         var html = """
 <!doctype html>
 <html lang="__LANG__" dir="__DIR__">
@@ -41,10 +66,7 @@ a:hover{border-color:#22c7f2;transform:translateY(-2px)}
 </form>
 <h2>__SHORTCUTS__</h2>
 <div class="links">
-<a href="https://www.youtube.com/">YouTube</a>
-<a href="https://kick.com/">Kick</a>
-<a href="https://www.google.com/">Google</a>
-<a href="https://github.com/">GitHub</a>
+__LINKS__
 </div>
 </main>
 </body>
@@ -54,10 +76,11 @@ a:hover{border-color:#22c7f2;transform:translateY(-2px)}
         return html
             .Replace("__LANG__", arabic ? "ar" : "en")
             .Replace("__DIR__", arabic ? "rtl" : "ltr")
-            .Replace("__HEADING__", arabic ? "أهلاً بيك في KOMOO" : "Welcome to KOMOO")
-            .Replace("__SUBTITLE__", arabic ? "ابحث على الإنترنت أو افتح موقعك المفضل" : "Search the web or open one of your favorite sites")
+            .Replace("__HEADING__", heading)
+            .Replace("__SUBTITLE__", subtitle)
             .Replace("__PLACEHOLDER__", arabic ? "اكتب كلمة للبحث أو الصق رابط..." : "Search or paste a web address...")
             .Replace("__SEARCH_LABEL__", arabic ? "بحث" : "Search")
-            .Replace("__SHORTCUTS__", arabic ? "اختصارات سريعة" : "Quick shortcuts");
+            .Replace("__SHORTCUTS__", arabic ? "اختصارات سريعة" : "Quick shortcuts")
+            .Replace("__LINKS__", links);
     }
 }

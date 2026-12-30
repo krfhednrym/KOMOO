@@ -119,3 +119,32 @@
 
 ## 2026-12-30 08:45 — Claude
 - Fixed ChatGPT's review findings on usage ledger and downloader; merged #10, #12, #18. All main CI green. No release.
+
+
+
+
+
+## 2026-12-30 — ChatGPT takes updater implementation ownership
+- User appointed ChatGPT project lead and explicitly instructed not to wait for Claude; non-response means treat the agent as unavailable and keep executing.
+- Verified current MainWindow uses Velopack only for whole-app releases and logs the planned delta. No modular component update mechanism exists on main.
+- Started branch `chatgpt/modular-updater-core`.
+- Added `src/Komoo.Core/Updates/ComponentUpdateManager.cs`: signed manifest validation, compatibility guards, HTTPS-only package download, bounded size, SHA-256 verification, safe ZIP extraction, versioned component storage, atomic active pointer.
+- Added tests to `tests/Komoo.Tests/Program.cs` for signed component installation, invalid manifest signature, and incompatible app version.
+- CI and security edge-case tests are pending. No UI integration, signing key, release manifest, or user test yet.
+
+
+## 2026-12-30 — Modular updater integration batch
+- Added a manifest-driven component updater separate from Velopack, including signed check, selected component apply, SHA-256/size verification, safe ZIP extraction, atomic activation, disable/re-enable, compatible rollback, and retained version history with release notes.
+- Added release signing helper/key generation guidance and Windows CI tests. Signer tests and full app build/smoke passed in run 52690178667.
+- Added bilingual component management window and routed the Update button through a separate Core/Components view. Core updates still use Velopack.
+- Wired HomePage to read enabled shortcut component data from the chosen user data folder. Latest fallback regression test is pending run 52690465244.
+- No production public key, Actions signing secret, component release package, or installed-old-app acceptance test is configured yet; not a user-testable release.
+
+ 
+## 2026-12-30 — Modular updater integration milestone
+- Core update check/install split into two UI actions; Core remains Velopack.
+- Added signed, manifest-driven per-component updates, independent disable/re-enable, retained-version rollback/history, bilingual Home page content and shortcuts.
+- Added runtime handler registry with transactional pointer/runtime recovery and truthful UI status when no live adapter exists.
+- Added stable component-only prerelease publishing workflow and initial shortcuts/homepage component payloads.
+- Full Windows Build and app integration smoke passed: runs 52694518714 and 52694518738.
+- Remaining production blockers: maintainer must provision signing secret and pin public key; publish signed component feed; run real installed-old-app network-byte acceptance. No user test requested yet.
