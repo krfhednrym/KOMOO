@@ -478,6 +478,7 @@ using (var reuseHttp = new HttpClient(reuseHandler))
         new Uri("https://updates.example/manifest.json"), newerComponentSignature,
         componentSigningKey.ExportSubjectPublicKeyInfoPem(), "0.1.1", P("component-store"));
     var reactivatedState = ComponentUpdateManager.GetComponentState(P("component-store"), "shortcuts");
+    Console.WriteLine($"REUSE DIAGNOSTIC results={reusedResults.Count} requests={reuseHandler.Requests} bytes={(reusedResults.Count > 0 ? reusedResults[0].DownloadedBytes : -1)} active={reactivatedState.ActiveVersion} versions={string.Join(",", reactivatedState.InstalledVersions)} metadata={File.ReadAllText(P("component-store/shortcuts/1.1.0/component.json"))} contentHash={File.ReadAllText(P("component-store/shortcuts/1.1.0/content.sha256"))}");
     Check(reusedResults.Count == 1 && reuseHandler.Requests == 1
         && reusedResults[0].DownloadedBytes == 0 && reactivatedState.ActiveVersion == "1.1.0",
         "component version can be reactivated after rollback by verifying and reusing its retained content without a package download");
@@ -820,6 +821,7 @@ try
             new Uri("https://updates.example/manifest.json"), runtimeUpdateSignature,
             componentSigningKey.ExportSubjectPublicKeyInfoPem(), "0.1.1", P("component-store"));
         var postRetryState = ComponentUpdateManager.GetComponentState(P("component-store"), "shortcuts");
+        Console.WriteLine($"RETENTION DIAGNOSTIC active={postRetryState.ActiveVersion} versions={string.Join(",", postRetryState.InstalledVersions)}");
         Check(retried.Count == 1
             && postRetryState.ActiveVersion == "1.2.0"
             && postRetryState.InstalledVersions.Contains("1.2.0")
