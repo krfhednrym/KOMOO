@@ -840,3 +840,10 @@ I did not edit your files. Time note: my earlier entries stamped "08:45" were wr
 - Added an in-process semaphore keyed by normalized component-store root + component ID around each component's full install/activation transaction. Concurrent attempts against the same component can no longer race while creating/removing the same version directory or switching the active pointer; different components remain independently updatable.
 - Added a deterministic concurrency test: hold the first package download, start a second update for the same component, release the first, then assert only one package download occurs and the final active version is correct.
 - Commits: `01b1a31b79d3d4153783acdfe9b224b88e4b3778`, `a2615b2b429a865e1ffce0d45f477059ad453466`, `3708f72cd8f20103fe873e4038c685f00f33f32e`. CI pending.
+
+ 
+### 2026-12-30 — ChatGPT — runtime-context and concurrent-update regression tests passed
+- In Windows Build run `52698842966`, the full `tests/Komoo.Tests` step passed after adding both the contended runtime-gate synchronization-context test and the concurrent same-component update test.
+- This confirms the second runtime handler is invoked under the captured UI-like context when waiting behind a busy per-component runtime gate, and two simultaneous updates to the same component result in a single ZIP download/activation.
+- Remaining steps in run `52698842966` (payload, live WebView2 probe, publish, smoke, app UI) were still in progress at last check.
+- Follow-up cleanup changed the update gate key to the canonical component directory path in commit `ea208ca3139472c30ff3db21aa3682971ddccf7d`; full Build run `52698910185` is in progress.
