@@ -269,6 +269,9 @@ public sealed class MainWindow : Window
         _bookmarks.ToolTip = T("bookmarks");
         _history.ToolTip = T("history");
         _shortcuts.ToolTip = _settings.Language == "ar" ? "إدارة اختصارات الرئيسية" : "Manage home shortcuts";
+        _downloads.Content = "⇩";
+        _downloads.ToolTip = _settings.Language == "ar" ? "مدير التنزيلات" : "Download manager";
+        System.Windows.Automation.AutomationProperties.SetAutomationId(_downloads, "KOMOO.DownloadManagerButton");
         _memorySaver.Content = _settings.MemorySaverEnabled ? "M✓" : "M×";
         _memorySaver.ToolTip = _settings.MemorySaverEnabled ? T("memorySaverOn") : T("memorySaverOff");
         RenderTabs();
