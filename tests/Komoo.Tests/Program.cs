@@ -337,9 +337,15 @@ Console.WriteLine(failed == 0 ? "ALL PASSED" : $"{failed} FAILED");
 return failed;
 
 
-sealed class QueueHttpMessageHandler(params HttpResponseMessage[] responses) : HttpMessageHandler
+sealed class QueueHttpMessageHandler : HttpMessageHandler
 {
-    private readonly Queue<HttpResponseMessage> _responses = new(responses);
+    private readonly Queue<HttpResponseMessage> _responses;
+
+    public QueueHttpMessageHandler(params HttpResponseMessage[] responses)
+    {
+        _responses = new Queue<HttpResponseMessage>(responses);
+    }
+
     public int Requests { get; private set; }
 
     protected override Task<HttpResponseMessage> SendAsync(
