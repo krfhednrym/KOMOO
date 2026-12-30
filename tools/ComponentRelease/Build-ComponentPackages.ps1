@@ -87,8 +87,9 @@ foreach ($component in $draft.components) {
             $manifestPath = Join-Path $payloadRoot 'manifest.json'
             if (-not (Test-Path -LiteralPath $manifestPath -PathType Leaf)) { throw "Upstream extension manifest is missing for '$id'." }
             $extensionManifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
-            if ([string]$extensionManifest.version -ne $version
-                -or [string]$extensionManifest.name -notin @([string]$component.extensionName, '__MSG_extName__')) {
+            $extensionVersionMatches = [string]$extensionManifest.version -eq $version
+            $extensionNameMatches = [string]$extensionManifest.name -in @([string]$component.extensionName, '__MSG_extName__')
+            if (-not $extensionVersionMatches -or -not $extensionNameMatches) {
                 throw "Upstream extension identity/version does not match the pinned component draft for '$id'."
             }
 
