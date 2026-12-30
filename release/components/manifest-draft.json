@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "appId": "KOMOO",
+  "minimumAppVersion": "0.1.0",
+  "maximumAppVersion": null,
+  "components": [
+    {
+      "id": "shortcuts",
+      "version": "1.0.0",
+      "minimumAppVersion": "0.1.0",
+      "maximumAppVersion": null,
+      "releaseNotes": "Initial independently updateable Home page shortcuts.",
+      "packageFile": "shortcuts-1.0.0.zip"
+    }
+  ]
+}
