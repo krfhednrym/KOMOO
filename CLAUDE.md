@@ -23,3 +23,10 @@
 13. Record every meaningful test or review result from the user, Claude, ChatGPT, any other AI/model, and CI. Include exact version/build/commit, tester, environment, scenario, evidence, PASS/FAIL/PARTIAL/NOT TESTED, defects, and follow-up. Keep implemented, built, CI-tested, and user-verified states separate.
 14. Preserve failed findings; never overwrite or erase them. After a fix, append a linked retest result and mark the defect resolved only after the relevant retest passes. Do not assume a result applies to a different build or commit.
 15. Before continuing work, check the register to avoid repeating completed tests or overlooking known issues. Never invent evidence or claim the user's device was tested from a cloud runner.
+
+
+## Non-blocking testing and continuous progress (mandatory)
+16. A pending test—whether CI, automated, AI/model review, or the user's own hands-on test—must never stop overall project progress. Continue with the next independent task in the approved plan instead of waiting idle.
+17. Keep pending work isolated: do not overwrite or assume success for an unverified change. Use a separate branch/PR or another independent task when necessary. If the next planned task depends on the pending result, choose a different independent task.
+18. When any result arrives, whether from the user, CI, ChatGPT, Claude, or another AI/model, review and record it promptly, fix or incorporate feedback as appropriate, and update the plan/register. A pending user test is not a reason to pause unrelated development.
+19. Follow `docs/TESTING_REGISTER.md` for recording all results and preserving failures. Never claim a pending feature passed.
