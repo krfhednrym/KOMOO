@@ -295,3 +295,10 @@ Checkpoint — 2026-12-29 (Cairo, late evening)
 - Updated the third-party notice with the official source URL and archive hash; added a real-app test that checks source archive presence and checksum.
 - Rationale: the bundled aria2 executable is a separate GPL-2.0-or-later process. Include corresponding source rather than only a license text. Final transitive-library/source compliance review remains before public release.
 - Exact-head CI pending; no merge/release/user test.
+
+
+## 2026-12-30 — remove obsolete Kick Chat code, not just its toolbar (PR #32)
+- Deleted the unused `KickChatPanel`, Pusher chat service, chatroom resolver, chat message/parser models, live Pusher probe project/workflow, and vendored PusherClient notices.
+- Removed the `PusherClient` NuGet dependency from `Komoo.Core` and removed its resolver/parser tests. This eliminates the unused transport dependency rather than merely hiding its UI.
+- Corrected a documentation mismatch: `FEATURE_MATRIX.md` had claimed per-channel quality memory existed, but the active `KickPlaybackMemory.cs` contained no `stream_quality` implementation. It is now explicitly marked NOT implemented; the orphaned MIT attribution note was removed pending actual code integration.
+- Exact-head CI is required to confirm the dependency removal and remaining app build. No merge/release/user test.
