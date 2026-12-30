@@ -1074,3 +1074,11 @@ PR #17 initial Windows CI attempt — compile failure
   - Synthetic delta: 140,270 bytes vs 68,721,617-byte full package; reconstructed target SHA-256 `1F96527BBC6F17226216FB1AD5259346544C7A46639F728571FD8395D0F5AB4D` exactly matched the full target.
 - Findings / limits: This closes MSI install, D: install/data paths, profile preservation, managed-mode recognition and delta package integrity. It still does not prove the installed KOMOO app downloads/applies the delta, restarts after update, or rolls back/recover after a failed update.
 - Follow-up / status: Do not repeat these migration tests unless executable code changes. Next P0 is a separate live installed-app update/apply/restart/recovery test.
+
+
+### 2026-12-30 — CI-only live installed-app update test implementation started
+- Tester / environment: design and implementation review; hosted Windows runner only.
+- Scenario: build separate test-only app variants 0.1.1/0.1.2 with a compile-time-only local Velopack source override; install v1 MSI, verify the installed app downloads the v1→v2 delta, applies it, restarts into v2, then use a v1-only local feed with `AllowVersionDowngrade` enabled in the test build to exercise manual downgrade/restart to v1.
+- Result: implementation in progress; exact-head CI pending. The test source wraps `SimpleFileSource` and logs the exact asset file requested, so the test can distinguish delta download from full-package fallback.
+- Evidence / source: `KOMOOEnableLocalUpdateTest` compile property, `CreateCoreUpdateManager`, `TracingUpdateSource`, and `tests/velopack-live-update.ps1`; workflow publishes two test variants and invokes the live update test from the migration harness.
+- Follow-up / status: verify compile and the full update/downgrade path on Windows. Corrupted-package failure recovery and a user-facing production rollback control are still separate work; do not mark them complete from this test.
