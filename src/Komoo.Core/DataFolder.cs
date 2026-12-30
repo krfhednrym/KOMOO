@@ -126,6 +126,19 @@ public static class DataFolder
         }
     }
 
+    /// <summary>Cancel a queued data-folder move before the next application start.</summary>
+    public static bool CancelPendingMove(SettingsStore store, AppSettings settings)
+    {
+        ArgumentNullException.ThrowIfNull(store);
+        ArgumentNullException.ThrowIfNull(settings);
+        if (string.IsNullOrWhiteSpace(settings.PendingDataFolder)) return false;
+        settings.PendingDataFolder = null;
+        settings.LastFailedDataFolder = null;
+        settings.LastDataFolderMoveError = null;
+        store.Save(settings);
+        return true;
+    }
+
     public static (string Folder, bool UsingFallback, bool MoveFailed) Resolve(
         SettingsStore store, AppSettings settings, string preferred, string fallback)
     {
