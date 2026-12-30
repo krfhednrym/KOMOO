@@ -26,6 +26,9 @@ public sealed class DownloadManagerWindow : Window
         _defaultFolder = Path.Combine(dataFolder, "Downloads");
         Directory.CreateDirectory(_defaultFolder);
         _folder.Text = _defaultFolder;
+        _url.ToolTip = _language == "ar"
+            ? "تنبيه: قد يحتوي الرابط على رموز وصول مؤقتة؛ تُحفظ قائمة التنزيل محليًا لاستئنافها."
+            : "Note: URLs may contain temporary access tokens; the queue is stored locally so downloads can resume.";
 
         Title = Text("title");
         Width = 820;
@@ -169,9 +172,10 @@ public sealed class DownloadManagerWindow : Window
 
             var details = new StackPanel();
             details.Children.Add(new TextBlock { Text = item.FileName, FontWeight = FontWeights.SemiBold });
+            var host = Uri.TryCreate(item.Url, UriKind.Absolute, out var itemUri) ? itemUri.Host : Text("invalidSavedUrl");
             details.Children.Add(new TextBlock
             {
-                Text = $"{new Uri(item.Url).Host} · {Text(item.State.ToString())}"
+                Text = $"{host} · {Text(item.State.ToString())}"
                     + (item.Progress is null ? "" : $" · {item.Progress.Percent}% · {item.Progress.Speed}"),
                 Foreground = Brushes.LightGray,
                 TextTrimming = TextTrimming.CharacterEllipsis
@@ -202,6 +206,7 @@ public sealed class DownloadManagerWindow : Window
         ("ar", "resume") => "استئناف",
         ("ar", "remove") => "حذف من القائمة",
         ("ar", "count") => "عدد التنزيلات",
+        ("ar", "invalidSavedUrl") => "رابط محفوظ غير صالح",
         ("ar", "Queued") => "في الانتظار",
         ("ar", "Running") => "جارٍ التنزيل",
         ("ar", "Paused") => "متوقف مؤقتًا",
@@ -223,6 +228,7 @@ public sealed class DownloadManagerWindow : Window
         ("en", "resume") => "Resume",
         ("en", "remove") => "Remove",
         ("en", "count") => "Downloads",
+        ("en", "invalidSavedUrl") => "Invalid saved URL",
         ("en", "Queued") => "Queued",
         ("en", "Running") => "Downloading",
         ("en", "Paused") => "Paused",
