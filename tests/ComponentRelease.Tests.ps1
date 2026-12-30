@@ -71,4 +71,4 @@ try {
     if (-not $wrongNameRejected) { throw 'Invalid component package filename characters were not rejected.' }
     Write-Host 'PASS invalid component package filename rejected'
 }
-finally { Remove-Item Env:\KOMOO_COMPONENT_SIGNING_PRIVATE_KEY_PEM -ErrorAction SilentlyContinue; if (Test-Path $root) { Remove-Item $root -Recurse -Force } }
+finally { Remove-Item Env:\KOMOO_COMPONENT_SIGNING_PRIVATE_KEY_PEM -ErrorAction SilentlyContinue; Remove-Item Env:\KOMOO_COMPONENT_EXPECTED_PUBLIC_KEY_PEM -ErrorAction SilentlyContinue; if (Test-Path $root) { Remove-Item $root -Recurse -Force } }
