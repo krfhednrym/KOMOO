@@ -1197,3 +1197,15 @@ PR #17 initial Windows CI attempt — compile failure
 - Root cause: WebView2 DOM controls expose AutomationIds but may not expose the UIA InvokePattern. The test harness incorrectly assumed every such control supports InvokePattern.
 - Correction: commit `22db9b1777c3716f140e561a9d48e970772f2a70` uses `TryGetCurrentPattern` for Invoke/LegacyIAccessible, then focuses the element and sends Enter as the WebView2 keyboard activation fallback.
 - Follow-up / status: exact-head Build retest is queued after this correction. No live apply/restart or downgrade PASS is claimed.
+
+
+### 2026-12-30 — PR #31 Real App #52728852193: aria2 runtime PASS; Kick Chat UI discovery FAIL
+- Tester / environment: GitHub Actions Windows-latest; Real App run `52728852193`, job `163192942588`; tested PR #31 head `4b54413f79cbee34177d7996fe5531a4be953d84`.
+- Scenario: publish app, download/verify pinned aria2 1.37.0 runtime, run the real app UI suite including browser navigation, updater UI, Kick Chat, and Download Manager.
+- Result:
+  - PASS: pinned aria2 archive hash verification and `aria2c.exe --version` reported 1.37.0.
+  - PASS: app startup, tabs, restart, navigation, updater UI, and component feed status.
+  - FAIL: test clicked the Kick Chat toolbar button but did not discover a Kick Chat top-level window within the timeout; only the main `KOMOO 1.0.0` window was reported. This run predates the latest app-side lifecycle logging commit, so it cannot distinguish a missing click event from a window creation/display failure.
+  - Download Manager UI checks were not reached because Kick Chat is tested first.
+- Correction / follow-up: latest combined PR #31 head adds logs for toolbar request, constructor, Show(), Loaded, and Closed, and includes diagnostics in the UI-test failure message. Exact-head Build #52729297334 is queued.
+- No claim that Kick Chat or Download Manager UI passed yet.
