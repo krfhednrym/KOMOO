@@ -1,10 +1,12 @@
 param(
-    [Parameter(Mandatory)][string]$PublishDirectory
+    [Parameter(Mandatory)][string]$PublishDirectory,
+    [Parameter(Mandatory)][string]$TargetPublishDirectory
 )
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $true
 
-$publish = (Resolve-Path -LiteralPath $PublishDirectory).Path
+$publishV1 = (Resolve-Path -LiteralPath $PublishDirectory).Path
+$publishV2 = (Resolve-Path -LiteralPath $TargetPublishDirectory).Path
 $vpkCommand = Get-Command vpk -ErrorAction SilentlyContinue
 if (-not $vpkCommand) {
     dotnet tool install --global vpk --version 1.2.161
@@ -22,9 +24,10 @@ $installRoot = Join-Path $root 'managed-install'
 if ([IO.Path]::GetPathRoot($installRoot) -ne 'D:\') { throw "Expected the hosted MSI test install root to be on D:, got '$installRoot'" }
 New-Item -ItemType Directory -Force -Path $root,$feed,$v1,$v2 | Out-Null
 
-# Build two deterministic package payloads from the exact CI publish output.
-Copy-Item -Path (Join-Path $publish '*') -Destination $v1 -Recurse -Force
-Copy-Item -Path (Join-Path $publish '*') -Destination $v2 -Recurse -Force
+# Build two deterministic package payloads from separate CI test builds whose
+# assembly versions match their Velopack package versions.
+Copy-Item -Path (Join-Path $publishV1 '*') -Destination $v1 -Recurse -Force
+Copy-Item -Path (Join-Path $publishV2 '*') -Destination $v2 -Recurse -Force
 Set-Content -LiteralPath (Join-Path $v1 'komoo-delta-probe.txt') -Value 'v1' -NoNewline
 Set-Content -LiteralPath (Join-Path $v2 'komoo-delta-probe.txt') -Value 'v2' -NoNewline
 
