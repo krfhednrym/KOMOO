@@ -24,3 +24,9 @@ If code is copied from a reference, keep its copyright and MIT text here and in 
 | Kick Logs | MIT; Go + ClickHouse + Docker | Data model reference only; too heavy for embedding |
 | KickFlow | License not verified | Feature reference only; no code reuse |
 See docs/KICK_INTEGRATION_RESEARCH.md for sources, limits, and recommendation. No new third-party Kick package has been adopted.
+
+
+## Download engine alternatives reviewed (2026-12-30)
+- aria2 1.37.0: GPL-2.0-or-later. Used by Claude's downloader proof-of-concept as a separate process; official Windows x64 ZIP is about 5.5 MB in current package listings. Include the license and source link if bundled.
+- aria2-next 3.1.5: GPL-2.0-or-later. Actively maintained alternative; not selected because it uses a persistent state-dir/checkpoint model and does not import the original aria2 .aria2 control files. Windows x64 v3.0.8 asset was listed at about 18.3 MB; exact v3.1.5 size not verified.
+- Comparison and acceptance criteria: docs/DOWNLOAD_ENGINE_COMPARISON.md. No aria2-next binary or dependency has been adopted.
