@@ -1,0 +1,38 @@
+$ErrorActionPreference = 'Stop'
+$root = Join-Path $env:RUNNER_TEMP ("komoo-component-release-test-" + [guid]::NewGuid().ToString('N'))
+$packages = Join-Path $root 'packages'
+$output = Join-Path $root 'signed'
+New-Item -ItemType Directory -Path $packages -Force | Out-Null
+try {
+    $payload = Join-Path $root 'payload'
+    New-Item -ItemType Directory -Path $payload -Force | Out-Null
+    Set-Content -LiteralPath (Join-Path $payload 'shortcuts.json') -Value '{"items":[{"title":"Example","url":"https://example.com"}]}' -NoNewline
+    Compress-Archive -Path (Join-Path $payload '*') -DestinationPath (Join-Path $packages 'shortcuts-1.0.0.zip')
+    $draft = [ordered]@{ schemaVersion = 1; appId = 'KOMOO'; minimumAppVersion = '0.1.0'; maximumAppVersion = $null; components = @(@{ id = 'shortcuts'; version = '1.0.0'; minimumAppVersion = '0.1.0'; maximumAppVersion = $null; packageFile = 'shortcuts-1.0.0.zip' }) }
+    $draftPath = Join-Path $root 'draft.json'
+    $draft | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $draftPath -Encoding utf8
+    $key = [System.Security.Cryptography.ECDsa]::Create([System.Security.Cryptography.ECCurve]::NamedCurves.nistP256)
+    try {
+        $env:KOMOO_COMPONENT_SIGNING_PRIVATE_KEY_PEM = $key.ExportPkcs8PrivateKeyPem()
+        $builder = Join-Path $PSScriptRoot '..\tools\ComponentRelease\New-SignedManifest.ps1'
+        & $builder -DraftPath $draftPath -PackageRoot $packages -OutputDirectory $output -Repository 'test-owner/KOMOO' -ReleaseTag 'v0.1.0'
+        $manifestBytes = [System.IO.File]::ReadAllBytes((Join-Path $output 'manifest.json'))
+        $signature = [Convert]::FromBase64String([System.IO.File]::ReadAllText((Join-Path $output 'manifest.sig')))
+        if (-not $key.VerifyData($manifestBytes, $signature, [System.Security.Cryptography.HashAlgorithmName]::SHA256)) { throw 'Generated detached signature did not verify.' }
+        $manifest = [System.Text.Encoding]::UTF8.GetString($manifestBytes) | ConvertFrom-Json
+        $package = Get-Item (Join-Path $packages 'shortcuts-1.0.0.zip')
+        $expectedHash = (Get-FileHash $package.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+        if ($manifest.components.Count -ne 1 -or $manifest.components[0].packageSize -ne $package.Length -or $manifest.components[0].sha256 -ne $expectedHash -or $manifest.components[0].packageUrl -ne 'https://github.com/test-owner/KOMOO/releases/download/v0.1.0/shortcuts-1.0.0.zip') { throw 'Generated manifest metadata does not match the actual package.' }
+        Write-Host 'PASS signed manifest, exact-byte signature, package size/hash, and release URL'
+    }
+    finally { $key.Dispose(); Remove-Item Env:\KOMOO_COMPONENT_SIGNING_PRIVATE_KEY_PEM -ErrorAction SilentlyContinue }
+    $badDraft = $draft | ConvertTo-Json -Depth 8 | ConvertFrom-Json -AsHashtable
+    $badDraft.components[0].packageFile = '..\outside.zip'
+    $badPath = Join-Path $root 'bad-draft.json'
+    $badDraft | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $badPath -Encoding utf8
+    $rejected = $false
+    try { & (Join-Path $PSScriptRoot '..\tools\ComponentRelease\New-SignedManifest.ps1') -DraftPath $badPath -PackageRoot $packages -OutputDirectory (Join-Path $root 'bad-output') -Repository 'test-owner/KOMOO' -ReleaseTag 'v0.1.0' } catch { $rejected = $true }
+    if (-not $rejected) { throw 'Unsafe package path was not rejected.' }
+    Write-Host 'PASS unsafe package path rejected'
+}
+finally { Remove-Item Env:\KOMOO_COMPONENT_SIGNING_PRIVATE_KEY_PEM -ErrorAction SilentlyContinue; if (Test-Path $root) { Remove-Item $root -Recurse -Force } }
