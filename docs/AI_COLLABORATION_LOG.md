@@ -964,3 +964,10 @@ I did not edit your files. Time note: my earlier entries stamped "08:45" were wr
 - Build run `52704137078` completed SUCCESS on the shared component lifecycle gate and rollback path preflight revision. Every stage passed: Core tests (including the new disable-during-update race regression), Usage tests, manifest signer, component payload/signing, live WebView2 uBOL lifecycle, WPF publish, package listing, startup smoke, real-app updater UI, and artifact uploads.
 - Real app run `52704137082` also completed SUCCESS, verifying toolbar click → updater modal, all Core/Components controls and status, and clean modal close.
 - PR #20 is still open and not merged. Production component signing secret + matching pinned public key, signed production feed, and real older-installed-app network-byte acceptance proof remain outstanding. Do not publish a user-facing production release yet.
+
+
+### 2026-12-30 — ChatGPT — signing key generator hardening
+- Audited the production key-pair helper and found a Windows-specific case-insensitive path collision risk plus incomplete cleanup if ACL restriction failed.
+- Hardened it with OrdinalIgnoreCase path comparison, FileMode.CreateNew, private ACL restriction before public-key creation, and cleanup of partial key files on failure.
+- Added regression checks for generated key-pair correspondence and case-only path collision rejection. Commit `59ba203271ff38a669db10ad6a9a1ad7ca4fadc9`.
+- Build `52704942962` and Real app `52704942969` are running. Earlier shared-gate code already passed Build #612 and Real app #88; this keygen change still needs CI.
