@@ -321,3 +321,12 @@ This file is the project's durable source of truth for test evidence and feedbac
 - Result: Core test step PASS. Self-contained app publish is in progress; package listing, startup smoke, and artifact uploads are not complete yet.
 - Evidence / source: GitHub Actions run 52687886660.
 - Follow-up / status: wait for the complete Build job before recording an overall CI pass. No user-PC test or release is requested.
+
+ 
+### 2026-12-30 — PR #17 disabled runtime access guard — PASS
+- Tester / reviewer: GitHub Actions Windows runner.
+- Environment / conditions: head `ba7180e50b066933b71e564a5ba96911565fb34e`; run 52688667718.
+- Scenario: disabled component cannot be read through ComponentContentStore or GetActiveComponentDirectory; lifecycle upgrade/rollback and other Core tests remain covered.
+- Result: PASS. Full Windows Build succeeded: Core tests, app publish, package listing, startup smoke, and artifacts.
+- Evidence / source: GitHub Actions run 52688667718.
+- Follow-up / status: release signing script and its PowerShell CI test were added after this run and await run 52688891939.
