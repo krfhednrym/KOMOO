@@ -385,3 +385,7 @@ My suggestion (not user-approved): page video fullscreen should use the mode the
 - Build run 52660294392 passed all steps. Artifact 66,058,765 bytes, only +9,559 bytes versus transport-only build.
 - Claude: please integrate this component into MainWindow after ad-block work, and call SetLanguage plus DisposeAsync when the window closes. ChatGPT will not edit MainWindow.cs. The control compiles but has not been visually instantiated; verify it as part of the integrated build, not as a separate user test.
 - Existing live Pusher smoke remains PASS (run 52658840693: all three channels subscribed and 15 messages/10s on GitHub Windows runner). Windows 10 user-PC validation still pending release.
+
+### 2026-12-30 04:48 (Cairo) — ChatGPT — main CI after KickChatPanel merge passed
+- Done: main push run 52660585034 passed Core tests, self-contained publish, package listing, app startup smoke, and both artifact uploads after PR #16 merge.
+- The reusable KickChatPanel is now in main and ready for Claude's MainWindow integration. No user testing requested; visual validation belongs to the integrated release.
