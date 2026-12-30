@@ -116,24 +116,35 @@ jobs:
           else
             echo "enabled=false" >> "$GITHUB_OUTPUT"
           fi
+      - id: public-key
+        shell: bash
+        run: |
+          if grep -Eq 'PinnedPublicKeyPem[^=]*=[[:space:]]*null' src/Komoo.App/ComponentUpdateConfiguration.cs; then
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          fi
       - if: steps.draft.outputs.present == 'true' && steps.signing.outputs.enabled != 'true'
         shell: pwsh
         run: Write-Warning 'Component draft exists but signing secret is not configured. Component publication is safely skipped; no unsigned manifest will be published.'
-      - if: steps.draft.outputs.present == 'true' && steps.signing.outputs.enabled == 'true'
+      - if: steps.draft.outputs.present == 'true' && steps.signing.outputs.enabled == 'true' && steps.public-key.outputs.enabled == 'true' && steps.public-key.outputs.enabled != 'true'
+        shell: pwsh
+        run: Write-Warning 'Component signing secret exists but the matching public key is not pinned in the app. Publication is safely skipped.'
+      - if: steps.draft.outputs.present == 'true' && steps.signing.outputs.enabled == 'true' && steps.public-key.outputs.enabled == 'true'
         name: Build versioned component ZIP packages
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
           $PSNativeCommandUseErrorActionPreference = $true
           ./tools/ComponentRelease/Build-ComponentPackages.ps1 -DraftPath 'release/components/manifest-draft.json' -SourceRoot 'release/components' -PackageRoot 'release/components/packages'
-      - if: steps.draft.outputs.present == 'true' && steps.signing.outputs.enabled == 'true'
+      - if: steps.draft.outputs.present == 'true' && steps.signing.outputs.enabled == 'true' && steps.public-key.outputs.enabled == 'true'
         name: Sign component manifest
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
           $PSNativeCommandUseErrorActionPreference = $true
           ./tools/ComponentRelease/New-SignedManifest.ps1 -DraftPath 'release/components/manifest-draft.json' -PackageRoot 'release/components/packages' -OutputDirectory 'release/components/signed' -Repository $env:GITHUB_REPOSITORY -ReleaseTag 'components'
-      - if: steps.draft.outputs.present == 'true' && steps.signing.outputs.enabled == 'true'
+      - if: steps.draft.outputs.present == 'true' && steps.signing.outputs.enabled == 'true' && steps.public-key.outputs.enabled == 'true'
         name: Publish component assets to stable prerelease feed
         shell: pwsh
         run: |
