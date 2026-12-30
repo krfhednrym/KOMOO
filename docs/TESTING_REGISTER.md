@@ -592,3 +592,11 @@ PR #17 initial Windows CI attempt — compile failure
 - Scenarios completed: Core updater/runtime tests PASS; Usage tests PASS; component manifest signer tests PASS; repository payload builder/signing PASS including pinned uBOL archive and provenance validation.
 - Result: all completed steps passed. Live WebView2 extension runtime probe is currently in progress; app publish/smoke/UI test remain queued.
 - Follow-up / status: wait for the real WebView2 probe and final app UI test before recording the overall Build as PASS.
+
+ 
+### 2026-12-30 — WebView2 uBOL probe timeout hardening — PENDING CI
+- Tester / reviewer: GitHub Actions Windows runner.
+- Environment / conditions: new probe commit `12d7a8274644aa22c4b776922c8c0c9ac24f45a8`.
+- Scenario: live extension probe loads several external script hosts to observe block/unblock behavior.
+- Change: each injected script now resolves on load/error or an 8-second timeout; DevTools evaluation has a 15-second timeout. This prevents a blocked/black-holed network request from stalling the six-minute probe watchdog.
+- Result: PENDING. Await a new Build run after the bounded-wait change.
