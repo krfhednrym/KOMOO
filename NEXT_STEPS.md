@@ -60,3 +60,5 @@ The project uses non-blocking progress: never wait idle for a pending test. Cont
 - Main push run 52657987678 passed all build/test/publish/smoke/artifact steps after PR #13; release was skipped because VERSION was unchanged. Continue M5/M6 fixes and adblock/Kick UI integration; no user testing yet.
 
 - PR #15 merged as 6c196c94dffe88db478845227d5b679d64700f7b (includes PR #14). Live Kick Pusher smoke run 52658840693 passed: chatroom 668, all three channels subscribed, 15 messages/10s, no content logged. Main Build run 52658840618 passed. Claude can now wire Komoo.Core.Kick.KickChatService into MainWindow after ad-block integration; ChatGPT will not touch MainWindow. Still need Windows 10 user-PC validation at integrated release.
+
+- PR #16 merged as a131ac2d48dc84e48d6e80cf7475b737c0769899. Reusable `Komoo.App.Controls.KickChatPanel` is ready in main. Claude should place it in MainWindow after ad-block integration and call SetLanguage/DisposeAsync. ChatGPT did not touch MainWindow. The control compiles but has not been visually instantiated yet; test only in the integrated release.
