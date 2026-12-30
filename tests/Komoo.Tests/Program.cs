@@ -1,4 +1,6 @@
 using Komoo.Core;
+using Komoo.Core.Kick;
+using KickLib.Client.Models.Events.Chatroom;
 
 var failed = 0;
 void Check(bool ok, string name) { Console.WriteLine((ok ? "PASS " : "FAIL ") + name); if (!ok) failed++; }
@@ -238,6 +240,115 @@ Check(reopenedSession.State.Tabs.Count == 1 && reopenedSession.State.Tabs[0].Url
     "browser session survives a manager restart");
 
 
+// M4 Kick public chat: resolve only the chatroom.id field and provide a manual fallback.
+using (var kickV2Handler = new QueueHttpMessageHandler(
+    new HttpResponseMessage(System.Net.HttpStatusCode.OK)
+    {
+        Content = new StringContent("{\"chatroom\":{\"id\":12345},\"id\":999}")
+    }))
+using (var kickV2Http = new HttpClient(kickV2Handler))
+{
+    var resolver = new KickChatroomResolver(kickV2Http);
+    Check(await resolver.ResolveAsync("sample_channel") == 12345 && kickV2Handler.Requests == 1,
+        "Kick resolver reads chatroom.id rather than the channel's top-level id");
+}
+
+using (var kickFallbackHandler = new QueueHttpMessageHandler(
+    new HttpResponseMessage(System.Net.HttpStatusCode.Forbidden),
+    new HttpResponseMessage(System.Net.HttpStatusCode.OK)
+    {
+        Content = new StringContent("{\"chatroom\":{\"id\":\"67890\"}}")
+    }))
+using (var kickFallbackHttp = new HttpClient(kickFallbackHandler))
+{
+    var resolver = new KickChatroomResolver(kickFallbackHttp);
+    Check(await resolver.ResolveAsync("sample_channel") == 67890 && kickFallbackHandler.Requests == 2,
+        "Kick resolver falls back from v2 to v1 and accepts string chatroom IDs");
+}
+
+using (var manualHandler = new QueueHttpMessageHandler())
+using (var manualHttp = new HttpClient(manualHandler))
+{
+    var resolver = new KickChatroomResolver(manualHttp);
+    Check(await resolver.ResolveAsync("sample_channel", 24680) == 24680 && manualHandler.Requests == 0,
+        "manual Kick chatroom ID avoids public endpoint requests");
+}
+
+var invalidKickSlugRejected = false;
+try
+{
+    using var invalidHttp = new HttpClient(new QueueHttpMessageHandler());
+    await new KickChatroomResolver(invalidHttp).ResolveAsync("../not-a-channel");
+}
+catch (ArgumentException) { invalidKickSlugRejected = true; }
+Check(invalidKickSlugRejected, "Kick channel slug validation rejects path traversal");
+
+var kickResolutionFailed = false;
+try
+{
+    using var blockedHttp = new HttpClient(new QueueHttpMessageHandler(
+        new HttpResponseMessage(System.Net.HttpStatusCode.Forbidden),
+        new HttpResponseMessage(System.Net.HttpStatusCode.Forbidden)));
+    await new KickChatroomResolver(blockedHttp).ResolveAsync("sample_channel");
+}
+catch (KickChatroomResolutionException) { kickResolutionFailed = true; }
+Check(kickResolutionFailed, "Kick resolver reports a manual-ID fallback when public endpoints are blocked");
+
+var kickSegments = KickChatContentParser.Parse("Hello [emote:123:Kappa] world!");
+Check(kickSegments.Count == 3
+    && kickSegments[0].Kind == KickChatSegmentKind.Text
+    && kickSegments[1].Kind == KickChatSegmentKind.Emote
+    && kickSegments[1].EmoteId == 123
+    && kickSegments[1].EmoteName == "Kappa"
+    && kickSegments[2].Text == " world!",
+    "Kick chat content is split into text and emote segments");
+var malformedKickSegments = KickChatContentParser.Parse("[emote:nope:Kappa]");
+Check(malformedKickSegments.Count == 1 && malformedKickSegments[0].Kind == KickChatSegmentKind.Text,
+    "malformed Kick emote tokens remain visible as text");
+
+var kickEvent = new ChatMessageEvent
+{
+    Id = "message-1",
+    ChatroomId = 12345,
+    Content = "Hi [emote:99:Wave]",
+    Type = "message",
+    CreatedAt = DateTime.UtcNow,
+    Sender = new MessageSender
+    {
+        Id = 77,
+        Username = "viewer",
+        Slug = "viewer",
+        Identity = new SenderIdentity
+        {
+            Color = "#aabbcc",
+            Badges = [new Badge { Type = BadgeType.SubGifter, Text = "Gifted", Count = 2 }]
+        }
+    }
+};
+var mappedKickMessage = KickChatMessageMapper.From(kickEvent);
+Check(mappedKickMessage.Username == "viewer" && mappedKickMessage.ChatroomId == 12345
+    && mappedKickMessage.Color == "#aabbcc" && mappedKickMessage.Badges.Count == 1
+    && mappedKickMessage.Badges[0].Count == 2 && mappedKickMessage.Segments.Count == 2,
+    "Kick event mapping preserves sender identity, badges, and emote segments");
+
+
 Directory.Delete(root, true);
 Console.WriteLine(failed == 0 ? "ALL PASSED" : $"{failed} FAILED");
 return failed;
+
+
+sealed class QueueHttpMessageHandler(params HttpResponseMessage[] responses) : HttpMessageHandler
+{
+    private readonly Queue<HttpResponseMessage> _responses = new(responses);
+    public int Requests { get; private set; }
+
+    protected override Task<HttpResponseMessage> SendAsync(
+        HttpRequestMessage request,
+        CancellationToken cancellationToken)
+    {
+        Requests++;
+        if (_responses.Count == 0)
+            throw new InvalidOperationException("Unexpected HTTP request in test.");
+        return Task.FromResult(_responses.Dequeue());
+    }
+}
