@@ -20,6 +20,8 @@ public static class Texts
         ["moveCanceled"] = ("تم إلغاء نقل البيانات.", "The data-folder move was canceled."),
         ["bookmarks"] = ("المفضلة", "Bookmarks"),
         ["history"] = ("السجل", "History"),
+        ["memorySaverOn"] = ("توفير الذاكرة يعمل (تعليق التبويبات الخاملة بعد 15 دقيقة)", "Memory saver on (suspends eligible tabs after 15 minutes)"),
+        ["memorySaverOff"] = ("توفير الذاكرة متوقف", "Memory saver off"),
         ["searchHistory"] = ("ابحث في سجل التصفح", "Search browsing history"),
         ["addBookmark"] = ("إضافة الصفحة للمفضلة", "Add current page to bookmarks"),
         ["removeBookmark"] = ("إزالة من المفضلة", "Remove bookmark"),
