@@ -66,6 +66,33 @@ Check(q.Count == 2 && q[0].Height == 1080 && q[0].Bandwidth == 8000000 && q[1].H
 Check(q[0].EstimateBytes(TimeSpan.FromHours(1)) == 3_600_000_000, "hourly estimate");
 Check(HlsEstimator.ParseMaster("#EXTM3U\n#EXTINF:2,\na.ts").Count == 0, "media playlist has no qualities");
 
+var networkLedger = new UsageLedger(Path.Combine(root, "network", "usage.json"));
+var tracker = new NetworkUsageTracker(networkLedger);
+var tabA = Guid.NewGuid();
+var tabB = Guid.NewGuid();
+Check(tracker.RequestStarted(tabA, "same-id", "https://kick.com/watch?token=must-not-be-saved"),
+    "network tracker accepts HTTP(S) request");
+tracker.ResponseReceived(tabA, "same-id", "https://cdn.kick.com/video/segment.ts", false, false);
+Check(tracker.RequestStarted(tabB, "same-id", "https://youtube.com/watch?v=private"),
+    "same CDP request id can exist in another tab");
+tracker.ResponseReceived(tabB, "same-id", "https://youtube.com/watch?v=private", false, false);
+Check(tracker.LoadingFinished(tabA, "same-id", 123, day)
+    && tracker.LoadingFinished(tabB, "same-id", 456, day),
+    "per-tab request ids are counted independently");
+Check(networkLedger.Sites(1, day).SequenceEqual(new[] { ("youtube.com", 456L), ("cdn.kick.com", 123L) }),
+    "tracker stores response host only and counts encoded transfer bytes");
+tracker.RequestStarted(tabA, "cached", "https://kick.com/cached");
+tracker.RequestServedFromCache(tabA, "cached");
+Check(!tracker.LoadingFinished(tabA, "cached", 999, day) && networkLedger.Total(1, day) == 579,
+    "cached response is excluded");
+tracker.RequestStarted(tabA, "failed", "https://kick.com/fail");
+Check(tracker.LoadingFailed(tabA, "failed") && tracker.PendingCount == 0,
+    "failed requests release pending state");
+tracker.RequestStarted(tabA, "left-open", "https://kick.com/pending");
+tracker.RequestStarted(tabB, "left-open", "https://youtube.com/pending");
+tracker.ClearTab(tabA);
+Check(tracker.PendingCount == 1, "closing a tab clears only its pending requests");
+
 Directory.Delete(root, true);
 Console.WriteLine(failed == 0 ? "ALL PASSED" : $"{failed} FAILED");
 return failed;
