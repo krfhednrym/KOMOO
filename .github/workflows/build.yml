@@ -45,7 +45,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: komoo-win-x64, path: publish, retention-days: 7 }
 
-  # Publishes a full/delta Velopack application release only.
+  # Publishes only the Velopack application release.
   release:
     needs: build
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
@@ -77,11 +77,13 @@ jobs:
           dotnet tool install -g vpk --version 1.2.161
           $v = '${{ steps.v.outputs.version }}'
           $repo = "https://github.com/$env:GITHUB_REPOSITORY"
+          # Previous release is needed to build the small delta package.
           if (gh release list --limit 1) { vpk download github --repoUrl $repo --token $env:GH_TOKEN }
           vpk pack --packId KOMOO --packVersion $v --packDir publish --mainExe KOMOO.exe --msi --instLocation Either
           vpk upload github --repoUrl $repo --token $env:GH_TOKEN --publish --releaseName "KOMOO $v" --tag "v$v" --targetCommitish $env:GITHUB_SHA
 
-  # Publishes component assets to a stable feed, independent from app releases.
+  # Component assets publish independently from Velopack app releases.
+  # The stable prerelease tag keeps the component manifest URL separate from "latest".
   component-release:
     needs: build
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
@@ -102,34 +104,33 @@ jobs:
           else
             echo "present=false" >> "$GITHUB_OUTPUT"
           fi
-      - id: sign
-        if: steps.draft.outputs.present == 'true'
+      - id: signing
+        shell: bash
+        run: |
+          if [ -n "$KOMOO_COMPONENT_SIGNING_PRIVATE_KEY_PEM" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.draft.outputs.present == 'true' && steps.signing.outputs.enabled != 'true'
+        shell: pwsh
+        run: Write-Warning 'Component draft exists but signing secret is not configured. Component publication is safely skipped; no unsigned manifest will be published.'
+      - if: steps.draft.outputs.present == 'true' && steps.signing.outputs.enabled == 'true'
+        name: Build versioned component ZIP packages
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          if ([string]::IsNullOrWhiteSpace($env:KOMOO_COMPONENT_SIGNING_PRIVATE_KEY_PEM)) {
-            Write-Warning 'Component signing secret is not configured. No unsigned component feed will be published.'
-            "signed=false" >> $env:GITHUB_OUTPUT
-            exit 0
-          }
-          $packages = 'release/components/packages'
-          New-Item -ItemType Directory -Path $packages -Force | Out-Null
-          $draft = Get-Content 'release/components/manifest-draft.json' -Raw | ConvertFrom-Json
-          foreach ($component in $draft.components) {
-            $name = [string]$component.packageFile
-            if ([System.IO.Path]::GetFileName($name) -ne $name -or $name -notmatch '^[A-Za-z0-9._-]+\.zip$') {
-              throw "Unsafe component package filename: $name"
-            }
-            $source = Join-Path 'release/components' ([string]$component.id)
-            if (-not (Test-Path $source -PathType Container)) { throw "Missing component source folder: $source" }
-            $zip = Join-Path $packages $name
-            if (Test-Path $zip) { Remove-Item $zip -Force }
-            Compress-Archive -Path (Join-Path $source '*') -DestinationPath $zip -CompressionLevel Optimal
-          }
-          ./tools/ComponentRelease/New-SignedManifest.ps1 -DraftPath 'release/components/manifest-draft.json' -PackageRoot $packages -OutputDirectory 'release/components/signed' -Repository $env:GITHUB_REPOSITORY -ReleaseTag 'components'
-          "signed=true" >> $env:GITHUB_OUTPUT
-      - name: Publish signed component assets
-        if: steps.sign.outputs.signed == 'true'
+          $PSNativeCommandUseErrorActionPreference = $true
+          ./tools/ComponentRelease/Build-ComponentPackages.ps1 -DraftPath 'release/components/manifest-draft.json' -SourceRoot 'release/components' -PackageRoot 'release/components/packages'
+      - if: steps.draft.outputs.present == 'true' && steps.signing.outputs.enabled == 'true'
+        name: Sign component manifest
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          ./tools/ComponentRelease/New-SignedManifest.ps1 -DraftPath 'release/components/manifest-draft.json' -PackageRoot 'release/components/packages' -OutputDirectory 'release/components/signed' -Repository $env:GITHUB_REPOSITORY -ReleaseTag 'components'
+      - if: steps.draft.outputs.present == 'true' && steps.signing.outputs.enabled == 'true'
+        name: Publish component assets to stable prerelease feed
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
