@@ -312,3 +312,12 @@ This file is the project's durable source of truth for test evidence and feedbac
 - Scenario: validated shortcut component content is loaded when enabled and built-in fallback is returned when disabled; full test harness and app publish.
 - Result: Core test step PASS; app publish and package listing PASS. Startup smoke/artifact steps were still in progress at last check, so the full workflow is not yet marked complete.
 - Follow-up / status: a stronger install-1.0.0 → install-1.1.0 → rollback-to-1.0.0 test was added at head `843ed9843c5f87b4e1062e7473aeaa6cd1d4151e`; run 52687886660 is pending/in progress.
+
+ 
+### 2026-12-30 — PR #17 real component upgrade/rollback scenario — TEST STEP PASS, WORKFLOW IN PROGRESS
+- Tester / reviewer: GitHub Actions Windows runner.
+- Environment / conditions: test code head `843ed9843c5f87b4e1062e7473aeaa6cd1d4151e`; run 52687886660.
+- Scenario: install 1.0.0, upgrade to 1.1.0, confirm both versions retained, disable/re-enable without removing files, roll back to compatible 1.0.0; also validate shortcut content enabled/disabled behavior.
+- Result: Core test step PASS. Self-contained app publish is in progress; package listing, startup smoke, and artifact uploads are not complete yet.
+- Evidence / source: GitHub Actions run 52687886660.
+- Follow-up / status: wait for the complete Build job before recording an overall CI pass. No user-PC test or release is requested.
