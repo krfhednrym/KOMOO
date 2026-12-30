@@ -1,10 +1,13 @@
 using System.IO;
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
+using System.Windows.Threading;
 using Komoo.Core;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.Wpf;
@@ -21,14 +24,32 @@ public sealed class MainWindow : Window
     private readonly SettingsStore _store = new(Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "KOMOO", "settings.json"));
     private readonly AppSettings _settings;
-    private readonly WebView2 _web = new() { FlowDirection = FlowDirection.LeftToRight };
+    private readonly Grid _webHost = new();
+    private readonly BrowserTabStrip _tabStrip = new();
+    private readonly Dictionary<Guid, WebView2> _webViews = [];
+    private BrowserSessionManager? _browserSession;
+    private CoreWebView2Environment? _webEnvironment;
+    private Guid _activeTabId;
     private readonly TextBox _address = new() { FlowDirection = FlowDirection.LeftToRight };
     private readonly Button _back = new() { Content = "◀" }, _forward = new() { Content = "▶" },
-        _reload = new() { Content = "⟳" }, _home = new(), _go = new() { Content = "➜" },
-        _update = new(), _data = new(), _language = new();
+        _reload = new() { Content = "⟳" }, _home = new(), _go = new() { Content = "➜" }, _bookmarks = new() { Content = "★" }, _history = new() { Content = "◷" },
+        _fullscreenTaskbar = new() { Content = "▣" }, _fullscreenImmersive = new() { Content = "⛶" },
+        _update = new(), _data = new(), _language = new(), _cancelMove = new(), _memorySaver = new();
     private readonly string _dataFolder;
     private readonly bool _usingFallback, _moveFailed;
     private bool _showingHome;
+    private StackPanel? _toolbar;
+    private FullscreenMode _fullscreenMode;
+    private WindowStyle _savedWindowStyle;
+    private ResizeMode _savedResizeMode;
+    private WindowState _savedWindowState;
+    private Rect _savedBounds;
+    private readonly DispatcherTimer _fullscreenHoverTimer = new() { Interval = TimeSpan.FromMilliseconds(70) };
+    private readonly DispatcherTimer _memorySaverTimer = new() { Interval = TimeSpan.FromMinutes(2) };
+    private readonly Dictionary<Guid, HashSet<CoreWebView2DownloadOperation>> _activeDownloads = [];
+    private bool _memorySaverRunning;
+    private bool _toolbarRevealRequested;
+    private bool _pageFullscreenOwnsMode;
 
     public MainWindow()
     {
@@ -44,28 +65,99 @@ public sealed class MainWindow : Window
         Background = (Brush)Application.Current.FindResource("Back");
 
         var bar = new DockPanel { Margin = new Thickness(6) };
-        foreach (var button in new[] { _back, _forward, _reload, _home, _go })
+        foreach (var button in new[] { _back, _forward, _reload, _home, _go, _bookmarks, _history, _memorySaver, _fullscreenTaskbar, _fullscreenImmersive })
         {
             DockPanel.SetDock(button, Dock.Left);
             bar.Children.Add(button);
         }
-        foreach (var button in new[] { _language, _data, _update })
+        foreach (var button in new[] { _language, _data, _update, _cancelMove })
         {
             DockPanel.SetDock(button, Dock.Right);
             bar.Children.Add(button);
         }
         bar.Children.Add(_address);
 
+        // Treat the navigation bar and tab strip as one chrome surface so both hide
+        // together in fullscreen and slide down together at the top edge.
+        _toolbar = new StackPanel();
+        _toolbar.RenderTransform = new TranslateTransform();
+        _toolbar.Children.Add(bar);
+        _toolbar.Children.Add(_tabStrip);
+        _fullscreenHoverTimer.Tick += (_, _) => UpdateFullscreenToolbarReveal();
+        _memorySaverTimer.Tick += async (_, _) => await RunMemorySaverAsync();
+
         var root = new DockPanel();
-        DockPanel.SetDock(bar, Dock.Top);
-        root.Children.Add(bar);
-        root.Children.Add(_web);
+        DockPanel.SetDock(_toolbar, Dock.Top);
+        root.Children.Add(_toolbar);
+        root.Children.Add(_webHost);
         Content = root;
 
-        _back.Click += (_, _) => { if (_web.CoreWebView2 is not null) _web.GoBack(); };
-        _forward.Click += (_, _) => { if (_web.CoreWebView2 is not null) _web.GoForward(); };
-        _reload.Click += (_, _) => _web.CoreWebView2?.Reload();
+        _back.Click += (_, _) => { if (ActiveWeb?.CoreWebView2 is not null) ActiveWeb.GoBack(); };
+        _forward.Click += (_, _) => { if (ActiveWeb?.CoreWebView2 is not null) ActiveWeb.GoForward(); };
+        _reload.Click += (_, _) => ActiveWeb?.CoreWebView2?.Reload();
         _home.Click += (_, _) => NavigateHome();
+        _bookmarks.Click += (_, _) => ShowBookmarksMenu();
+        _history.Click += (_, _) => ShowHistoryDialog();
+        _memorySaver.Click += (_, _) =>
+        {
+            _settings.MemorySaverEnabled = !_settings.MemorySaverEnabled;
+            _store.Save(_settings);
+            ApplyLanguage();
+            if (_settings.MemorySaverEnabled) _memorySaverTimer.Start();
+            else
+            {
+                _memorySaverTimer.Stop();
+                ResumeSuspendedTabs();
+            }
+        };
+        var memoryThresholdMenu = new ContextMenu
+        {
+            FlowDirection = _settings.Language == "ar" ? FlowDirection.RightToLeft : FlowDirection.LeftToRight
+        };
+        var thresholdItems = new Dictionary<int, MenuItem>();
+        foreach (var minutes in new[] { 5, 10, 15, 30, 60 })
+        {
+            var item = new MenuItem
+            {
+                Header = _settings.Language == "ar" ? $"{minutes} دقيقة" : $"{minutes} min",
+                IsCheckable = true
+            };
+            item.Click += (_, _) =>
+            {
+                _settings.MemorySaverIdleMinutes = minutes;
+                _store.Save(_settings);
+                ApplyLanguage();
+            };
+            thresholdItems.Add(minutes, item);
+            memoryThresholdMenu.Items.Add(item);
+        }
+        memoryThresholdMenu.Opened += (_, _) =>
+        {
+            foreach (var pair in thresholdItems)
+            {
+                pair.Value.Header = _settings.Language == "ar" ? $"{pair.Key} دقيقة" : $"{pair.Key} min";
+                pair.Value.IsChecked = pair.Key == _settings.MemorySaverIdleMinutes;
+            }
+            memoryThresholdMenu.FlowDirection = _settings.Language == "ar"
+                ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
+        };
+        _memorySaver.ContextMenu = memoryThresholdMenu;
+        _tabStrip.NewTabRequested += () => _ = OpenTabAsync();
+        _tabStrip.TabSelectionRequested += id => _ = SelectTabAsync(id);
+        _tabStrip.TabCloseRequested += id => _ = CloseTabAsync(id);
+        _tabStrip.PinToggleRequested += (id, pinned) =>
+        {
+            if (_browserSession?.SetPinned(id, pinned) == true) RenderTabs();
+        };
+        _tabStrip.ProtectionToggleRequested += (id, protect) =>
+        {
+            if (_browserSession?.SetProtected(id, protect) == true) RenderTabs();
+        };
+        _fullscreenTaskbar.Click += (_, _) => SetFullscreenMode(
+            _fullscreenMode == FullscreenMode.AppOnly ? FullscreenMode.Normal : FullscreenMode.AppOnly);
+        _fullscreenImmersive.Click += (_, _) => SetFullscreenMode(
+            _fullscreenMode == FullscreenMode.Immersive ? FullscreenMode.Normal : FullscreenMode.Immersive);
+        PreviewKeyDown += HandleFullscreenKey;
         _go.ToolTip = "Go";
         _go.Click += (_, _) => NavigateAddress();
         _address.KeyDown += (_, e) =>
@@ -95,11 +187,27 @@ public sealed class MainWindow : Window
             if (_showingHome) NavigateHome();
         };
         _data.Click += (_, _) => ChooseDataFolder();
+        _cancelMove.Click += (_, _) =>
+        {
+            if (!DataFolder.CancelPendingMove(_store, _settings)) return;
+            _cancelMove.Visibility = Visibility.Collapsed;
+            MessageBox.Show(this, T("moveCanceled"), "KOMOO");
+        };
         _update.Click += async (_, _) => await UpdateAsync();
 
         ApplyLanguage();
         SourceInitialized += (_, _) => UseDarkTitleBar();
         Loaded += async (_, _) => await StartAsync();
+        Closed += (_, _) =>
+        {
+            _fullscreenHoverTimer.Stop();
+            _memorySaverTimer.Stop();
+            foreach (var view in _webViews.Values.ToArray())
+            {
+                try { view.Dispose(); } catch (Exception) { }
+            }
+            _webViews.Clear();
+        };
     }
 
     private string T(string key) => Texts.Get(key, _settings.Language);
@@ -112,64 +220,505 @@ public sealed class MainWindow : Window
         _reload.ToolTip = T("reload");
         _home.Content = "⌂";
         _home.ToolTip = T("home");
+        _fullscreenTaskbar.ToolTip = T("fullscreenTaskbar");
+        _fullscreenImmersive.ToolTip = T("fullscreenImmersive");
         _go.ToolTip = _settings.Language == "ar" ? "انتقال" : "Go";
         _update.Content = T("update");
         _data.Content = T("data");
         _data.ToolTip = _dataFolder;
+        _cancelMove.Content = T("cancelMove");
+        _cancelMove.Visibility = string.IsNullOrWhiteSpace(_settings.PendingDataFolder)
+            ? Visibility.Collapsed : Visibility.Visible;
+        _bookmarks.ToolTip = T("bookmarks");
+        _history.ToolTip = T("history");
+        _memorySaver.Content = _settings.MemorySaverEnabled ? "M✓" : "M×";
+        _memorySaver.ToolTip = _settings.MemorySaverEnabled
+            ? T("memorySaverOn").Replace("{minutes}", Math.Clamp(_settings.MemorySaverIdleMinutes, 5, 60).ToString())
+            : T("memorySaverOff");
+        RenderTabs();
         _language.Content = T("language");
     }
 
+    private WebView2? ActiveWeb => _webViews.TryGetValue(_activeTabId, out var web) ? web : null;
+
     private void NavigateAddress()
     {
-        if (_web.CoreWebView2 is null) return;
+        var core = ActiveWeb?.CoreWebView2;
+        if (core is null) return;
         var target = AddressInput.Resolve(_address.Text);
         _showingHome = false;
-        _web.CoreWebView2.Navigate(target.AbsoluteUri);
+        core.Navigate(target.AbsoluteUri);
     }
 
     private void NavigateHome()
     {
+        var web = ActiveWeb;
+        if (web is null) return;
         _showingHome = true;
         _address.Text = "";
-        _web.NavigateToString(HomePage.Build(_settings.Language));
+        web.NavigateToString(HomePage.Build(_settings.Language));
+        _browserSession?.UpdateTab(_activeTabId, "about:blank", T("home"));
+        RenderTabs();
     }
 
     private async Task StartAsync()
     {
-        if (_moveFailed) MessageBox.Show(this, T("moveFailed"), "KOMOO");
+        if (_moveFailed)
+            MessageBox.Show(this,
+                T("moveFailed") + "\n" + _settings.LastFailedDataFolder + "\n" + _settings.LastDataFolderMoveError,
+                "KOMOO");
         if (_usingFallback) MessageBox.Show(this, T("fallback") + "\n" + _dataFolder, "KOMOO");
         try
         {
-            var environment = await CoreWebView2Environment.CreateAsync(null, Path.Combine(_dataFolder, "browser"));
-            await _web.EnsureCoreWebView2Async(environment);
+            _webEnvironment = await CoreWebView2Environment.CreateAsync(null, Path.Combine(_dataFolder, "browser"));
         }
         catch (Exception e)
         {
             MessageBox.Show(this, T("noWebView") + "\n\n" + e.Message, "KOMOO");
             return;
         }
-        var core = _web.CoreWebView2;
-        core.Profile.PreferredColorScheme = CoreWebView2PreferredColorScheme.Dark;
-        core.SourceChanged += (_, _) =>
+
+        try
         {
-            if (!_showingHome && !string.IsNullOrWhiteSpace(core.Source))
-                _address.Text = core.Source;
-        };
-        core.HistoryChanged += (_, _) => { _back.IsEnabled = core.CanGoBack; _forward.IsEnabled = core.CanGoForward; };
-        core.NavigationStarting += (_, e) =>
+            _browserSession = new BrowserSessionManager(
+                new BrowserStateStore(Path.Combine(_dataFolder, "browser-session.json")));
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            if (Uri.TryCreate(e.Uri, UriKind.Absolute, out var uri) && uri.Scheme != "about")
-                _showingHome = false;
-        };
-        core.NavigationCompleted += (_, _) =>
+            MessageBox.Show(this, T("browserStateReadFailed") + "\n\n" + e.Message, "KOMOO");
+            // Keep the unreadable original untouched; continue with a separate recovery file.
+            _browserSession = new BrowserSessionManager(
+                new BrowserStateStore(Path.Combine(_dataFolder, "browser-session-recovery.json")));
+        }
+
+        RenderTabs();
+        var state = _browserSession.State;
+        var active = state.Tabs[Math.Clamp(state.ActiveTabIndex, 0, state.Tabs.Count - 1)];
+        await ActivateTabAsync(active.Id);
+        if (_settings.MemorySaverEnabled) _memorySaverTimer.Start();
+    }
+
+    private async Task ActivateTabAsync(Guid tabId)
+    {
+        if (_browserSession is null || _webEnvironment is null) return;
+        var tab = _browserSession.State.Tabs.FirstOrDefault(item => item.Id == tabId);
+        if (tab is null || !_browserSession.SelectTab(tabId)) return;
+
+        _activeTabId = tabId;
+        if (tab.IsSuspended)
         {
-            if (string.Equals(core.Source, "about:blank", StringComparison.OrdinalIgnoreCase))
+            try { _browserSession.SetSuspended(tabId, false); }
+            catch (Exception e) { WriteUpdateDiagnostic($"Could not clear sleeping marker for tab {tabId}: {e.Message}"); }
+        }
+        foreach (var view in _webViews.Values) view.Visibility = Visibility.Collapsed;
+
+        if (!_webViews.TryGetValue(tabId, out var web))
+        {
+            web = new WebView2 { FlowDirection = FlowDirection.LeftToRight, Visibility = Visibility.Collapsed };
+            _webViews.Add(tabId, web);
+            _webHost.Children.Add(web);
+            try
             {
-                _showingHome = true;
-                _address.Text = "";
+                await web.EnsureCoreWebView2Async(_webEnvironment);
+                ConfigureWebView(web, tab);
+                if (string.Equals(tab.Url, "about:blank", StringComparison.OrdinalIgnoreCase))
+                    web.NavigateToString(HomePage.Build(_settings.Language));
+                else
+                    web.CoreWebView2.Navigate(tab.Url);
+            }
+            catch (Exception e)
+            {
+                _webViews.Remove(tabId);
+                _webHost.Children.Remove(web);
+                MessageBox.Show(this, T("noWebView") + "\n\n" + e.Message, "KOMOO");
+                return;
+            }
+        }
+
+        web.Visibility = Visibility.Visible;
+        if (web.CoreWebView2?.IsSuspended == true)
+            web.CoreWebView2.Resume();
+        _showingHome = string.Equals(tab.Url, "about:blank", StringComparison.OrdinalIgnoreCase);
+        _address.Text = _showingHome ? "" : tab.Url;
+        var core = web.CoreWebView2;
+        _back.IsEnabled = core?.CanGoBack == true;
+        _forward.IsEnabled = core?.CanGoForward == true;
+        RenderTabs();
+    }
+
+    private void ConfigureWebView(WebView2 web, BrowserTabState tab)
+    {
+        var core = web.CoreWebView2;
+        core.Profile.PreferredColorScheme = CoreWebView2PreferredColorScheme.Dark;
+        core.ContainsFullScreenElementChanged += (_, _) =>
+        {
+            if (core.ContainsFullScreenElement)
+            {
+                _pageFullscreenOwnsMode = _fullscreenMode == FullscreenMode.Normal;
+                if (_pageFullscreenOwnsMode) SetFullscreenMode(FullscreenMode.AppOnly);
+            }
+            else
+            {
+                if (_pageFullscreenOwnsMode && _fullscreenMode == FullscreenMode.AppOnly)
+                    SetFullscreenMode(FullscreenMode.Normal);
+                _pageFullscreenOwnsMode = false;
             }
         };
-        NavigateHome();
+        core.SourceChanged += (_, _) =>
+        {
+            if (_activeTabId == tab.Id && !_showingHome && !string.IsNullOrWhiteSpace(core.Source))
+                _address.Text = core.Source;
+            if (!string.Equals(core.Source, "about:blank", StringComparison.OrdinalIgnoreCase))
+                _browserSession?.UpdateTabSnapshot(tab.Id, core.Source, core.DocumentTitle);
+        };
+        core.HistoryChanged += (_, _) =>
+        {
+            if (_activeTabId != tab.Id) return;
+            _back.IsEnabled = core.CanGoBack;
+            _forward.IsEnabled = core.CanGoForward;
+        };
+        core.NavigationStarting += (_, e) =>
+        {
+            if (_activeTabId == tab.Id && Uri.TryCreate(e.Uri, UriKind.Absolute, out var uri) && uri.Scheme != "about")
+                _showingHome = false;
+        };
+        core.NavigationCompleted += (_, e) =>
+        {
+            if (!e.IsSuccess) return;
+            var url = core.Source;
+            var title = string.IsNullOrWhiteSpace(core.DocumentTitle) ? url : core.DocumentTitle;
+            if (string.Equals(url, "about:blank", StringComparison.OrdinalIgnoreCase))
+                _browserSession?.UpdateTab(tab.Id, "about:blank", T("home"));
+            else if (Uri.TryCreate(url, UriKind.Absolute, out var uri)
+                && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps))
+            {
+                _browserSession?.UpdateTab(tab.Id, url, title);
+                _browserSession?.RecordVisit(url, title);
+            }
+
+            if (_activeTabId == tab.Id)
+            {
+                _showingHome = string.Equals(url, "about:blank", StringComparison.OrdinalIgnoreCase);
+                _address.Text = _showingHome ? "" : url;
+            }
+            RenderTabs();
+        };
+        core.DocumentTitleChanged += (_, _) =>
+        {
+            if (string.Equals(core.Source, "about:blank", StringComparison.OrdinalIgnoreCase)) return;
+            _browserSession?.UpdateTab(tab.Id, core.Source, core.DocumentTitle);
+            RenderTabs();
+        };
+        core.DownloadStarting += (_, e) => TrackDownload(tab.Id, e.DownloadOperation);
+    }
+
+    private void RenderTabs()
+    {
+        if (_browserSession is null) return;
+        _tabStrip.Render(_browserSession.State.Tabs, _activeTabId, _settings.Language);
+    }
+
+    private async Task OpenTabAsync()
+    {
+        if (_browserSession is null) return;
+        var tab = _browserSession.OpenTab();
+        if (tab is null)
+        {
+            MessageBox.Show(this, T("tooManyTabs"), "KOMOO");
+            return;
+        }
+        await ActivateTabAsync(tab.Id);
+    }
+
+    private async Task SelectTabAsync(Guid tabId)
+    {
+        if (_browserSession is null) return;
+        await ActivateTabAsync(tabId);
+    }
+
+    private async Task CloseTabAsync(Guid tabId)
+    {
+        if (_browserSession is null) return;
+        var hasActiveDownload = false;
+        if (_activeDownloads.TryGetValue(tabId, out var downloads))
+        {
+            try { hasActiveDownload = downloads.Any(item => item.State == CoreWebView2DownloadState.InProgress); }
+            catch (Exception) { hasActiveDownload = true; }
+        }
+        if (hasActiveDownload)
+        {
+            MessageBox.Show(this, T("tabDownloadActive"), "KOMOO");
+            return;
+        }
+        if (_webViews.Remove(tabId, out var web))
+        {
+            web.CoreWebView2?.Stop();
+            _webHost.Children.Remove(web);
+            try { web.Dispose(); } catch (Exception) { }
+        }
+        _activeDownloads.Remove(tabId);
+        if (!_browserSession.CloseTab(tabId)) return;
+        var state = _browserSession.State;
+        var active = state.Tabs[Math.Clamp(state.ActiveTabIndex, 0, state.Tabs.Count - 1)];
+        await ActivateTabAsync(active.Id);
+    }
+
+    private void ResumeSuspendedTabs()
+    {
+        if (_browserSession is null) return;
+        foreach (var tab in _browserSession.State.Tabs.Where(item => item.IsSuspended).ToArray())
+        {
+            if (_webViews.TryGetValue(tab.Id, out var web))
+            {
+                try { web.CoreWebView2?.Resume(); } catch (Exception) { }
+            }
+            try { _browserSession.SetSuspended(tab.Id, false); }
+            catch (Exception e) { WriteUpdateDiagnostic($"Memory saver could not update tab state {tab.Id}: {e.Message}"); }
+        }
+        RenderTabs();
+    }
+
+    private void TrackDownload(Guid tabId, CoreWebView2DownloadOperation operation)
+    {
+        if (!_activeDownloads.TryGetValue(tabId, out var operations))
+            _activeDownloads[tabId] = operations = [];
+        operations.Add(operation);
+        operation.StateChanged += (_, _) => Dispatcher.BeginInvoke(() =>
+        {
+            if (operation.State == CoreWebView2DownloadState.InProgress)
+                operations.Add(operation);
+            else
+                operations.Remove(operation);
+            if (operations.Count == 0) _activeDownloads.Remove(tabId);
+        });
+    }
+
+    private async Task RunMemorySaverAsync()
+    {
+        if (_memorySaverRunning || !_settings.MemorySaverEnabled || _browserSession is null) return;
+        _memorySaverRunning = true;
+        try
+        {
+            var now = DateTime.UtcNow;
+            var threshold = TimeSpan.FromMinutes(Math.Clamp(_settings.MemorySaverIdleMinutes, 5, 60));
+            foreach (var tab in _browserSession.State.Tabs.ToArray())
+            {
+                try
+                {
+                    if (!_webViews.TryGetValue(tab.Id, out var web)) continue;
+                    if (tab.IsSuspended)
+                    {
+                        if (web.CoreWebView2?.IsSuspended != true)
+                        {
+                            _browserSession.SetSuspended(tab.Id, false);
+                            RenderTabs();
+                        }
+                        continue;
+                    }
+                    if (!MemorySaverPolicy.ShouldSuspend(tab, _activeTabId, now, threshold, new TabRuntimeActivity()))
+                        continue;
+
+                    var activity = await GetTabRuntimeActivityAsync(tab.Id, web);
+                    // The UI may have switched/closed tabs while ExecuteScriptAsync was awaited.
+                    if (!_webViews.TryGetValue(tab.Id, out var currentView) || !ReferenceEquals(currentView, web))
+                        continue;
+                    var currentTab = _browserSession.State.Tabs.FirstOrDefault(item => item.Id == tab.Id);
+                    if (currentTab is not null
+                        && MemorySaverPolicy.ShouldSuspend(currentTab, _activeTabId, DateTime.UtcNow, threshold, activity))
+                        await SuspendTabAsync(tab.Id, web, activity);
+                }
+                catch (Exception e)
+                {
+                    WriteUpdateDiagnostic($"Memory saver skipped tab {tab.Id}: {e.Message}");
+                }
+            }
+        }
+        finally { _memorySaverRunning = false; }
+    }
+
+    private async Task<TabRuntimeActivity> GetTabRuntimeActivityAsync(Guid tabId, WebView2 web)
+    {
+        var core = web.CoreWebView2;
+        if (core is null) return new TabRuntimeActivity { IsPlayingMedia = true };
+
+        var isAudible = true;
+        try { isAudible = core.IsDocumentPlayingAudio; }
+        catch (Exception) { }
+        if (isAudible) return new TabRuntimeActivity { IsAudible = true };
+
+        var hasDownload = false;
+        if (_activeDownloads.TryGetValue(tabId, out var downloads))
+        {
+            try { hasDownload = downloads.Any(item => item.State == CoreWebView2DownloadState.InProgress); }
+            catch (Exception) { hasDownload = true; }
+        }
+        if (hasDownload) return new TabRuntimeActivity { HasActiveDownload = true };
+
+        // Kick embeds may host a cross-origin player iframe; conservatively keep those tabs alive.
+        if (Uri.TryCreate(core.Source, UriKind.Absolute, out var uri)
+            && (uri.Host.Equals("kick.com", StringComparison.OrdinalIgnoreCase)
+                || uri.Host.EndsWith(".kick.com", StringComparison.OrdinalIgnoreCase)))
+            return new TabRuntimeActivity { IsPlayingMedia = true };
+
+        var playingMedia = true; // Fail safe: never suspend if the renderer cannot be inspected.
+        try
+        {
+            var result = await core.ExecuteScriptAsync(
+                "Array.from(document.querySelectorAll('video,audio')).some(m => !m.paused && !m.ended)")
+                .WaitAsync(TimeSpan.FromSeconds(2));
+            // ExecuteScriptAsync returns the JSON string "null" on script errors;
+            // unknown results must be treated as active media, not as safe to suspend.
+            if (!bool.TryParse(result.Trim(), out playingMedia)) playingMedia = true;
+        }
+        catch (Exception) { playingMedia = true; }
+
+        return new TabRuntimeActivity { IsPlayingMedia = playingMedia };
+    }
+
+    private async Task SuspendTabAsync(Guid tabId, WebView2 web, TabRuntimeActivity activity)
+    {
+        var session = _browserSession;
+        var core = web.CoreWebView2;
+        if (session is null || core is null || web.Visibility != Visibility.Collapsed) return;
+        try
+        {
+            session.UpdateTabSnapshot(tabId, core.Source, core.DocumentTitle);
+            // Inactive WebView2 controls are already Collapsed; TrySuspendAsync preserves
+            // page state while pausing timers/animations and reducing renderer memory.
+            var accepted = await core.TrySuspendAsync();
+            if (!accepted) return;
+
+            if (!_webViews.TryGetValue(tabId, out var currentView) || !ReferenceEquals(currentView, web))
+                return;
+            var currentTab = session.State.Tabs.FirstOrDefault(item => item.Id == tabId);
+            if (currentTab is null) return;
+
+            var currentThreshold = TimeSpan.FromMinutes(Math.Clamp(_settings.MemorySaverIdleMinutes, 5, 60));
+            var downloadActiveNow = false;
+            if (_activeDownloads.TryGetValue(tabId, out var currentDownloads))
+            {
+                try { downloadActiveNow = currentDownloads.Any(item => item.State == CoreWebView2DownloadState.InProgress); }
+                catch (Exception) { downloadActiveNow = true; }
+            }
+            var audibleNow = true;
+            try { audibleNow = core.IsDocumentPlayingAudio; } catch (Exception) { }
+            var stillEligible = _settings.MemorySaverEnabled && !downloadActiveNow && !audibleNow
+                && MemorySaverPolicy.ShouldSuspend(currentTab, _activeTabId, DateTime.UtcNow, currentThreshold, activity);
+            var suspended = core.IsSuspended && stillEligible;
+            if (!suspended && core.IsSuspended) core.Resume();
+            session.SetSuspended(tabId, suspended);
+            RenderTabs();
+        }
+        catch (Exception e)
+        {
+            // Suspension is best-effort; a failed attempt must never close or reload the tab.
+            WriteUpdateDiagnostic($"Memory saver could not suspend tab {tabId}: {e.Message}");
+        }
+    }
+
+    private void ShowHistoryDialog()
+    {
+        var session = _browserSession;
+        if (session is null) return;
+
+        var dialog = new Window
+        {
+            Owner = this,
+            Title = T("history"),
+            Width = 680,
+            Height = 520,
+            MinWidth = 480,
+            MinHeight = 320,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            WindowStyle = WindowStyle.ToolWindow,
+            Background = this.Background,
+            FlowDirection = _settings.Language == "ar" ? FlowDirection.RightToLeft : FlowDirection.LeftToRight
+        };
+        var root = new DockPanel { Margin = new Thickness(10) };
+        var search = new TextBox
+        {
+            Margin = new Thickness(0, 0, 0, 8),
+            Padding = new Thickness(8, 5, 8, 5),
+            ToolTip = T("searchHistory")
+        };
+        var list = new ListBox();
+        DockPanel.SetDock(search, Dock.Top);
+        root.Children.Add(search);
+        root.Children.Add(list);
+        dialog.Content = root;
+
+        void Refresh()
+        {
+            list.Items.Clear();
+            foreach (var entry in session.SearchHistory(search.Text, 250))
+            {
+                var item = new ListBoxItem
+                {
+                    Tag = entry,
+                    Content = entry.Title + Environment.NewLine + entry.Url
+                        + Environment.NewLine + entry.VisitedUtc.ToLocalTime().ToString("g"),
+                    Padding = new Thickness(6),
+                    Margin = new Thickness(1)
+                };
+                list.Items.Add(item);
+            }
+        }
+
+        search.TextChanged += (_, _) => Refresh();
+        list.MouseDoubleClick += (_, _) =>
+        {
+            if (list.SelectedItem is ListBoxItem { Tag: HistoryEntry entry })
+            {
+                ActiveWeb?.CoreWebView2?.Navigate(entry.Url);
+                dialog.Close();
+            }
+        };
+        Refresh();
+        dialog.Loaded += (_, _) => search.Focus();
+        dialog.ShowDialog();
+    }
+
+    private void ShowBookmarksMenu()
+    {
+        var session = _browserSession;
+        if (session is null) return;
+        var menu = new ContextMenu();
+        var core = ActiveWeb?.CoreWebView2;
+        if (core is not null && Uri.TryCreate(core.Source, UriKind.Absolute, out var current)
+            && (current.Scheme == Uri.UriSchemeHttp || current.Scheme == Uri.UriSchemeHttps))
+        {
+            var add = new MenuItem { Header = T("addBookmark") };
+            add.Click += (_, _) =>
+            {
+                var title = string.IsNullOrWhiteSpace(core.DocumentTitle) ? core.Source : core.DocumentTitle;
+                if (!session.AddBookmark(core.Source, title))
+                    MessageBox.Show(this, T("alreadyBookmarked"), "KOMOO");
+            };
+            menu.Items.Add(add);
+        }
+        if (session.State.Bookmarks.Count > 0)
+        {
+            if (menu.Items.Count > 0) menu.Items.Add(new Separator());
+            foreach (var bookmark in session.State.Bookmarks)
+            {
+                var item = new MenuItem { Header = bookmark.Title, ToolTip = bookmark.Url };
+                item.Click += (_, _) => ActiveWeb?.CoreWebView2?.Navigate(bookmark.Url);
+                var itemContext = new ContextMenu();
+                var remove = new MenuItem { Header = T("removeBookmark") };
+                remove.Click += (_, _) =>
+                {
+                    session.RemoveBookmark(bookmark.Id);
+                    ShowBookmarksMenu();
+                };
+                itemContext.Items.Add(remove);
+                item.ContextMenu = itemContext;
+                menu.Items.Add(item);
+            }
+        }
+        if (menu.Items.Count == 0)
+            menu.Items.Add(new MenuItem { Header = T("noBookmarks"), IsEnabled = false });
+        menu.PlacementTarget = _bookmarks;
+        menu.IsOpen = true;
     }
 
     private void ChooseDataFolder()
@@ -182,26 +731,76 @@ public sealed class MainWindow : Window
             return;
         }
         _settings.PendingDataFolder = dialog.FolderName;
+        _settings.LastFailedDataFolder = null;
+        _settings.LastDataFolderMoveError = null;
         _store.Save(_settings);
+        _cancelMove.Visibility = Visibility.Visible;
         MessageBox.Show(this, T("restartToMove"), "KOMOO");
+    }
+
+    private static void WriteUpdateDiagnostic(string message)
+    {
+        try
+        {
+            var directory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "KOMOO", "logs");
+            Directory.CreateDirectory(directory);
+            var path = Path.Combine(directory, "update-diagnostics.log");
+            if (File.Exists(path) && new FileInfo(path).Length > 512 * 1024)
+            {
+                var previous = path + ".1";
+                if (File.Exists(previous)) File.Delete(previous);
+                File.Move(path, previous);
+            }
+            File.AppendAllText(path, $"[{DateTimeOffset.Now:O}] {message}{Environment.NewLine}");
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
     }
 
     private async Task UpdateAsync()
     {
         _update.IsEnabled = false;
+        var timer = Stopwatch.StartNew();
         try
         {
             var manager = new UpdateManager(new GithubSource(Repository, null, false));
-            if (!manager.IsInstalled) { MessageBox.Show(this, T("notInstalled"), "KOMOO"); return; }
+            WriteUpdateDiagnostic($"Check started; installed={manager.IsInstalled}; portable={manager.IsPortable}; current={manager.CurrentVersion}");
+            if (!manager.IsInstalled)
+            {
+                WriteUpdateDiagnostic("Check stopped: this build is not a Velopack installation.");
+                MessageBox.Show(this, T("notInstalled"), "KOMOO");
+                return;
+            }
+
             var update = await manager.CheckForUpdatesAsync();
-            if (update is null) { MessageBox.Show(this, T("upToDate"), "KOMOO"); return; }
+            if (update is null)
+            {
+                WriteUpdateDiagnostic("No update available.");
+                MessageBox.Show(this, T("upToDate"), "KOMOO");
+                return;
+            }
+
+            var deltas = update.DeltasToTarget;
+            var deltaBytes = deltas.Sum(asset => asset.Size);
+            var deltaDescription = deltas.Length == 0 ? "none"
+                : string.Join("; ", deltas.Select(asset => $"{asset.FileName} ({asset.Size} bytes)"));
+            var baseDescription = update.BaseRelease is null ? "installed-version candidate"
+                : $"{update.BaseRelease.FileName} ({update.BaseRelease.Version})";
+            WriteUpdateDiagnostic($"Update plan: target={update.TargetFullRelease.Version}; full={update.TargetFullRelease.FileName} ({update.TargetFullRelease.Size} bytes); base={baseDescription}; deltaCount={deltas.Length}; deltaBytes={deltaBytes}; deltas={deltaDescription}; downgrade={update.IsDowngrade}");
+
             await manager.DownloadUpdatesAsync(update,
                 percent => Dispatcher.BeginInvoke(() => _update.Content = $"{T("updating")} {percent}%"));
+
+            timer.Stop();
+            var pending = manager.UpdatePendingRestart;
+            WriteUpdateDiagnostic($"Download completed in {timer.Elapsed}; pendingRestart={(pending is null ? "none" : $"{pending.FileName} ({pending.Size} bytes)")}. Check the Velopack log for whether a delta fallback occurred.");
+
             if (MessageBox.Show(this, T("updateReady"), "KOMOO", MessageBoxButton.YesNo) == MessageBoxResult.Yes)
                 manager.ApplyUpdatesAndRestart(update.TargetFullRelease);
         }
         catch (Exception e)
         {
+            timer.Stop();
+            WriteUpdateDiagnostic($"Update failed after {timer.Elapsed}: {e}");
             MessageBox.Show(this, T("updateFailed") + "\n\n" + e.Message, "KOMOO");
         }
         finally
@@ -209,6 +808,164 @@ public sealed class MainWindow : Window
             _update.IsEnabled = true;
             _update.Content = T("update");
         }
+    }
+
+
+    private enum FullscreenMode { Normal, AppOnly, Immersive }
+
+    private void HandleFullscreenKey(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Escape && _fullscreenMode != FullscreenMode.Normal)
+        {
+            SetFullscreenMode(FullscreenMode.Normal);
+            e.Handled = true;
+        }
+        else if (e.Key == Key.F11)
+        {
+            var appOnly = (Keyboard.Modifiers & ModifierKeys.Shift) != 0;
+            var target = appOnly ? FullscreenMode.AppOnly : FullscreenMode.Immersive;
+            SetFullscreenMode(_fullscreenMode == target ? FullscreenMode.Normal : target);
+            e.Handled = true;
+        }
+    }
+
+    private void SetFullscreenMode(FullscreenMode mode)
+    {
+        if (mode == _fullscreenMode) return;
+
+        if (mode == FullscreenMode.Normal)
+        {
+            _fullscreenHoverTimer.Stop();
+            _toolbarRevealRequested = false;
+            _toolbar!.Visibility = Visibility.Visible;
+            var restoreTransform = (TranslateTransform)_toolbar.RenderTransform;
+            restoreTransform.BeginAnimation(TranslateTransform.YProperty, null);
+            restoreTransform.Y = 0;
+        }
+        else
+        {
+            _fullscreenHoverTimer.Start();
+        }
+
+        if (_fullscreenMode == FullscreenMode.Normal)
+        {
+            _savedWindowStyle = WindowStyle;
+            _savedResizeMode = ResizeMode;
+            _savedWindowState = WindowState;
+            _savedBounds = WindowState == WindowState.Normal ? new Rect(Left, Top, Width, Height) : RestoreBounds;
+        }
+
+        if (mode == FullscreenMode.Normal)
+        {
+            WindowStyle = _savedWindowStyle;
+            ResizeMode = _savedResizeMode;
+            WindowState = WindowState.Normal;
+            Left = _savedBounds.Left;
+            Top = _savedBounds.Top;
+            Width = _savedBounds.Width;
+            Height = _savedBounds.Height;
+            WindowState = _savedWindowState;
+        }
+        else
+        {
+            _toolbar!.Visibility = Visibility.Collapsed;
+            ResizeMode = ResizeMode.NoResize;
+            if (mode == FullscreenMode.Immersive)
+            {
+                // A borderless maximized WPF window still uses the work area (excluding
+                // the taskbar). Use the full primary-screen bounds for true immersive mode.
+                WindowState = WindowState.Normal;
+                WindowStyle = WindowStyle.None;
+                Left = 0;
+                Top = 0;
+                Width = SystemParameters.PrimaryScreenWidth;
+                Height = SystemParameters.PrimaryScreenHeight;
+            }
+            else
+            {
+                // Borderless work-area fullscreen: the Windows taskbar remains visible.
+                WindowStyle = WindowStyle.None;
+                var workArea = SystemParameters.WorkArea;
+                Left = workArea.Left;
+                Top = workArea.Top;
+                Width = workArea.Width;
+                Height = workArea.Height;
+            }
+        }
+
+        _fullscreenMode = mode;
+        if (mode != FullscreenMode.Normal)
+        {
+            _toolbarRevealRequested = false;
+            _toolbar!.Visibility = Visibility.Collapsed;
+            ((TranslateTransform)_toolbar.RenderTransform).Y = -Math.Max(1, _toolbar.ActualHeight);
+        }
+    }
+
+    private void UpdateFullscreenToolbarReveal()
+    {
+        if (_fullscreenMode == FullscreenMode.Normal || _toolbar is null) return;
+        if (!GetCursorPos(out var cursor)) return;
+
+        Point local;
+        try { local = PointFromScreen(new Point(cursor.X, cursor.Y)); }
+        catch (InvalidOperationException) { return; }
+
+        var addressFocused = _address.IsKeyboardFocusWithin;
+        var nearTopEdge = local.Y >= -1 && local.Y <= 3
+            && local.X >= 0 && local.X <= ActualWidth;
+        var overToolbar = _toolbar.Visibility == Visibility.Visible
+            && local.Y >= 0 && local.Y <= _toolbar.ActualHeight + 6
+            && local.X >= 0 && local.X <= ActualWidth;
+
+        if (addressFocused || nearTopEdge || overToolbar)
+            ShowFullscreenToolbar();
+        else
+            HideFullscreenToolbar();
+    }
+
+    private void ShowFullscreenToolbar()
+    {
+        if (_toolbar is null || _toolbarRevealRequested) return;
+        _toolbarRevealRequested = true;
+        _toolbar.Visibility = Visibility.Visible;
+        var transform = (TranslateTransform)_toolbar.RenderTransform;
+        var from = transform.Y;
+        var to = 0d;
+        var animation = new DoubleAnimation(from, to, TimeSpan.FromMilliseconds(190))
+        {
+            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+        };
+        transform.BeginAnimation(TranslateTransform.YProperty, animation);
+    }
+
+    private void HideFullscreenToolbar()
+    {
+        if (_toolbar is null || !_toolbarRevealRequested) return;
+        _toolbarRevealRequested = false;
+        var transform = (TranslateTransform)_toolbar.RenderTransform;
+        var from = transform.Y;
+        var to = -Math.Max(1, _toolbar.ActualHeight);
+        var animation = new DoubleAnimation(from, to, TimeSpan.FromMilliseconds(160))
+        {
+            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseIn }
+        };
+        animation.Completed += (_, _) =>
+        {
+            if (!_toolbarRevealRequested && _fullscreenMode != FullscreenMode.Normal)
+                _toolbar.Visibility = Visibility.Collapsed;
+        };
+        transform.BeginAnimation(TranslateTransform.YProperty, animation);
+    }
+
+    [DllImport("user32.dll")]
+    private static extern bool GetCursorPos(out NativePoint point);
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct NativePoint
+    {
+        public int X;
+        public int Y;
     }
 
     [DllImport("dwmapi.dll")]
