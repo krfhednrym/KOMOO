@@ -122,12 +122,12 @@ if ($finalManifest.background -or $finalManifest.action -or $finalManifest.optio
     $finalManifest.optional_permissions -or $finalManifest.optional_host_permissions) {
     throw 'KOMOO Kick Tools package still contains a removed background, popup, options, or optional permission surface.'
 }
-if ($finalManifest.name -ne 'KOMOO Kick Tools'
-    -or $finalManifest.permissions.Count -ne 1
-    -or $finalManifest.permissions[0] -ne 'storage'
-    -or -not (Test-Path -LiteralPath (Join-Path $destinationPath 'UPSTREAM-LICENSE.txt'))
-    -or -not (Test-Path -LiteralPath (Join-Path $destinationPath 'content.js'))
-    -or -not (Test-Path -LiteralPath (Join-Path $destinationPath 'modules/main.js'))) {
+if ($finalManifest.name -ne 'KOMOO Kick Tools' -or
+    $finalManifest.permissions.Count -ne 1 -or
+    $finalManifest.permissions[0] -ne 'storage' -or
+    -not (Test-Path -LiteralPath (Join-Path $destinationPath 'UPSTREAM-LICENSE.txt')) -or
+    -not (Test-Path -LiteralPath (Join-Path $destinationPath 'content.js')) -or
+    -not (Test-Path -LiteralPath (Join-Path $destinationPath 'modules/main.js'))) {
     throw 'KOMOO Kick Tools package validation failed.'
 }
 
