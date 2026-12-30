@@ -753,3 +753,9 @@ My suggestion (not user-approved): page video fullscreen should use the mode the
   - Rollback restores the previous extension folder/version and block behavior.
 - The same run passed Core updater/runtime tests, Usage tests, signer tests, pinned uBOL payload builder/signing, and WPF self-contained publish. Package listing is running; startup smoke and real-app updater UI assertions are queued.
 - A subsequent probe hardening commit adds bounded script/network waits; the successful probe above validates the prior implementation and the next run validates the timeout refinement.
+
+ 
+### 2026-12-30 — ChatGPT — asynchronous UIA invocation for modal test
+- The real-app test reached the updater modal step but the UI Automation `InvokePattern.Invoke()` call blocked because the button opens WPF `ShowDialog()` synchronously. The parent test controller could not inspect/close the modal while the invoke call was blocked.
+- Moved only the toolbar button invocation into a PowerShell background job. The controller now finds the modal, verifies the UI controls/status, closes it, then joins/removes the click job. This is test harness behavior; application behavior is unchanged.
+- Fix commit `9b246875610683e37ebf7b822c7924ef99f61e2e`; next Real app test run will validate.
