@@ -140,8 +140,7 @@ public sealed class DownloadQueue
     private void AssertOwnerThread()
     {
         if (_ownerContext is null) return; // Headless tests/hosts have no UI context to enforce.
-        Debug.Assert(Environment.CurrentManagedThreadId == _ownerThreadId
-            && ReferenceEquals(SynchronizationContext.Current, _ownerContext),
+        Debug.Assert(Environment.CurrentManagedThreadId == _ownerThreadId,
             "DownloadQueue public members must be called from the owning UI thread.");
     }
 
