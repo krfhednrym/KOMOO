@@ -297,6 +297,8 @@ public sealed class MainWindow : Window
         _fullscreenTaskbar.ToolTip = T("fullscreenTaskbar");
         _fullscreenImmersive.ToolTip = T("fullscreenImmersive");
         _go.ToolTip = _settings.Language == "ar" ? "انتقال" : "Go";
+        System.Windows.Automation.AutomationProperties.SetAutomationId(_address, "KOMOO.AddressBar");
+        System.Windows.Automation.AutomationProperties.SetAutomationId(_go, "KOMOO.GoButton");
         _update.Content = T("update");
         System.Windows.Automation.AutomationProperties.SetAutomationId(_update, "KOMOO.UpdateButton");
         _data.Content = T("data");
