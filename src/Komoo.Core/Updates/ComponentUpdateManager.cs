@@ -34,6 +34,13 @@ public sealed record ComponentUpdateResult(
     long DownloadedBytes,
     string InstalledDirectory);
 
+public sealed record ComponentUpdateAvailability(
+    ComponentUpdatePackage Package,
+    string? InstalledVersion,
+    bool Enabled,
+    IReadOnlyList<ComponentUpdateManager.ComponentVersionInfo> VersionHistory,
+    bool UpdateAvailable);
+
 /// <summary>
 /// Installs independently versioned content/extensions without replacing the KOMOO executable.
 /// The detached ECDSA signature covers the exact UTF-8 manifest bytes.
@@ -50,13 +57,72 @@ public sealed class ComponentUpdateManager(HttpClient httpClient)
         PropertyNameCaseInsensitive = false
     };
 
-    public async Task<IReadOnlyList<ComponentUpdateResult>> ApplyAsync(
+    public Task<IReadOnlyList<ComponentUpdateResult>> ApplyAsync(
+        Uri manifestUri,
+        string signatureBase64,
+        string publicKeyPem,
+        string currentAppVersion,
+        string componentsRoot,
+        CancellationToken cancellationToken = default) =>
+        ApplyInternalAsync(manifestUri, signatureBase64, publicKeyPem, currentAppVersion,
+            componentsRoot, selectedComponentId: null, cancellationToken);
+
+    public Task<IReadOnlyList<ComponentUpdateResult>> ApplyComponentAsync(
+        Uri manifestUri,
+        string signatureBase64,
+        string publicKeyPem,
+        string currentAppVersion,
+        string componentsRoot,
+        string componentId,
+        CancellationToken cancellationToken = default)
+    {
+        ValidateComponentId(componentId);
+        return ApplyInternalAsync(manifestUri, signatureBase64, publicKeyPem, currentAppVersion,
+            componentsRoot, componentId, cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<ComponentUpdateAvailability>> CheckAsync(
         Uri manifestUri,
         string signatureBase64,
         string publicKeyPem,
         string currentAppVersion,
         string componentsRoot,
         CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(manifestUri);
+        ArgumentException.ThrowIfNullOrWhiteSpace(signatureBase64);
+        ArgumentException.ThrowIfNullOrWhiteSpace(publicKeyPem);
+        ArgumentException.ThrowIfNullOrWhiteSpace(componentsRoot);
+        if (manifestUri.Scheme != Uri.UriSchemeHttps)
+            throw new InvalidDataException("The component manifest must use HTTPS.");
+
+        var bytes = await DownloadManifestAsync(manifestUri, cancellationToken);
+        VerifySignature(bytes, signatureBase64, publicKeyPem);
+        var manifest = JsonSerializer.Deserialize<ComponentUpdateManifest>(bytes, JsonOptions)
+            ?? throw new InvalidDataException("The component manifest is empty.");
+        ValidateManifest(manifest, currentAppVersion);
+
+        var availability = new List<ComponentUpdateAvailability>();
+        foreach (var package in manifest.Components)
+        {
+            var state = GetComponentState(componentsRoot, package.Id);
+            var updateAvailable = state.ActiveVersion is null
+                || Version.Parse(package.Version) > Version.Parse(state.ActiveVersion);
+            availability.Add(new ComponentUpdateAvailability(
+                package, state.ActiveVersion, state.Enabled,
+                GetComponentVersionHistory(componentsRoot, package.Id), updateAvailable));
+        }
+        return availability;
+    }
+
+    private async Task<IReadOnlyList<ComponentUpdateResult>> ApplyInternalAsync(
+        Uri manifestUri,
+        string signatureBase64,
+        string publicKeyPem,
+        string currentAppVersion,
+        string componentsRoot,
+        string? selectedComponentId,
+        CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(manifestUri);
         ArgumentException.ThrowIfNullOrWhiteSpace(signatureBase64);
@@ -74,17 +140,24 @@ public sealed class ComponentUpdateManager(HttpClient httpClient)
             ?? throw new InvalidDataException("The component manifest is empty.");
         ValidateManifest(manifest, currentAppVersion);
 
+        var selectedComponents = selectedComponentId is null
+            ? manifest.Components
+            : manifest.Components.Where(item => string.Equals(item.Id, selectedComponentId, StringComparison.Ordinal)).ToList();
+        if (selectedComponentId is not null && selectedComponents.Count == 0)
+            throw new InvalidOperationException($"Component '{selectedComponentId}' is not present in the signed manifest.");
+
         var root = Path.GetFullPath(componentsRoot);
         Directory.CreateDirectory(root);
         var results = new List<ComponentUpdateResult>();
 
-        foreach (var component in manifest.Components)
+        foreach (var component in selectedComponents)
         {
             cancellationToken.ThrowIfCancellationRequested();
             var componentRoot = SafeChild(root, component.Id);
             Directory.CreateDirectory(componentRoot);
             var activePointer = Path.Combine(componentRoot, "active.json");
-            var previousVersion = ReadActiveVersion(activePointer);
+            var previousPointer = ReadActivePointer(activePointer);
+            var previousVersion = previousPointer?.Version;
             if (previousVersion is not null)
             {
                 if (!Version.TryParse(previousVersion, out var previous))
@@ -124,7 +197,8 @@ public sealed class ComponentUpdateManager(HttpClient httpClient)
                 var pointerTemp = activePointer + "." + Guid.NewGuid().ToString("N") + ".tmp";
                 try
                 {
-                    var pointerJson = JsonSerializer.Serialize(new ActiveComponentVersion(component.Version), JsonOptions);
+                    var pointerJson = JsonSerializer.Serialize(
+                        new ActiveComponentVersion(component.Version, previousPointer?.Enabled), JsonOptions);
                     await File.WriteAllTextAsync(pointerTemp, pointerJson, new UTF8Encoding(false), cancellationToken);
                     File.Move(pointerTemp, activePointer, true);
                 }
