@@ -762,13 +762,42 @@ public sealed class MainWindow : Window
                 "true",
                 StringComparison.OrdinalIgnoreCase);
             WriteUpdateDiagnostic($"TEST ONLY: local update source enabled at '{Path.GetFullPath(localSourcePath)}'; allowDowngrade={allowDowngrade}.");
+            var source = new TracingUpdateSource(new SimpleFileSource(new DirectoryInfo(localSourcePath)));
             return new UpdateManager(
-                new SimpleFileSource(new DirectoryInfo(localSourcePath)),
+                source,
                 new UpdateOptions { AllowVersionDowngrade = allowDowngrade });
         }
 #endif
         return new UpdateManager(new GithubSource(Repository, null, false));
     }
+
+#if KOMOO_LOCAL_UPDATE_TEST
+    private sealed class TracingUpdateSource : IUpdateSource
+    {
+        private readonly SimpleFileSource _inner;
+
+        public TracingUpdateSource(SimpleFileSource inner) => _inner = inner;
+
+        public Task<VelopackAssetFeed> GetReleaseFeed(
+            Velopack.Logging.IVelopackLogger logger,
+            string? appId,
+            string channel,
+            Guid? stagingId = null,
+            VelopackAsset? latestLocalRelease = null)
+            => _inner.GetReleaseFeed(logger, appId, channel, stagingId, latestLocalRelease);
+
+        public Task DownloadReleaseEntry(
+            Velopack.Logging.IVelopackLogger logger,
+            VelopackAsset releaseEntry,
+            string localFile,
+            Action<int> progress,
+            CancellationToken cancelToken = default)
+        {
+            WriteUpdateDiagnostic($"TEST SOURCE DOWNLOAD: {releaseEntry.FileName} ({releaseEntry.Size} bytes)");
+            return _inner.DownloadReleaseEntry(logger, releaseEntry, localFile, progress, cancelToken);
+        }
+    }
+#endif
 
     private static void WriteUpdateDiagnostic(string message)
     {
