@@ -937,3 +937,10 @@ PR #17 initial Windows CI attempt — compile failure
 - Added Arabic/English outcome labels for `FileExists`, `DifferentSource`, `DiskFull`, `CannotResume`, `NotFound`, `Busy`, and `EngineMissing`.
 - Failed rows show the specific outcome after the state label. Completed and paused rows do not show redundant outcome text.
 - Static acceptance guard checks the UI source exposes progress bars, connection count, and representative actionable failures. Exact-head CI pending.
+
+
+## 2026-12-30 — Kick quality memory and VOD resume behavior (PR #32)
+- Added per-channel quality preference using a KOMOO-namespaced key in the WebView2 profile and Kick's native `sessionStorage.stream_quality` key. Only trusted native `menuitemradio` clicks are accepted; selecting Auto removes the override.
+- Added Node VM behavior tests for channel isolation, restoring a previous channel's quality, preserving the value when Kick clears/removes its key, Auto handoff, and ignoring synthetic clicks.
+- VOD resume now has a 10-second Undo affordance; existing static acceptance guard checks that it restores the previous playhead.
+- Status: source and tests added; exact-head Windows CI and live Kick validation still pending. Do not call the feature complete until both pass.
