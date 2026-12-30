@@ -73,6 +73,7 @@ Click (Find-ByAutomationId $app 'KOMOO.UpdateButton')[0]
 Wait-For { (TopWindow 'KOMOO Updates').Count -eq 1 -or (TopWindow 'تحديثات KOMOO').Count -eq 1 } 'Update button opens the update manager'
 $updateDialog = if ((TopWindow 'KOMOO Updates').Count -eq 1) { (TopWindow 'KOMOO Updates')[0] } else { (TopWindow 'تحديثات KOMOO')[0] }
 Wait-For { (Find-InWindowByAutomationId $updateDialog 'KOMOO.CoreUpdateHeader').Count -ge 1 } 'Core update section is visible'
+Wait-For { (Find-InWindowByAutomationId $updateDialog 'KOMOO.CoreInstalledVersion').Count -ge 1 } 'Installed Core version is visible'
 Wait-For { (Find-InWindowByAutomationId $updateDialog 'KOMOO.ComponentUpdateHeader').Count -ge 1 } 'Components section is visible'
 Wait-For { (Find-InWindowByAutomationId $updateDialog 'KOMOO.CheckCoreUpdate').Count -ge 1 } 'Core update check action is visible'
 Wait-For { (Find-InWindowByAutomationId $updateDialog 'KOMOO.InstallCoreUpdate').Count -ge 1 } 'Core install action is visible'
