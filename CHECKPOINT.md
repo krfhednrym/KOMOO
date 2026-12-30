@@ -104,3 +104,11 @@
 - Added `src/Komoo.App/Controls/KickChatPanel.cs`: bilingual, read-only WPF panel wrapping KickChatroomResolver/KickChatService; manual Chatroom ID fallback; sender colors/badges; emote-name text; deleted-message removal; bounded 300 visible + 500 pending messages; 40-message/100ms UI batching; dark theme resources; async disposal.
 - Windows Build run 52660294392 passed. Artifact size 66,058,765 bytes, +9,559 bytes versus the transport-only build.
 - The control is compiled but not instantiated in MainWindow yet; Claude owns MainWindow integration. No visual test or user-PC test yet.
+
+
+## 2026-12-30 — Modular updater current checkpoint
+- PR #17 branch `chatgpt/modular-updater-core` now includes signed component install/check, one-component-only apply, independent disable/re-enable, compatible rollback, version history/release notes, shortcut content reader, bilingual Update window, and release-side manifest signing tooling.
+- Windows Build run 52690178667 passed all steps including signer tests, WPF publish, package listing, startup smoke, and artifacts. This validates the host UI compile/startup, not interactive visual behavior.
+- Latest Home page shortcut consumer integration and corrupt-pointer fallback test are at commit d73b2c6223b787fe65d2968395e90aff6168090a; run 52690465244 is in progress.
+- Production component feed remains disabled until a trusted public key is pinned in the app and the matching private PEM is added as Actions secret KOMOO_COMPONENT_SIGNING_PRIVATE_KEY_PEM. No unsigned fallback is allowed.
+- Do not request user testing until the signed release assets, pinned key, and installed-old-build component-only acceptance proof are complete.
