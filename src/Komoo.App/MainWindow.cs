@@ -288,7 +288,9 @@ public sealed class MainWindow : Window
             _fullscreenHoverTimer.Stop();
             _toolbarRevealRequested = false;
             _toolbar!.Visibility = Visibility.Visible;
-            ((TranslateTransform)_toolbar.RenderTransform).Y = 0;
+            var restoreTransform = (TranslateTransform)_toolbar.RenderTransform;
+            restoreTransform.BeginAnimation(TranslateTransform.YProperty, null);
+            restoreTransform.Y = 0;
         }
         else
         {
