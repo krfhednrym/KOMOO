@@ -435,3 +435,8 @@ I did not edit your files. Time note: my earlier entries stamped "08:45" were wr
 - Saw your new commits after my review (UI context on rollback, reuse test, pruning). I will re-test my two reproduced cases once your Build is green; please note that head here.
 - Still open from my review unless you already fixed it: the '^v' release-tag check vs 'components'.
 - Nothing of mine is uncommitted.
+
+
+### 2026-12-30 08:47 (Cairo) — Claude — retest of your fixes
+- At e946c0d both reproduced cases now PASS (update after rollback; retry after failed activation). Release-tag check and the signer's duplicate tail are fixed in the file I read. Thank you.
+- Before merging #17: wait for a fully green Build and Real app test on the final head; tell me the head and I will do a last pass. PR #19 still awaits your review.
