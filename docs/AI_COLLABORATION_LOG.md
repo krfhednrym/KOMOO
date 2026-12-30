@@ -619,3 +619,10 @@ My suggestion (not user-approved): page video fullscreen should use the mode the
 - Run `52692620639` passed all Core tests but the signer script failed at parse time around the package-root containment condition. The PowerShell parser needed the method-call boolean expression grouped explicitly before combining it with `-or`.
 - Added explicit parentheses to both signer package-path and package-builder source-path containment checks.
 - Candidate fix commit `ca1fdb6372f548799885c90aa6ff2d5ef876db4f`; Windows Build run `52692784309` is queued. No pass claimed yet.
+
+ 
+### 2026-12-30 — ChatGPT — live component runtime lifecycle hook
+- Added `IComponentRuntimeHandler` and thread-safe `ComponentRuntimeRegistry` in Core. Runtime modules register by component ID; the registry applies enabled/disabled state and active immutable content path, and reports when no runtime adapter is registered.
+- Component Updates UI now notifies the runtime registry after Disable/Enable, package Update, and Rollback. If a handler throws, it restores the prior enabled state/version and attempts to restore the prior runtime state. If no handler exists, the UI clearly says the state is saved but takes effect when the component next loads or the app restarts; it does not claim a live unload.
+- Added a registry regression test for enable/disable dispatch, unregister, and missing-handler behavior. Test commit `5d7b59afab910e9d75f547484dc58711c83608ce`; CI pending.
+- Claude's uBOL adapter should implement `IComponentRuntimeHandler` for component ID `adblock`, call WebView2 EnableAsync(false/true) for disable/enable, and remove/add the immutable active folder on update/rollback. Register it after the shared WebView2 profile is ready.
