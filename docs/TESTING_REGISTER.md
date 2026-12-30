@@ -122,3 +122,13 @@ This file is the project's durable source of truth for test evidence and feedbac
 - Evidence / source: GitHub Actions run/job records for the listed IDs.
 - Findings / defects: none reported by these completed workflows. No user-PC testing; Kick fullscreen/top-edge reveal and actual multi-tab interaction remain unverified.
 - Follow-up / status: await final PR #6 workflow conclusion; wire BrowserTabStrip into MainWindow; do not publish until the integrated batch is complete.
+
+
+### 2026-12-30 — Integrated PR #8 — browser/fullscreen/migration/update batch
+- Tester / reviewer: GitHub Actions Windows runner.
+- Environment / conditions: integrated head 5f9e0e9ee16ee5c464bace9e2b1c2d796ddc921f; run 52652064092.
+- Scenario: combined migration, browser-state, multi-tab MainWindow, fullscreen chrome, bookmark UI, and updater diagnostics build/test/smoke.
+- Result: NOT TESTED / PENDING at record time; workflow had started but test/build/smoke steps had not completed.
+- Evidence / source: GitHub Actions run 52652064092.
+- Findings / defects: this combined head supersedes the earlier individual PR heads; their previous passing CI results do not validate this combined code.
+- Follow-up / status: await the integrated workflow, fix any failures, and only then close superseded PRs #6, #7, and #9. No user-PC validation or release.
