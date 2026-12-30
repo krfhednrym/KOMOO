@@ -270,3 +270,12 @@ This file is the project's durable source of truth for test evidence and feedbac
 - Evidence / source: Build job 162999357342 log; failure occurred in the test project before app publish/smoke.
 - Findings / defects: namespace import omission; no runtime behavior was exercised.
 - Follow-up / status: fixed in commit a1eac4545ac8cb5273cadb9527a3c6ab28d4435f by importing Komoo.Core.Updates. Retest runs 52670330577 (push) and associated PR checks are pending. Preserve this failure record.
+
+ 
+### 2026-12-30 — PR #17 updater security hardening — PENDING CI
+- Tester / reviewer: automated regression tests authored; Windows GitHub Actions run not yet returned at time of entry.
+- Environment / conditions: branch `chatgpt/modular-updater-core`; head `333510319f11b5a5dfc97dea7c324bb8f8b44b5d`.
+- Scenarios added: duplicate component IDs differing only by case are rejected before package download; inverted application compatibility ranges are rejected; malformed active pointer JSON fails closed as InvalidDataException.
+- Additional implementation guards: manifest/package redirects must remain HTTPS; component and manifest compatibility maximum versions cannot be lower than their minimum versions; malformed active pointer data is normalized to a controlled data error.
+- Result: PENDING. These tests have not yet been executed by CI; do not mark them passed.
+- Follow-up / status: inspect the next Windows Build run and fix any failures before proceeding to release-side signing and host integration.
