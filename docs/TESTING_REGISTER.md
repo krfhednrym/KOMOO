@@ -142,3 +142,13 @@ This file is the project's durable source of truth for test evidence and feedbac
 - Evidence / source: GitHub Actions run 52652222422.
 - Findings / defects: no CI failures reported. Actual multi-tab behavior, fullscreen interactions, and updater delta selection have not been tested on the user's PC.
 - Follow-up / status: request Claude final review; keep PR #8 open until review. It supersedes PRs #6/#7/#9. No release or user-PC validation yet.
+
+
+### 2026-12-30 — PR #8 native Memory Saver/history integration — PENDING
+- Tester / reviewer: GitHub Actions Windows runner.
+- Environment / conditions: integrated head 3b9912dd8516b392af98394b3d5b6063335980ab; run 52654567786.
+- Scenario: compile/test/publish/smoke for native TrySuspendAsync, searchable history, threshold menu, and tab activity tracking.
+- Result: PENDING at record time; workflow queued/in progress.
+- Evidence / source: GitHub Actions run 52654567786.
+- Findings / defects: no final result yet; previous integrated head 44b4e1e4560f8e1d8e1a89006d41080237852ed2 passed complete CI, but does not include this latest memory saver/history integration.
+- Follow-up / status: wait for CI, then final review; no user-PC test or release.
