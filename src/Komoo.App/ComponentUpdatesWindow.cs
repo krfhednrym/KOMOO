@@ -212,9 +212,13 @@ public sealed class ComponentUpdatesWindow : Window
         if (!IsConfigured)
         {
             _componentList.Children.Clear();
-            _status.Text = Text(
-                "Component updates are not enabled yet: the signed feed and pinned production public key have not been configured. Core updates remain available above.",
-                "تحديث المكونات غير مفعّل بعد: لم يتم إعداد مصدر التحديث ومفتاح التوقيع العام المثبّت. تحديث التطبيق الأساسي متاح بالأعلى.");
+            _status.Text = _coreUpdatesAvailable
+                ? Text(
+                    "Component updates are not enabled yet: the signed feed and pinned production public key have not been configured. Core updates remain available above.",
+                    "تحديث المكونات غير مفعّل بعد: لم يتم إعداد مصدر التحديث ومفتاح التوقيع العام المثبّت. تحديث التطبيق الأساسي متاح بالأعلى.")
+                : Text(
+                    "Component updates are not enabled yet: the signed feed and pinned production public key have not been configured. Complete the one-time MSI setup above to enable managed core updates.",
+                    "تحديث المكونات غير مفعّل بعد: لم يتم إعداد مصدر التحديث ومفتاح التوقيع العام المثبّت. أكمل تثبيت MSI لمرة واحدة من الأعلى لتفعيل تحديث التطبيق الأساسي.");
             _refresh.IsEnabled = false;
             return;
         }
