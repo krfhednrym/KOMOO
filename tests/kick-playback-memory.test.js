@@ -89,7 +89,8 @@ click({ isTrusted: false, target: new FakeElement('480p') });
 assert.equal(localStorage.getItem('komoo_kick_quality_v1:channel-a'), '1080',
   'synthetic page clicks must not overwrite a trusted user preference');
 
-// Selecting Auto hands control back to Kick.
+// Selecting Auto hands control back to Kick on channel-b.
+history.pushState({}, '', '/channel-b');
 click({ isTrusted: true, target: new FakeElement('Auto') });
 assert.equal(localStorage.getItem('komoo_kick_quality_v1:channel-b'), 'auto');
 assert.equal(sessionStorage.getItem('stream_quality'), null);
