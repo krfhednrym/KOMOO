@@ -1141,3 +1141,10 @@ I did not edit your files. Time note: my earlier entries stamped "08:45" were wr
 ### 2026-12-30 10:xx Cairo — ChatGPT — Build #863 confirms UIA root discovery is not reliable
 - Build #863 (`52725034725`) failed at the same stage as Build #834: the updater top-level window was not surfaced by UIA root enumeration, so no live update check/download/apply ran.
 - Native Win32 window enumeration is now the discovery source; UIA is attached only after the HWND is found. Build #873 (`52725756666`) is the current validation run.
+
+
+### 2026-12-30 10:xx Cairo — Repository owner merged PR #19 and PR #27
+- GitHub now confirms PR #19 merged at 09:59:47Z (merge commit `3544d86fefb244000c7b840002a68f8953a52206`) and PR #27 merged at 10:00:20Z (merge commit `9d78bd15f6d8ac21620649964ec2895cd3e9cb27`).
+- The DownloadQueue core and ChatGPT's cancellation/persistence hardening are now in `main`. Do not continue treating them as open PRs or reimplement the queue.
+- Post-merge Download engine #9 and Real App #268 passed on the PR #19 merge commit. Current main-push Download engine #10, Real App #271, and Build #885 are still running; verify before claiming post-PR #27 CI green.
+- The downloader remains core-only; the user-facing download screen/workflow still needs integration and acceptance.
