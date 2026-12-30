@@ -321,3 +321,11 @@ Checkpoint — 2026-12-29 (Cairo, late evening)
 - Added `WebView2UsageAdapter` attaching Network.requestWillBeSent / responseReceived / requestServedFromCache / loadingFinished / loadingFailed before navigation; it records `encodedDataLength` and throttles writes to at most once every five seconds during sustained traffic, plus shutdown save.
 - Added bilingual Usage Monitor UI with session/today/7-day/30-day/lifetime totals, top hosts, and user-confirmed clear-history action.
 - Added Core tests and real-app UI automation. Exact-head Windows Build, Usage tests, and Real App checks pending; controlled local HTTP byte-count acceptance still remains.
+
+
+## 2026-12-30 — KOMOO Kick Tools extension integration
+- Added a reproducible builder for uKick 4.0.0.0 pinned at `1f8549494986ee0d1f548dda85ad6c0e45c004cb` (Apache-2.0). The package is trimmed to HTTPS Kick-only access and removes background/native-messaging/alarms/remote-list/options/popup surfaces; it retains in-page chat filtering/quick-block, layout, danmaku, active users, volume/theme and screenshot modules.
+- KOMOO disables uKick TV redirect and auto-quality to avoid conflicting with first-party Kick playback memory, and increases the DOM observer debounce to 100ms. The upstream tree is ~483 KiB; expected trimmed package is ~0.37 MiB and the builder logs exact bytes.
+- Added persisted `KickEnhancerEnabled` preference, WebView2 extension runtime handler, `K+` toolbar toggle, and stored extension path state so disable/re-enable survives restarts without removing the installed extension.
+- Added package/manifest/module checks and real-app enable/disable UI assertions. Extended the WebView2 extension probe to install a test copy on loopback and verify content-script module injection, disable, and re-enable.
+- Exact-head Windows CI is not yet available for this new code; the last full pass was earlier head `7d99189`. Do not claim Kick Tools is validated until the current head passes Build, Real App, Download Engine, and the loopback extension probe. Live Kick validation remains outstanding.
