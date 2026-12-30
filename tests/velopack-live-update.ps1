@@ -157,7 +157,11 @@ function Apply-FeedUpdate([string]$source, [bool]$allowDowngrade, [string]$targe
                 throw 'Rollback feed did not produce a full-package downgrade plan.'
             }
         } elseif ($planLine[0] -notmatch 'downgrade=False' -or $planLine[0] -notmatch 'deltaCount=1') {
-            throw 'The v1-to-v2 update did not select exactly one delta.'
+            $feedFiles = @(Get-ChildItem -LiteralPath $source -File | ForEach-Object { "$($_.Name) ($($_.Length) bytes)" }) -join '; '
+            $feedManifest = if (Test-Path -LiteralPath (Join-Path $source 'releases.win.json')) {
+                Get-Content -LiteralPath (Join-Path $source 'releases.win.json') -Raw
+            } else { 'releases.win.json is missing' }
+            throw "The v1-to-v2 update did not select exactly one delta. Plan=[$($planLine[0])]; FeedFiles=[$feedFiles]; FeedManifest=[$feedManifest]"
         }
 
         $oldProcessId = $app.Id
