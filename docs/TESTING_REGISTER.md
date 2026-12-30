@@ -325,3 +325,13 @@ This file is the project's durable source of truth for test evidence and feedbac
 - Result: FAIL after the first-tab and one-tab checks passed; AutomationElement.FindAll threw COMException "Unrecognized error" during subsequent UI tree query.
 - Findings / defects: this is a transient UI Automation provider error while WebView2 controls are attaching/detaching; the app remained alive. It is not a vault-feature test failure.
 - Follow-up / status: added bounded four-attempt COMException retry to tests/app-test.ps1 in commit `9720d4c6e5119a0757b0f15fbf34b01ec90da6e3`. Await fresh exact-head Build/Real App CI; do not mark resolved until the rerun passes.
+
+
+### 2026-12-30 — PR #34 PasswordVault hardening and UI Automation retry — CI retest
+- Tester / reviewer: GitHub Actions Windows runner.
+- Environment / conditions: Windows-latest; .NET 10; code commit `9720d4c6e5119a0757b0f15fbf34b01ec90da6e3` on `claude/core-features`.
+- Scenario: Windows app build/publish and real application smoke/automation test after adding bounded retry for transient WebView2 UI Automation COMException.
+- Result: PASS — Build run `52833751166`; Real App run `52833751151`.
+- Evidence / source: GitHub Actions exact-head runs for `9720d4c6e5119a0757b0f15fbf34b01ec90da6e3`.
+- Findings / defects: The earlier Real App failure on `b61749a1a13043632a9fb1e06e2d493243bbb693` was a transient UI Automation provider COMException after the first two UI assertions, not a PasswordVault test failure. The retry fix passed the fresh Real App run. Feature core tests and Build had already passed on `b61749...`; do not transfer that feature-test result to later code changes without rerunning.
+- Follow-up / status: PR #34 current head `06ca099b54dcd5221b04e0e65e4bf035c2110fe8` includes documentation commits after the tested code commit; the code under test is unchanged by those docs-only commits. PR #34 remains open and requires conflict/review reconciliation plus UI integration and security review. No merge, release, or user-PC acceptance is claimed.
