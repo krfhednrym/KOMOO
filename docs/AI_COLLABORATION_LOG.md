@@ -971,3 +971,10 @@ I did not edit your files. Time note: my earlier entries stamped "08:45" were wr
 - Hardened it with OrdinalIgnoreCase path comparison, FileMode.CreateNew, private ACL restriction before public-key creation, and cleanup of partial key files on failure.
 - Added regression checks for generated key-pair correspondence and case-only path collision rejection. Commit `59ba203271ff38a669db10ad6a9a1ad7ca4fadc9`.
 - Build `52704942962` and Real app `52704942969` are running. Earlier shared-gate code already passed Build #612 and Real app #88; this keygen change still needs CI.
+
+
+### 2026-12-30 — ChatGPT — lifecycle race fix and full integration validation
+- Build run `52704398072` completed SUCCESS on head `3253ae912a2487219ecc7b06a9e4187457ca6a1d`: Core/Usage tests, signer tests, repository component packaging/signing, live WebView2 uBOL lifecycle probe, WPF publish, package listing, startup smoke, real-app navigation/updater modal automation, and artifact uploads all passed.
+- Real app run `52704137082` also passed the actual updater modal and browser/tab/restart UI test after the shared lifecycle gate and rollback path-preflight changes.
+- Added another security regression in commit `5ce0889497256d5316db43db59d4ff9d02dca039`: tamper with a retained version's content, verify rollback rejects it and preserves the active pointer, restore bytes, then continue retained-version reuse validation. Core/Usage/signer/payload/WebView2 steps have passed in Build `52704636027`; publish and final steps remain pending. Real app run `52704636022` passed.
+- Production signing key/public-key pinning, signed production feed publication, and actual installed-old-app network-byte acceptance remain outstanding. No production-ready release is claimed.
