@@ -104,7 +104,11 @@ public sealed class MainWindow : Window
             _store.Save(_settings);
             ApplyLanguage();
             if (_settings.MemorySaverEnabled) _memorySaverTimer.Start();
-            else _memorySaverTimer.Stop();
+            else
+            {
+                _memorySaverTimer.Stop();
+                ResumeSuspendedTabs();
+            }
         };
         var memoryThresholdMenu = new ContextMenu
         {
@@ -450,6 +454,20 @@ public sealed class MainWindow : Window
         var state = _browserSession.State;
         var active = state.Tabs[Math.Clamp(state.ActiveTabIndex, 0, state.Tabs.Count - 1)];
         await ActivateTabAsync(active.Id);
+    }
+
+    private void ResumeSuspendedTabs()
+    {
+        if (_browserSession is null) return;
+        foreach (var tab in _browserSession.State.Tabs.Where(item => item.IsSuspended).ToArray())
+        {
+            if (_webViews.TryGetValue(tab.Id, out var web))
+            {
+                try { web.CoreWebView2?.Resume(); } catch (Exception) { }
+            }
+            _browserSession.SetSuspended(tab.Id, false);
+        }
+        RenderTabs();
     }
 
     private void TrackDownload(Guid tabId, CoreWebView2DownloadOperation operation)
