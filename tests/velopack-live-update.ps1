@@ -23,7 +23,13 @@ function Find-TopWindow([int]$processId, [string]$automationId) {
     $desktop = $AE::RootElement
     $windows = $desktop.FindAll([System.Windows.Automation.TreeScope]::Children, [System.Windows.Automation.Condition]::TrueCondition)
     foreach ($window in $windows) {
-        if ($window.Current.ProcessId -eq $processId -and $window.Current.AutomationId -eq $automationId) { return $window }
+        try {
+            $current = $window.Current
+            $titleMatches = $current.Name -in @('KOMOO Updates', 'تحديثات KOMOO')
+            if ($current.ProcessId -eq $processId -and ($titleMatches -or $current.AutomationId -eq $automationId)) {
+                return $window
+            }
+        } catch { }
     }
     return $null
 }
@@ -98,6 +104,7 @@ function Apply-FeedUpdate([string]$source, [bool]$allowDowngrade, [string]$targe
 
     $app = Start-ManagedApp
     try {
+        Write-Host "Opening updater window for installed version $FromVersion/$ToVersion test."
         Invoke-UpdateButton $app 'KOMOO.UpdateButton'
         $updateWindow = $null
         Wait-Until {
