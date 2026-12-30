@@ -1,0 +1,94 @@
+// Real downloads with aria2c against a local server. Usage: [path to aria2c]
+using System.Collections.Concurrent;
+using System.Net;
+using System.Net.Sockets;
+using System.Security.Cryptography;
+using Komoo.Core.Downloads;
+
+var failed = 0;
+void Check(bool ok, string name) { Console.WriteLine((ok ? "PASS " : "FAIL ") + name); if (!ok) failed++; }
+
+var payload = new byte[12 * 1024 * 1024];
+new Random(7).NextBytes(payload);
+var ranges = new ConcurrentBag<long>();
+var delay = 0;
+
+var socket = new TcpListener(IPAddress.Loopback, 0);
+socket.Start();
+var port = ((IPEndPoint)socket.LocalEndpoint).Port;
+socket.Stop();
+var server = new HttpListener();
+var baseUrl = $"http://127.0.0.1:{port}/";
+server.Prefixes.Add(baseUrl);
+server.Start();
+_ = Task.Run(async () =>
+{
+    while (server.IsListening)
+    {
+        var context = await server.GetContextAsync();
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                var response = context.Response;
+                if (context.Request.Url!.AbsolutePath != "/file.bin") { response.StatusCode = 404; response.Close(); return; }
+                long from = 0, to = payload.Length - 1;
+                if (context.Request.Headers["Range"] is { } header)
+                {
+                    var parts = header["bytes=".Length..].Split('-');
+                    from = long.Parse(parts[0]);
+                    if (parts[1].Length > 0) to = long.Parse(parts[1]);
+                    response.StatusCode = 206;
+                    response.AddHeader("Content-Range", $"bytes {from}-{to}/{payload.Length}");
+                    ranges.Add(from);
+                }
+                response.AddHeader("Accept-Ranges", "bytes");
+                response.ContentLength64 = to - from + 1;
+                for (var at = from; at <= to; at += 64 * 1024)
+                {
+                    await response.OutputStream.WriteAsync(payload.AsMemory((int)at, (int)Math.Min(64 * 1024, to - at + 1)));
+                    if (delay > 0) await Task.Delay(delay);
+                }
+                response.Close();
+            }
+            catch (Exception) { /* client went away (pause) */ }
+        });
+    }
+});
+
+var downloader = new Aria2Downloader(args.Length > 0 ? args[0] : "aria2c");
+var folder = Directory.CreateTempSubdirectory("komoo-dl").FullName;
+var url = new Uri(baseUrl + "file.bin");
+string Hash(string path) => Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(path)));
+var expected = Convert.ToHexString(SHA256.HashData(payload));
+
+var outcome = await downloader.RunAsync(new(url, folder, "a.bin", 4));
+Check(outcome == DownloadOutcome.Completed && Hash(Path.Combine(folder, "a.bin")) == expected, "segmented download matches");
+Check(ranges.Where(r => r > 0).Distinct().Count() >= 2, "several parts were requested");
+
+delay = 60;
+var request = new DownloadRequest(url, folder, "b.bin", 4);
+using (var pause = new CancellationTokenSource(TimeSpan.FromSeconds(1.8)))
+    outcome = await downloader.RunAsync(request, null, pause.Token);
+var partial = Path.Combine(folder, "b.bin");
+Check(outcome == DownloadOutcome.Paused && File.Exists(partial + ".aria2"), "pause keeps resume information");
+
+delay = 0;
+ranges.Clear();
+outcome = await downloader.RunAsync(request);
+Check(outcome == DownloadOutcome.Completed && Hash(partial) == expected, "resume after restart matches");
+Check(ranges.Any(r => r > 0), "resume asked only for later ranges");
+
+File.WriteAllText(Path.Combine(folder, "mine.txt"), "user data");
+outcome = await downloader.RunAsync(new(url, folder, "mine.txt"));
+Check(outcome == DownloadOutcome.FileExists && File.ReadAllText(Path.Combine(folder, "mine.txt")) == "user data", "existing file is never touched");
+Check(await downloader.RunAsync(new(new Uri(baseUrl + "none"), folder, "c.bin")) == DownloadOutcome.NotFound, "missing file reported");
+
+bool Refused(DownloadRequest r) { try { Aria2Downloader.Arguments(r); return false; } catch (ArgumentException) { return true; } }
+Check(Refused(new(url, folder, "../x")) && Refused(new(url, folder, "..")) && Refused(new(new Uri("file:///etc/passwd"), folder, "p")), "unsafe names and schemes refused");
+Check(Aria2Downloader.ParseProgress("[#1a2b3c 4.0MiB/12MiB(33%) CN:4 DL:2.1MiB ETA:3s]") is { Percent: 33, Connections: 4, Speed: "2.1MiB" }, "progress line parsed");
+
+server.Stop();
+Directory.Delete(folder, true);
+Console.WriteLine(failed == 0 ? "ALL PASSED" : $"{failed} FAILED");
+return failed;

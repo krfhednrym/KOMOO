@@ -1,0 +1,92 @@
+using System.Diagnostics;
+using System.Globalization;
+using System.Text.RegularExpressions;
+
+namespace Komoo.Core.Downloads;
+
+public enum DownloadOutcome { Completed, Paused, FileExists, CannotResume, NotFound, DiskFull, Failed }
+
+public sealed record DownloadRequest(Uri Url, string Folder, string FileName, int Connections = 8);
+
+public sealed record DownloadProgress(int Percent, int Connections, string Speed);
+
+/// <summary>
+/// Segmented downloads through aria2c (GPL-2.0, run as a separate program, never linked).
+/// Pause = cancel the token; resume = run the same request again.
+/// </summary>
+public sealed partial class Aria2Downloader(string aria2Path)
+{
+    [GeneratedRegex(@"\((\d{1,3})%\).*?CN:(\d+)(?:.*?DL:([0-9.]+[KMGT]?i?B))?")]
+    private static partial Regex Summary();
+
+    public static DownloadProgress? ParseProgress(string line)
+    {
+        var m = Summary().Match(line);
+        return m.Success
+            ? new DownloadProgress(int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture),
+                int.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture), m.Groups[3].Value)
+            : null;
+    }
+
+    public static IReadOnlyList<string> Arguments(DownloadRequest request)
+    {
+        if (request.Url.Scheme != Uri.UriSchemeHttp && request.Url.Scheme != Uri.UriSchemeHttps)
+            throw new ArgumentException("Only http and https downloads are supported.");
+        var name = request.FileName;
+        if (string.IsNullOrWhiteSpace(name) || name is "." or ".." || name.IndexOfAny(['/', '\\', ':', '*', '?', '"', '<', '>', '|']) >= 0)
+            throw new ArgumentException("Not a plain file name: " + name);
+        var connections = Math.Clamp(request.Connections, 1, 16).ToString(CultureInfo.InvariantCulture);
+        return
+        [
+            "--no-conf", "--continue=true", "--allow-overwrite=false", "--auto-file-renaming=false",
+            "--split=" + connections, "--max-connection-per-server=" + connections, "--min-split-size=1M",
+            "--max-tries=5", "--retry-wait=3", "--auto-save-interval=1", "--file-allocation=none",
+            "--summary-interval=1", "--show-console-readout=false", "--enable-color=false",
+            "--dir=" + request.Folder, "--out=" + name, request.Url.AbsoluteUri,
+        ];
+    }
+
+    public async Task<DownloadOutcome> RunAsync(DownloadRequest request,
+        IProgress<DownloadProgress>? progress = null, CancellationToken pause = default)
+    {
+        var arguments = Arguments(request);
+        Directory.CreateDirectory(request.Folder);
+        var target = Path.Combine(request.Folder, request.FileName);
+        // Without aria2's control file an existing file is someone else's: never append to it.
+        if (File.Exists(target) && !File.Exists(target + ".aria2")) return DownloadOutcome.FileExists;
+        if (pause.IsCancellationRequested) return DownloadOutcome.Paused;
+
+        var start = new ProcessStartInfo(aria2Path)
+        {
+            UseShellExecute = false, CreateNoWindow = true,
+            RedirectStandardOutput = true, RedirectStandardError = true,
+        };
+        foreach (var argument in arguments) start.ArgumentList.Add(argument);
+
+        using var process = new Process { StartInfo = start };
+        process.OutputDataReceived += (_, e) =>
+        {
+            if (e.Data is not null && ParseProgress(e.Data) is { } p) progress?.Report(p);
+        };
+        process.ErrorDataReceived += (_, _) => { }; // drain so the process cannot block
+        process.Start();
+        process.BeginOutputReadLine();
+        process.BeginErrorReadLine();
+        try { await process.WaitForExitAsync(pause); }
+        catch (OperationCanceledException)
+        {
+            process.Kill(entireProcessTree: true);
+            await process.WaitForExitAsync(CancellationToken.None);
+            return DownloadOutcome.Paused;
+        }
+
+        return process.ExitCode switch
+        {
+            0 => DownloadOutcome.Completed,
+            3 => DownloadOutcome.NotFound,
+            8 => DownloadOutcome.CannotResume,
+            9 => DownloadOutcome.DiskFull,
+            _ => DownloadOutcome.Failed,
+        };
+    }
+}
