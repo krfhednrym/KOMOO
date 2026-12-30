@@ -133,8 +133,7 @@ public sealed class MainWindow : Window
             _settings.KickMonitorEnabled = !_settings.KickMonitorEnabled;
             _store.Save(_settings);
             ApplyLanguage();
-            if (ActiveWeb?.CoreWebView2 is { } core)
-                _kickPlaybackMemory.SetMonitorEnabled(core, _settings.KickMonitorEnabled);
+            UpdateKickMonitorForTabs();
         };
         _memorySaver.Click += (_, _) =>
         {
@@ -297,6 +296,18 @@ public sealed class MainWindow : Window
 
     private WebView2? ActiveWeb => _webViews.TryGetValue(_activeTabId, out var web) ? web : null;
 
+    // Only the selected Kick tab may surface reward dialogs. Background tabs keep
+    // their playback-memory bridge but never pop UI over another active page.
+    private void UpdateKickMonitorForTabs()
+    {
+        foreach (var pair in _webViews)
+        {
+            if (pair.Value.CoreWebView2 is { } core)
+                _kickPlaybackMemory.SetMonitorEnabled(core,
+                    _settings.KickMonitorEnabled && pair.Key == _activeTabId);
+        }
+    }
+
     private void NavigateAddress()
     {
         var core = ActiveWeb?.CoreWebView2;
@@ -400,6 +411,7 @@ public sealed class MainWindow : Window
         web.Visibility = Visibility.Visible;
         if (web.CoreWebView2?.IsSuspended == true)
             web.CoreWebView2.Resume();
+        UpdateKickMonitorForTabs();
         _showingHome = string.Equals(tab.Url, "about:blank", StringComparison.OrdinalIgnoreCase);
         _address.Text = _showingHome ? "" : tab.Url;
         var core = web.CoreWebView2;
@@ -472,7 +484,8 @@ public sealed class MainWindow : Window
         core.NavigationCompleted += (_, e) =>
         {
             if (!e.IsSuccess) return;
-            _kickPlaybackMemory.SetMonitorEnabled(core, _settings.KickMonitorEnabled);
+            _kickPlaybackMemory.SetMonitorEnabled(core,
+                _settings.KickMonitorEnabled && _activeTabId == tab.Id);
             var url = core.Source;
             var title = string.IsNullOrWhiteSpace(core.DocumentTitle) ? url : core.DocumentTitle;
             if (string.Equals(url, "about:blank", StringComparison.OrdinalIgnoreCase))
