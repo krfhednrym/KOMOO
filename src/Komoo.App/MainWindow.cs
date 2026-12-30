@@ -31,6 +31,7 @@ public sealed class MainWindow : Window
     private CoreWebView2Environment? _webEnvironment;
     private Guid _activeTabId;
     private readonly TextBox _address = new() { FlowDirection = FlowDirection.LeftToRight };
+    private readonly Button _fullscreenExit = new() { Content = "✕", Width = 38, Height = 34, Margin = new Thickness(8), Visibility = Visibility.Collapsed };
     private readonly Button _back = new() { Content = "◀" }, _forward = new() { Content = "▶" },
         _reload = new() { Content = "⟳" }, _home = new(), _go = new() { Content = "➜" }, _bookmarks = new() { Content = "★" }, _history = new() { Content = "◷" }, _shortcuts = new() { Content = "＋★" },
         _fullscreenTaskbar = new() { Content = "▣" }, _fullscreenImmersive = new() { Content = "⛶" },
@@ -65,7 +66,7 @@ public sealed class MainWindow : Window
         Background = (Brush)Application.Current.FindResource("Back");
 
         var bar = new DockPanel { Margin = new Thickness(6) };
-        foreach (var button in new[] { _back, _forward, _reload, _home, _go, _bookmarks, _history, _shortcuts, _memorySaver, _fullscreenTaskbar, _fullscreenImmersive })
+        foreach (var button in new[] { _back, _forward, _reload, _home, _bookmarks, _history, _shortcuts, _memorySaver, _fullscreenTaskbar, _fullscreenImmersive })
         {
             DockPanel.SetDock(button, Dock.Left);
             bar.Children.Add(button);
@@ -75,7 +76,11 @@ public sealed class MainWindow : Window
             DockPanel.SetDock(button, Dock.Right);
             bar.Children.Add(button);
         }
-        bar.Children.Add(_address);
+        var addressPanel = new DockPanel { LastChildFill = true, Margin = new Thickness(4, 0, 4, 0) };
+        DockPanel.SetDock(_go, Dock.Right);
+        addressPanel.Children.Add(_go);
+        addressPanel.Children.Add(_address);
+        bar.Children.Add(addressPanel);
 
         // Treat the navigation bar and tab strip as one chrome surface so both hide
         // together in fullscreen and slide down together at the top edge.
@@ -86,11 +91,21 @@ public sealed class MainWindow : Window
         _fullscreenHoverTimer.Tick += (_, _) => UpdateFullscreenToolbarReveal();
         _memorySaverTimer.Tick += async (_, _) => await RunMemorySaverAsync();
 
-        var root = new DockPanel();
-        DockPanel.SetDock(_toolbar, Dock.Top);
-        root.Children.Add(_toolbar);
+        var root = new Grid();
         root.Children.Add(_webHost);
+        _toolbar.VerticalAlignment = VerticalAlignment.Top;
+        root.Children.Add(_toolbar);
+        _fullscreenExit.HorizontalAlignment = HorizontalAlignment.Right;
+        _fullscreenExit.VerticalAlignment = VerticalAlignment.Top;
+        _fullscreenExit.ToolTip = _settings.Language == "ar" ? "الخروج من ملء الشاشة" : "Exit fullscreen";
+        _fullscreenExit.Click += (_, _) => SetFullscreenMode(FullscreenMode.Normal);
+        Panel.SetZIndex(_fullscreenExit, 10);
+        root.Children.Add(_fullscreenExit);
         Content = root;
+
+        StateChanged += (_, _) => CaptureNormalBounds();
+        LocationChanged += (_, _) => CaptureNormalBounds();
+        SizeChanged += (_, _) => CaptureNormalBounds();
 
         _back.Click += (_, _) => { if (ActiveWeb?.CoreWebView2 is not null) ActiveWeb.GoBack(); };
         _forward.Click += (_, _) => { if (ActiveWeb?.CoreWebView2 is not null) ActiveWeb.GoForward(); };
@@ -780,6 +795,7 @@ public sealed class MainWindow : Window
 
         if (mode == FullscreenMode.Normal)
         {
+            _fullscreenExit.Visibility = Visibility.Collapsed;
             _fullscreenHoverTimer.Stop();
             _toolbarRevealRequested = false;
             _toolbar!.Visibility = Visibility.Visible;
@@ -796,8 +812,12 @@ public sealed class MainWindow : Window
         {
             _savedWindowStyle = WindowStyle;
             _savedResizeMode = ResizeMode;
+            CaptureNormalBounds();
             _savedWindowState = WindowState;
-            _savedBounds = WindowState == WindowState.Normal ? new Rect(Left, Top, Width, Height) : RestoreBounds;
+            _savedBounds = _lastNormalBounds.Width >= MinWidth && _lastNormalBounds.Height >= MinHeight
+                ? _lastNormalBounds : RestoreBounds;
+            if (_savedBounds.Width < MinWidth || _savedBounds.Height < MinHeight)
+                _savedBounds = new Rect(Left, Top, Math.Max(MinWidth, Width), Math.Max(MinHeight, Height));
         }
 
         if (mode == FullscreenMode.Normal)
@@ -807,8 +827,11 @@ public sealed class MainWindow : Window
             WindowState = WindowState.Normal;
             Left = _savedBounds.Left;
             Top = _savedBounds.Top;
-            Width = _savedBounds.Width;
-            Height = _savedBounds.Height;
+            var workArea = SystemParameters.WorkArea;
+            Width = Math.Clamp(_savedBounds.Width, MinWidth, Math.Max(MinWidth, workArea.Width));
+            Height = Math.Clamp(_savedBounds.Height, MinHeight, Math.Max(MinHeight, workArea.Height));
+            Left = Math.Clamp(_savedBounds.Left, workArea.Left, Math.Max(workArea.Left, workArea.Right - Width));
+            Top = Math.Clamp(_savedBounds.Top, workArea.Top, Math.Max(workArea.Top, workArea.Bottom - Height));
             WindowState = _savedWindowState;
         }
         else
@@ -841,10 +864,21 @@ public sealed class MainWindow : Window
         _fullscreenMode = mode;
         if (mode != FullscreenMode.Normal)
         {
+            _fullscreenExit.Visibility = Visibility.Visible;
             _toolbarRevealRequested = false;
             _toolbar!.Visibility = Visibility.Collapsed;
             ((TranslateTransform)_toolbar.RenderTransform).Y = -Math.Max(1, _toolbar.ActualHeight);
         }
+    }
+
+    private Rect _lastNormalBounds;
+
+    private void CaptureNormalBounds()
+    {
+        if (_fullscreenMode != FullscreenMode.Normal || WindowState != WindowState.Normal
+            || !double.IsFinite(Left) || !double.IsFinite(Top)
+            || Width < MinWidth || Height < MinHeight) return;
+        _lastNormalBounds = new Rect(Left, Top, Width, Height);
     }
 
     private void UpdateFullscreenToolbarReveal()
