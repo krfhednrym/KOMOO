@@ -558,3 +558,12 @@ PR #17 initial Windows CI attempt — compile failure
 - Scenarios: after existing Home/tab/restart tests, find toolbar Update and the modal via stable AutomationIds; assert Core/Components headers, Core check/install buttons, Component check button, and visible component status; close modal.
 - Result: PENDING. Previous run 52695532954 failed only at the new toolbar button lookup after all existing Home/tab/restart checks passed; the test has been changed to use stable AutomationIds instead of visible localized text.
 - Follow-up / status: await run 52695888283; no production feed or signing key is required.
+
+ 
+### 2026-12-30 — Pinned uBOL component payload packaging — PASS
+- Tester / reviewer: GitHub Actions Windows runner.
+- Environment / conditions: branch head `7c89173b36a0c15bd0fbbd882b413cbf45a38f40`; run 52696029564.
+- Scenarios: Core updater and runtime lifecycle tests; Usage tests; signer tests; repository package builder downloads pinned uBOL Chromium ZIP, validates exact size/hash/manifest identity, packages GPL-3.0 license and notice; WPF publish; package listing; startup smoke; artifacts.
+- Result: PASS. Full Windows Build succeeded.
+- Evidence / source: GitHub Actions run 52696029564.
+- Follow-up / status: this proves package creation/provenance checks in CI, not runtime installation of the extension into a real WebView2 profile. Real-app modal UI test 52696033809 remains in progress.
