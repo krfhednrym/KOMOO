@@ -50,7 +50,7 @@ try {
             $env:KOMOO_COMPONENT_EXPECTED_PUBLIC_KEY_PEM = $signingKey.ExportSubjectPublicKeyInfoPem()
         }
     }
-    finally { if ($null -ne $signingKey) { $signingKey.Dispose() }; Remove-Item Env:\KOMOO_COMPONENT_SIGNING_PRIVATE_KEY_PEM -ErrorAction SilentlyContinue }
+    finally { if ($null -ne $signingKey) { $signingKey.Dispose() }; Remove-Item Env:\KOMOO_COMPONENT_SIGNING_PRIVATE_KEY_PEM -ErrorAction SilentlyContinue; Remove-Item Env:\KOMOO_COMPONENT_EXPECTED_PUBLIC_KEY_PEM -ErrorAction SilentlyContinue }
     $badDraft = $draft | ConvertTo-Json -Depth 8 | ConvertFrom-Json -AsHashtable
     $badDraft.components[0].packageFile = '..\outside.zip'
     $badPath = Join-Path $root 'bad-draft.json'
