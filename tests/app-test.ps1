@@ -30,13 +30,13 @@ if ($LASTEXITCODE -ne 0) { throw 'Kick playback-memory JavaScript syntax validat
 & $node.Source (Join-Path $PSScriptRoot 'kick-playback-memory.test.js') $kickScriptPath
 if ($LASTEXITCODE -ne 0) { throw 'Kick playback-memory behavior tests failed.' }
 Write-Host 'PASS Kick playback-memory script is syntactically valid and local-only'
-if ($kickScript -notmatch 'showResumeUndo' -or $kickScript -notmatch 'Undo automatic VOD resume'
-    -or $kickScript -notmatch 'video\.currentTime = previousTime') {
+if ($kickScript -notmatch 'showResumeUndo' -or $kickScript -notmatch 'Undo automatic VOD resume' -or
+    $kickScript -notmatch 'video\.currentTime = previousTime') {
     throw 'Automatic VOD resume must expose a working Undo action.'
 }
 Write-Host 'PASS Kick VOD auto-resume includes a user-visible Undo action'
-if ($kickScript -notmatch 'claim reward' -or $kickScript -notmatch "localStorage\.getItem\('__komooKickRewardOpenedDay'\)"
-    -or $kickScript -notmatch 'toISOString\(\)\.slice\(0, 10\)') {
+if ($kickScript -notmatch 'claim reward' -or $kickScript -notmatch "localStorage\.getItem\('__komooKickRewardOpenedDay'\)" -or
+    $kickScript -notmatch 'toISOString\(\)\.slice\(0, 10\)') {
     throw 'Kick Monitor must detect the native Claim Reward entry point and enforce a shared, persistent once-per-UTC-day limit.'
 }
 Write-Host 'PASS Kick Monitor only opens the native reward dialog; it does not auto-claim'
@@ -280,8 +280,8 @@ Wait-For {
 } 'Download Manager window opens from toolbar'
 $downloadWindow = $script:downloadWindow
 $downloadSource = Get-Content -LiteralPath (Join-Path $PSScriptRoot '..\src\Komoo.App\DownloadManagerWindow.cs') -Raw
-if ($downloadSource -notmatch 'KOMOO\.DownloadProgress' -or $downloadSource -notmatch 'progress\.Connections'
-    -or $downloadSource -notmatch 'DifferentSource' -or $downloadSource -notmatch 'DiskFull') {
+if ($downloadSource -notmatch 'KOMOO\.DownloadProgress' -or $downloadSource -notmatch 'progress\.Connections' -or
+    $downloadSource -notmatch 'DifferentSource' -or $downloadSource -notmatch 'DiskFull') {
     throw 'Download Manager must expose progress, segmented connection counts, and actionable failure reasons.'
 }
 Write-Host 'PASS Download Manager source exposes progress bars and connection counts'
