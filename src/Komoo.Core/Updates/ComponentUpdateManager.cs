@@ -583,11 +583,13 @@ public sealed class ComponentUpdateManager(HttpClient httpClient)
     {
         ValidateComponentId(componentId);
         var root = Path.GetFullPath(componentsRoot);
+        EnsureNotReparsePoint(root);
+        var componentRoot = SafeChild(root, componentId);
+        EnsureNotReparsePoint(componentRoot);
         var gate = GetComponentUpdateGate(root, componentId);
         await gate.WaitAsync(cancellationToken);
         try
         {
-            var componentRoot = SafeChild(root, componentId);
             var pointerPath = Path.Combine(componentRoot, "active.json");
             var previous = ReadActivePointer(pointerPath);
             RollbackComponent(root, componentId, targetVersion, currentAppVersion);
