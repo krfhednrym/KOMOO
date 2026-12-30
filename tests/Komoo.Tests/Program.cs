@@ -767,10 +767,67 @@ Check(runtimeEnabled && runtimeDisabled && runtimeUnregistered && !noRuntimeHand
     && runtimeHandler.LastDirectory is null,
     "component runtime registry dispatches live enable/disable and safely reports missing adapters");
 
+var runtimeHandler = new TestComponentRuntimeHandler("shortcuts");
+ComponentRuntimeRegistry.Register(runtimeHandler);
+try
+{
+    runtimeHandler.FailWhenEnabled = true;
+    var priorVersion = ComponentUpdateManager.GetComponentState(P("component-store"), "shortcuts").ActiveVersion;
+    var runtimeUpdateManifest = MakeComponentManifest("0.1.0", componentVersion: "1.2.0", releaseNotes: "Runtime rollback test");
+    var runtimeUpdateSignature = Convert.ToBase64String(
+        componentSigningKey.SignData(runtimeUpdateManifest, System.Security.Cryptography.HashAlgorithmName.SHA256));
+    var runtimeApplyFailed = false;
+    using (var runtimeHttp = new HttpClient(new QueueHttpMessageHandler(
+        new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new ByteArrayContent(runtimeUpdateManifest) },
+        new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new ByteArrayContent(componentPackageBytes) })))
+    {
+        try
+        {
+            await new ComponentUpdateManager(runtimeHttp).ApplyAsync(
+                new Uri("https://updates.example/manifest.json"), runtimeUpdateSignature,
+                componentSigningKey.ExportSubjectPublicKeyInfoPem(), "0.1.1", P("component-store"));
+        }
+        catch (InvalidOperationException) { runtimeApplyFailed = true; }
+    }
+    Check(runtimeApplyFailed
+        && ComponentUpdateManager.GetComponentState(P("component-store"), "shortcuts").ActiveVersion == priorVersion,
+        "component update restores the previous active pointer when its runtime handler rejects activation");
+
+    runtimeHandler.FailWhenEnabled = false;
+    await ComponentUpdateManager.SetComponentEnabledAsync(P("component-store"), "shortcuts", false);
+    var disabledCall = runtimeHandler.LastEnabled == false && runtimeHandler.LastContentDirectory is null;
+    await ComponentUpdateManager.SetComponentEnabledAsync(P("component-store"), "shortcuts", true);
+    Check(disabledCall && runtimeHandler.LastEnabled == true
+        && runtimeHandler.LastContentDirectory is not null
+        && Directory.Exists(runtimeHandler.LastContentDirectory),
+        "component disable/re-enable invokes the live runtime handler with safe active content state");
+}
+finally
+{
+    ComponentRuntimeRegistry.Unregister("shortcuts", runtimeHandler);
+}
+
 Directory.Delete(root, true);
 Console.WriteLine(failed == 0 ? "ALL PASSED" : $"{failed} FAILED");
 return failed;
 
+
+sealed class TestComponentRuntimeHandler(string componentId) : IComponentRuntimeHandler
+{
+    public string ComponentId { get; } = componentId;
+    public bool FailWhenEnabled { get; set; }
+    public bool? LastEnabled { get; private set; }
+    public string? LastContentDirectory { get; private set; }
+
+    public Task ApplyAsync(bool enabled, string? activeContentDirectory, CancellationToken cancellationToken = default)
+    {
+        LastEnabled = enabled;
+        LastContentDirectory = activeContentDirectory;
+        if (enabled && FailWhenEnabled)
+            throw new InvalidOperationException("Synthetic runtime activation failure.");
+        return Task.CompletedTask;
+    }
+}
 
 sealed class QueueHttpMessageHandler : HttpMessageHandler
 {
