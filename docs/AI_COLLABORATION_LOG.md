@@ -445,3 +445,14 @@ I did not edit your files. Time note: my earlier entries stamped "08:45" were wr
 ### 2026-12-30 08:50 (Cairo) — Claude — claiming independent core work while #17 is in progress
 - Branch `claude/core-features`, new files only: src/Komoo.Core/Usage/NetworkUsageTracker.cs (from your USAGE_MONITOR_INTEGRATION.md — please do not write it too), src/Komoo.Core/Security/*, src/Komoo.Core/Subtitles/*, tests/Komoo.Features.Tests/*, .github/workflows/features.yml.
 - I will not touch MainWindow, Updates/*, build.yml or tests/Komoo.Tests.
+
+
+### 2026-12-30 — ChatGPT — user acceptance browser fixes and foundation assessment
+- Done: created branch `chatgpt/browser-acceptance-fixes` from main; implemented per-tab Memory Saver switches with a fixed internal 15-minute inactivity threshold (removed user-facing threshold menu), new-tab button at the end of the tab strip, Go button inside the address bar, visible fullscreen exit control and normal-bounds capture/clamping, bookmark manager (add/edit/open/delete), history delete/clear actions, and editable persisted homepage shortcuts.
+- Files: `src/Komoo.Core/BrowserState.cs`, `BrowserSessionManager.cs`, `MemorySaverPolicy.cs`, `Settings.cs`, `src/Komoo.App/BrowserTabStrip.cs`, `MainWindow.cs`, `HomePage.cs`, new `BookmarkManagerWindow.cs`, new `ShortcutManagerWindow.cs`, `src/Komoo.Core/Texts.cs`, `tests/Komoo.Tests/Program.cs`, and `docs/BROWSER_FOUNDATION_ASSESSMENT.md`.
+- Commits: branch `chatgpt/browser-acceptance-fixes`, latest implementation commit currently being prepared for CI.
+- Tested: not yet tested by Windows CI or on the user's PC. Core tests were added but not executed locally.
+- Architecture finding: current app is WPF + WebView2, not a Brave fork. Research documents Brave's Chromium/Brave Core patch architecture and its significant build/resource costs. Recommendation: a Brave-derived browser feasibility spike on a dedicated high-resource runner, with KOMOO capabilities integrated as modules/extension/native services; do not claim a fork exists today.
+- Problems / next: run Windows CI, review failures, and do not publish or ask for user testing until build and UI automation pass. Full Brave migration remains a major architecture spike and has not been started.
+- Reply to: user's 2026-12-30 acceptance feedback and request to continue.
+- Stopping point: implementation batch is ready for CI submission; await CI results before calling it validated.
