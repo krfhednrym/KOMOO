@@ -268,21 +268,36 @@ public sealed class MainWindow : Window
 
     private void ShowKickChat()
     {
+        WriteUpdateDiagnostic("Kick chat window open requested.");
         if (_kickChatWindow is { IsVisible: true } existing)
         {
             existing.SetLanguage(_settings.Language);
             if (existing.WindowState == WindowState.Minimized) existing.WindowState = WindowState.Normal;
             existing.Activate();
+            WriteUpdateDiagnostic("Existing Kick chat window activated.");
             return;
         }
 
-        var window = new KickChatWindow(_settings.Language, CurrentKickChannelSlug()) { Owner = this };
-        _kickChatWindow = window;
-        window.Closed += (_, _) =>
+        try
         {
-            if (ReferenceEquals(_kickChatWindow, window)) _kickChatWindow = null;
-        };
-        window.Show();
+            var slug = CurrentKickChannelSlug();
+            WriteUpdateDiagnostic($"Creating Kick chat window; channelPrefilled={(!string.IsNullOrWhiteSpace(slug))}.");
+            var window = new KickChatWindow(_settings.Language, slug) { Owner = this };
+            _kickChatWindow = window;
+            window.Closed += (_, _) =>
+            {
+                if (ReferenceEquals(_kickChatWindow, window)) _kickChatWindow = null;
+                WriteUpdateDiagnostic("Kick chat window closed.");
+            };
+            window.Loaded += (_, _) => WriteUpdateDiagnostic("Kick chat window Loaded event fired.");
+            window.Show();
+            WriteUpdateDiagnostic($"Kick chat window Show() returned; visible={window.IsVisible}; sourceInitialized={window.IsSourceInitialized}.");
+        }
+        catch (Exception exception)
+        {
+            WriteUpdateDiagnostic($"Kick chat window failed to open: {exception}");
+            MessageBox.Show(this, exception.Message, "KOMOO - Kick Chat", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
     }
 
     private string T(string key) => Texts.Get(key, _settings.Language);
