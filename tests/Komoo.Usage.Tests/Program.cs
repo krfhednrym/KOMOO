@@ -90,6 +90,11 @@ Check(tracker.PendingCount == 1 && !tracker.LoadingFinished(tabA, "pending-a", 1
     && tracker.LoadingFinished(tabB, "pending-b", 200, day),
     "closing a tab clears only that tab's outstanding requests");
 
+tracker.RequestStarted(tabA, "pending-clear", "https://kick.com/pending");
+tracker.ClearAll();
+Check(tracker.PendingCount == 0 && !tracker.LoadingFinished(tabA, "pending-clear", 500, day),
+    "clearing usage history discards all in-flight requests");
+
 var q = HlsEstimator.ParseMaster("""
 #EXTM3U
 #EXT-X-STREAM-INF:BANDWIDTH=9000000,AVERAGE-BANDWIDTH=8000000,RESOLUTION=1920x1080,CODECS="avc1.64002a,mp4a.40.2"
