@@ -22,3 +22,8 @@ Kick addendum: Player items with M4, chat extras as M4b after basic chat, record
 ## M3 integration checkpoint — 2026-12-30
 - PR #8 merged as 299de8c3267288a10a00468c85a9568c6c74c22e; final Windows CI run 52655195349 passed.
 - M3 code is integrated, but milestone acceptance remains pending user validation on Windows 10 and a published integrated release.
+
+
+## M4 Kick chat core checkpoint — 2026-12-30
+- PR #13 merged as 252c1a3f248f962076cb0630d0b3a60eb7f72ddd; CI run 52657635135 passed.
+- Core service is integrated; acceptance still requires MainWindow chat UI, live Pusher connection/TLS/reconnect verification on Windows 10, and later user validation.
