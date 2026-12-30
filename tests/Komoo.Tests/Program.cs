@@ -38,6 +38,14 @@ Check(!DataFolder.CanMoveTo(Path.GetPathRoot(root)!, P("drive-root-child")), "dr
 Check(!DataFolder.CanMoveTo("bad\0path", P("invalid-path-target")), "invalid migration paths are rejected safely");
 Check(store.Load().PendingDataFolder is null
     && store.Load().LastFailedDataFolder == P("moved/inner"), "failed move state is persisted without a pending retry");
+var shortcutSettingsStore = new SettingsStore(P("cfg/shortcuts-settings.json"));
+var shortcutSettings = new AppSettings();
+shortcutSettings.HomeShortcuts = [new HomeShortcut { Title = "Docs", Url = "https://example.org/docs" }];
+shortcutSettingsStore.Save(shortcutSettings);
+var reloadedShortcutSettings = shortcutSettingsStore.Load();
+Check(reloadedShortcutSettings.HomeShortcuts.Count == 1
+    && reloadedShortcutSettings.HomeShortcuts[0].Title == "Docs",
+    "custom homepage shortcuts persist in settings");
 
 // A user can explicitly cancel a queued move before restarting the app.
 var queued = new AppSettings { DataFolder = P("data"), PendingDataFolder = P("cancel-target") };
@@ -175,6 +183,10 @@ Check(!MemorySaverPolicy.ShouldSuspend(idleTab, Guid.NewGuid(), now, TimeSpan.Fr
     new TabRuntimeActivity { IsAudible = true }), "memory saver protects audible tabs");
 Check(!MemorySaverPolicy.ShouldSuspend(idleTab, Guid.NewGuid(), now, TimeSpan.FromMinutes(10),
     new TabRuntimeActivity { HasActiveDownload = true }), "memory saver protects active downloads");
+idleTab.MemorySaverEnabled = false;
+Check(!MemorySaverPolicy.ShouldSuspend(idleTab, Guid.NewGuid(), now, TimeSpan.FromMinutes(1), noActivity),
+    "memory saver respects a tab-level opt-out");
+idleTab.MemorySaverEnabled = true;
 
 var sessionStore = new BrowserStateStore(P("browser/session.json"));
 var session = new BrowserSessionManager(sessionStore);
@@ -195,6 +207,12 @@ Check(session.SelectTab(firstTab.Id) && secondTab.LastActiveUtc > secondTabLastU
 Check(session.SelectTab(secondTab.Id), "switching back to the second tab succeeds");
 Check(session.UpdateTab(secondTab!.Id, "https://example.org/docs", "Docs"),
     "tab navigation updates its saved URL and title");
+Check(session.SetMemorySaverEnabled(secondTab.Id, false)
+    && !session.State.Tabs.Single(t => t.Id == secondTab.Id).MemorySaverEnabled,
+    "per-tab memory saver preference is persisted");
+Check(session.SetMemorySaverEnabled(secondTab.Id, true)
+    && session.State.Tabs.Single(t => t.Id == secondTab.Id).MemorySaverEnabled,
+    "per-tab memory saver can be re-enabled");
 
 Check(session.SetPinned(secondTab.Id, true) && session.State.Tabs.Single(t => t.Id == secondTab.Id).IsPinned,
     "pin state is persisted for a tab");
@@ -222,10 +240,20 @@ session.RecordVisit("https://example.org/docs", "Docs", now);
 session.RecordVisit("file:///private.txt", "Private", now);
 Check(session.SearchHistory("docs").Count == 1,
     "history records web visits and supports text search");
+var historyId = session.State.History.Single().Id;
+Check(session.RemoveHistoryEntry(historyId) && session.State.History.Count == 0,
+    "individual history entries can be deleted");
+session.RecordVisit("https://example.org/again", "Again");
+session.ClearHistory();
+Check(session.State.History.Count == 0, "browsing history can be cleared");
 Check(session.AddBookmark("https://example.org/docs", "Docs", "Work")
     && !session.AddBookmark("https://example.org/docs", "Duplicate"),
     "bookmarks are persisted without duplicate URLs");
 var savedBookmark = session.State.Bookmarks.Single();
+Check(session.UpdateBookmark(savedBookmark.Id, "Edited docs", "https://example.org/updated", "Work")
+    && session.State.Bookmarks.Single().Title == "Edited docs"
+    && session.State.Bookmarks.Single().Folder == "Work",
+    "bookmarks can be edited without losing their identity");
 Check(session.RemoveBookmark(savedBookmark.Id) && session.State.Bookmarks.Count == 0,
     "bookmarks can be removed");
 var secondTabLastUseBeforeClose = secondTab.LastActiveUtc;
