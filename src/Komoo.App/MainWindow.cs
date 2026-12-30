@@ -44,7 +44,7 @@ public sealed class MainWindow : Window
     private readonly Button _back = new() { Content = "◀" }, _forward = new() { Content = "▶" },
         _reload = new() { Content = "⟳" }, _home = new(), _go = new() { Content = "➜" }, _bookmarks = new() { Content = "★" }, _history = new() { Content = "◷" }, _shortcuts = new() { Content = "＋★" },
         _fullscreenTaskbar = new() { Content = "▣" }, _fullscreenImmersive = new() { Content = "⛶" },
-        _update = new(), _data = new(), _language = new(), _cancelMove = new(), _memorySaver = new(), _downloads = new(), _usage = new(), _kickMonitor = new() { Content = "🎁" };
+        _update = new(), _data = new(), _language = new(), _cancelMove = new(), _memorySaver = new(), _downloads = new(), _kickMonitor = new() { Content = "🎁" };
     private readonly string _dataFolder;
     private readonly bool _usingFallback, _moveFailed;
     private bool _showingHome;
@@ -112,7 +112,6 @@ public sealed class MainWindow : Window
         {
             _usageSaveTimer.Stop();
             if (!_usageLedger.Save()) WriteUpdateDiagnostic("Usage ledger could not be saved; previous totals were preserved.");
-            _usageMonitorWindow?.Refresh();
         };
 
         var root = new Grid();
@@ -497,7 +496,6 @@ public sealed class MainWindow : Window
         var usageAdapter = new WebView2UsageAdapter(core, Dispatcher, tab.Id, _usageTracker, () =>
         {
             if (!_usageSaveTimer.IsEnabled) _usageSaveTimer.Start();
-            _usageMonitorWindow?.Refresh();
         });
         try
         {

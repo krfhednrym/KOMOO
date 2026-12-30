@@ -330,6 +330,10 @@ Click (Find-InWindowByAutomationId $downloadWindow 'KOMOO.AddDownload')[0]
 Wait-For {
     (Find-InWindowByAutomationId $downloadWindow 'KOMOO.DownloadItem').Count -eq 1
 } 'Download Manager adds a valid HTTP URL to the persistent queue'
+Wait-For {
+    (Find-InWindowByAutomationId $downloadWindow 'KOMOO.DownloadPauseResume').Count -eq 1 -and
+    (Find-InWindowByAutomationId $downloadWindow 'KOMOO.DownloadRemove').Count -eq 1
+} 'Download Manager exposes pause/resume and remove actions for the queued item'
 $downloadWindow.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).Close()
 Wait-For {
     (Find-TopWindowsByAutomationId $app.Id 'KOMOO.DownloadManagerWindow').Count -eq 0

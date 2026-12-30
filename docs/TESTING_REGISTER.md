@@ -904,7 +904,7 @@ PR #17 initial Windows CI attempt — compile failure
 - Scenario: Static review of WebView2 injection, Kick-only origin guard, channel/VOD route filtering, local JSON persistence, safe message parsing, and JS syntax validation added to the real-app test script.
 - Result: NOT TESTED by CI yet; exact-head Build run 52735039276 and earlier related Real app / Download engine checks were queued/in progress at last check.
 - Evidence / source: `src/Komoo.App/KickPlaybackMemory.cs`, `src/Komoo.App/MainWindow.cs`, `tests/app-test.ps1`, `docs/KICK_EXTENSION_INTEGRATION.md`.
-- Findings / defects: Stores per-channel volume and per-VOD position/playback rate in the KOMOO data folder. It does not yet implement quality selection memory or reward/gift/drop popup monitoring. No cookies, chat messages, page content, or network calls are included in the injected script.
+- Historical finding from the initial playback-memory snapshot (before later PR #32 commits): stores per-channel volume and per-VOD position/playback rate; quality memory and reward monitoring were not yet implemented at that SHA. Later PR #32 entries below supersede that feature-status statement. No cookies, chat messages, page content, or network calls are included in the injected script.
 - Follow-up / status: Await exact-head CI; then add automated storage/restore tests and continue Kick Monitor. No user-PC test, merge, or release.
 
 
@@ -929,7 +929,7 @@ PR #17 initial Windows CI attempt — compile failure
 ## 2026-12-30 — remove obsolete standalone Kick Chat implementation (PR #32)
 - Removed KickChatPanel, Pusher service/resolver/message parser, PusherClient package reference, third-party PusherClient notices, live chat probe project/workflow, and obsolete chat parser/resolver tests.
 - Added no replacement chat UI or transport; native Kick chat remains in the WebView2 Kick page.
-- Corrected stale feature claim: per-channel quality memory is not implemented in current source and must not be counted as complete.
+- Historical correction at the earlier reviewed SHA: quality memory was not implemented at that point. Superseded by the later PR #32 Node behavior-tested implementation; exact-head CI and live Kick validation remain required.
 - Awaiting exact-head Windows Build and remaining CI checks.
 
 

@@ -77,6 +77,16 @@ public sealed class DownloadManagerWindow : Window
         DockPanel.SetDock(form, Dock.Top);
         root.Children.Add(form);
 
+        var queueHeader = new TextBlock
+        {
+            Text = Text("queue"),
+            FontWeight = FontWeights.SemiBold,
+            Margin = new Thickness(0, 10, 0, 4)
+        };
+        System.Windows.Automation.AutomationProperties.SetAutomationId(queueHeader, "KOMOO.DownloadQueue");
+        DockPanel.SetDock(queueHeader, Dock.Top);
+        root.Children.Add(queueHeader);
+
         var scroll = new ScrollViewer
         {
             Content = _items,
@@ -103,6 +113,7 @@ public sealed class DownloadManagerWindow : Window
         {
             if (_allowClose) return;
             e.Cancel = true;
+            if (_closing) return;
             _closing = true;
             _queue.Changed -= RefreshItems;
             await _queue.CloseAsync();
@@ -159,7 +170,6 @@ public sealed class DownloadManagerWindow : Window
                 Margin = new Thickness(0, 0, 0, 4)
             };
             var layout = new DockPanel();
-            System.Windows.Automation.AutomationProperties.SetAutomationId(row, "KOMOO.DownloadItem");
             var actions = new StackPanel { Orientation = Orientation.Horizontal };
             var pause = new Button { Content = item.State == DownloadState.Running ? Text("pause") : Text("resume"), Margin = new Thickness(4, 0, 0, 0), MinWidth = 72 };
             var remove = new Button { Content = Text("remove"), Margin = new Thickness(4, 0, 0, 0), MinWidth = 72 };
@@ -179,7 +189,9 @@ public sealed class DownloadManagerWindow : Window
             layout.Children.Add(actions);
 
             var details = new StackPanel();
-            details.Children.Add(new TextBlock { Text = item.FileName, FontWeight = FontWeights.SemiBold });
+            var title = new TextBlock { Text = item.FileName, FontWeight = FontWeights.SemiBold };
+            System.Windows.Automation.AutomationProperties.SetAutomationId(title, "KOMOO.DownloadItem");
+            details.Children.Add(title);
             var host = Uri.TryCreate(item.Url, UriKind.Absolute, out var itemUri) ? itemUri.Host : Text("invalidSavedUrl");
             var progress = item.Progress;
             var outcomeText = item.State == DownloadState.Failed && item.Outcome is not null
@@ -224,6 +236,7 @@ public sealed class DownloadManagerWindow : Window
         ("ar", "browse") => "استعراض",
         ("ar", "chooseFolder") => "اختر مجلد التنزيلات",
         ("ar", "add") => "إضافة تنزيل",
+        ("ar", "queue") => "قائمة التنزيلات",
         ("ar", "ready") => "جاهز للتنزيل",
         ("ar", "engineMissing") => "محرك aria2 غير موجود في هذه النسخة.",
         ("ar", "invalidUrl") => "أدخل رابط HTTP أو HTTPS صحيحًا.",
@@ -254,6 +267,7 @@ public sealed class DownloadManagerWindow : Window
         ("en", "browse") => "Browse",
         ("en", "chooseFolder") => "Choose download folder",
         ("en", "add") => "Add download",
+        ("en", "queue") => "Download queue",
         ("en", "ready") => "Ready to download",
         ("en", "engineMissing") => "aria2 engine is missing from this build.",
         ("en", "invalidUrl") => "Enter a valid HTTP or HTTPS URL.",

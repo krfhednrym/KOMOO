@@ -130,7 +130,6 @@ assert.ok(localStorage.getItem('__komooKickRewardOpenedDay'));
 assert.equal(sessionStorage.getItem('__komooKickRewardOpenedDay'), null);
 
 // A dialog that is already open counts as today's opening: nothing gets clicked.
-// A fresh page (new context) is needed because the first one already opened it.
 localStorage.removeItem('__komooKickRewardOpenedDay');
 rewardDialogVisible = true;
 const clicksBefore = rewardButton.clicked;
@@ -139,8 +138,9 @@ const secondWindow = { localStorage, sessionStorage, location, addEventListener(
   chrome: { webview: { addEventListener(name, callback) { secondWebview.set(name, callback); }, postMessage() {} } } };
 secondWindow.top = secondWindow;
 class SecondStorage extends FakeStorage {}
-vm.runInNewContext(script, { ...sandbox, window: secondWindow, Storage: SecondStorage, document: { ...document, addEventListener() {} },
-  history: { pushState() {}, replaceState() {} }, setInterval() { return 3; } }, { timeout: 1000 });
+vm.runInNewContext(script, { ...sandbox, window: secondWindow, Storage: SecondStorage,
+  document: { ...document, addEventListener() {} }, history: { pushState() {}, replaceState() {} },
+  setInterval() { return 3; } }, { timeout: 1000 });
 secondWebview.get('message')({ data: { type: 'config', monitorEnabled: true } });
 assert.equal(rewardButton.clicked, clicksBefore, 'an already-open reward dialog is not clicked again');
 assert.equal(claimInsideDialog.clicked, 0, 'the in-dialog Claim action is never automated');

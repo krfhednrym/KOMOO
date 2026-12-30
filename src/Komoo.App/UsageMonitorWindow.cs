@@ -19,11 +19,11 @@ public sealed class UsageMonitorWindow : Window
     private readonly TextBlock _sites = new() { TextWrapping = TextWrapping.Wrap };
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromSeconds(1) };
 
-    public UsageMonitorWindow(UsageLedger ledger, string language, Action clear)
+    public UsageMonitorWindow(UsageLedger ledger, string language, Action clearHistory)
     {
         _ledger = ledger;
         _language = language == "ar" ? "ar" : "en";
-        _clear = clear;
+        _clear = clearHistory;
         Title = Text("title");
         Width = 520;
         Height = 560;
