@@ -1012,3 +1012,12 @@ PR #17 initial Windows CI attempt — compile failure
 - Result: PASS. The explicit 'true'/'false' string mode passed to the background observer fixed the false-positive managed assertion; portable app test completed.
 - Evidence / source: Real App #161 job step 5 completed successfully.
 - Follow-up / status: This validates the portable mode only. Managed MSI UI and profile preservation still require the Build #743 / #750 migration step.
+
+
+### 2026-12-30 — Require both installer and profile data to use D: in migration CI
+- Tester / reviewer: test-design hardening.
+- Environment / conditions: GitHub Actions Windows-latest with D: runner volume.
+- Scenario: besides installing MSI to an explicit D: `VELOPACK_INSTALLDIR`, assert that the portable run selected a D: data folder before creating the preservation marker.
+- Result: added; CI pending.
+- Evidence / source: commits `a9daabef40cf958eb6040afe2a32f60f80ec8df0` and `846193db84b857794bc392378b1e6f7fd49e1b2c`. Build #761 (`52719223569`) and Real App #175 (`52719223589`) queued.
+- Follow-up / status: exact-head test must prove both app install root and existing profile data root are on D: on the hosted runner; user-PC D: acceptance remains separate.
