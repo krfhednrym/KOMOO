@@ -738,8 +738,16 @@ public sealed class ComponentUpdateManager(HttpClient httpClient)
             // Keep the active version and the immediately previous version for
             // rollback. Ignore staging/download folders and refuse to traverse
             // reparse points during cleanup.
-            EnsureNotReparsePoint(directory);
-            Directory.Delete(directory, recursive: true);
+            try
+            {
+                EnsureNotReparsePoint(directory);
+                Directory.Delete(directory, recursive: true);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                // Cleanup is best-effort and must never invalidate an already
+                // activated component or remove its active version.
+            }
         }
     }
 
