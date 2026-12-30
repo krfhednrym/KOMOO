@@ -327,8 +327,8 @@ public sealed class ComponentUpdatesWindow : Window
         }
         catch (Exception e)
         {
-            _status.Text = Text("Component state change failed; the previous state was restored: ",
-                "فشل تغيير حالة المكوّن وتمت استعادة الحالة السابقة: ") + e.Message;
+            _status.Text = Text("Component state change failed; recovery was attempted: ",
+                "فشل تغيير حالة المكوّن وتمت محاولة استعادة الحالة السابقة: ") + e.Message;
         }
         await RefreshAsync();
     }
@@ -346,8 +346,8 @@ public sealed class ComponentUpdatesWindow : Window
         }
         catch (Exception e)
         {
-            _status.Text = Text("Rollback failed; the previous version was restored: ",
-                "فشل الرجوع وتمت استعادة الإصدار السابق: ") + e.Message;
+            _status.Text = Text("Rollback failed; recovery was attempted: ",
+                "فشل الرجوع وتمت محاولة استعادة الإصدار السابق: ") + e.Message;
         }
         await RefreshAsync();
     }
@@ -379,8 +379,8 @@ public sealed class ComponentUpdatesWindow : Window
         }
         catch (Exception e)
         {
-            outcome = Text("Update failed; the previous component version/runtime state was restored: ",
-                "فشل التحديث وتمت استعادة إصدار المكوّن وحالة التشغيل السابقة: ") + e.Message;
+            outcome = Text("Update failed; recovery was attempted: ",
+                "فشل التحديث وتمت محاولة استعادة حالة المكوّن السابقة: ") + e.Message;
         }
         finally
         {
