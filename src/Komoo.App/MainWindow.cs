@@ -480,6 +480,15 @@ public sealed class MainWindow : Window
                 try
                 {
                     if (!_webViews.TryGetValue(tab.Id, out var web)) continue;
+                    if (tab.IsSuspended)
+                    {
+                        if (web.CoreWebView2?.IsSuspended != true)
+                        {
+                            _browserSession.SetSuspended(tab.Id, false);
+                            RenderTabs();
+                        }
+                        continue;
+                    }
                     if (!MemorySaverPolicy.ShouldSuspend(tab, _activeTabId, now, threshold, new TabRuntimeActivity()))
                         continue;
 
