@@ -37,7 +37,7 @@ public sealed class MainWindow : Window
     private readonly Button _back = new() { Content = "◀" }, _forward = new() { Content = "▶" },
         _reload = new() { Content = "⟳" }, _home = new(), _go = new() { Content = "➜" }, _bookmarks = new() { Content = "★" }, _history = new() { Content = "◷" }, _shortcuts = new() { Content = "＋★" },
         _fullscreenTaskbar = new() { Content = "▣" }, _fullscreenImmersive = new() { Content = "⛶" },
-        _update = new(), _data = new(), _language = new(), _cancelMove = new(), _memorySaver = new(), _downloads = new(), _kickMonitor = new() { Content = "🎁" };
+        _update = new(), _data = new(), _language = new(), _cancelMove = new(), _memorySaver = new(), _downloads = new(), _usage = new() { Content = "◴" }, _kickMonitor = new() { Content = "🎁" };
     private readonly string _dataFolder;
     private readonly bool _usingFallback, _moveFailed;
     private bool _showingHome;
@@ -57,6 +57,8 @@ public sealed class MainWindow : Window
     private bool _toolbarRevealRequested;
     private bool _pageFullscreenOwnsMode;
     private DownloadManagerWindow? _downloadManagerWindow;
+    private UsageMonitorWindow? _usageMonitorWindow;
+    private NetworkUsageMonitor? _networkUsageMonitor;
     private readonly KickPlaybackMemory _kickPlaybackMemory;
 
     public MainWindow()
@@ -67,6 +69,10 @@ public sealed class MainWindow : Window
         var preferred = DriveInfo.GetDrives().Any(d => d.Name == @"D:\" && d.DriveType == DriveType.Fixed && d.IsReady)
             ? @"D:\KOMOO-Data" : local;
         (_dataFolder, _usingFallback, _moveFailed) = DataFolder.Resolve(_store, _settings, preferred, local);
+        _networkUsageMonitor = new NetworkUsageMonitor(_dataFolder, Dispatcher);
+        _networkUsageMonitor.Diagnostic += message => WriteUpdateDiagnostic("Usage Monitor: " + message);
+        if (!_networkUsageMonitor.Ledger.CanSave)
+            WriteUpdateDiagnostic("Usage Monitor history is not writable; totals will remain in memory only.");
         _kickPlaybackMemory = new KickPlaybackMemory(_dataFolder);
         _kickPlaybackMemory.Diagnostic += message => WriteUpdateDiagnostic("Kick Monitor: " + message);
 
@@ -75,7 +81,7 @@ public sealed class MainWindow : Window
         Background = (Brush)Application.Current.FindResource("Back");
 
         var bar = new DockPanel { Margin = new Thickness(6) };
-        foreach (var button in new[] { _back, _forward, _reload, _home, _bookmarks, _history, _shortcuts, _downloads, _kickMonitor, _memorySaver, _fullscreenTaskbar, _fullscreenImmersive })
+        foreach (var button in new[] { _back, _forward, _reload, _home, _bookmarks, _history, _usage, _shortcuts, _downloads, _kickMonitor, _memorySaver, _fullscreenTaskbar, _fullscreenImmersive })
         {
             DockPanel.SetDock(button, Dock.Left);
             bar.Children.Add(button);
@@ -128,6 +134,7 @@ public sealed class MainWindow : Window
         _shortcuts.Click += (_, _) => ShowShortcutManager();
         _history.Click += (_, _) => ShowHistoryDialog();
         _downloads.Click += (_, _) => ShowDownloadManager();
+        _usage.Click += (_, _) => ShowUsageMonitor();
         _kickMonitor.Click += (_, _) =>
         {
             _settings.KickMonitorEnabled = !_settings.KickMonitorEnabled;
@@ -231,6 +238,7 @@ public sealed class MainWindow : Window
         {
             _fullscreenHoverTimer.Stop();
             _memorySaverTimer.Stop();
+            _networkUsageMonitor?.Dispose();
             foreach (var view in _webViews.Values.ToArray())
             {
                 try { view.Dispose(); } catch (Exception) { }
@@ -253,6 +261,25 @@ public sealed class MainWindow : Window
         window.Closed += (_, _) =>
         {
             if (ReferenceEquals(_downloadManagerWindow, window)) _downloadManagerWindow = null;
+        };
+        window.Show();
+    }
+
+    private void ShowUsageMonitor()
+    {
+        if (_networkUsageMonitor is null) return;
+        if (_usageMonitorWindow is { IsVisible: true } existing)
+        {
+            if (existing.WindowState == WindowState.Minimized) existing.WindowState = WindowState.Normal;
+            existing.Activate();
+            return;
+        }
+
+        var window = new UsageMonitorWindow(_networkUsageMonitor, _settings.Language) { Owner = this };
+        _usageMonitorWindow = window;
+        window.Closed += (_, _) =>
+        {
+            if (ReferenceEquals(_usageMonitorWindow, window)) _usageMonitorWindow = null;
         };
         window.Show();
     }
@@ -283,6 +310,8 @@ public sealed class MainWindow : Window
         _downloads.Content = "⇩";
         _downloads.ToolTip = _settings.Language == "ar" ? "مدير التنزيلات" : "Download manager";
         System.Windows.Automation.AutomationProperties.SetAutomationId(_downloads, "KOMOO.DownloadManagerButton");
+        _usage.ToolTip = _settings.Language == "ar" ? "مراقبة استهلاك الإنترنت" : "Usage Monitor";
+        System.Windows.Automation.AutomationProperties.SetAutomationId(_usage, "KOMOO.UsageMonitorButton");
         _kickMonitor.Content = _settings.KickMonitorEnabled ? "🎁✓" : "🎁×";
         _kickMonitor.ToolTip = _settings.KickMonitorEnabled
             ? (_settings.Language == "ar" ? "مراقب مكافآت Kick: يعمل" : "Kick Monitor: on")
@@ -447,6 +476,7 @@ public sealed class MainWindow : Window
     private async Task ConfigureWebViewAsync(WebView2 web, BrowserTabState tab)
     {
         var core = web.CoreWebView2;
+        if (_networkUsageMonitor is not null) await _networkUsageMonitor.AttachAsync(tab.Id, core);
         await _kickPlaybackMemory.InstallAsync(core);
         core.Profile.PreferredColorScheme = CoreWebView2PreferredColorScheme.Dark;
         core.ContainsFullScreenElementChanged += (_, _) =>
@@ -551,6 +581,7 @@ public sealed class MainWindow : Window
             MessageBox.Show(this, T("tabDownloadActive"), "KOMOO");
             return;
         }
+        _networkUsageMonitor?.Detach(tabId);
         if (_webViews.Remove(tabId, out var web))
         {
             web.CoreWebView2?.Stop();
