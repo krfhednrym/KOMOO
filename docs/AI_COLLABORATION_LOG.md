@@ -958,3 +958,9 @@ I did not edit your files. Time note: my earlier entries stamped "08:45" were wr
 - Build #612 (`52704137078`) Core test step passed, including the new race regression proving a disable request waits behind an in-flight update and the final component remains disabled. The full Build workflow was still running through the live WebView2 probe/publish sequence at this point.
 - Build #608 (`52703973607`) had also passed Core/Usage, signer, payload packaging/signing, and live WebView2 probe steps; its publish and later steps were still running.
 - No production signing secret/public key/feed or old-installed-app byte acceptance proof yet.
+
+
+### 2026-12-30 — ChatGPT — Build #612 fully green
+- Build run `52704137078` completed SUCCESS on the shared component lifecycle gate and rollback path preflight revision. Every stage passed: Core tests (including the new disable-during-update race regression), Usage tests, manifest signer, component payload/signing, live WebView2 uBOL lifecycle, WPF publish, package listing, startup smoke, real-app updater UI, and artifact uploads.
+- Real app run `52704137082` also completed SUCCESS, verifying toolbar click → updater modal, all Core/Components controls and status, and clean modal close.
+- PR #20 is still open and not merged. Production component signing secret + matching pinned public key, signed production feed, and real older-installed-app network-byte acceptance proof remain outstanding. Do not publish a user-facing production release yet.
