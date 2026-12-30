@@ -617,3 +617,11 @@ PR #17 initial Windows CI attempt — compile failure
 - Scenario: open the modal through the Update toolbar button.
 - Result: the UIA Invoke call blocked because the WPF click handler uses synchronous `ShowDialog()`, preventing the test controller from inspecting/closing the modal.
 - Follow-up / status: test now invokes the button in a background PowerShell job while the controller inspects and closes the dialog, then joins the job. App code is unchanged. Fix commit `9b246875610683e37ebf7b822c7924ef99f61e2e`; new run pending.
+
+ 
+### 2026-12-30 — WebView2 lifecycle synchronization-context preservation — PENDING CI
+- Tester / reviewer: GitHub Actions Windows runner.
+- Environment / conditions: PR #17 head `5a384583c797e333a96986ead5b17e91bc6bc753`; Build run 52698153442.
+- Scenario: preserve the WPF synchronization context through runtime registry serialization and through rollback compensation so WebView2 profile operations are not resumed on a thread-pool context after a handler fault.
+- Result: PENDING. Earlier run 52697994872 passed Core updater tests, Usage tests, signer tests, and component payload packaging; its live WebView2 lifecycle probe was still running when checked.
+- Follow-up / status: await the current run; PR #17 is 4 documentation commits behind main and GitHub reports mergeable=false, so branch synchronization/conflict resolution is required before merge.
