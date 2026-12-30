@@ -411,8 +411,9 @@ Check(invalidSignatureRejected, "component updater rejects an invalid manifest s
 var incompatibleManifest = MakeComponentManifest("0.2.0");
 var incompatibleSignature = Convert.ToBase64String(
     componentSigningKey.SignData(incompatibleManifest, System.Security.Cryptography.HashAlgorithmName.SHA256));
-using (var incompatibleHttp = new HttpClient(new QueueHttpMessageHandler(
-    new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new ByteArrayContent(incompatibleManifest) })))
+var incompatibleHandler = new QueueHttpMessageHandler(
+    new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new ByteArrayContent(incompatibleManifest) });
+using (var incompatibleHttp = new HttpClient(incompatibleHandler))
 {
     var incompatibleRejected = false;
     try
@@ -425,7 +426,7 @@ using (var incompatibleHttp = new HttpClient(new QueueHttpMessageHandler(
             P("incompatible-component-store"));
     }
     catch (InvalidDataException) { incompatibleRejected = true; }
-    Check(incompatibleRejected && incompatibleHttpHandlerRequests(incompatibleHttp) == 1,
+    Check(incompatibleRejected && incompatibleHandler.Requests == 1,
         "component updater rejects incompatible app versions before package download");
 }
 
