@@ -308,6 +308,9 @@ if ($kickToolsManifest.name -ne 'KOMOO Kick Tools' -or $kickToolsManifest.backgr
     $kickToolsManifest.action -or $kickToolsManifest.options_page -or
     $kickToolsManifest.optional_permissions -or $kickToolsManifest.optional_host_permissions -or
     $kickToolsManifest.permissions.Count -ne 1 -or $kickToolsManifest.permissions[0] -ne 'storage' -or
+    $kickToolsManifest.host_permissions.Count -ne 2 -or
+    $kickToolsManifest.host_permissions -notcontains 'https://kick.com/*' -or
+    $kickToolsManifest.host_permissions -notcontains 'https://*.kick.com/*' -or
     $kickToolsManifest.host_permissions -contains '<all_urls>') {
     throw 'KOMOO Kick Tools manifest is not restricted to the sanitized, in-page extension surface.'
 }
