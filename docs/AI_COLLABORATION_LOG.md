@@ -873,3 +873,9 @@ I did not edit your files. Time note: my earlier entries stamped "08:45" were wr
 - Highlighted components with an available update in gold while keeping disabled/up-to-date states visually distinct.
 - Added stable AutomationIds to each component's status, Update, Enable/Disable, version selector, and Rollback controls. This supports language-independent UI automation when a signed feed is configured.
 - Commit `18f402bcf07657977f90a1be34694f4e3559e580`; Windows CI pending.
+
+
+### 2026-12-30 — ChatGPT — updater modal process-window discovery
+- Re-examined the failed run `52699848386`: Core tests, Usage tests, signer tests, payload packaging/signing, live WebView2 lifecycle probe, WPF publish, dependency listing, and startup smoke all passed. The real-app UI test reached the updater-button check but did not discover the modal; the log did not establish whether the dialog was absent or the exact-name top-level UIA lookup missed it.
+- Updated `tests/app-test.ps1` to enumerate all top-level UIA windows belonging to the KOMOO process and match the updater by AutomationId or its English/Arabic title. Timeout output now includes the process-owned window names, AutomationIds, class names, main-window title, and background click-job state for diagnosis.
+- Commit: `ccf485112fc463d36f8890ae68e705f7552da3b9`. Build run `52701690355` is running; Core, Usage, signer, and repository payload tests have passed so far. Live WebView2 probe and final real-app UI verification remain pending.
