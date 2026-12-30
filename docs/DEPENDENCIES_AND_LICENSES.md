@@ -16,14 +16,16 @@ If code is copied from a reference, keep its copyright and MIT text here and in 
 ## Kick integration candidates reviewed (2026-12-30)
 | Candidate | License / compatibility | Status |
 |---|---|---|
-| Official Kick Public API | Official docs; OAuth 2.1 and documented REST/webhook surface | Preferred for documented operations; no package required |
-| KickLib 1.15.0 | MIT; .NET 8/9/10/11; ~981 KB package, broad transitive dependencies | Research reference only pending footprint audit; contains unofficial Pusher endpoints |
+| Official Kick Public API | Official docs; OAuth 2.1 and documented REST/webhook surface | Authoritative API, but token exchange requires client_secret; desktop use needs a trusted backend or user-supplied credentials; not suitable for anonymous guest chat by itself |
+| KickLib 1.16.1 | MIT; .NET 8/9/10/11; updated 2026-12-26; full package has several HTTP/JSON dependencies, no Puppeteer in its net10 dependency group | Prototype-only on `chatgpt/m4-kick-chat-client`; read-only public Pusher chat; measure publish size before merge |
 | KickNetLib 1.0.1 | MIT; .NET 8/9; low activity, webhook-oriented | Reference only; no direct guest read-chat transport |
+| KickLib.Client subproject | MIT; .NET 10; pinned upstream commit `ec6417211d053dd03cadfe16cb3af05049ab2aa0`; 52 source files, PusherClient 2.2.1 + logging/regex | Lightweight-source fallback if full KickLib publish footprint is unacceptable; requires preserving upstream MIT notice |
+| StreamChatOverlay | MIT; WPF/.NET 9; anonymous read-only Kick chat reference using KickLib 1.10.0 | Reference only; do not reuse its Twitch/overlay UI dependencies |
 | kick-js | MIT; TypeScript/Node; unofficial realtime chat | Protocol reference only; do not add Node runtime |
 | Kixo | MIT; Electron/React | Feature reference only; incompatible with lightweight WPF target |
 | Kick Logs | MIT; Go + ClickHouse + Docker | Data model reference only; too heavy for embedding |
 | KickFlow | License not verified | Feature reference only; no code reuse |
-See docs/KICK_INTEGRATION_RESEARCH.md for sources, limits, and recommendation. No new third-party Kick package has been adopted.
+See docs/KICK_INTEGRATION_RESEARCH.md for sources, limits, and recommendation. KickLib 1.16.1 is currently a branch-only prototype, not merged or released; compare its incremental publish size before adoption. Do not embed a shared Kick client_secret, scrape browser cookies, or add chat-send/moderation actions to the anonymous MVP.
 
 
 ## Download engine alternatives reviewed (2026-12-30)
