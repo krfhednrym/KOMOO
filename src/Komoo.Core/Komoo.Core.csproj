@@ -5,7 +5,4 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
-  <ItemGroup>
-    <PackageReference Include="PusherClient" Version="2.2.1" />
-  </ItemGroup>
 </Project>
