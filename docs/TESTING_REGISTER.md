@@ -424,3 +424,12 @@ This file is the project's durable source of truth for test evidence and feedbac
 - Scenarios: load enabled bilingual heading/subtitle content; disabled component falls back; overlong content falls back; existing shortcut reader and HomePage rendering compile.
 - Result: PENDING. Core test step is running; await full build and startup smoke.
 - Follow-up / status: later reparse-point metadata/pointer guards are at commit `56b04a07fdf98f9f82e94e07f772ddc31128f93f`, run 52691923850.
+
+ 
+### 2026-12-30 — Initial shortcuts release package and release workflow — PASS
+- Tester / reviewer: GitHub Actions Windows runner.
+- Environment / conditions: run 52691923850, branch `chatgpt/modular-updater-core`; included commit `1bd911441537a8a081f49cedf86f6ba2a2e3980a`.
+- Scenarios: Core updater tests, component signer tests, self-contained WPF publish, package listing, app startup smoke, artifact uploads. This run included the initial shortcuts JSON source, manifest draft, and release workflow package-build path.
+- Result: PASS. All Build steps completed successfully; Release job correctly skipped on the feature branch.
+- Evidence / source: GitHub Actions run 52691923850.
+- Follow-up / status: production signing is still disabled until the repository secret and matching pinned public key are configured. Latest UI byte/status persistence correction is in run 52692089700 and remains pending.
