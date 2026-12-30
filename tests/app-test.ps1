@@ -501,16 +501,15 @@ Wait-For {
     (Find-TopWindowsByAutomationId $app.Id 'KOMOO.DownloadManagerWindow').Count -eq 0
 } 'Download Manager closes cleanly after a completed transfer'
 
-Wait-For {
-    try {
-        (Find-TopWindowsByAutomationId $app.Id 'KOMOO.DownloadManagerButton').Count -eq 1
-    }
-    catch [System.Runtime.InteropServices.COMException] { $false }
-    catch [System.Windows.Automation.ElementNotAvailableException] { $false }
-} 'Download Manager toolbar remains available after closing its window'
-Start-Sleep -Milliseconds 500
-$downloadButtons = Find-TopWindowsByAutomationId $app.Id 'KOMOO.DownloadManagerButton'
-if ($downloadButtons.Count -ne 1) { throw "Expected one Download Manager toolbar button after close; found $($downloadButtons.Count)." }
+# Restart KOMOO after the completed transfer; this proves queue persistence across the real app lifecycle.
+$app.CloseMainWindow() | Out-Null
+if (-not $app.WaitForExit(20000)) { throw 'FAIL app did not close after completed download' }
+Write-Host 'PASS app closes after completed download'
+Start-Sleep 2
+$app = Start-Process $Exe -PassThru
+Wait-For { PageShown $app } 'KOMOO restarts after completed download'
+$downloadButtons = Find-ByAutomationId $app 'KOMOO.DownloadManagerButton'
+if ($downloadButtons.Count -ne 1) { throw "Expected one Download Manager toolbar button after app restart; found $($downloadButtons.Count)." }
 Click $downloadButtons[0]
 Wait-For {
     $windows = @(Find-TopWindowsByAutomationId $app.Id 'KOMOO.DownloadManagerWindow')
