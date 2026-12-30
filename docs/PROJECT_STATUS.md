@@ -6,7 +6,7 @@
 - Repository: `krfhednrym/KOMOO`; default branch: `main`.
 - `main` currently points to `3252fe71a3884908b5fb0d0f7a57fcfb889297ea`.
 - Latest public release is **v0.1.1** (published 2026-12-29). It includes a portable ZIP, Velopack Setup.exe, and full package assets. It predates today's integrated PR #23/#26 work.
-- The user manually tested v0.1.0 and v0.1.1 in prior conversations. Confirmed: app starts, general browsing and YouTube work, Arabic/English works, Home and data-folder selection work. The user reported Kick playback at 720p with about 1 GB RAM / 27–40% GPU / about 10% CPU on the tested system. This is not evidence that all planned features work.
+- The user manually tested v0.1.0 and v0.1.1 in prior conversations. Confirmed: app starts, general browsing and YouTube work, Arabic/English works, Home icon works, and the selected data folder on D: remains configured. User-reported issues from v0.1.1: the top Kick control opened Home instead of Kick, fullscreen did not fully cover the screen, and an update downloaded roughly 65 MB despite a much smaller delta asset being present. Kick playback at 720p was reported around 1 GB RAM / 27–40% GPU / about 10% CPU on the tested system. PR #23 includes fullscreen and Home/browser acceptance refinements, but those changes have not been user-tested yet. The Kick navigation mismatch and actual delta byte behavior still need explicit acceptance checks. This is not evidence that all planned features work.
 - The latest integrated candidate is **not in main and not released**. Do not describe PR #23/#26 as installed or released.
 
 ## 2. Current pull-request map
