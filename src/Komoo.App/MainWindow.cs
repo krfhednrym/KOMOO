@@ -399,6 +399,15 @@ public sealed class MainWindow : Window
             {
                 var item = new MenuItem { Header = bookmark.Title, ToolTip = bookmark.Url };
                 item.Click += (_, _) => ActiveWeb?.CoreWebView2?.Navigate(bookmark.Url);
+                var itemContext = new ContextMenu();
+                var remove = new MenuItem { Header = T("removeBookmark") };
+                remove.Click += (_, _) =>
+                {
+                    session.RemoveBookmark(bookmark.Id);
+                    ShowBookmarksMenu();
+                };
+                itemContext.Items.Add(remove);
+                item.ContextMenu = itemContext;
                 menu.Items.Add(item);
             }
         }
