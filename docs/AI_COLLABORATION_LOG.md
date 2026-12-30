@@ -1081,3 +1081,11 @@ I did not edit your files. Time note: my earlier entries stamped "08:45" were wr
 - Managed install detection moved to a focused `tests/managed-install-ui.ps1`: launch the Velopack root stub, resolve the real WPF process under `current\\KOMOO.exe`, open `KOMOO.UpdateWindow`, assert `KOMOO.CheckCoreUpdate` is enabled and `KOMOO.InstallManagedBuild` is hidden, then close the app. No background Start-Job observer is used.
 - `tests/velopack-msi-migration.ps1` now calls the focused script. Commits: `80beb27f291b72eac42ef42bed010c2926cb50c5`, `87af85772f54b9a44db7f8d6a68bc74723bae611`, `6d8a554311dd8cdc77e695b99ec045226f33302a`.
 - This supersedes the intermediate managed-mode Start-Job test logic; previous failures remain recorded as historical harness diagnostics. Exact-head CI pending.
+
+
+### 2026-12-30 09:18 Cairo — ChatGPT — Accidental default-branch file commit immediately reverted
+- Process incident: while creating `tests/managed-install-ui.ps1`, I omitted the optional `branch` argument to `create_file`, so GitHub wrote the helper to default branch rather than the PR #26 branch.
+- Immediate correction: deleted the file from `main` using its current blob SHA. Add commit `e9339b20d7e3c0cd319e32eee5b151850f8f9654`; delete commit `d56a706a23b65b2cec760bb70f8369c0a4c2c362`.
+- Verified no net tree change: the resulting `main` tree `df5bced9479cc5a1b980431fc0dc7854cad079bf` exactly matches the parent `b0402caeb6bbd72e3fc162930f0f5d38b1be5e7c` tree. The helper file is absent from main and was recreated correctly on PR #26 branch in commit `87af85772f54b9a44db7f8d6a68bc74723bae611`.
+- Main had already advanced from the earlier audit SHA `3252fe71...` to `b0402ca...` through a README-only update before this incident; current main HEAD is `d56a706...`.
+- No executable change remains on main from this incident. Be explicit with branch arguments on all future create_file operations.
