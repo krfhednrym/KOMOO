@@ -15,11 +15,17 @@ public static class DataFolder
             File.Delete(probe);
             return true;
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return false; }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException) { return false; }
     }
 
-    private static string Normalize(string path) =>
-        Path.TrimEndingDirectorySeparator(Path.GetFullPath(path)) + Path.DirectorySeparatorChar;
+    private static string Normalize(string path)
+    {
+        var fullPath = Path.GetFullPath(path);
+        var root = Path.GetPathRoot(fullPath);
+        if (string.Equals(fullPath, root, StringComparison.OrdinalIgnoreCase))
+            return fullPath;
+        return Path.TrimEndingDirectorySeparator(fullPath) + Path.DirectorySeparatorChar;
+    }
 
     private static bool IsInside(string child, string parent)
     {
@@ -28,9 +34,39 @@ public static class DataFolder
         return c.StartsWith(p, StringComparison.OrdinalIgnoreCase);
     }
 
-    public static bool CanMoveTo(string source, string target) =>
-        !IsInside(target, source) && !IsInside(source, target)
-        && IsUsable(target) && !Directory.EnumerateFileSystemEntries(target).Any();
+    public static bool CanMoveTo(string source, string target)
+    {
+        try
+        {
+            return !IsInside(target, source) && !IsInside(source, target)
+                && IsUsable(target) && !Directory.EnumerateFileSystemEntries(target).Any();
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        {
+            return false;
+        }
+    }
+
+    private static void EnsureNoReparsePoints(string root)
+    {
+        if ((File.GetAttributes(root) & FileAttributes.ReparsePoint) != 0)
+            throw new IOException("Data folders cannot be reparse points.");
+
+        var pending = new Stack<string>();
+        pending.Push(root);
+        while (pending.Count > 0)
+        {
+            var current = pending.Pop();
+            foreach (var entry in Directory.EnumerateFileSystemEntries(current))
+            {
+                var attributes = File.GetAttributes(entry);
+                if ((attributes & FileAttributes.ReparsePoint) != 0)
+                    throw new IOException("Data folders cannot contain reparse points: " + entry);
+                if ((attributes & FileAttributes.Directory) != 0)
+                    pending.Push(entry);
+            }
+        }
+    }
 
     private static string[] RelativeFiles(string root) =>
         Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories)
@@ -106,6 +142,8 @@ public static class DataFolder
             try
             {
                 var source = settings.DataFolder;
+                EnsureNoReparsePoints(source);
+                if (Directory.Exists(target)) EnsureNoReparsePoints(target);
                 if (IsInside(target, source) || IsInside(source, target))
                     throw new IOException("Source and target cannot contain one another.");
 
@@ -136,7 +174,7 @@ public static class DataFolder
                 settings.PendingDataFolder = null;
                 store.Save(settings);
             }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
             {
                 moveFailed = true;
                 if (staging is not null && Directory.Exists(staging))
