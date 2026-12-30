@@ -90,3 +90,12 @@ Source availability and license of Mo'Kick, Kick Augmenter and Kick Monitor: **n
 - PR #16 merged as a131ac2d48dc84e48d6e80cf7475b737c0769899.
 - Reusable bilingual read-only WPF panel is in `src/Komoo.App/Controls/KickChatPanel.cs`; bounded/batched UI updates and theme integration included.
 - Build run 52660294392 passed; +9,559 bytes to artifact. Not yet placed in MainWindow or visually tested; Claude owns host integration.
+
+
+## Kick Augmenter clarification and implementation scope — 2026-12-30
+- The intended browser add-on reference is **Kick Augmenter** (Chrome Web Store, approx. 1.78 MiB at version 0.0.39), not WesUtil. The user explicitly does not want a separate Kick Chat feature/window or a second chat implementation.
+- The user wants selected Kick Augmenter capabilities integrated into KOMOO's existing browser/player, not the extension copied wholesale. Priority is Kick Monitor (surface gift/daily-reward/drop popups; optional user-controlled claim behavior), local VOD position/resume, and per-channel quality/volume memory. Other player/chat conveniences are later and must not duplicate Kick's native chat.
+- Kick Augmenter is currently a functional reference only. Its store privacy disclosure includes authentication information, location, user activity, personally identifiable information, and website content. No package/code is being redistributed until exact license/source and privacy behavior are verified.
+- PR #32 removes the separate Kick Chat window and adds the first-party local playback-memory bridge. It currently stores per-channel volume and per-VOD position/playback rate in the KOMOO data folder; quality selection memory and reward-popup monitoring are not yet implemented.
+- Current PR #32 head d0aadee8770ba8b5d84354c77d99c0016a26fa9c; Windows Build, Real app, and Download engine checks are queued/in progress. No release or user-PC validation.
+- Detailed scope and safety criteria: docs/KICK_EXTENSION_INTEGRATION.md.
