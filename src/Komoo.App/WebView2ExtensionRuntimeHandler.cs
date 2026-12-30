@@ -9,7 +9,7 @@ namespace Komoo.App;
 /// Applies the signed "adblock" component to the shared WebView2 profile.
 /// Version directories are immutable because WebView2 loads the extension from its source path.
 /// </summary>
-internal sealed class WebView2ExtensionRuntimeHandler(
+public sealed class WebView2ExtensionRuntimeHandler(
     CoreWebView2Profile profile,
     string componentId,
     string expectedExtensionName) : IComponentRuntimeHandler
