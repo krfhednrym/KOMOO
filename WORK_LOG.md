@@ -46,3 +46,11 @@
 - PR #8: transient IO/permission failures in BrowserStateStore.Load now propagate instead of returning an empty state; malformed JSON is backed up before recovery; added a reusable BrowserTabStrip WPF control and persisted pin/protect methods with tests. Latest commit 63ef3e8991fe69356c8406eecb1848c1f47bab71.
 - CI: PR #7 run 52651126348 passed completely; PR #8 run 52651328320 passed completely; PR #6 runs 52651401018 and 52651407143 had passed core tests and publish/package steps, with startup smoke still running at last check.
 - No user-PC testing and no release. Next: finish PR #6 CI and wire the tab-strip control/session manager into MainWindow after reconciling the fullscreen changes.
+
+
+## 2026-12-30 — Integrated browser batch in PR #8
+- Consolidated PR #6 fullscreen, PR #7 migration safety, PR #9 update diagnostics, and PR #8 browser state/tab work into the single branch chatgpt/m3-browser-state-core.
+- Integrated MainWindow now hosts multiple lazy-created WebView2 tabs, restores the saved active tab, updates tab URL/title/history, supports tab create/select/close/pin/protect, and exposes bookmark add/open/remove.
+- Navigation chrome and tab strip hide together in fullscreen and reveal at the screen top edge. The selected fullscreen mode is preserved when a page requests video fullscreen.
+- Data-folder cancellation/failure handling and updater delta diagnostics are included.
+- Latest integrated head 5f9e0e9ee16ee5c464bace9e2b1c2d796ddc921f; Windows CI run 52652064092 pending. No user-PC test and no release.
