@@ -12,6 +12,10 @@ $privatePem = $env:KOMOO_COMPONENT_SIGNING_PRIVATE_KEY_PEM
 if ([string]::IsNullOrWhiteSpace($privatePem)) {
     throw 'KOMOO_COMPONENT_SIGNING_PRIVATE_KEY_PEM is not configured. No unsigned manifest was produced.'
 }
+$expectedPublicPem = $env:KOMOO_COMPONENT_EXPECTED_PUBLIC_KEY_PEM
+if ([string]::IsNullOrWhiteSpace($expectedPublicPem)) {
+    throw 'The application pinned public key was not supplied to the signer. No manifest was produced.'
+}
 if ($Repository -notmatch '^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$' -or $ReleaseTag -notmatch '^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$') {
     throw 'Repository or release tag is invalid.'
 }
@@ -107,12 +111,22 @@ $bytes = [System.Text.UTF8Encoding]::new($false).GetBytes($json)
 [System.IO.Directory]::CreateDirectory($OutputDirectory) | Out-Null
 
 $ecdsa = [System.Security.Cryptography.ECDsa]::Create()
+$expectedKey = [System.Security.Cryptography.ECDsa]::Create()
 try {
     $ecdsa.ImportFromPem($privatePem)
+    $expectedKey.ImportFromPem($expectedPublicPem)
+    $derivedPublic = $ecdsa.ExportSubjectPublicKeyInfo()
+    $pinnedPublic = $expectedKey.ExportSubjectPublicKeyInfo()
+    if (-not [System.Security.Cryptography.CryptographicOperations]::FixedTimeEquals($derivedPublic, $pinnedPublic)) {
+        throw 'The signing private key does not match the public key pinned in the application. No manifest was produced.'
+    }
     $signature = $ecdsa.SignData($bytes, [System.Security.Cryptography.HashAlgorithmName]::SHA256)
     [System.IO.File]::WriteAllBytes((Join-Path $OutputDirectory 'manifest.json'), $bytes)
     [System.IO.File]::WriteAllText((Join-Path $OutputDirectory 'manifest.sig'), [Convert]::ToBase64String($signature), [System.Text.UTF8Encoding]::new($false))
 }
-finally { $ecdsa.Dispose() }
+finally {
+    $ecdsa.Dispose()
+    $expectedKey.Dispose()
+}
 
 Write-Host "Signed manifest created for $($components.Count) component(s). Private key material was not written to disk."
