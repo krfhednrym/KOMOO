@@ -837,3 +837,10 @@ PR #17 initial Windows CI attempt — compile failure
 - Fix: compare normalized key paths with OrdinalIgnoreCase, create both files with CreateNew to prevent overwrites/path races, apply the private-key ACL before writing the public file, and remove partial key files on any failure.
 - Regression tests added in `59ba203271ff38a669db10ad6a9a1ad7ca4fadc9`: generate and verify a matching ECDSA pair; reject a case-only path collision without leaving files.
 - CI: Build `52704942962`, Real app `52704942969`; pending.
+
+
+### 2026-12-30 — Signing key generator hardening — FULL CI PASS
+- Build #623, run ID `52704942962`, completed SUCCESS on key-generator hardening and regression tests.
+- Passed: Core tests; Usage tests; manifest signing tests (including ECDSA key-pair generation and case-insensitive path-collision rejection); component package/signing tests; live WebView2 uBOL lifecycle probe; self-contained WPF publish; package listing; startup smoke; real-app navigation/updater modal UI; artifact uploads.
+- Real app test #95, run ID `52704942969`, completed SUCCESS: publish, browser/tab/restart checks, updater modal opening, all required Core/Components controls, populated status, and modal close.
+- Result: FULL CI PASS for the current functional/security changes. PR #20 remains open/unmerged. Production signing secret + matching pinned public key, signed production feed, and real older-installed-app network-byte acceptance are still outstanding.
