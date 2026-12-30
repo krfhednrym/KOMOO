@@ -361,3 +361,12 @@ This file is the project's durable source of truth for test evidence and feedbac
 - Result: PASS — Feature core run `52838453622` and Build run `52838453637` passed on exact test commit `d0cabb3349b47110476bdedd1566f117942800e4`. Real App run `52838446888` passed on source-fix commit `33ca59ce7e26a037dca18801f919254f9bd4b65f`.
 - Findings / defects: the parser's regular expression allowed hours up to 999, but the `TimeSpan(days,hours,...)` constructor rejected hour values greater than 23. This caused valid long-form subtitles to throw at runtime. Replaced the constructor with checked tick arithmetic and added a 30-hour SRT round-trip regression test.
 - Follow-up / status: PR #34 now includes current `main` as its second merge parent in commit `e771369ef8e4f4423daf62d68f9811d282a4fe95`; GitHub reports mergeable/clean. CI for that merge commit is still running. No merge into main, UI integration, release, or user-PC validation is claimed.
+
+
+### 2026-12-30 — PR #34 merge-base reconciliation — exact merge-commit CI
+- Tester: GitHub Actions Windows runners.
+- Environment / conditions: merge commit `e771369ef8e4f4423daf62d68f9811d282a4fe95`, with current main as second parent and the PR #34 feature branch as first parent.
+- Scenario: rerun the feature-core tests, full Windows build/publish, and real-app acceptance after reconciling the branch with current main.
+- Result: PASS — Feature core run `52838753784`, Real App run `52838753790`, and Build run `52838755544` all passed on the exact merge commit.
+- Findings / defects: merge-base reconciliation preserved the PR #34 PasswordVault and subtitle changes plus the main-only PR #37 test record. GitHub reports PR #34 mergeable/clean after the merge commit.
+- Follow-up / status: PR #34 remains unmerged because PasswordVault and SubtitleFile are not yet integrated into user-facing UI and require separate product/security review. No release or user-PC acceptance is claimed.
