@@ -1022,3 +1022,10 @@ I did not edit your files. Time note: my earlier entries stamped "08:45" were wr
 - Files: `src/Komoo.App/KickPlaybackMemory.cs`, `src/Komoo.App/MainWindow.cs`, `tests/app-test.ps1`, `docs/KICK_EXTENSION_INTEGRATION.md`, `docs/FEATURE_MATRIX.md`, `KNOWN_ISSUES.md`, `NEXT_STEPS.md`, `CHECKPOINT.md`, `docs/TESTING_REGISTER.md`.
 - Not tested: actual Kick page DOM/runtime on Windows, restore correctness on real VOD, quality selection, gift/reward popup monitoring, full actual download transfer from UI, signed component feed and installed-old-build update/rollback. No user-PC validation.
 - Next: review exact-head CI, fix failures, add proper persistence/restore tests, continue Kick Monitor and downloader integration. No merge/release until all integrated checks pass; do not ask the user to test a partial build.
+
+
+### 2026-12-30 — ChatGPT — active-tab Kick Monitor safety
+- Changed `src/Komoo.App/MainWindow.cs`: central `UpdateKickMonitorForTabs()` propagates the saved setting and gates monitoring to `_activeTabId`; invoked on tab activation and preference toggle. Navigation completion also respects active-tab state.
+- Changed `tests/app-test.ps1`: added static acceptance assertion for active-tab gating.
+- Commit sequence on PR #32 branch: `2bede59d90420866d71c8345d5792e3963f65487`, `3f109ea8dca20c0ae5cf9451fc5d2c629634e98b`.
+- Validation pending exact-head CI; no release or live Kick validation claimed.
