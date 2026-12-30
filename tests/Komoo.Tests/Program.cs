@@ -13,8 +13,10 @@ var defaultSettings = new AppSettings();
 Check(defaultSettings.MemorySaverEnabled && defaultSettings.MemorySaverIdleMinutes == 15,
     "memory saver is enabled by default with a conservative 15-minute idle threshold");
 Check(defaultSettings.KickMonitorEnabled, "Kick Monitor is enabled by default");
-store.Save(new AppSettings { Language = "en", KickMonitorEnabled = false });
-Check(store.Load().Language == "en" && !store.Load().KickMonitorEnabled, "Kick Monitor preference round-trips");
+Check(defaultSettings.KickEnhancerEnabled, "KOMOO Kick Tools is enabled by default");
+store.Save(new AppSettings { Language = "en", KickMonitorEnabled = false, KickEnhancerEnabled = false });
+Check(store.Load().Language == "en" && !store.Load().KickMonitorEnabled
+    && !store.Load().KickEnhancerEnabled, "Kick Monitor and Kick Tools preferences round-trip");
 File.WriteAllText(P("cfg/settings.json"), "{broken");
 Check(store.Load().Language == "ar" && File.Exists(P("cfg/settings.json.broken")), "broken settings are kept aside");
 
