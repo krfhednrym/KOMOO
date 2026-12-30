@@ -18,8 +18,8 @@ if ($kickScript -notmatch 'chrome\.webview\.postMessage' -or $kickScript -notmat
 if ($kickScript -match 'document\.cookie|fetch\s*\(') {
     throw 'Kick playback-memory script must not read cookies or make network requests.'
 }
-if ($kickScript -notmatch 'komoo_kick_quality_v1:' -or $kickScript -notmatch 'stream_quality'
-    -or $kickScript -notmatch 'menuitemradio' -or $kickScript -notmatch 'event\.isTrusted') {
+if ($kickScript -notmatch 'komoo_kick_quality_v1:' -or $kickScript -notmatch 'stream_quality' -or
+    $kickScript -notmatch 'menuitemradio' -or $kickScript -notmatch 'event\.isTrusted') {
     throw 'Kick quality memory must use a KOMOO-namespaced preference, Kick native quality key, and trusted user menu selections.'
 }
 $node = Get-Command node -ErrorAction Stop
