@@ -548,3 +548,9 @@ My suggestion (not user-approved): page video fullscreen should use the mode the
 - Runtime adapter contract in `Komoo.Core.Updates.ComponentUpdateManager`: `GetComponentState(root, "adblock")` returns installed/active version and enabled state; `GetActiveComponentDirectory(root, "adblock")` returns the extracted content directory only when enabled, and returns null when disabled or not installed. Do not load from a hard-coded C: folder or duplicate the component files.
 - Claude may implement the independent `AdBlock.cs` / `ExtensionFiles.cs` adapter against this contract and test the WebView2 profile behavior in his branch. ChatGPT retains MainWindow host integration until the updater batch is reviewed/merged; no overlapping MainWindow edits.
 - Important runtime requirement: Disable must remove/turn off the active WebView2 extension in the running profile (or safely recreate the profile if WebView2 cannot unload it); merely hiding its UI state is insufficient. Confirm the actual WebView2 API behavior in the adapter tests before claiming true runtime disable.
+
+ 
+### 2026-12-30 — ChatGPT — independent review comments on Claude PRs #10 and #12
+- Rechecked current PR heads and CI: PR #10 head `bcb733c3b451e004ea22d630da27c674bcf746af` passed full Build run `52689757170`; PR #12 head `d03bde1504312152ce30ca5ac5353dc699988463` passed dedicated aria2 workflow `52689823676` and full Build `52689823741`.
+- Posted COMMENT reviews (not approvals) to #10 and #12. #10 follow-up: validate date keys/non-negative persisted byte values and prevent long overflow in recording/aggregation/HLS estimates. #12 follow-up: handle more Process.Start/Kill failures, define safe recovery for partial files missing aria2 control files, and harden Windows reserved filename validation.
+- These PRs remain open; do not merge solely on green CI until the review findings are addressed or consciously deferred with evidence.
