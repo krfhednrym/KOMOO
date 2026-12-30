@@ -246,6 +246,15 @@ if ($aria2ExitCode -ne 0 -or $aria2Version.Trim() -ne 'aria2 version 1.37.0') {
     throw "Bundled aria2 runtime version check failed (exit $aria2ExitCode): $aria2Version"
 }
 Write-Host 'PASS bundled aria2 1.37.0 runtime starts'
+$aria2Source = Join-Path (Split-Path -Parent $Exe) 'tools\aria2-1.37.0-source.tar.gz'
+if (-not (Test-Path -LiteralPath $aria2Source -PathType Leaf)) {
+    throw 'Corresponding aria2 1.37.0 source archive is missing from the distribution.'
+}
+$sourceHash = (Get-FileHash -LiteralPath $aria2Source -Algorithm SHA256).Hash.ToLowerInvariant()
+if ($sourceHash -ne '8e7021c6d5e8f8240c9cc19482e0c8589540836747744724d86bf8af5a21f0e8') {
+    throw "Corresponding aria2 source archive hash mismatch: $sourceHash"
+}
+Write-Host 'PASS corresponding aria2 source archive is bundled and verified'
 $downloadButtons = Find-ByAutomationId $app 'KOMOO.DownloadManagerButton'
 if ($downloadButtons.Count -ne 1 -or -not $downloadButtons[0].Current.IsEnabled) {
     throw "Expected one enabled Download Manager toolbar button; found $($downloadButtons.Count)."
