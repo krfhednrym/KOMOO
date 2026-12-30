@@ -301,7 +301,7 @@ public sealed class MainWindow : Window
                 await web.EnsureCoreWebView2Async(_webEnvironment);
                 ConfigureWebView(web, tab);
                 if (string.Equals(tab.Url, "about:blank", StringComparison.OrdinalIgnoreCase))
-                    web.NavigateToString(HomePage.Build(_settings.Language));
+                    web.NavigateToString(HomePage.Build(_settings.Language, _settings.HomeShortcuts));
                 else
                     web.CoreWebView2.Navigate(tab.Url);
             }
@@ -572,7 +572,7 @@ public sealed class MainWindow : Window
             var currentTab = session.State.Tabs.FirstOrDefault(item => item.Id == tabId);
             if (currentTab is null) return;
 
-            var currentThreshold = TimeSpan.FromMinutes(Math.Clamp(_settings.MemorySaverIdleMinutes, 5, 60));
+            var currentThreshold = TimeSpan.FromMinutes(15);
             var downloadActiveNow = false;
             if (_activeDownloads.TryGetValue(tabId, out var currentDownloads))
             {
@@ -664,49 +664,6 @@ public sealed class MainWindow : Window
         manager.ShowDialog();
         _store.Save(_settings);
         if (_showingHome) NavigateHome();
-    }
-
-    private void ShowBookmarksMenu()
-    {
-        var session = _browserSession;
-        if (session is null) return;
-        var menu = new ContextMenu();
-        var core = ActiveWeb?.CoreWebView2;
-        if (core is not null && Uri.TryCreate(core.Source, UriKind.Absolute, out var current)
-            && (current.Scheme == Uri.UriSchemeHttp || current.Scheme == Uri.UriSchemeHttps))
-        {
-            var add = new MenuItem { Header = T("addBookmark") };
-            add.Click += (_, _) =>
-            {
-                var title = string.IsNullOrWhiteSpace(core.DocumentTitle) ? core.Source : core.DocumentTitle;
-                if (!session.AddBookmark(core.Source, title))
-                    MessageBox.Show(this, T("alreadyBookmarked"), "KOMOO");
-            };
-            menu.Items.Add(add);
-        }
-        if (session.State.Bookmarks.Count > 0)
-        {
-            if (menu.Items.Count > 0) menu.Items.Add(new Separator());
-            foreach (var bookmark in session.State.Bookmarks)
-            {
-                var item = new MenuItem { Header = bookmark.Title, ToolTip = bookmark.Url };
-                item.Click += (_, _) => ActiveWeb?.CoreWebView2?.Navigate(bookmark.Url);
-                var itemContext = new ContextMenu();
-                var remove = new MenuItem { Header = T("removeBookmark") };
-                remove.Click += (_, _) =>
-                {
-                    session.RemoveBookmark(bookmark.Id);
-                    ShowBookmarksMenu();
-                };
-                itemContext.Items.Add(remove);
-                item.ContextMenu = itemContext;
-                menu.Items.Add(item);
-            }
-        }
-        if (menu.Items.Count == 0)
-            menu.Items.Add(new MenuItem { Header = T("noBookmarks"), IsEnabled = false });
-        menu.PlacementTarget = _bookmarks;
-        menu.IsOpen = true;
     }
 
     private void ChooseDataFolder()
