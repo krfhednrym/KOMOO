@@ -140,9 +140,7 @@ public sealed class MainWindow : Window
         _data.Click += (_, _) => ChooseDataFolder();
         _cancelMove.Click += (_, _) =>
         {
-            if (string.IsNullOrWhiteSpace(_settings.PendingDataFolder)) return;
-            _settings.PendingDataFolder = null;
-            _store.Save(_settings);
+            if (!DataFolder.CancelPendingMove(_store, _settings)) return;
             _cancelMove.Visibility = Visibility.Collapsed;
             MessageBox.Show(this, T("moveCanceled"), "KOMOO");
         };
@@ -201,7 +199,10 @@ public sealed class MainWindow : Window
 
     private async Task StartAsync()
     {
-        if (_moveFailed) MessageBox.Show(this, T("moveFailed"), "KOMOO");
+        if (_moveFailed)
+            MessageBox.Show(this,
+                T("moveFailed") + "\n" + _settings.LastFailedDataFolder + "\n" + _settings.LastDataFolderMoveError,
+                "KOMOO");
         if (_usingFallback) MessageBox.Show(this, T("fallback") + "\n" + _dataFolder, "KOMOO");
         try
         {
@@ -427,6 +428,8 @@ public sealed class MainWindow : Window
             return;
         }
         _settings.PendingDataFolder = dialog.FolderName;
+        _settings.LastFailedDataFolder = null;
+        _settings.LastDataFolderMoveError = null;
         _store.Save(_settings);
         _cancelMove.Visibility = Visibility.Visible;
         MessageBox.Show(this, T("restartToMove"), "KOMOO");
