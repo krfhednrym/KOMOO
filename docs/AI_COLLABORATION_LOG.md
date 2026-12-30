@@ -573,3 +573,6 @@ My suggestion (not user-approved): page video fullscreen should use the mode the
 - Bounded manifest signature/public-key input before any network request and added reparse-point guards for component roots, version folders, active pointers, metadata, and content folders.
 - The signature size guard/reparse-point implementation test run 52691614704 had Core tests, signer test, WPF publish and package listing pass; app startup smoke was still running at last poll.
 - Home page content test head `858e887f7bb5d2a2de6701e09ddacd43d3f17aea` is in run `52691871193`; additional metadata/pointer reparse guards at `56b04a07fdf98f9f82e94e07f772ddc31128f93f` are in run `52691923850`. Await full Windows Build before marking these latest changes passed.
+
+ 
+- Posted the same WebView2 lifecycle contract as a top-level comment on PR #17 (comment ID 8211871853) so Claude can see it without relying on a new main-branch commit.
