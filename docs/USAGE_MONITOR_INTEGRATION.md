@@ -2,7 +2,7 @@
 
 ## Status
 
-Claude's PR #10 adds the core UsageLedger and HLS quality estimator, but the core is not yet wired into the browser. This document defines the safe integration path for the current multi-WebView2 MainWindow. Do not claim per-site usage is live until the tracker is attached to every tab and verified against a controlled local HTTP server.
+PR #32 now wires the UsageLedger to every WebView2 tab through a bounded per-tab Network-domain tracker and adds a bilingual Network Usage Monitor window. The monitor reports session, today, 7-day, 30-day, lifetime, and top-host totals; it excludes cached/service-worker responses and stores host names only. The Core tracker has unit tests for per-tab request-ID isolation, cache exclusion, failure cleanup, and tab-close cleanup. Exact-head Windows build and real-app UI validation are pending. Controlled local HTTP transfer verification is still required before calling the measurement fully accepted.
 
 ## WebView2 telemetry surface
 
