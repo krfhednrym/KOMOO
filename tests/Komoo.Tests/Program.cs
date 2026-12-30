@@ -213,9 +213,10 @@ Check(session.AddBookmark("https://example.org/docs", "Docs", "Work")
 var savedBookmark = session.State.Bookmarks.Single();
 Check(session.RemoveBookmark(savedBookmark.Id) && session.State.Bookmarks.Count == 0,
     "bookmarks can be removed");
+var secondTabLastUseBeforeClose = secondTab.LastActiveUtc;
 Check(session.CloseTab(firstTab.Id) && session.State.Tabs.Count == 1
-    && session.State.ActiveTabIndex == 0,
-    "closing the active tab keeps a valid selected tab");
+    && session.State.ActiveTabIndex == 0 && secondTab.LastActiveUtc > secondTabLastUseBeforeClose,
+    "closing the active tab selects the next tab and refreshes its activity timestamp");
 Check(session.CloseTab(secondTab.Id) && session.State.Tabs.Count == 1
     && session.State.Tabs[0].Url == "about:blank",
     "closing the final tab creates a safe new tab");
