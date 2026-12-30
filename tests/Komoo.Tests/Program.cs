@@ -174,6 +174,10 @@ Check(!MemorySaverPolicy.ShouldSuspend(idleTab, Guid.NewGuid(), now, TimeSpan.Fr
     new TabRuntimeActivity { IsAudible = true }), "memory saver protects audible tabs");
 Check(!MemorySaverPolicy.ShouldSuspend(idleTab, Guid.NewGuid(), now, TimeSpan.FromMinutes(10),
     new TabRuntimeActivity { HasActiveDownload = true }), "memory saver protects active downloads");
+idleTab.MemorySaverEnabled = false;
+Check(!MemorySaverPolicy.ShouldSuspend(idleTab, Guid.NewGuid(), now, TimeSpan.FromMinutes(1), noActivity),
+    "memory saver respects a tab-level opt-out");
+idleTab.MemorySaverEnabled = true;
 
 var sessionStore = new BrowserStateStore(P("browser/session.json"));
 var session = new BrowserSessionManager(sessionStore);
@@ -195,6 +199,9 @@ Check(session.SelectTab(secondTab.Id), "switching back to the second tab succeed
 Check(session.UpdateTab(secondTab!.Id, "https://example.org/docs", "Docs"),
     "tab navigation updates its saved URL and title");
 
+Check(session.SetMemorySaverEnabled(secondTab.Id, false)
+    && !session.State.Tabs.Single(t => t.Id == secondTab.Id).MemorySaverEnabled,
+    "per-tab memory saver preference is persisted");
 Check(session.SetPinned(secondTab.Id, true) && session.State.Tabs.Single(t => t.Id == secondTab.Id).IsPinned,
     "pin state is persisted for a tab");
 Check(session.SetProtected(secondTab.Id, true) && session.State.Tabs.Single(t => t.Id == secondTab.Id).IsProtected,
