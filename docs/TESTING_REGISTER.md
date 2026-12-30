@@ -31,3 +31,40 @@ This file is the project's durable source of truth for test evidence and feedbac
 11. Keep pending work isolated: do not overwrite or assume success for an unverified change. Use a separate branch/PR or another independent task when needed. If the next task depends on the pending result, choose a different independent task instead of waiting idle.
 12. When a result arrives—from the user, CI, ChatGPT, Claude, or another AI/model—review and record it promptly, fix or incorporate feedback, and update the plan. A pending user test is not a reason to pause unrelated development.
 13. Never claim a pending feature passed. Record the exact commit/build and keep implemented, built, CI-tested, and user-verified states distinct.
+
+
+### 2026-12-30 — PR #7 data-folder migration recovery — CI retest
+- Tester / reviewer: GitHub Actions Windows runner.
+- Environment / conditions: Windows-latest; .NET 10; PR head `c1ae4dbf34cd08be2a4d3fd923e32bb52d099ce8`.
+- Scenario: core tests, including persisted pending move retry, post-promotion restart recovery, and mismatched destination preservation.
+- Result: PASS (run 52643146433 and pull-request run 52643153276 succeeded).
+- Evidence / source: GitHub Actions Build run #35 / corresponding PR check.
+- Findings / defects: The preceding head `4e24b1bb4f13481b79003fc0d95fa2ffc78161e5` failed because the test expected a pending move to be persisted without first calling `SettingsStore.Save`; the production UI already saves the user's pending request before restart.
+- Follow-up / status: Corrected the test to persist the request before calling `Resolve`. The original failure is retained here; PR #7 still requires final review/mergeability review. No user-PC test.
+
+### 2026-12-30 — PR #6 fullscreen — follow-up fix validation
+- Tester / reviewer: GitHub Actions Windows runner; ChatGPT code review.
+- Environment / conditions: Windows-latest; PR head `c056caffb20bc65e7230ba4fcc8e16ab3bed0180`.
+- Scenario: Build, tests, and app startup smoke test after changing immersive bounds and differentiating toolbar icons.
+- Result: PENDING.
+- Evidence / source: GitHub Actions run 52643423890 in progress.
+- Findings / defects: Original PR head `5f49ed73fecbe39e116eb18c4e5865cfdf1ec16d` passed run 52642104060. Code review found identical icons and a risk that borderless maximized WPF still respects the work area, leaving taskbar visible; follow-up now uses primary-screen bounds in immersive mode and saves/restores window bounds.
+- Follow-up / status: Await CI; actual taskbar/video behavior remains unverified on the user's PC.
+
+### 2026-12-30 — PR #8 M3 browser-state and memory-saver foundation
+- Tester / reviewer: GitHub Actions Windows runner.
+- Environment / conditions: Windows-latest; PR head `f04719306b99b922e2bdce58a661cfe2885ceba0`.
+- Scenario: Browser state persistence/validation, corrupt-file backup, active-tab bounds, and memory-saver exclusion rules.
+- Result: PENDING.
+- Evidence / source: GitHub Actions runs 52643290035, 52643314058 and earlier commit checks are in progress.
+- Findings / defects: Not yet known.
+- Follow-up / status: Await CI; visible tab UI, runtime media detection, and actual suspension are not implemented in this PR. Not tested on user's PC.
+
+### 2026-12-30 — PR #9 updater diagnostics
+- Tester / reviewer: GitHub Actions Windows runner.
+- Environment / conditions: Windows-latest; PR head `cd019f7bd1ee02cbd3e4ac69820052ad425c6b86`.
+- Scenario: Build and tests for Velopack update-plan and download diagnostics.
+- Result: PENDING.
+- Evidence / source: GitHub Actions runs 52643384097 and 52643398603 in progress.
+- Findings / defects: Not yet known.
+- Follow-up / status: Await CI. Runtime delta/fallback behavior still requires a later installed-release update test; diagnostics do not force delta use. Not tested on user's PC.
