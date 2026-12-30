@@ -492,3 +492,11 @@ My suggestion (not user-approved): page video fullscreen should use the mode the
 - Recent open-PR inspection found no active Claude PR or branch touching `src/Komoo.App/MainWindow.cs` or `HomePage.cs`; open Claude PRs are limited to Usage, ad-block probe, and downloader files.
 - To avoid leaving the updater as a Core-only prototype, ChatGPT now owns `src/Komoo.App/MainWindow.cs`, new `src/Komoo.App/ComponentUpdatesWindow.cs`, and new `src/Komoo.App/ComponentUpdateConfiguration.cs` on this branch for the Update menu integration. No edits will be made to Claude-owned Usage/Downloads/ad-block probe files.
 - Integration will keep Velopack as the separate Core Update action and add per-component check/update/disable/re-enable/rollback/version-history UI. Production component checking will remain explicitly unavailable until the repository signing secret and matching pinned public key/feed are configured; no unsigned fallback or fake status.
+
+ 
+### 2026-12-30 — ChatGPT — per-component update API tests passed
+- Windows Build run `52689412329` passed the full pipeline: Core tests, PowerShell signer tests, self-contained WPF publish, package listing, startup smoke, and artifact uploads.
+- The new tests prove signed manifest check reports available versions and release notes without downloading ZIP payloads, and `ApplyComponentAsync` downloads/activates only the selected component from a manifest containing multiple components.
+- Began host integration after checking open PR ownership: added `ComponentUpdatesWindow` and fail-closed `ComponentUpdateConfiguration`; MainWindow's Update button now opens a single window with separate Core Update and Components/Add-ons sections. The component UI supports check, per-component update, disable/re-enable, version history/release notes, and compatible rollback.
+- Core updates remain on Velopack; component updates use the signed manifest manager. If no pinned production public key/feed is configured, the component area explicitly reports that it is unavailable rather than silently trusting an unsigned feed.
+- MainWindow integration and new WPF UI are being validated by Windows Build run `52689686795` (and follow-up hardening run `52689742672`). No user-testable release is claimed.
