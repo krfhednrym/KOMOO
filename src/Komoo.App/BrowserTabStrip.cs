@@ -62,7 +62,8 @@ public sealed class BrowserTabStrip : UserControl
 
             var select = new Button
             {
-                Content = string.IsNullOrWhiteSpace(tab.Title) ? (arabic ? "علامة جديدة" : "New tab") : tab.Title,
+                Content = (tab.IsSuspended ? "⏸ " : "")
+                    + (string.IsNullOrWhiteSpace(tab.Title) ? (arabic ? "علامة جديدة" : "New tab") : tab.Title),
                 Tag = tab.Id,
                 MinWidth = 86,
                 MaxWidth = 190,
@@ -71,7 +72,9 @@ public sealed class BrowserTabStrip : UserControl
                 BorderThickness = new Thickness(0),
                 Background = Brushes.Transparent,
                 Foreground = selected ? SystemColors.HighlightTextBrush : SystemColors.ControlTextBrush,
-                ToolTip = tab.Url
+                ToolTip = tab.IsSuspended
+                    ? (arabic ? "علامة معلّقة؛ سيتم تحميلها عند فتحها" : "Sleeping tab; it reloads when selected")
+                    : tab.Url
             };
             select.Click += (_, _) => TabSelectionRequested?.Invoke(tab.Id);
             group.Children.Add(select);
