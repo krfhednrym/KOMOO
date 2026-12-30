@@ -231,3 +231,5 @@ jobs:
           $assets += (Resolve-Path 'release/components/signed/manifest.json').Path
           $assets += (Resolve-Path 'release/components/signed/manifest.sig').Path
           gh release upload components @assets --clobber
+
+# Re-run the full managed MSI migration acceptance after runtime payload parity fix.
