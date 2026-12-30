@@ -45,7 +45,7 @@ Check(Throws<VaultLockedException>(() => PasswordVault.Unlock(nullEntryPath, Mas
     "authenticated vault with a null credential entry is rejected");
 var invalidOriginPath = Path.Combine(root, "invalid-origin.bin");
 WriteAuthenticatedVault(invalidOriginPath, testSalt, testKey,
-    "[{\\"Id\\":\\"11111111-1111-1111-1111-111111111111\\",\\"Origin\\":\\"https://kick.com.evil.net/\\",\\"Username\\":\\"u\\",\\"Password\\":\\"p\\",\\"Notes\\":\\"\\",\\"UpdatedUtc\\":\\"2026-12-30T20:00:00Z\\"}]");
+    """[{"Id":"11111111-1111-1111-1111-111111111111","Origin":"https://kick.com.evil.net/","Username":"u","Password":"p","Notes":"","UpdatedUtc":"2026-12-30T20:00:00Z"}]""");
 Check(Throws<VaultLockedException>(() => PasswordVault.Unlock(invalidOriginPath, Master)),
     "authenticated vault with a non-canonical origin is rejected");
 System.Security.Cryptography.CryptographicOperations.ZeroMemory(testKey);
