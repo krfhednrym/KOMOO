@@ -453,7 +453,7 @@ public sealed class MainWindow : Window
                 .WaitAsync(TimeSpan.FromSeconds(2));
             playingMedia = string.Equals(result.Trim(), "true", StringComparison.OrdinalIgnoreCase);
         }
-        catch (Exception e) when (e is TimeoutException or InvalidOperationException or COMException) { }
+        catch (Exception) { playingMedia = true; }
 
         // Kick embeds may host a cross-origin player iframe; conservatively keep those tabs alive.
         if (Uri.TryCreate(core.Source, UriKind.Absolute, out var uri)
@@ -461,11 +461,18 @@ public sealed class MainWindow : Window
                 || uri.Host.EndsWith(".kick.com", StringComparison.OrdinalIgnoreCase)))
             playingMedia = true;
 
-        var hasDownload = _activeDownloads.TryGetValue(tabId, out var downloads)
-            && downloads.Any(item => item.State == CoreWebView2DownloadState.InProgress);
+        var hasDownload = false;
+        if (_activeDownloads.TryGetValue(tabId, out var downloads))
+        {
+            try { hasDownload = downloads.Any(item => item.State == CoreWebView2DownloadState.InProgress); }
+            catch (Exception) { hasDownload = true; }
+        }
+        var isAudible = true;
+        try { isAudible = core.IsDocumentPlayingAudio; }
+        catch (Exception) { }
         return new TabRuntimeActivity
         {
-            IsAudible = core.IsDocumentPlayingAudio,
+            IsAudible = isAudible,
             IsPlayingMedia = playingMedia,
             HasActiveDownload = hasDownload
         };
@@ -475,12 +482,15 @@ public sealed class MainWindow : Window
     {
         var core = web.CoreWebView2;
         if (core is not null)
-            _browserSession?.UpdateTabSnapshot(tabId, core.Source, core.DocumentTitle);
+        {
+            try { _browserSession?.UpdateTabSnapshot(tabId, core.Source, core.DocumentTitle); }
+            catch (Exception) { /* Keep the previously persisted URL if the renderer is unavailable. */ }
+            try { core.Stop(); } catch (Exception) { }
+        }
         _browserSession?.SetSuspended(tabId, true);
-        core?.Stop();
         _webHost.Children.Remove(web);
         _webViews.Remove(tabId);
-        web.Dispose();
+        try { web.Dispose(); } catch (Exception) { }
         RenderTabs();
     }
 
