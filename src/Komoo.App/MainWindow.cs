@@ -756,7 +756,25 @@ public sealed class MainWindow : Window
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
     }
 
-    private async Task UpdateAsync()
+    private Task UpdateAsync()
+    {
+        var appVersion = typeof(MainWindow).Assembly.GetName().Version?.ToString(3) ?? "0.0.0";
+        var window = new ComponentUpdatesWindow(
+            appVersion,
+            Path.Combine(_dataFolder, "components"),
+            _settings.Language,
+            ComponentUpdateConfiguration.ManifestUri,
+            ComponentUpdateConfiguration.SignatureUri,
+            ComponentUpdateConfiguration.PinnedPublicKeyPem,
+            UpdateCoreAsync)
+        {
+            Owner = this
+        };
+        window.ShowDialog();
+        return Task.CompletedTask;
+    }
+
+    private async Task UpdateCoreAsync()
     {
         _update.IsEnabled = false;
         var timer = Stopwatch.StartNew();
