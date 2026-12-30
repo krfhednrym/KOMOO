@@ -259,6 +259,24 @@ public sealed class ComponentUpdateManager(HttpClient httpClient)
         }
     }
 
+    public static string? GetActiveComponentDirectory(string componentsRoot, string componentId)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(componentsRoot);
+        if (!Regex.IsMatch(componentId ?? "", "^[a-z0-9][a-z0-9._-]{0,63}$"))
+            throw new ArgumentException("Component ID is invalid.", nameof(componentId));
+
+        var root = Path.GetFullPath(componentsRoot);
+        var componentRoot = SafeChild(root, componentId);
+        var activeVersion = ReadActiveVersion(Path.Combine(componentRoot, "active.json"));
+        if (activeVersion is null) return null;
+        if (!Version.TryParse(activeVersion, out _))
+            throw new InvalidDataException("Active component version is invalid.");
+
+        var versionRoot = SafeChild(componentRoot, activeVersion);
+        var contentRoot = Path.Combine(versionRoot, "content");
+        return Directory.Exists(contentRoot) ? contentRoot : null;
+    }
+
     private static string? ReadActiveVersion(string pointerPath)
     {
         if (!File.Exists(pointerPath)) return null;
@@ -298,13 +316,25 @@ public sealed class ComponentUpdateManager(HttpClient httpClient)
                 continue;
             }
 
-            expanded += entry.Length;
-            if (expanded > MaximumExpandedBytes)
+            if (entry.Length < 0 || expanded + entry.Length > MaximumExpandedBytes)
                 throw new InvalidDataException("Expanded component archive exceeds the allowed size.");
             Directory.CreateDirectory(Path.GetDirectoryName(target)!);
             using var source = entry.Open();
             using var output = new FileStream(target, FileMode.CreateNew, FileAccess.Write, FileShare.None);
-            source.CopyTo(output);
+            var buffer = new byte[81920];
+            long entryBytes = 0;
+            while (true)
+            {
+                var read = source.Read(buffer, 0, buffer.Length);
+                if (read == 0) break;
+                entryBytes += read;
+                if (entryBytes > entry.Length || expanded + entryBytes > MaximumExpandedBytes)
+                    throw new InvalidDataException("Expanded component archive exceeds its declared size.");
+                output.Write(buffer, 0, read);
+            }
+            if (entryBytes != entry.Length)
+                throw new InvalidDataException("Component archive entry length does not match its header.");
+            expanded += entryBytes;
         }
     }
 
