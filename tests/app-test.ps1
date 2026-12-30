@@ -86,7 +86,7 @@ function Start-KOMOO([string]$path, [bool]$managed) {
 }
 $x = [string][char]0x00D7
 
-$app = Start-KOMOO -path $Exe -managed ([bool]$ManagedInstall)
+$app = Start-KOMOO -path $Exe -managed $ManagedInstall.IsPresent
 Wait-For { PageShown $app } 'first tab shows the home page'
 Start-Sleep 5
 Wait-For { (Buttons $app $x).Count -eq 1 } 'starts with one tab'
@@ -115,8 +115,10 @@ Wait-For { PageShown $app } 'page loads again after restart'
 # button on this controller thread. UIA Invoke works for the other toolbar buttons
 # from this process; input injection from a background PowerShell job is not routed
 # to the hosted WPF desktop reliably.
-$updateWatchJob = Start-Job -ArgumentList $app.Id, [bool]$ManagedInstall -ScriptBlock {
-    param($targetProcessId, $isManagedInstall)
+$managedModeText = if ($ManagedInstall.IsPresent) { 'true' } else { 'false' }
+$updateWatchJob = Start-Job -ArgumentList @($app.Id, $managedModeText) -ScriptBlock {
+    param($targetProcessId, $managedModeText)
+    $isManagedInstall = [string]::Equals([string]$managedModeText, 'true', [StringComparison]::OrdinalIgnoreCase)
     Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
     Add-Type -TypeDefinition @'
 using System;
