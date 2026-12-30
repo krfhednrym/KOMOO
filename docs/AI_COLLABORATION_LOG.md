@@ -670,3 +670,9 @@ My suggestion (not user-approved): page video fullscreen should use the mode the
 - Windows Build run `52694413272` passed end-to-end after runtime compensation tests: Core tests, Usage tests, signer tests, repository package/signature tests, WPF publish, package listing, startup smoke, and artifacts.
 - Latest full Build run `52694518714` passed on head `2e57447cb00dfadf54688f1207ac65400339daa9`, including all tests, WPF publish, smoke test, and artifacts. Separate app-test run `52694518738` passed app publish and `tests/app-test.ps1` Home/tab navigation smoke. Both publishing jobs skipped on the feature branch.
 - PR #17 is synchronized with current main (0 commits behind), mergeable, and still open/unmerged. Production blockers remain: `PinnedPublicKeyPem` is null and the repository Actions secret `KOMOO_COMPONENT_SIGNING_PRIVATE_KEY_PEM` is not configured. A maintainer must generate the production P-256 key, add the private PEM as the repository Actions secret, and pin the matching public PEM in the app before a real component feed can be enabled.
+
+ 
+### 2026-12-30 — ChatGPT — transactional runtime compensation CI pass
+- Full Windows Build run `52694413272` passed: updater/runtime tests (including one-shot runtime activation failure and compensation to previous active version), Usage tests, signer tests, repository payload package builder, WPF publish, package listing, startup smoke, and artifacts.
+- Latest follow-up makes synchronous lifecycle mutators private so application callers cannot bypass runtime handlers; tests now use the transactional async APIs. UI error text was also corrected to say recovery was attempted rather than guaranteed.
+- New full Build run `52694705754` is in progress on this API cleanup. The independent Real app test run `52694708566` is also in progress and exercises Home page load, second tab open/close, and restart.
