@@ -743,11 +743,12 @@ public sealed class ComponentUpdateManager(HttpClient httpClient)
                 EnsureNotReparsePoint(directory);
                 Directory.Delete(directory, recursive: true);
             }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            catch (IOException)
             {
                 // Cleanup is best-effort and must never invalidate an already
                 // activated component or remove its active version.
             }
+            catch (UnauthorizedAccessException) { }
         }
     }
 
