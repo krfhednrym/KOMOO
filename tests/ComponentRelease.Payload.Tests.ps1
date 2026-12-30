@@ -30,7 +30,7 @@ try {
     }
     & $toolPath -DraftPath $draftPath -PackageRoot $packages -OutputDirectory $output -Repository 'test-owner/KOMOO' -ReleaseTag 'v0.1.1'
     $manifestBytes = [System.IO.File]::ReadAllBytes((Join-Path $output 'manifest.json'))
-    $signature = [Convert]::FromBase64String([System.IO.File]::ReadAllText((Join-Path $output 'manifest.sig'))
+    $signature = [Convert]::FromBase64String([System.IO.File]::ReadAllText((Join-Path $output 'manifest.sig')))
     if (-not $key.VerifyData($manifestBytes, $signature, [System.Security.Cryptography.HashAlgorithmName]::SHA256)) {
         throw 'Packaged component manifest signature verification failed.'
     }
@@ -46,7 +46,6 @@ try {
     Write-Host "PASS: packaged and signed $($manifest.components.Count) repository component(s)."
 }
 finally {
-    [System.IO.File]::Delete($null) 2>$null
     $key.Dispose()
     Remove-Item Env:\KOMOO_COMPONENT_SIGNING_PRIVATE_KEY_PEM -ErrorAction SilentlyContinue
     if (Test-Path $root) { Remove-Item $root -Recurse -Force }
