@@ -815,3 +815,17 @@ PR #17 initial Windows CI attempt — compile failure
 - Publish succeeded; initial home-page and one-tab assertions passed. The next UIA tree query failed with COM error `Unrecognized error.` from `AutomationElement.FindAll` while the browser was changing tabs. This is a test-controller/UIA provider failure; it does not establish an application crash.
 - Harness fix committed as `ed095904d2d806764232edd837c1c04e674b25bb`: transient UIA COMException / ElementNotAvailableException in the polling helper now counts as a temporary “not found” result so the existing bounded Wait-For loop can retry.
 - Validation: Build run `52704680670` queued for the fix; a newer branch head now exists, so confirm CI is attached to the latest head before treating the test as validated.
+
+
+### 2026-12-30 — Shared lifecycle gate and rollback preflight — FULL BUILD PASS
+- Environment / conditions: Build run `52704398072`, head `3253ae912a2487219ecc7b06a9e4187457ca6a1d`.
+- Core tests PASS, including the disable-during-update race regression; Usage tests PASS; manifest signer tests PASS; repository component package/signing tests PASS; live WebView2 uBOL lifecycle probe PASS; WPF self-contained publish PASS; package listing PASS; startup smoke PASS; real-app navigation/tab/restart/updater modal test PASS; both artifacts uploaded.
+- Result: FULL BUILD PASS. Release and component-release jobs were skipped as expected (no VERSION change and no production signing key/public key configured).
+- Paired real-app run `52704137082` also passed after the shared lifecycle gate and rollback path preflight changes.
+
+
+### 2026-12-30 — Rollback retained-content tamper rejection — PENDING FULL BUILD
+- Test commit: `5ce0889497256d5316db43db59d4ff9d02dca039`.
+- Added a regression that alters a retained, previously installed component file, attempts rollback to that version, verifies rollback rejects the content-hash mismatch and preserves the current active pointer, then restores the original bytes so the retained-version reuse test can continue.
+- In latest Build run `52704636027`, Core tests, Usage tests, manifest signing tests, component payload/signing tests, and live WebView2 lifecycle probe have passed; publish and remaining integration steps are still running.
+- Latest Real app run `52704636022` passed the full browser/tab/restart/updater modal UI test.
