@@ -41,14 +41,18 @@ public sealed class KickChatService : IAsyncDisposable
                 // KickLib requires channel subscriptions to be registered before ConnectAsync.
                 await client.ListenToChatRoomAsync(chatroomId);
                 cancellationToken.ThrowIfCancellationRequested();
-                await client.ConnectAsync();
-                cancellationToken.ThrowIfCancellationRequested();
-
                 _client = client;
                 _chatroomId = chatroomId;
+                await client.ConnectAsync();
+                cancellationToken.ThrowIfCancellationRequested();
             }
             catch
             {
+                if (ReferenceEquals(_client, client))
+                {
+                    _client = null;
+                    _chatroomId = null;
+                }
                 Detach(client);
                 try { await client.DisconnectAsync(); }
                 catch (Exception exception) { RaiseError(exception); }
