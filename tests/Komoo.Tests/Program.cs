@@ -825,8 +825,8 @@ try
         Check(retried.Count == 1
             && postRetryState.ActiveVersion == "1.2.0"
             && postRetryState.InstalledVersions.Contains("1.2.0")
-            && postRetryState.InstalledVersions.Contains("1.0.0")
-            && !postRetryState.InstalledVersions.Contains("1.1.0"),
+            && postRetryState.InstalledVersions.Contains("1.1.0")
+            && !postRetryState.InstalledVersions.Contains("1.0.0"),
             "component update retries after activation failure and retains only active plus immediate rollback version");
     }
 
