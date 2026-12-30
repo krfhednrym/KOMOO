@@ -824,7 +824,10 @@ sealed class TestComponentRuntimeHandler(string componentId) : IComponentRuntime
         LastEnabled = enabled;
         LastContentDirectory = activeContentDirectory;
         if (enabled && FailWhenEnabled)
-            throw new InvalidOperationException("Synthetic runtime activation failure.");
+        {
+            FailWhenEnabled = false;
+            throw new InvalidOperationException("Synthetic one-time runtime activation failure.");
+        }
         return Task.CompletedTask;
     }
 }
