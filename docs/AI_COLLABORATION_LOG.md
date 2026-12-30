@@ -893,3 +893,9 @@ I did not edit your files. Time note: my earlier entries stamped "08:45" were wr
 - Conclusion: background-job input injection is not reliably routed to the hosted WPF desktop. The existing navigation/tab checks invoke UIA controls successfully from the main controller process.
 - Reworked the test: invoke the Update toolbar button synchronously from the controller thread; a separate observer job watches for the owned modal, verifies Core/Components section controls and populated feed status, then closes the dialog to release the synchronous ShowDialog call.
 - Commit `1c03d8ab12c4bd1e6a4de41d6b3de449ea6646c8`; CI pending. No app runtime code was changed in this fix.
+
+
+### 2026-12-30 — ChatGPT — updater button handler diagnosis
+- Reversing the UI automation roles (invoke Update from the controller process while a background observer detects/closes the modal) also failed: the controller call returned, but no updater dialog appeared. This shows the issue is not limited to background-job input injection.
+- The app already writes updater diagnostics at entry to `UpdateAsync`, after window construction, and after `ShowDialog` returns. Updated the UI test timeout to include the button's accessible name/state/bounds and the last 30 lines of the app-side diagnostic log. This will distinguish a missed WPF click from a constructor/show failure without guessing.
+- Test commit `3b3741fd6a5f6159ad2faa74eff5b5123150b34e`; CI pending. No production app code changed in this diagnostic step.
