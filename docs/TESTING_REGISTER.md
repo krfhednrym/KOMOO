@@ -959,3 +959,10 @@ PR #17 initial Windows CI attempt — compile failure
 - Real-app acceptance checks package license/notice, sanitized manifest and feature files, then exercises the `K+` toolbar toggle to disable and re-enable the WebView2 extension.
 - `tests/Komoo.AdBlockProbe` now installs a test copy with a loopback-only test host, navigates three local pages, and checks that uKick's web-accessible modules inject the expected style marker while enabled, stop while disabled, and return when re-enabled.
 - Status: these package/runtime/probe changes are committed, but exact-head Windows execution is still pending. The last full CI pass was on earlier code head `7d99189`; do not treat it as validation for this new extension integration. Live Kick validation also remains open.
+
+
+## 2026-12-30 — code-equivalent current-head Real App validation
+- Real App workflow run `52744217430` passed on CI branch commit `91d4d4c07ab5f9ad28a07503bb815620684043a5`, which contains the current PR #32 source tree plus a test-only comment in `tests/app-test.ps1`.
+- The run successfully published the app, packaged and verified aria2 source, installed/enabled KOMOO Kick Tools in WebView2, disabled/re-enabled it through the `K+` toolbar, opened/closed the Network Usage Monitor, and passed Download Manager queue persistence/UI checks.
+- Kick playback Node behavior tests, active-tab reward-monitor guard, VOD Undo, and updater UI checks also passed.
+- This validates the app package/runtime toggle on code-equivalent source, but does not prove the Kick Tools content script executes on a page. The separate Build workflow's loopback content-script probe is still running; do not claim the full extension probe passed until its run completes.
