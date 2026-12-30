@@ -54,12 +54,12 @@ public static class ComponentRuntimeRegistry
             throw new ArgumentException("Disabled runtime components cannot have an active content directory.", nameof(activeContentDirectory));
 
         var gate = Gates.GetOrAdd(componentId, static _ => new SemaphoreSlim(1, 1));
-        await gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        await gate.WaitAsync(cancellationToken);
         try
         {
             if (!Handlers.TryGetValue(componentId, out var handler))
                 return false;
-            await handler.ApplyAsync(enabled, activeContentDirectory, cancellationToken).ConfigureAwait(false);
+            await handler.ApplyAsync(enabled, activeContentDirectory, cancellationToken);
             return true;
         }
         finally
