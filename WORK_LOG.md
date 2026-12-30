@@ -125,3 +125,11 @@
 - Added `src/Komoo.Core/Updates/ComponentUpdateManager.cs`: signed manifest validation, compatibility guards, HTTPS-only package download, bounded size, SHA-256 verification, safe ZIP extraction, versioned component storage, atomic active pointer.
 - Added tests to `tests/Komoo.Tests/Program.cs` for signed component installation, invalid manifest signature, and incompatible app version.
 - CI and security edge-case tests are pending. No UI integration, signing key, release manifest, or user test yet.
+
+
+## 2026-12-30 — Modular updater integration batch
+- Added a manifest-driven component updater separate from Velopack, including signed check, selected component apply, SHA-256/size verification, safe ZIP extraction, atomic activation, disable/re-enable, compatible rollback, and retained version history with release notes.
+- Added release signing helper/key generation guidance and Windows CI tests. Signer tests and full app build/smoke passed in run 52690178667.
+- Added bilingual component management window and routed the Update button through a separate Core/Components view. Core updates still use Velopack.
+- Wired HomePage to read enabled shortcut component data from the chosen user data folder. Latest fallback regression test is pending run 52690465244.
+- No production public key, Actions signing secret, component release package, or installed-old-app acceptance test is configured yet; not a user-testable release.
