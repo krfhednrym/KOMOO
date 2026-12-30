@@ -35,3 +35,8 @@ Claude's PR #12 currently uses the official aria2 1.37.0 Windows x64 executable 
 - aria2 manual exit statuses/options: https://aria2.github.io/manual/en/html/aria2c.html
 - aria2-next repository/architecture/compatibility/state model: https://github.com/AnInsomniacy/aria2-next
 - aria2-next v3.1.5 release notes and Windows assets: https://github.com/AnInsomniacy/aria2-next/releases/tag/v3.1.5
+
+
+## GPL source delivery refinement — PR #32
+
+The Windows packaging workflows now download the official upstream `aria2-1.37.0.tar.gz` source release, verify SHA-256 `8e7021c6d5e8f8240c9cc19482e0c8589540836747744724d86bf8af5a21f0e8`, and include it as `tools/aria2-1.37.0-source.tar.gz` beside the executable and GPL notice. The real-app test verifies that the source archive is present and hash-correct. This improves source availability for the separately invoked GPL executable; it does not replace a final review of all transitive library/build-script obligations before public release.

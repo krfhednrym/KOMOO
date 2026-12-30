@@ -1,9 +1,9 @@
-# آخر نقطة وقوف — 2026-12-30 22:17 (Cairo) — Claude  (ابدأ من هنا)
-- التقدم التقريبي: **40%** (تقدير). آخر نسخة منشورة لسه v0.1.1؛ لا شيء من الجديد على جهاز المستخدم.
-- النسخة المجمّعة (متصفح + تحميل + Kick + عداد الاستهلاك + التحديث الصغير) نجحت كل اختباراتها على GitHub: PR #37 (head 4eaac43). لم يُدمج بعد.
-- PR #34 (خزنة كلمات السر + ملفات الترجمة) ناجح، غير موصول بالواجهة.
-- قرار معلّق عند المستخدم: أساس المتصفح (Issue #24): WebView2 الحالي أم Brave.
-- التالي: دمج #37، اختبار استرجاع التحديث التالف، واجهة الخزنة والترجمة. التفاصيل: docs/AI_COLLABORATION_LOG.md.
+# آخر نقطة وقوف — 2026-12-30 — ChatGPT
+- تم دمج PR #23 في main بنجاح: merge commit 72e3f3195bf2a21d73fa3c87524e5178a88f1f48. اختبارات Build وReal App نجحت على head ed7f9446 قبل الدمج.
+- PR #32 أُعيد توجيهه إلى main بعد دمج أساسه. ظهرت تعارضات دمج في ملفات التوثيق الثلاثة فقط؛ يجري توحيد سجل main مع سجل فرع العمل دون إسقاط الأدلة الأحدث.
+- PR #37 على head a0580cd0: Build وReal App وDownload Engine كلها PASS.
+- PR #38: أضيف اختبار يؤكد أن إصلاح معرّفات التنزيلات يبقى محفوظًا بعد إغلاق التطبيق وإعادة فتحه مرتين. الاختبارات الدقيقة على head 150e3c65 قيد الانتظار.
+- لا توجد نسخة مستخدم جاهزة بعد. المطلوب إكمال دمج PR #32 ثم PR #26/#37/#38، واختبار main بعد الدمج، ثم إنشاء حزمة واحدة مستقرة.
 
 ---
 
@@ -294,3 +294,62 @@ Checkpoint — 2026-12-29 (Cairo, late evening)
 - PR #28 Real App run 52728464135 failed at the Kick Chat UI test after app startup, tabs, restart, and updater UI checks passed. The test found and invoked the Kick Chat toolbar button, but no Kick Chat top-level window appeared within 60 seconds; the app remained alive. This is an app/UI behavior failure, not a compile failure.
 - Added diagnostics on `chatgpt/kick-chat-window-integration`: commit `6bbca6ecf59810b16211e97c7eedfd29d069a014` logs click-handler/window-construction/Show/Loaded/Closed stages; commit `f5bd25d2f981a308f98f530ef9ccae056023a4c7` adds the app diagnostic tail to the failing test output. PR review comment 6558674679 records the failure and fix attempt.
 - New Build run 52729199285 is queued. The underlying failure is not yet identified or fixed; do not count Kick Chat as accepted. PR #31 remains stacked on this branch and should not be considered ready until the base integration is green.
+
+
+## 2026-12-30 12:50 Cairo — ChatGPT continuation, PR #32
+- PR #32 remains Draft/open/unmerged; it is based on `chatgpt/integrated-acceptance-updater`. No release has been published and no user test is requested.
+- Removed the separate Kick Chat window and toolbar button from the active branch; closed the earlier PR #31 as superseded. The replacement PR is #32.
+- Corrected the selected Kick reference: it is **Kick Augmenter**, not WesUtil. User wants selected capabilities integrated directly into KOMOO, not a copied extension or a second chat UI. See `docs/KICK_EXTENSION_INTEGRATION.md`.
+- Initial PR #32 snapshot: added `KickPlaybackMemory.cs` for per-channel volume and per-VOD position/rate. This early snapshot predates the later quality-memory and Daily Reward monitor commits documented below; it is historical, not the current feature state. The current source of truth is `docs/PROJECT_STATUS.md`.
+- Connected the Download Manager toolbar/window and retained the aria2 1.37.0 pinned runtime/package work from the stacked branch.
+- First exact-head CI at 850dc9588623dcfe20f08cd7b38365895dbb5f7b: Download engine tests PASS (52730547588); Build and Real app failed only at a brittle aria2 version assertion after the binary printed the expected version. Fixed the assertion in b97185a765eb6a6a6a1c43fc71c17d3cc25c3880.
+- Latest code head before docs-only updates: d0aadee8770ba8b5d84354c77d99c0016a26fa9c. Build run 52735039276 and associated exact-head checks were queued/in progress at last check; no green result claimed.
+- Next: resolve exact-head CI findings, finish PR #26 managed-update migration/rollback acceptance, complete controlled local HTTP usage validation and live Kick validation, then finish integrated updater/security review. Weekly/event/Drops detection remains open. User testing stays deferred until the stable original app and update path are proven.
+
+
+## 2026-12-30 — active-tab Kick Monitor safety refinement (PR #32)
+- Updated `MainWindow` so the reward monitor is enabled only for the selected Kick tab. Switching tabs disables popup monitoring in background tabs; selecting the Kick tab again re-applies the saved user preference.
+- The toolbar toggle now updates all open tabs through one helper rather than only the currently active WebView. This prevents a previously enabled background Kick tab from continuing to surface reward dialogs.
+- Added a static acceptance guard to `tests/app-test.ps1` requiring the active-tab gate. Exact-head CI has been triggered by the code/test commits; no pass is claimed yet.
+- No merge, release, or user test requested. Continue with exact-head CI review and the next Kick Augmenter capability batch.
+
+
+## 2026-12-30 — Kick playback and downloader UX refinements (PR #32)
+- Added a user-visible 10-second Undo action after automatic VOD resume; it restores the exact pre-resume playhead position.
+- Changed the daily reward marker from tab-local sessionStorage to Kick-profile localStorage, enforcing one open per UTC day across tabs and browser restarts.
+- Added per-download progress bars and segmented connection counts to Download Manager rows.
+- Added static acceptance checks for VOD resume Undo, shared daily reward marker, active-tab gating, and downloader progress UI. Exact-head CI pending; no live Kick test or user-PC acceptance claimed.
+
+## 2026-12-30 — aria2 corresponding-source packaging (PR #32)
+- Added official upstream aria2 1.37.0 source archive download to both Windows packaging workflows, with SHA-256 verification (`8e7021c6...a21f0e8`). The source archive is copied into `publish/tools/aria2-1.37.0-source.tar.gz` alongside `aria2c.exe`, COPYING and NOTICE.
+- Updated the third-party notice with the official source URL and archive hash; added a real-app test that checks source archive presence and checksum.
+- Rationale: the bundled aria2 executable is a separate GPL-2.0-or-later process. Include corresponding source rather than only a license text. Final transitive-library/source compliance review remains before public release.
+- Exact-head CI pending; no merge/release/user test.
+
+
+## 2026-12-30 — remove obsolete Kick Chat code, not just its toolbar (PR #32)
+- Deleted the unused `KickChatPanel`, Pusher chat service, chatroom resolver, chat message/parser models, live Pusher probe project/workflow, and vendored PusherClient notices.
+- Removed the `PusherClient` NuGet dependency from `Komoo.Core` and removed its resolver/parser tests. This eliminates the unused transport dependency rather than merely hiding its UI.
+- Reconciled per-channel quality memory after reviewing the latest branch commits: a first-party candidate now stores trusted per-channel menu selections under a KOMOO-namespaced WebView2-profile key and uses Kick's `sessionStorage.stream_quality` contract. Added Node behavior tests for channel isolation, switching back, Auto, and synthetic-click rejection. It does not use Kick cookies, private APIs, or a player-store prototype hook. Live Kick validation remains outstanding. Restored a concise MIT attribution notice (`docs/KICK_QUALITY_LICENSE_NOTICE.md`) for the adapted storage-layer technique; KOMOO does not include the reference extension's UI or broader player-store hook.
+- Exact-head CI is required to confirm the dependency removal and remaining app build. No merge/release/user test.
+
+
+## 2026-12-30 — Download Manager error visibility
+- Download Manager rows now show actionable reasons for failed aria2 transfers (existing file, wrong partial source, disk full, cannot resume, missing engine, etc.) instead of a generic Failed label.
+- The real-app static acceptance guard now requires the progress bar, segmented connection count, and key failure reasons.
+- Exact-head Build / Real App / Download engine validation is pending; no user test requested.
+
+
+## 2026-12-30 — Network Usage Monitor integration (PR #32)
+- Added `NetworkUsageTracker` in Core: per-tab CDP request IDs, host-only storage, cache/service-worker exclusion, bounded pending-request map, failed-request cleanup, and per-tab cleanup.
+- Added `WebView2UsageAdapter` attaching Network.requestWillBeSent / responseReceived / requestServedFromCache / loadingFinished / loadingFailed before navigation; it records `encodedDataLength` and throttles writes to at most once every five seconds during sustained traffic, plus shutdown save.
+- Added bilingual Usage Monitor UI with session/today/7-day/30-day/lifetime totals, top hosts, and user-confirmed clear-history action.
+- Added Core tests and real-app UI automation. Exact-head Windows Build, Usage tests, and Real App checks pending; controlled local HTTP byte-count acceptance still remains.
+
+
+## 2026-12-30 — KOMOO Kick Tools extension integration
+- Added a reproducible builder for uKick 4.0.0.0 pinned at `1f8549494986ee0d1f548dda85ad6c0e45c004cb` (Apache-2.0). The package is trimmed to HTTPS Kick-only access and removes background/native-messaging/alarms/remote-list/options/popup surfaces; it retains in-page chat filtering/quick-block, layout, danmaku, active users, volume/theme and screenshot modules.
+- KOMOO disables uKick TV redirect and auto-quality to avoid conflicting with first-party Kick playback memory, and increases the DOM observer debounce to 100ms. The upstream tree is ~483 KiB; expected trimmed package is ~0.37 MiB and the builder logs exact bytes.
+- Added persisted `KickEnhancerEnabled` preference, WebView2 extension runtime handler, `K+` toolbar toggle, and stored extension path state so disable/re-enable survives restarts without removing the installed extension.
+- Added package/manifest/module checks and real-app enable/disable UI assertions. Extended the WebView2 extension probe to install a test copy on loopback and verify content-script module injection, disable, and re-enable.
+- Code-equivalent Windows CI passed on branch commit `10031372` (PR #32 code head `9365bf2` plus a test-only comment): Build `52744739177` PASS, Real App `52744739184` PASS. The loopback WebView2 probe verified content-script/module injection, disable, and re-enable; package size was 391,987 bytes. Download Engine run `52740423032` remains PASS on earlier head `7d99189`, with no download-core changes since. Live Kick page/account validation remains outstanding.

@@ -9,6 +9,8 @@ using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using Komoo.Core;
+using Komoo.Core.Downloads;
+using Komoo.Core.Usage;
 using Komoo.Core.Updates;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.Wpf;
@@ -28,6 +30,12 @@ public sealed class MainWindow : Window
     private readonly Grid _webHost = new();
     private readonly BrowserTabStrip _tabStrip = new();
     private readonly Dictionary<Guid, WebView2> _webViews = [];
+    private readonly Dictionary<Guid, WebView2UsageAdapter> _usageAdapters = [];
+    private readonly Button _usage = new();
+    private readonly DispatcherTimer _usageSaveTimer = new() { Interval = TimeSpan.FromSeconds(5) };
+    private readonly UsageLedger _usageLedger;
+    private readonly NetworkUsageTracker _usageTracker;
+    private UsageMonitorWindow? _usageMonitorWindow;
     private BrowserSessionManager? _browserSession;
     private CoreWebView2Environment? _webEnvironment;
     private Guid _activeTabId;
@@ -36,7 +44,8 @@ public sealed class MainWindow : Window
     private readonly Button _back = new() { Content = "◀" }, _forward = new() { Content = "▶" },
         _reload = new() { Content = "⟳" }, _home = new(), _go = new() { Content = "➜" }, _bookmarks = new() { Content = "★" }, _history = new() { Content = "◷" }, _shortcuts = new() { Content = "＋★" },
         _fullscreenTaskbar = new() { Content = "▣" }, _fullscreenImmersive = new() { Content = "⛶" },
-        _update = new(), _data = new(), _language = new(), _cancelMove = new(), _memorySaver = new();
+        _update = new(), _data = new(), _language = new(), _cancelMove = new(), _memorySaver = new(), _downloads = new(),
+        _kickTools = new() { Content = "K+" }, _kickMonitor = new() { Content = "🎁" };
     private readonly string _dataFolder;
     private readonly bool _usingFallback, _moveFailed;
     private bool _showingHome;
@@ -53,8 +62,13 @@ public sealed class MainWindow : Window
     private UpdateManager? _pendingCoreUpdateManager;
     private UpdateInfo? _pendingCoreUpdate;
     private WebView2ExtensionRuntimeHandler? _adblockRuntimeHandler;
+    private WebView2ExtensionRuntimeHandler? _kickToolsRuntimeHandler;
+    private readonly SemaphoreSlim _kickToolsGate = new(1, 1);
+    private bool _kickToolsReady;
     private bool _toolbarRevealRequested;
     private bool _pageFullscreenOwnsMode;
+    private DownloadManagerWindow? _downloadManagerWindow;
+    private readonly KickPlaybackMemory _kickPlaybackMemory;
 
     public MainWindow()
     {
@@ -64,13 +78,17 @@ public sealed class MainWindow : Window
         var preferred = DriveInfo.GetDrives().Any(d => d.Name == @"D:\" && d.DriveType == DriveType.Fixed && d.IsReady)
             ? @"D:\KOMOO-Data" : local;
         (_dataFolder, _usingFallback, _moveFailed) = DataFolder.Resolve(_store, _settings, preferred, local);
+        _kickPlaybackMemory = new KickPlaybackMemory(_dataFolder);
+        _kickPlaybackMemory.Diagnostic += message => WriteUpdateDiagnostic("Kick Monitor: " + message);
+        _usageLedger = new UsageLedger(Path.Combine(_dataFolder, "usage", "usage.json"));
+        _usageTracker = new NetworkUsageTracker(_usageLedger);
 
         Title = "KOMOO " + (typeof(MainWindow).Assembly.GetName().Version?.ToString(3) ?? "");
         Width = 1200; Height = 760; MinWidth = 700; MinHeight = 450;
         Background = (Brush)Application.Current.FindResource("Back");
 
         var bar = new DockPanel { Margin = new Thickness(6) };
-        foreach (var button in new[] { _back, _forward, _reload, _home, _bookmarks, _history, _shortcuts, _memorySaver, _fullscreenTaskbar, _fullscreenImmersive })
+        foreach (var button in new[] { _back, _forward, _reload, _home, _bookmarks, _history, _shortcuts, _downloads, _usage, _kickTools, _kickMonitor, _memorySaver, _fullscreenTaskbar, _fullscreenImmersive })
         {
             DockPanel.SetDock(button, Dock.Left);
             bar.Children.Add(button);
@@ -94,6 +112,11 @@ public sealed class MainWindow : Window
         _toolbar.Children.Add(_tabStrip);
         _fullscreenHoverTimer.Tick += (_, _) => UpdateFullscreenToolbarReveal();
         _memorySaverTimer.Tick += async (_, _) => await RunMemorySaverAsync();
+        _usageSaveTimer.Tick += (_, _) =>
+        {
+            _usageSaveTimer.Stop();
+            if (!_usageLedger.Save()) WriteUpdateDiagnostic("Usage ledger could not be saved; previous totals were preserved.");
+        };
 
         var root = new Grid();
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
@@ -122,6 +145,16 @@ public sealed class MainWindow : Window
         _bookmarks.Click += (_, _) => ShowBookmarksManager();
         _shortcuts.Click += (_, _) => ShowShortcutManager();
         _history.Click += (_, _) => ShowHistoryDialog();
+        _downloads.Click += (_, _) => ShowDownloadManager();
+        _usage.Click += (_, _) => ShowUsageMonitor();
+        _kickTools.Click += async (_, _) => await ToggleKickToolsAsync();
+        _kickMonitor.Click += (_, _) =>
+        {
+            _settings.KickMonitorEnabled = !_settings.KickMonitorEnabled;
+            _store.Save(_settings);
+            ApplyLanguage();
+            UpdateKickMonitorForTabs();
+        };
         _memorySaver.Click += (_, _) =>
         {
             _settings.MemorySaverEnabled = !_settings.MemorySaverEnabled;
@@ -218,12 +251,57 @@ public sealed class MainWindow : Window
         {
             _fullscreenHoverTimer.Stop();
             _memorySaverTimer.Stop();
+            _usageSaveTimer.Stop();
+            if (!_usageLedger.Save()) WriteUpdateDiagnostic("Usage ledger could not be saved during shutdown.");
+            foreach (var adapter in _usageAdapters.Values.ToArray()) adapter.Dispose();
+            _usageAdapters.Clear();
             foreach (var view in _webViews.Values.ToArray())
             {
                 try { view.Dispose(); } catch (Exception) { }
             }
             _webViews.Clear();
         };
+    }
+
+    private void ShowUsageMonitor()
+    {
+        if (_usageMonitorWindow is { IsVisible: true } existing)
+        {
+            if (existing.WindowState == WindowState.Minimized) existing.WindowState = WindowState.Normal;
+            existing.Refresh();
+            existing.Activate();
+            return;
+        }
+
+        var window = new UsageMonitorWindow(_usageLedger, _settings.Language, () =>
+        {
+            _usageLedger.Clear();
+            if (!_usageLedger.Save()) WriteUpdateDiagnostic("Usage ledger clear could not be saved.");
+        }) { Owner = this };
+        _usageMonitorWindow = window;
+        window.Closed += (_, _) =>
+        {
+            if (ReferenceEquals(_usageMonitorWindow, window)) _usageMonitorWindow = null;
+        };
+        window.Show();
+    }
+
+    private void ShowDownloadManager()
+    {
+        if (_downloadManagerWindow is { IsVisible: true } existing)
+        {
+            if (existing.WindowState == WindowState.Minimized) existing.WindowState = WindowState.Normal;
+            existing.Activate();
+            return;
+        }
+
+        var window = new DownloadManagerWindow(_dataFolder, _settings.Language) { Owner = this };
+        _downloadManagerWindow = window;
+        window.Closed += (_, _) =>
+        {
+            if (ReferenceEquals(_downloadManagerWindow, window)) _downloadManagerWindow = null;
+        };
+        window.Show();
     }
 
     private string T(string key) => Texts.Get(key, _settings.Language);
@@ -249,6 +327,26 @@ public sealed class MainWindow : Window
         _bookmarks.ToolTip = T("bookmarks");
         _history.ToolTip = T("history");
         _shortcuts.ToolTip = _settings.Language == "ar" ? "إدارة اختصارات الرئيسية" : "Manage home shortcuts";
+        _downloads.Content = "⇩";
+        _downloads.ToolTip = _settings.Language == "ar" ? "مدير التنزيلات" : "Download manager";
+        System.Windows.Automation.AutomationProperties.SetAutomationId(_downloads, "KOMOO.DownloadManagerButton");
+        _usage.Content = "◴";
+        _usage.ToolTip = _settings.Language == "ar" ? "مراقب استهلاك الإنترنت" : "Network usage";
+        System.Windows.Automation.AutomationProperties.SetAutomationId(_usage, "KOMOO.UsageMonitorButton");
+        _kickTools.Content = _kickToolsReady ? "K+✓" : _settings.KickEnhancerEnabled ? "K+!" : "K+×";
+        var kickToolsStatus = _kickToolsReady
+            ? (_settings.Language == "ar" ? "مفعّل" : "Enabled")
+            : _settings.KickEnhancerEnabled
+                ? (_settings.Language == "ar" ? "تعذر التحميل" : "Unavailable")
+                : (_settings.Language == "ar" ? "متوقف" : "Disabled");
+        _kickTools.ToolTip = (_settings.Language == "ar" ? "أدوات Kick: " : "Kick Tools: ") + kickToolsStatus;
+        System.Windows.Automation.AutomationProperties.SetAutomationId(_kickTools, "KOMOO.KickToolsButton");
+        System.Windows.Automation.AutomationProperties.SetHelpText(_kickTools, kickToolsStatus);
+        _kickMonitor.Content = _settings.KickMonitorEnabled ? "🎁✓" : "🎁×";
+        _kickMonitor.ToolTip = _settings.KickMonitorEnabled
+            ? (_settings.Language == "ar" ? "مراقب مكافآت Kick: يعمل" : "Kick Monitor: on")
+            : (_settings.Language == "ar" ? "مراقب مكافآت Kick: متوقف" : "Kick Monitor: off");
+        System.Windows.Automation.AutomationProperties.SetAutomationId(_kickMonitor, "KOMOO.KickMonitorButton");
         _memorySaver.Content = _settings.MemorySaverEnabled ? "M✓" : "M×";
         _memorySaver.ToolTip = _settings.MemorySaverEnabled ? T("memorySaverOn") : T("memorySaverOff");
         RenderTabs();
@@ -256,6 +354,18 @@ public sealed class MainWindow : Window
     }
 
     private WebView2? ActiveWeb => _webViews.TryGetValue(_activeTabId, out var web) ? web : null;
+
+    // Only the selected Kick tab may surface reward dialogs. Background tabs keep
+    // their playback-memory bridge but never pop UI over another active page.
+    private void UpdateKickMonitorForTabs()
+    {
+        foreach (var pair in _webViews)
+        {
+            if (pair.Value.CoreWebView2 is { } core)
+                _kickPlaybackMemory.SetMonitorEnabled(core,
+                    _settings.KickMonitorEnabled && pair.Key == _activeTabId);
+        }
+    }
 
     private void NavigateAddress()
     {
@@ -342,7 +452,8 @@ public sealed class MainWindow : Window
             {
                 await web.EnsureCoreWebView2Async(_webEnvironment);
                 await EnsureAdblockRuntimeHandlerAsync(web.CoreWebView2.Profile);
-                ConfigureWebView(web, tab);
+                await EnsureKickToolsRuntimeHandlerAsync(web.CoreWebView2.Profile);
+                await ConfigureWebViewAsync(web, tab);
                 if (string.Equals(tab.Url, "about:blank", StringComparison.OrdinalIgnoreCase))
                     web.NavigateToString(HomePage.Build(_settings.Language, Path.Combine(_dataFolder, "components"), _settings.HomeShortcuts, _settings.HomeShortcutsCustomized));
                 else
@@ -360,6 +471,7 @@ public sealed class MainWindow : Window
         web.Visibility = Visibility.Visible;
         if (web.CoreWebView2?.IsSuspended == true)
             web.CoreWebView2.Resume();
+        UpdateKickMonitorForTabs();
         _showingHome = string.Equals(tab.Url, "about:blank", StringComparison.OrdinalIgnoreCase);
         _address.Text = _showingHome ? "" : tab.Url;
         var core = web.CoreWebView2;
@@ -392,9 +504,129 @@ public sealed class MainWindow : Window
         }
     }
 
-    private void ConfigureWebView(WebView2 web, BrowserTabState tab)
+    private async Task EnsureKickToolsRuntimeHandlerAsync(CoreWebView2Profile profile)
+    {
+        await _kickToolsGate.WaitAsync();
+        try
+        {
+            if (_kickToolsRuntimeHandler is not null) return;
+            var directory = Path.Combine(AppContext.BaseDirectory, "tools", "kick-tools");
+            if (_settings.KickEnhancerEnabled && !Directory.Exists(directory))
+                throw new DirectoryNotFoundException("Bundled KOMOO Kick Tools extension directory is missing.");
+            var handler = new WebView2ExtensionRuntimeHandler(profile, "kick-tools", "KOMOO Kick Tools",
+                ReadKickToolsActiveDirectory());
+            await handler.ApplyAsync(_settings.KickEnhancerEnabled,
+                _settings.KickEnhancerEnabled ? directory : null);
+            _kickToolsRuntimeHandler = handler;
+            if (Directory.Exists(directory)) SaveKickToolsActiveDirectory(directory);
+            _kickToolsReady = _settings.KickEnhancerEnabled;
+            ApplyLanguage();
+        }
+        catch (Exception e)
+        {
+            _kickToolsReady = false;
+            WriteUpdateDiagnostic($"KOMOO Kick Tools could not initialize: {e.Message}");
+            ApplyLanguage();
+        }
+        finally { _kickToolsGate.Release(); }
+    }
+
+    private string? ReadKickToolsActiveDirectory()
+    {
+        try
+        {
+            var path = Path.Combine(_dataFolder, "kick-tools", "active-directory.txt");
+            return File.Exists(path) ? File.ReadAllText(path).Trim() : null;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            WriteUpdateDiagnostic($"Could not read Kick Tools component path state: {e.Message}");
+            return null;
+        }
+    }
+
+    private void SaveKickToolsActiveDirectory(string directory)
+    {
+        try
+        {
+            var path = Path.Combine(_dataFolder, "kick-tools", "active-directory.txt");
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            File.WriteAllText(path, Path.GetFullPath(directory));
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            WriteUpdateDiagnostic($"Could not persist Kick Tools component path state: {e.Message}");
+        }
+    }
+
+    private async Task ToggleKickToolsAsync()
+    {
+        var targetEnabled = _settings.KickEnhancerEnabled && !_kickToolsReady
+            ? true : !_settings.KickEnhancerEnabled;
+        var previous = _settings.KickEnhancerEnabled;
+        var core = ActiveWeb?.CoreWebView2;
+        if (_kickToolsRuntimeHandler is null && core is null)
+        {
+            _settings.KickEnhancerEnabled = targetEnabled;
+            _store.Save(_settings);
+            _kickToolsReady = false;
+            ApplyLanguage();
+            return;
+        }
+
+        await _kickToolsGate.WaitAsync();
+        try
+        {
+            var profile = _kickToolsRuntimeHandler is null ? core!.Profile : null;
+            var directory = Path.Combine(AppContext.BaseDirectory, "tools", "kick-tools");
+            if (targetEnabled && !Directory.Exists(directory))
+                throw new DirectoryNotFoundException("Bundled KOMOO Kick Tools extension directory is missing.");
+            _kickToolsRuntimeHandler ??= new WebView2ExtensionRuntimeHandler(profile!, "kick-tools", "KOMOO Kick Tools",
+                ReadKickToolsActiveDirectory());
+            await _kickToolsRuntimeHandler.ApplyAsync(targetEnabled, targetEnabled ? directory : null);
+            if (targetEnabled) SaveKickToolsActiveDirectory(directory);
+            _settings.KickEnhancerEnabled = targetEnabled;
+            _kickToolsReady = targetEnabled;
+            _store.Save(_settings);
+            ApplyLanguage();
+            if (core is not null && Uri.TryCreate(core.Source, UriKind.Absolute, out var activeUri)
+                && (activeUri.Host.Equals("kick.com", StringComparison.OrdinalIgnoreCase)
+                    || activeUri.Host.EndsWith(".kick.com", StringComparison.OrdinalIgnoreCase)))
+                core.Reload();
+        }
+        catch (Exception e)
+        {
+            _settings.KickEnhancerEnabled = previous;
+            _kickToolsReady = false;
+            _store.Save(_settings);
+            ApplyLanguage();
+            WriteUpdateDiagnostic($"KOMOO Kick Tools toggle failed: {e.Message}");
+            MessageBox.Show(this, _settings.Language == "ar"
+                ? "تعذر تشغيل أدوات Kick. راجع سجل الأخطاء."
+                : "KOMOO Kick Tools could not be applied. Check the diagnostic log.",
+                "KOMOO", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+        finally { _kickToolsGate.Release(); }
+    }
+
+    private async Task ConfigureWebViewAsync(WebView2 web, BrowserTabState tab)
     {
         var core = web.CoreWebView2;
+        await _kickPlaybackMemory.InstallAsync(core);
+        var usageAdapter = new WebView2UsageAdapter(core, Dispatcher, tab.Id, _usageTracker, () =>
+        {
+            if (!_usageSaveTimer.IsEnabled) _usageSaveTimer.Start();
+        });
+        try
+        {
+            await usageAdapter.AttachAsync();
+            _usageAdapters[tab.Id] = usageAdapter;
+        }
+        catch (Exception e)
+        {
+            usageAdapter.Dispose();
+            WriteUpdateDiagnostic($"Usage monitor could not attach to tab {tab.Id}: {e.Message}");
+        }
         core.Profile.PreferredColorScheme = CoreWebView2PreferredColorScheme.Dark;
         core.ContainsFullScreenElementChanged += (_, _) =>
         {
@@ -431,6 +663,8 @@ public sealed class MainWindow : Window
         core.NavigationCompleted += (_, e) =>
         {
             if (!e.IsSuccess) return;
+            _kickPlaybackMemory.SetMonitorEnabled(core,
+                _settings.KickMonitorEnabled && _activeTabId == tab.Id);
             var url = core.Source;
             var title = string.IsNullOrWhiteSpace(core.DocumentTitle) ? url : core.DocumentTitle;
             if (string.Equals(url, "about:blank", StringComparison.OrdinalIgnoreCase))
@@ -496,6 +730,7 @@ public sealed class MainWindow : Window
             MessageBox.Show(this, T("tabDownloadActive"), "KOMOO");
             return;
         }
+        if (_usageAdapters.Remove(tabId, out var usageAdapter)) usageAdapter.Dispose();
         if (_webViews.Remove(tabId, out var web))
         {
             web.CoreWebView2?.Stop();

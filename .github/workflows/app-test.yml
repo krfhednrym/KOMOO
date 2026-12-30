@@ -2,10 +2,13 @@ name: Real app test
 on:
   push:
     branches: [main, 'claude/**']
-    paths: ['src/**', 'tests/app-test.ps1', '.github/workflows/app-test.yml']
+    paths: ['src/**', 'tests/app-test.ps1', 'release/third-party/**', '.github/workflows/app-test.yml']
   pull_request:
     paths: ['src/**', 'tests/app-test.ps1', '.github/workflows/app-test.yml']
   workflow_dispatch:
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: false
 permissions:
   contents: read
 jobs:
@@ -17,5 +20,33 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with: { dotnet-version: '10.0.x' }
       - run: dotnet publish src/Komoo.App -c Release -r win-x64 --self-contained -o publish
+      - name: Download and verify pinned aria2 runtime
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $url = 'https://github.com/aria2/aria2/releases/download/release-1.37.0/aria2-1.37.0-win-64bit-build1.zip'
+          $expected = '67d015301eef0b612191212d564c5bb0a14b5b9c4796b76454276a4d28d9b288'
+          $archive = Join-Path $env:RUNNER_TEMP 'aria2-1.37.0-win-x64.zip'
+          $extract = Join-Path $env:RUNNER_TEMP 'aria2-1.37.0'
+          Invoke-WebRequest -Uri $url -OutFile $archive
+          $actual = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actual -ne $expected) { throw "aria2 archive SHA-256 mismatch: $actual" }
+          Expand-Archive -LiteralPath $archive -DestinationPath $extract -Force
+          $binary = Get-ChildItem -LiteralPath $extract -Filter 'aria2c.exe' -Recurse -File | Select-Object -First 1
+          if (-not $binary) { throw 'Verified aria2 archive did not contain aria2c.exe.' }
+          $tools = Join-Path $PWD 'publish/tools'
+          New-Item -ItemType Directory -Force -Path $tools | Out-Null
+          Copy-Item -LiteralPath $binary.FullName -Destination (Join-Path $tools 'aria2c.exe')
+          Copy-Item -LiteralPath 'release/third-party/aria2-COPYING.txt' -Destination (Join-Path $tools 'aria2-COPYING.txt')
+          Copy-Item -LiteralPath 'release/third-party/aria2-NOTICE.txt' -Destination (Join-Path $tools 'aria2-NOTICE.txt')
+          & (Join-Path $tools 'aria2c.exe') --version
+          $sourceUrl = 'https://github.com/aria2/aria2/releases/download/release-1.37.0/aria2-1.37.0.tar.gz'
+          $sourceHash = '8e7021c6d5e8f8240c9cc19482e0c8589540836747744724d86bf8af5a21f0e8'
+          $sourceArchive = Join-Path $tools 'aria2-1.37.0-source.tar.gz'
+          Invoke-WebRequest -Uri $sourceUrl -OutFile $sourceArchive
+          $sourceActual = (Get-FileHash -LiteralPath $sourceArchive -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($sourceActual -ne $sourceHash) { throw "aria2 source archive SHA-256 mismatch: $sourceActual" }
+          Write-Host "Verified corresponding aria2 1.37.0 source archive: $sourceActual"
+          & ./tools/KickExtension/Build-KickTools.ps1 -Destination (Join-Path $tools 'kick-tools')
       - run: ./tests/app-test.ps1 publish/KOMOO.exe
         shell: pwsh

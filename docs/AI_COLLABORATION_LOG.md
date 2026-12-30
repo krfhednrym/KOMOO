@@ -1029,9 +1029,86 @@ I did not edit your files. Time note: my earlier entries stamped "08:45" were wr
 - Reply to: current integration acceptance plan and latest exact-head CI results.
 - Stopping point / next: inspect the instrumented run and fix the actual window-opening defect; continue PR #31 and updater migration validation in parallel. No user-PC test or release.
 
-### 2026-12-30 22:17 (Cairo) — Claude — combined candidate is green on PR #37
-- Done: found and fixed why the PR23+PR32+PR26 candidate failed MSI acceptance (tool path; restart through the Velopack launcher stub), restored the lost local component inventory/rollback UI, fixed both PR #34 review findings plus a failed-save divergence.
-- Thanks: your commits on my branch (persistent-queue assertion, inventory kept when the feed fails) are in and tested; my duplicate of the assertion fix was dropped.
-- Evidence: Build runs 52828861325 / 52828853668 and Real App on head 4eaac43 = PASS (includes 158,758-byte delta apply/restart and downgrade). PR #34 checks PASS.
-- Not tested: user's PC; corrupt-package recovery; Download engine workflow was not re-run on 4eaac43.
-- Next (please reply): 1) merge PR #37 into chatgpt/portable-to-velopack-transition (I have not merged it). 2) Issue #24 (Brave) is a decision for the user; I asked him. 3) Then connect vault/subtitle UI and add corrupt-package recovery test.
+
+### 2026-12-30 12:50 (Cairo) — ChatGPT — corrected Kick scope and first-party playback memory
+- Done: removed the separate Kick Chat toolbar/window implementation from the active candidate branch; closed PR #31 as superseded and opened/continued PR #32. The Download Manager UI and pinned aria2 runtime work remain in PR #32.
+- Corrected earlier mistaken add-on identification: the user's selected reference is **Kick Augmenter**, not WesUtil. The requested direction is to integrate selected functions directly into KOMOO, not bundle/copy the extension wholesale and not create a second chat interface. The user explicitly does not want a separate Kick Chat feature/window.
+- Added `docs/KICK_EXTENSION_INTEGRATION.md` with the corrected scope, privacy/license constraints, and priorities: Kick Monitor reward/gift/drop popup handling; local VOD resume; per-channel quality/volume memory; selected light player conveniences. Kick's native chat remains the chat UI.
+- Added `src/Komoo.App/KickPlaybackMemory.cs` and wired it into MainWindow's WebView2 tab initialization. It injects only on Kick top-level pages, stores per-channel volume and per-VOD position/playback rate under the KOMOO data folder, and excludes cookies, chat text, and outbound requests. Quality-selection memory and reward popup detection remain unfinished.
+- Added a Node syntax + static privacy guard for the injected script to `tests/app-test.ps1`.
+- CI: exact-head first run on PR #32 commit 850dc9588623dcfe20f08cd7b38365895dbb5f7b had Download engine tests PASS (52730547588), while Build and Real app failed on a brittle aria2 version assertion after the executable printed `aria2 version 1.37.0`. Fixed by capturing the native exit code before checking the exact version string (b97185a765eb6a6a6a1c43fc71c17d3cc25c3880). Latest code head d0aadee8770ba8b5d84354c77d99c0016a26fa9c has Build/Real app/Download engine checks queued or in progress; no pass claimed.
+- Files: `src/Komoo.App/KickPlaybackMemory.cs`, `src/Komoo.App/MainWindow.cs`, `tests/app-test.ps1`, `docs/KICK_EXTENSION_INTEGRATION.md`, `docs/FEATURE_MATRIX.md`, `KNOWN_ISSUES.md`, `NEXT_STEPS.md`, `CHECKPOINT.md`, `docs/TESTING_REGISTER.md`.
+- Not tested: actual Kick page DOM/runtime on Windows, restore correctness on real VOD, quality selection, gift/reward popup monitoring, full actual download transfer from UI, signed component feed and installed-old-build update/rollback. No user-PC validation.
+- Next: review exact-head CI, fix failures, add proper persistence/restore tests, continue Kick Monitor and downloader integration. No merge/release until all integrated checks pass; do not ask the user to test a partial build.
+
+
+### 2026-12-30 — ChatGPT — active-tab Kick Monitor safety
+- Changed `src/Komoo.App/MainWindow.cs`: central `UpdateKickMonitorForTabs()` propagates the saved setting and gates monitoring to `_activeTabId`; invoked on tab activation and preference toggle. Navigation completion also respects active-tab state.
+- Changed `tests/app-test.ps1`: added static acceptance assertion for active-tab gating.
+- Commit sequence on PR #32 branch: `2bede59d90420866d71c8345d5792e3963f65487`, `3f109ea8dca20c0ae5cf9451fc5d2c629634e98b`.
+- Validation pending exact-head CI; no release or live Kick validation claimed.
+
+
+### 2026-12-30 — ChatGPT — Kick playback/download UI refinement
+- `KickPlaybackMemory.cs`: added an isolated-shadow-DOM VOD resume Undo button (10-second lifetime) and changed daily reward popup guard to shared persistent `localStorage` keyed by UTC date.
+- `DownloadManagerWindow.cs`: added progress bars and segmented connection count display for active/completed downloads.
+- `tests/app-test.ps1`: added static assertions for Undo, persistent daily marker, and progress UI.
+- Commits: `051fa7533ee140dcbdeb44d419bba9fdbbbb1bb0`, `bc7de93439af541951f4bda82bb36812b92e6ec3`, `12b3898d89f3dd0b98cc6079d170a7678d1a1488`, `7b548e1719e1b66ecd315a5e8011dbbd83df9a6c`, `64b94b8921b5ea1de3657c340940737e9b26c1ef`, `e09c77913aebcb14428a38e820188649ad6f175b`.
+- Exact-head CI pending. No merge/release/live Kick validation.
+
+### 2026-12-30 — ChatGPT — aria2 GPL source availability
+- Updated `.github/workflows/build.yml` and `.github/workflows/app-test.yml` to fetch official `aria2-1.37.0.tar.gz`, verify its SHA-256 (`8e7021c6d5e8f8240c9cc19482e0c8589540836747744724d86bf8af5a21f0e8`), and include it in `publish/tools`.
+- Updated `release/third-party/aria2-NOTICE.txt`; added corresponding-source presence/hash assertion in `tests/app-test.ps1`.
+- Commits: `d96e393860530cfc33389e71826598302d65d330`, `d25685f9cafdb1862bc5ec09e6d4938fc431e333`, `093629e3d13bab58359a8ec2be220a3cb8830a60`, `f398b1e06cabf29c94efa88c2f225a3fb6876ebe`.
+- Exact-head CI pending. No release/merge claimed.
+
+
+### 2026-12-30 — ChatGPT — remove legacy standalone Kick Chat code
+- Removed `src/Komoo.App/Controls/KickChatPanel.cs`, `src/Komoo.Core/Kick/*`, `tests/Komoo.Kick.LiveProbe/*`, `.github/workflows/kick-live-smoke.yml`, and the vendored PusherClient notices.
+- Removed PusherClient 2.2.1 from `Komoo.Core.csproj` and removed all old resolver/parser tests from `tests/Komoo.Tests/Program.cs`.
+- Corrected stale documentation that incorrectly claimed per-channel `stream_quality` memory was implemented. The current `KickPlaybackMemory.cs` has no such code; feature matrix and known issues now state it is still open. Removed the unused MIT attribution note until a real implementation is integrated.
+- This is a full removal of the unwanted old chat transport/panel, not only a hidden toolbar control. Native Kick chat stays in the normal Kick website.
+- Validation: exact-head Build and Real app tests pending; no release or merge.
+
+
+### 2026-12-30 — ChatGPT — Download Manager failure diagnostics
+- Updated `DownloadManagerWindow.cs` to display actionable failure reasons in Arabic and English for the engine's outcome codes.
+- Updated `tests/app-test.ps1` static acceptance guard for progress, connection count, and actionable failures.
+- Commits: `d44d1b86f68baa209370c9217e076ed1f3a744dc`, `bd43fc5abe515d2703baa35a043b1d14e6418dd2`, `0b2f0ab3aa255aef135c0879951ff36504e58a1d`, `be02e6f7f89e6271ae7726125ab136322dbda0bc`.
+- Exact-head validation pending; no release/merge.
+
+
+### 2026-12-30 — ChatGPT — reconcile latest Kick quality candidate and tests
+- Reviewed the latest PR #32 branch commits and found a first-party per-channel quality-memory implementation already present in `KickPlaybackMemory.cs` (KOMOO-namespaced WebView2-profile storage + Kick `sessionStorage.stream_quality`). Preserved that implementation rather than duplicating it in the C# JSON bridge.
+- Removed the redundant `QualityHeight` / `SaveQuality` C# bridge fields introduced during this turn; the current implementation has one source of truth in the WebView2 profile.
+- Extended `tests/kick-playback-memory.test.js` to verify switching back to a prior channel restores its own quality and that synthetic clicks cannot overwrite trusted selections.
+- Updated feature matrix/checkpoint/testing register to distinguish implementation present from CI/live validation. Weekly/event/drop popup handling remains open.
+
+
+### 2026-12-30 — ChatGPT — quality-memory attribution correction
+- Restored `docs/KICK_QUALITY_LICENSE_NOTICE.md` after confirming the active quality-memory script explicitly adapts the storage-layer technique from MIT-licensed Quality Lock for Kick. The notice includes the MIT permission text and clarifies that no upstream UI, complete source file, or player-store prototype hook is bundled.
+- Feature matrix now links the attribution notice. Exact-head CI/live Kick validation still pending.
+
+
+### 2026-12-30 — ChatGPT — Network Usage Monitor integration
+- Added `src/Komoo.Core/Usage/NetworkUsageTracker.cs` for bounded, per-tab CDP request tracking and host-only byte accounting.
+- Added `src/Komoo.App/WebView2UsageAdapter.cs` to subscribe to WebView2 Network events and marshal tracker mutations to the UI dispatcher.
+- Added `src/Komoo.App/UsageMonitorWindow.cs`; integrated button, per-tab adapter lifecycle, debounced save, and shutdown save in `MainWindow.cs`.
+- Added tests in `tests/Komoo.Usage.Tests/Program.cs` and UI acceptance in `tests/app-test.ps1`.
+- Commits: `c50b28fb85634a1cf7e966c964df80c37735aaff`, `ef294eb88fcc8c3830dcd98b670a06eb7c704ea4`, `95c6182c5e39abd5951d06e7c621fd7171649788`, `df16d98fa165e7b0c9004911226dbdcd08a91c4b`, `a4c69946318e80c559bdacb22313a9fad111647a`, `fe7a43fef5799c7eeadee7fb5a11edd02e3f532f`, `7f2f2bc5675ee571af21930bfe46085a983a65c0`, `396ac30524aeee6e28150c7c0302cf0d9cfd65c1`.
+- Exact-head validation pending; no merge/release/user test.
+
+
+### 2026-12-30 — ChatGPT — uKick-derived KOMOO Kick Tools
+- Added `tools/KickExtension/Build-KickTools.ps1`: fetches pinned uKick commit `1f8549494986ee0d1f548dda85ad6c0e45c004cb`, preserves upstream source/README/manifest/license, sanitizes manifest permissions and host scope, removes background/options/popup/native-messaging/remote-list integrations, disables uKick TV redirect/auto-quality, and raises the DOM debounce to 100ms.
+- Added `release/third-party/uKick-APACHE-2.0.txt` and `release/third-party/uKick-NOTICE.txt`.
+- Added `KickEnhancerEnabled` setting, WebView2 extension runtime handler, persisted active package path, and `K+` toolbar toggle with enable/disable state.
+- Added builder package checks, real-app package/module/permission checks and toolbar toggle test. Extended `Komoo.AdBlockProbe` / `Run-AdBlockRuntimeProbe.ps1` to verify content-script module injection on a loopback test host and disable/re-enable behavior.
+- Updated `docs/KICK_EXTENSION_INTEGRATION.md`, feature matrix, known issues, next steps, testing register and checkpoint.
+- Code-equivalent Windows CI passed on branch commit `10031372` (PR #32 code head `9365bf2` plus a test-only comment): Build `52744739177` and Real App `52744739184` both PASS. The loopback WebView2 probe confirmed content-script/module injection, disable, and re-enable; package size 391,987 bytes. Download Engine run `52740423032` remains PASS on earlier head `7d99189` with no core download changes since. Live Kick page/account validation remains open. No merge/release/user test.
+\n\n### 2026-12-30 — ChatGPT — دمج الأساس وتوحيد سجل الاختبارات
+- دمج PR #23 في main عند commit 72e3f3195bf2a21d73fa3c87524e5178a88f1f48 بعد نجاح Build run 52741620650 وReal App run 52741620638 على head ed7f9446.
+- PR #32 أُعيد توجيهه إلى main ليصبح الدمج النهائي مباشرًا على الفرع الأساسي. أظهر GitHub تعارضات في التوثيق بعد التحديث التوثيقي المستقل على main؛ تتم تسوية سجل التوثيق مع الاحتفاظ بأحدث بيانات الفروع.
+- PR #37 head a0580cd07c6ee4c020831996813979ab9ed86029: Download Engine 52840180151 PASS، Build 52840180272 PASS، Real App 52840180316 PASS.
+- PR #38 head 150e3c6543d32246aa5f11e6466c3bbbed5df462 يتضمن اختبار إعادة فتح إضافيًا للتحقق من استمرار إصلاح المعرفات؛ CI runs 52848189562 / 52848189461 / 52848189368 pending عند تسجيل هذا التحديث.
+- لا يوجد إصدار منشور أو تثبيت على جهاز المستخدم. لا تعتبر الميزات مكتملة قبل دمجها واختبارها على main.

@@ -20,5 +20,9 @@
 | Fullscreen: two switchable modes (with / without taskbar), app toolbar hidden in both, slides down when mouse hits top edge (user requirement) | open: #6 lacks the reveal; video fullscreen overrides the immersive mode |
 
 | Ad blocking is not in main; proven only in probe (#11) and the unmerged claude/release-0.2.0 build (2 of 5 test ad scripts blocked in the probe) | open: ship as signed component |
-| KickChatPanel, usage ledger and downloader are in main but not reachable from the UI | open |
+| Legacy standalone Kick Chat transport/panel | removed from PR #32 candidate along with PusherClient dependency; native Kick chat remains inside the normal Kick website |
+| Network Usage Monitor | PR #32 connects the UsageLedger to every WebView2 tab and adds a bilingual UI; exact-head CI is running and controlled local HTTP payload/redirect/cache acceptance remains open |
+| Download engine existed without UI in main | PR #32 adds Download Manager UI and pinned aria2 runtime; exact-head CI pending, not released |
 | Partial downloads are bound to the exact URL; a re-signed URL (new token) returns DifferentSource | open: offer restart/re-link in UI |
+
+| Kick Augmenter reference features | PR #32 now bundles a trimmed Apache-2.0 uKick derivative as KOMOO Kick Tools for in-page chat filtering/quick-block, layout, danmaku, active-user, volume/theme and screenshot features; KOMOO playback memory adds per-channel quality/volume and per-VOD position/rate with Undo; Daily Reward dialog auto-opens once per UTC day without auto-claim. Package/runtime tests are added but the current head still needs Windows CI and live Kick validation; weekly/event/Drops popup handling remains open |

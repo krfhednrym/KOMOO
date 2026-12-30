@@ -1,3 +1,5 @@
+ > **Historical note (2026-12-30):** The anonymous Pusher chat transport researched below was removed from the active PR #32 candidate after the user clarified that KOMOO must not contain a separate Kick Chat feature. This document is retained only as historical research; none of the chat transport, resolver, parser, panel, or PusherClient dependency is part of the intended product.
+
 # Kick integration research — 2026-12-30
 
 ## Executive recommendation
