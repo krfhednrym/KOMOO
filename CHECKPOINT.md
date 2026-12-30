@@ -72,3 +72,11 @@
 - Final Windows CI run 52655195349: PASS — core tests, self-contained win-x64 publish, package listing, app startup smoke test, and artifact uploads. Release job was skipped; this did not publish a user-facing release.
 - Superseded PRs #6, #7, and #9 are closed. No user-PC testing yet.
 - Next: continue independent M4 Kick integration planning and M5 network usage work after Claude's PR #10 core is reviewed/merged. Review M6 PR #12 downloader findings before any UI integration. Prepare one integrated release only after the feature group is complete and tested.
+
+
+## 2026-12-30 — PR #8 merged to main
+- Merge commit: 299de8c3267288a10a00468c85a9568c6c74c22e.
+- PR #8 integrated tabs/session, searchable history/bookmarks, native WebView2 Memory Saver, fullscreen reveal, data-folder migration safety/cancel, and updater diagnostics.
+- Final PR head 82d869d23d94d254378e34ae7e03ca1d49a0fbca passed complete Windows CI run 52655195349 (tests, publish, package listing, startup smoke, artifact uploads).
+- Superseded PRs #2, #4, #6, #7, and #9 are closed without separate merges.
+- Main push build run 52655458758 is in progress. No user-PC validation or release; overall completion remains 10% until M3 is user-verified.
