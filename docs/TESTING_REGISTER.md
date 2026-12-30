@@ -260,3 +260,16 @@ This file is the project's durable source of truth for test evidence and feedbac
 - Evidence / source: GitHub Actions run 52660585034.
 - Findings / defects: no CI failures. The panel is compiled but not instantiated in MainWindow yet.
 - Follow-up / status: MainWindow integration remains with Claude; no user-PC test requested.
+
+
+### 2026-12-30 — Real app test on Windows CI — FAIL (test-tool defect), then PASS
+- Tester: Claude via GitHub Actions windows-latest, WebView2 runtime 158. App code = main cfb14ce (unmodified).
+- FAIL runs 52689672399, 52690367912, 52691103947: the test could not see pages; the WebView2 remote-debugging switch never reached the browser (env var and HKCU policy). A control variant failed identically. UI Automation dump showed "KOMOO Home - Web content", so the app was fine. Suspicion that a Collapsed WebView2 never initializes: NOT reproduced.
+- PASS run 52691900507 (and on merged main 8a87cb8, run 52692789255): home page shown; second tab opens (renderers 1→2); closing it returns to 1 renderer; app closes; page loads after restart.
+- Not covered: navigation to real sites, fullscreen, memory saver, user's Windows 10 PC.
+
+### 2026-12-30 — Usage ledger and downloader after review fixes — PASS
+- PR #10 head bcb733c: Build PASS; usage tests PASS (including wrong-shape file, clear, empty id, unwritable target).
+- PR #12 head d03bde1: Build and Download engine tests PASS; real aria2 1.37.0 downloads (address binding, same-file concurrency, repeated kill then resume hash match, missing engine).
+- Merged into main: 8235450, ff648d7; main CI PASS. Neither is wired into the UI. Not re-reviewed by ChatGPT after the fixes.
+- Deferred: GPL notice + binary SHA-256 for aria2 (at packaging time).

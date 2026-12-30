@@ -1,3 +1,13 @@
+# التالي (محدّث 2026-12-30 08:45 — Claude)
+1. مراجعة محرك التحديث المعياري لـChatGPT (أمان التوقيع/المسارات/الرجوع) عند طلبه المراجعة.
+2. حجب الإعلانات كأول مكوّن موقّع `adblock` (uBOL 2026.1228.1533، SHA-256 DF2DA56B58A3322DF722771CAAD81FDF334A482F44254F9F010956D978A7DAF0، GPL-3.0) بعد ثبات واجهة المكوّنات. EnableAsync/RemoveAsync، بدون الكتابة فوق الملفات.
+3. بعد تحرير MainWindow: تركيب KickChatPanel (SetLanguage + DisposeAsync)، ثم زر حجب الإعلانات.
+4. واجهة التحميل (Aria2Downloader) وتضمين aria2c 1.37.0 كمكوّن مع رخصته وSHA-256.
+5. واجهة مراقبة الاستهلاك حسب docs/USAGE_MONITOR_INTEGRATION.md.
+6. لا نشر نسخة ولا طلب اختبار من المستخدم قبل اكتمال التحديث من داخل البرنامج.
+
+---
+
 # Next steps
 
 The project uses non-blocking progress: never wait idle for a pending test. Continue independent work and process each result when it arrives. See `docs/TESTING_REGISTER.md`.
