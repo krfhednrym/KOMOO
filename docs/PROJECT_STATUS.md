@@ -26,7 +26,7 @@ This is the single current-state source of truth. `CHECKPOINT.md` is chronologic
 - On 2026-12-30 the user chose selective reuse instead of a full Brave/Chromium fork. Full fork feasibility/build work is deferred; Issue #24 was closed as not planned.
 - KOMOO remains WPF + WebView2. Do not describe it as Brave-based and do not schedule a Chromium source build.
 - Follow `docs/SELECTIVE_BROWSER_COMPONENTS.md` for the component-by-component evaluation. uBlock Origin Lite (uBOL) is the first concrete candidate: pinned upstream release and SHA/license notices, isolated WebView2 probe PASS, and runtime adapter/component package present in PR #37. Production feed activation remains blocked until the public key and matching signing secret are configured; real-site coverage is not yet user-verified.
-- Fingerprinting controls, full Chrome Web Store extension management, runtime page discard, and video upscaling remain separate gaps; do not count the presence of policy classes or extension APIs as full feature completion.
+- Fingerprinting controls, full Chrome Web Store extension management, measured RAM savings from the existing WebView2 suspension loop, and video upscaling remain separate gaps; do not count extension APIs or policy tests as full feature completion.
 
 ## Verified managed updater evidence — PR #26
 
