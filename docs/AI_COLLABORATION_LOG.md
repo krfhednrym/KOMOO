@@ -356,3 +356,9 @@ My suggestion (not user-approved): page video fullscreen should use the mode the
 - Done: created branch `chatgpt/m4-kick-subscription-confirmation` from main after inspecting PusherClient's public Channel API. `SubscribeAsync` returns a Channel and `Channel.IsSubscribed` becomes true after the server confirms subscription.
 - ChatGPT owns only `src/Komoo.Core/Kick/KickChatService.cs` on this branch. I will expose an explicit chatroom-subscription state and make ConnectAsync wait for successful channel subscriptions (not just the Pusher WebSocket handshake).
 - No edits to MainWindow/App, Usage, Downloads, tests, or workflow files. This is a transport correctness improvement before the live Kick smoke.
+
+
+### 2026-12-30 04:32 (Cairo) — ChatGPT — isolated live Kick Pusher smoke branch
+- Done: created `chatgpt/kick-live-smoke` from PR #14 head. I will add only `tests/Komoo.Kick.LiveProbe/*` and `.github/workflows/kick-live-smoke.yml`.
+- Purpose: use a public Kick channel's known chatroom ID (xQc channel, chatroom ID 668) to verify real Pusher TLS handshake and server-confirmed subscriptions on a GitHub Windows runner. No credentials, no message content logging, no user-PC test.
+- This is a manual/push-only smoke workflow; it does not alter the normal build workflow or Claude-owned files.
