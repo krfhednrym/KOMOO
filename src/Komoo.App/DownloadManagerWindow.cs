@@ -43,6 +43,7 @@ public sealed class DownloadManagerWindow : Window
         System.Windows.Automation.AutomationProperties.SetAutomationId(_add, "KOMOO.AddDownload");
         System.Windows.Automation.AutomationProperties.SetAutomationId(_browse, "KOMOO.BrowseDownloadFolder");
         System.Windows.Automation.AutomationProperties.SetAutomationId(_items, "KOMOO.DownloadQueue");
+        System.Windows.Automation.AutomationProperties.SetAutomationId(_status, "KOMOO.DownloadStatus");
 
         var aria2Path = Path.Combine(AppContext.BaseDirectory, "tools", "aria2c.exe");
         var queuePath = Path.Combine(dataFolder, "downloads", "queue.json");
