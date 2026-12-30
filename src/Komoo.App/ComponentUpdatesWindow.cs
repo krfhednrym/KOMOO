@@ -47,6 +47,13 @@ public sealed class ComponentUpdatesWindow : Window
         _installCoreUpdate = installCoreUpdate;
 
         Title = _language == "ar" ? "تحديثات KOMOO" : "KOMOO Updates";
+        System.Windows.Automation.AutomationProperties.SetAutomationId(this, "KOMOO.UpdateWindow");
+        System.Windows.Automation.AutomationProperties.SetAutomationId(_coreStatus, "KOMOO.CoreUpdateStatus");
+        System.Windows.Automation.AutomationProperties.SetAutomationId(_coreUpdate, "KOMOO.CheckCoreUpdate");
+        System.Windows.Automation.AutomationProperties.SetAutomationId(_coreInstall, "KOMOO.InstallCoreUpdate");
+        System.Windows.Automation.AutomationProperties.SetAutomationId(_refresh, "KOMOO.CheckComponents");
+        System.Windows.Automation.AutomationProperties.SetAutomationId(_status, "KOMOO.UpdateStatus");
+        System.Windows.Automation.AutomationProperties.SetAutomationId(_componentList, "KOMOO.ComponentList");
         Width = 760;
         Height = 680;
         MinWidth = 620;
@@ -58,13 +65,15 @@ public sealed class ComponentUpdatesWindow : Window
 
         var root = new DockPanel { Margin = new Thickness(18) };
         var header = new StackPanel();
-        header.Children.Add(new TextBlock
+        var mainHeader = new TextBlock
         {
             Text = _language == "ar" ? "تحديثات البرنامج والمكونات" : "Application and component updates",
             FontSize = 22,
             FontWeight = FontWeights.SemiBold,
             Margin = new Thickness(0, 0, 0, 12)
-        });
+        };
+        System.Windows.Automation.AutomationProperties.SetAutomationId(mainHeader, "KOMOO.UpdateWindowHeader");
+        header.Children.Add(mainHeader);
 
         var corePanel = new Border
         {
@@ -75,12 +84,14 @@ public sealed class ComponentUpdatesWindow : Window
             Margin = new Thickness(0, 0, 0, 12)
         };
         var coreStack = new StackPanel();
-        coreStack.Children.Add(new TextBlock
+        var coreHeader = new TextBlock
         {
             Text = _language == "ar" ? "تحديث التطبيق الأساسي" : "Full Application / Core Update",
             FontWeight = FontWeights.SemiBold,
             FontSize = 16
-        });
+        };
+        System.Windows.Automation.AutomationProperties.SetAutomationId(coreHeader, "KOMOO.CoreUpdateHeader");
+        coreStack.Children.Add(coreHeader);
         coreStack.Children.Add(new TextBlock
         {
             Text = (_language == "ar" ? "الإصدار المثبت: " : "Installed version: ") + _appVersion,
@@ -137,6 +148,7 @@ public sealed class ComponentUpdatesWindow : Window
             FontSize = 16,
             VerticalAlignment = VerticalAlignment.Center
         };
+        System.Windows.Automation.AutomationProperties.SetAutomationId(title, "KOMOO.ComponentUpdateHeader");
         DockPanel.SetDock(title, Dock.Left);
         componentHeader.Children.Add(title);
         _refresh.Content = _language == "ar" ? "فحص المكونات" : "Check components";
