@@ -395,8 +395,17 @@ using (var componentHttp = new HttpClient(new QueueHttpMessageHandler(
         "signed component update verifies payload and atomically activates independent component version");
 }
 
+var fallbackShortcuts = new[] { new ComponentShortcut("Default", "https://example.org") };
+var loadedShortcuts = ComponentContentStore.LoadShortcuts(P("component-store"), fallbackShortcuts);
+Check(loadedShortcuts.Count == 1 && loadedShortcuts[0].Title == "Example"
+    && loadedShortcuts[0].Url == "https://example.com",
+    "enabled shortcut component loads validated JSON content instead of the built-in fallback");
+
 var installedComponentState = ComponentUpdateManager.GetComponentState(P("component-store"), "shortcuts");
 ComponentUpdateManager.SetComponentEnabled(P("component-store"), "shortcuts", false);
+var disabledShortcuts = ComponentContentStore.LoadShortcuts(P("component-store"), fallbackShortcuts);
+Check(ReferenceEquals(disabledShortcuts, fallbackShortcuts),
+    "disabled shortcut component is not exposed to the runtime content consumer");
 var disabledComponentState = ComponentUpdateManager.GetComponentState(P("component-store"), "shortcuts");
 ComponentUpdateManager.SetComponentEnabled(P("component-store"), "shortcuts", true);
 var reenabledComponentState = ComponentUpdateManager.GetComponentState(P("component-store"), "shortcuts");
