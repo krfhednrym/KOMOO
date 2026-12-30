@@ -317,7 +317,8 @@ public sealed class KickChatPanel : UserControl, IAsyncDisposable
         if (string.IsNullOrWhiteSpace(value)) return SystemColors.ControlTextBrush;
         try
         {
-            if (ColorConverter.ConvertFromString(value) is Color color)
+            var converter = new ColorConverter();
+            if (converter.ConvertFromString(value) is Color color)
                 return new SolidColorBrush(color);
         }
         catch (FormatException) { }
