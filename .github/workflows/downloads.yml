@@ -1,7 +1,7 @@
 name: Download engine tests
 on:
   push:
-    branches: [main, 'claude/downloader']
+    branches: [main, 'claude/downloader', 'claude/**']
     paths: ['src/Komoo.Core/Downloads/**', 'tests/Komoo.Downloads.Tests/**', '.github/workflows/downloads.yml']
   pull_request:
     paths: ['src/Komoo.Core/Downloads/**', 'tests/Komoo.Downloads.Tests/**']
