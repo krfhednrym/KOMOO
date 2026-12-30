@@ -231,8 +231,8 @@ public sealed class MainWindow : Window
 
     private string? CurrentKickChannelSlug()
     {
-        var source = ActiveWeb?.Source;
-        if (!Uri.TryCreate(source, UriKind.Absolute, out var uri)
+        var uri = ActiveWeb?.Source;
+        if (uri is null
             || !uri.Host.Equals("kick.com", StringComparison.OrdinalIgnoreCase)
                 && !uri.Host.EndsWith(".kick.com", StringComparison.OrdinalIgnoreCase))
             return null;
