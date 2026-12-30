@@ -393,7 +393,10 @@ public sealed class ComponentUpdateManager(HttpClient httpClient)
             var version = Path.GetFileName(versionDirectory);
             if (!Version.TryParse(version, out _)) continue;
             var metadataPath = Path.Combine(versionDirectory, "component.json");
-            if (!File.Exists(metadataPath)) continue;
+            var contentPath = Path.Combine(versionDirectory, "content");
+            EnsureNotReparsePoint(metadataPath);
+            EnsureNotReparsePoint(contentPath);
+            if (!File.Exists(metadataPath) || !Directory.Exists(contentPath)) continue;
             ComponentUpdatePackage? metadata;
             try
             {
@@ -442,6 +445,7 @@ public sealed class ComponentUpdateManager(HttpClient httpClient)
         var componentRoot = SafeChild(root, componentId);
         EnsureNotReparsePoint(componentRoot);
         var pointerPath = Path.Combine(componentRoot, "active.json");
+        EnsureNotReparsePoint(pointerPath);
         var pointer = ReadActivePointer(pointerPath)
             ?? throw new InvalidOperationException($"Component '{componentId}' has no active version.");
         WriteActivePointer(pointerPath, new ActiveComponentVersion(pointer.Version, enabled));
@@ -462,6 +466,8 @@ public sealed class ComponentUpdateManager(HttpClient httpClient)
         EnsureNotReparsePoint(versionRoot);
         var metadataPath = Path.Combine(versionRoot, "component.json");
         var contentPath = Path.Combine(versionRoot, "content");
+        EnsureNotReparsePoint(metadataPath);
+        EnsureNotReparsePoint(contentPath);
         if (!File.Exists(metadataPath) || !Directory.Exists(contentPath))
             throw new InvalidOperationException("The requested rollback version is not completely installed.");
         var metadata = JsonSerializer.Deserialize<ComponentUpdatePackage>(
@@ -497,6 +503,7 @@ public sealed class ComponentUpdateManager(HttpClient httpClient)
         var versionRoot = SafeChild(componentRoot, activeVersion);
         EnsureNotReparsePoint(versionRoot);
         var contentRoot = Path.Combine(versionRoot, "content");
+        EnsureNotReparsePoint(contentRoot);
         return Directory.Exists(contentRoot) ? contentRoot : null;
     }
 
@@ -520,6 +527,7 @@ public sealed class ComponentUpdateManager(HttpClient httpClient)
 
     private static ActiveComponentVersion? ReadActivePointer(string pointerPath)
     {
+        EnsureNotReparsePoint(pointerPath);
         if (!File.Exists(pointerPath)) return null;
         try
         {
