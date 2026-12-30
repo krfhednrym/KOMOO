@@ -19,6 +19,7 @@ public sealed class BrowserTabStrip : UserControl
     public event Action<Guid>? TabCloseRequested;
     public event Action<Guid, bool>? PinToggleRequested;
     public event Action<Guid, bool>? ProtectionToggleRequested;
+    public event Action<Guid, bool>? MemorySaverToggleRequested;
 
     public BrowserTabStrip()
     {
@@ -30,8 +31,6 @@ public sealed class BrowserTabStrip : UserControl
             CanContentScroll = true
         };
         var root = new DockPanel();
-        DockPanel.SetDock(_newTab, Dock.Right);
-        root.Children.Add(_newTab);
         root.Children.Add(scroller);
         Content = root;
         Height = 42;
@@ -91,8 +90,17 @@ public sealed class BrowserTabStrip : UserControl
             close.Click += (_, _) => TabCloseRequested?.Invoke(tab.Id);
             group.Children.Add(close);
 
+            var memory = SmallButton(tab.MemorySaverEnabled ? "M✓" : "M×",
+                tab.MemorySaverEnabled
+                    ? (arabic ? "توفير الذاكرة مفعّل لهذا التبويب" : "Memory Saver enabled for this tab")
+                    : (arabic ? "توفير الذاكرة متوقف لهذا التبويب" : "Memory Saver disabled for this tab"));
+            memory.Click += (_, _) => MemorySaverToggleRequested?.Invoke(tab.Id, !tab.MemorySaverEnabled);
+            group.Children.Add(memory);
+
             _tabs.Children.Add(group);
         }
+        // Keep + directly after the last tab, like a conventional browser tab strip.
+        _tabs.Children.Add(_newTab);
     }
 
     private static Button SmallButton(string glyph, string tooltip) => new()
