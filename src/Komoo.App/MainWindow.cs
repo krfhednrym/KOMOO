@@ -751,6 +751,25 @@ public sealed class MainWindow : Window
         MessageBox.Show(this, T("restartToMove"), "KOMOO");
     }
 
+    private static UpdateManager CreateCoreUpdateManager()
+    {
+#if KOMOO_LOCAL_UPDATE_TEST
+        var localSourcePath = Environment.GetEnvironmentVariable("KOMOO_TEST_UPDATE_SOURCE");
+        if (!string.IsNullOrWhiteSpace(localSourcePath))
+        {
+            var allowDowngrade = string.Equals(
+                Environment.GetEnvironmentVariable("KOMOO_TEST_ALLOW_DOWNGRADE"),
+                "true",
+                StringComparison.OrdinalIgnoreCase);
+            WriteUpdateDiagnostic($"TEST ONLY: local update source enabled at '{Path.GetFullPath(localSourcePath)}'; allowDowngrade={allowDowngrade}.");
+            return new UpdateManager(
+                new SimpleFileSource(new DirectoryInfo(localSourcePath)),
+                new UpdateOptions { AllowVersionDowngrade = allowDowngrade });
+        }
+#endif
+        return new UpdateManager(new GithubSource(Repository, null, false));
+    }
+
     private static void WriteUpdateDiagnostic(string message)
     {
         try
@@ -782,7 +801,7 @@ public sealed class MainWindow : Window
             ComponentUpdateConfiguration.PinnedPublicKeyPem,
             CheckCoreUpdateAsync,
             InstallCoreUpdateAsync,
-            new UpdateManager(new GithubSource(Repository, null, false)).IsInstalled)
+            CreateCoreUpdateManager().IsInstalled)
         {
             Owner = this
         };
@@ -794,7 +813,7 @@ public sealed class MainWindow : Window
 
     private async Task<CoreUpdateStatus> CheckCoreUpdateAsync()
     {
-        var manager = new UpdateManager(new GithubSource(Repository, null, false));
+        var manager = CreateCoreUpdateManager();
         WriteUpdateDiagnostic($"Check started; installed={manager.IsInstalled}; portable={manager.IsPortable}; current={manager.CurrentVersion}");
         if (!manager.IsInstalled)
         {
