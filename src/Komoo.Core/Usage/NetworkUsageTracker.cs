@@ -9,7 +9,7 @@ public sealed class NetworkUsageTracker(UsageLedger ledger)
 {
     private const int MaxPendingRequests = 4000;
     private readonly Dictionary<string, Pending> _pending = new(StringComparer.Ordinal);
-    private readonly LinkedList<string> _order = [];
+    private readonly LinkedList<string> _order = new();
     private long _sequence;
 
     public int PendingCount => _pending.Count;
