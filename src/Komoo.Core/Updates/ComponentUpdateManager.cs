@@ -160,7 +160,7 @@ public sealed class ComponentUpdateManager(HttpClient httpClient)
         {
             cancellationToken.ThrowIfCancellationRequested();
             var updateGate = ComponentUpdateGates.GetOrAdd(
-                root + "\\0" + component.Id, static _ => new SemaphoreSlim(1, 1));
+                Path.Combine(root, component.Id), static _ => new SemaphoreSlim(1, 1));
             await updateGate.WaitAsync(cancellationToken);
             try
             {
