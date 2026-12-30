@@ -3,7 +3,7 @@
 |---|---|---|
 | 1 | Shell, theme, AR/EN, D: folder, one browser tab, CI build | installs and opens Kick on user's PC |
 | 2 | In-app delta update | small update arrives without reinstall |
-| 3 | Tabs, history, bookmarks, memory saver | integrated PR #8 CI passes; tabs restore and user verifies on Windows 10 |
+| 3 | Tabs, history, bookmarks, memory saver | PR #8 merged; user verifies tabs restore and memory saver on Windows 10 |
 | 4 | Kick module + player | guest live stream with chat; official API metadata + isolated read-only realtime chat transport validated |
 | 5 | Data monitor | per-site totals persist; Claude PR #10 core pending review/integration |
 | 6 | Downloader + segmented engine | pause/resume survives restart |
@@ -17,3 +17,8 @@ Kick addendum: Player items with M4, chat extras as M4b after basic chat, record
 ## M4 research checkpoint — 2026-12-30
 - Kick integration candidates and API surface compared in docs/KICK_INTEGRATION_RESEARCH.md.
 - Recommended architecture: official Kick API for documented authenticated actions; isolated read-only Centrifugo/Pusher adapter for guest chat only if the public feed remains usable; existing WebView2/libmpv plan for playback. No new dependency adopted.
+
+
+## M3 integration checkpoint — 2026-12-30
+- PR #8 merged as 299de8c3267288a10a00468c85a9568c6c74c22e; final Windows CI run 52655195349 passed.
+- M3 code is integrated, but milestone acceptance remains pending user validation on Windows 10 and a published integrated release.
