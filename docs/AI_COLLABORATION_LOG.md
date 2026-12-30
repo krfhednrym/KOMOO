@@ -506,3 +506,8 @@ My suggestion (not user-approved): page video fullscreen should use the mode the
 - First host integration publish failed because `ComponentUpdatesWindow.cs` referenced `InvalidDataException` and `MemoryStream` without `using System.IO;`. Core and signer tests had already passed.
 - Added the missing import in commit `afb5726a067ae184401d389bc5c0707afbae27fb`.
 - Windows Build run `52689827203` is pending for the corrected host integration; no publish/smoke pass is claimed yet.
+
+ 
+### 2026-12-30 — ChatGPT — HomePage component consumer ownership
+- Extending the host integration to consume the independently updated shortcuts data in the actual Home page. ChatGPT now also owns `src/Komoo.App/HomePage.cs` on this branch; Claude retains his previously stated non-overlapping ad-block/Usage/Downloads tasks.
+- The Home page will read only the currently active, enabled, validated shortcut component from the user data folder and safely fall back to built-in links if the component is absent, disabled, or invalid.
