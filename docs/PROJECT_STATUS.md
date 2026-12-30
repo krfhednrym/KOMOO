@@ -73,7 +73,7 @@ The migration test is isolated to an ephemeral Windows runner. It must not publi
 - This file is the authoritative current snapshot. Historical log/register entries remain preserved and must not be rewritten.
 
 ## 8. Priority order — avoid duplicated work
-1. Complete the exact-head retests for the D: data-folder assertion (Build #761) and focused managed UI probe (Build #774); Build #750 already proves the core MSI/profile/managed-UI/delta-package gates.
+1. Migration first gates are complete: Build #761 PASS includes MSI install, D: install and data paths, profile preservation, managed UI recognition and delta package integrity. Do not repeat these tests unless executable code changes.
 2. Design and implement the separate safe test for actual installed-app update/download/apply/restart and recovery/rollback using a local test feed; do not confuse it with package reconstruction.
 3. Review Claude PR #19, preserving his ownership of Downloads paths; then decide how to integrate its saved queue UI without duplicate downloader work.
 4. Continue Issue #24 feasibility: exact Brave + brave-core source tags are pinned; next validate tag-specific Windows toolchain, license/branding, runner cost/capacity, then an unmodified build spike. No full fork work before the go/no-go evidence.
