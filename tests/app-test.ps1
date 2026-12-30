@@ -296,6 +296,37 @@ if ($kickMonitorButtons.Count -ne 1 -or -not $kickMonitorButtons[0].Current.IsEn
     throw "Expected one enabled Kick Monitor toggle; found $($kickMonitorButtons.Count)."
 }
 Write-Host 'PASS Kick Monitor toggle is available in the browser toolbar'
+$kickToolsDirectory = Join-Path (Split-Path -Parent $Exe) 'tools\kick-tools'
+$kickToolsManifestPath = Join-Path $kickToolsDirectory 'manifest.json'
+if (-not (Test-Path -LiteralPath $kickToolsManifestPath)
+    -or -not (Test-Path -LiteralPath (Join-Path $kickToolsDirectory 'UPSTREAM-LICENSE.txt'))
+    -or -not (Test-Path -LiteralPath (Join-Path $kickToolsDirectory 'KOMOO-MODIFICATIONS.txt'))) {
+    throw 'Bundled KOMOO Kick Tools package or Apache license/modification notices are missing.'
+}
+$kickToolsManifest = Get-Content -LiteralPath $kickToolsManifestPath -Raw | ConvertFrom-Json
+if ($kickToolsManifest.name -ne 'KOMOO Kick Tools' -or $kickToolsManifest.background
+    -or $kickToolsManifest.action -or $kickToolsManifest.options_page
+    -or $kickToolsManifest.optional_permissions -or $kickToolsManifest.optional_host_permissions
+    -or $kickToolsManifest.permissions.Count -ne 1 -or $kickToolsManifest.permissions[0] -ne 'storage'
+    -or $kickToolsManifest.host_permissions -contains '<all_urls>') {
+    throw 'KOMOO Kick Tools manifest is not restricted to the sanitized, in-page extension surface.'
+}
+$kickToolsButtons = Find-ByAutomationId $app 'KOMOO.KickToolsButton'
+if ($kickToolsButtons.Count -ne 1 -or $kickToolsButtons[0].Current.HelpText -notin @('Enabled', 'مفعّل')) {
+    throw 'Expected the bundled KOMOO Kick Tools extension to be installed and enabled in the WebView2 profile.'
+}
+Write-Host 'PASS bundled Apache-licensed Kick Tools package is sanitized and enabled'
+Click $kickToolsButtons[0]
+Wait-For {
+    $button = (Find-ByAutomationId $app 'KOMOO.KickToolsButton')[0]
+    $button.Current.HelpText -in @('Disabled', 'متوقف')
+} 'Kick Tools extension can be disabled independently'
+Click (Find-ByAutomationId $app 'KOMOO.KickToolsButton')[0]
+Wait-For {
+    $button = (Find-ByAutomationId $app 'KOMOO.KickToolsButton')[0]
+    $button.Current.HelpText -in @('Enabled', 'مفعّل')
+} 'Kick Tools extension can be re-enabled independently'
+Write-Host 'PASS Kick Tools extension enable/disable lifecycle'
 $usageButtons = Find-ByAutomationId $app 'KOMOO.UsageMonitorButton'
 if ($usageButtons.Count -ne 1 -or -not $usageButtons[0].Current.IsEnabled) {
     throw "Expected one enabled Network Usage toolbar button; found $($usageButtons.Count)."
