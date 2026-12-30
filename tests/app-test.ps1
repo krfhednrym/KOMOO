@@ -249,6 +249,38 @@ Start-Sleep 5
 $app = Start-KOMOO -path $Exe -managed $ManagedInstall.IsPresent
 Wait-For { PageShown $app } 'page loads again after restart'
 
+# Fullscreen must be leavable with the mouse. The page is a native window that paints over
+# WPF content, so "the button exists" is not enough: hit-test what is really on screen.
+Add-Type -Namespace KomooCi -Name Mouse -MemberDefinition '[DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);'
+Add-Type -AssemblyName WindowsBase
+$exitName = [string][char]0x2715
+$fullscreenButtons = Find-ByAutomationId $app 'KOMOO.FullscreenImmersive'
+if ($fullscreenButtons.Count -eq 0) { $fullscreenButtons = @(Buttons $app ([string][char]0x26F6)) }
+Click $fullscreenButtons[0]
+Start-Sleep 3
+$script:exitButton = $null
+Wait-For {
+    $null = [KomooCi.Mouse]::SetCursorPos(500, 300)
+    Start-Sleep -Milliseconds 300
+    $null = [KomooCi.Mouse]::SetCursorPos(500, 1)
+    Start-Sleep -Milliseconds 700
+    $found = @(Buttons $app $exitName)
+    if ($found.Count -ne 1 -or $found[0].Current.IsOffscreen) { return $false }
+    $box = $found[0].Current.BoundingRectangle
+    $point = New-Object System.Windows.Point(($box.X + $box.Width / 2), ($box.Y + $box.Height / 2))
+    $null = [KomooCi.Mouse]::SetCursorPos([int]$point.X, [int]$point.Y)
+    Start-Sleep -Milliseconds 500
+    $hit = $AE::FromPoint($point)
+    if ($hit.Current.ProcessId -ne $app.Id -or $hit.Current.Name -ne $exitName) {
+        Write-Host "exit button is covered by: '$($hit.Current.Name)' class=$($hit.Current.ClassName) pid=$($hit.Current.ProcessId)"
+        return $false
+    }
+    $script:exitButton = $found[0]
+    return $true
+} 'fullscreen exit button is really visible on screen'
+Click $script:exitButton
+Wait-For { @(Buttons $app $exitName).Count -eq 0 -and (PageShown $app) } 'leaving fullscreen restores the window'
+
 # Verify the in-app updater surface without requiring a production signing key or network feed.
 # ShowDialog is synchronous; invoke the toolbar button in a background job so this
 # controller can inspect and close the modal while the UIA Invoke call is blocked.
