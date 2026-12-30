@@ -69,6 +69,28 @@ var recoveredBrowser = browserStore.Load();
 Check(recoveredBrowser.Tabs.Count == 1 && File.Exists(P("browser/state.json.broken")),
     "corrupt browser state is backed up and safely reset");
 
+var now = DateTime.UtcNow;
+var idleTab = new BrowserTabState { LastActiveUtc = now - TimeSpan.FromMinutes(20) };
+var noActivity = new TabRuntimeActivity();
+Check(MemorySaverPolicy.ShouldSuspend(idleTab, Guid.NewGuid(), now, TimeSpan.FromMinutes(10), noActivity),
+    "memory saver suspends an inactive eligible tab");
+Check(!MemorySaverPolicy.ShouldSuspend(idleTab, idleTab.Id, now, TimeSpan.FromMinutes(10), noActivity),
+    "memory saver never suspends the active tab");
+idleTab.IsPinned = true;
+Check(!MemorySaverPolicy.ShouldSuspend(idleTab, Guid.NewGuid(), now, TimeSpan.FromMinutes(10), noActivity),
+    "memory saver never suspends pinned tabs");
+idleTab.IsPinned = false;
+idleTab.IsProtected = true;
+Check(!MemorySaverPolicy.ShouldSuspend(idleTab, Guid.NewGuid(), now, TimeSpan.FromMinutes(10), noActivity),
+    "memory saver respects protected tabs");
+idleTab.IsProtected = false;
+Check(!MemorySaverPolicy.ShouldSuspend(idleTab, Guid.NewGuid(), now, TimeSpan.FromMinutes(10),
+    new TabRuntimeActivity { IsPlayingMedia = true }), "memory saver protects media playback");
+Check(!MemorySaverPolicy.ShouldSuspend(idleTab, Guid.NewGuid(), now, TimeSpan.FromMinutes(10),
+    new TabRuntimeActivity { IsAudible = true }), "memory saver protects audible tabs");
+Check(!MemorySaverPolicy.ShouldSuspend(idleTab, Guid.NewGuid(), now, TimeSpan.FromMinutes(10),
+    new TabRuntimeActivity { HasActiveDownload = true }), "memory saver protects active downloads");
+
 Directory.Delete(root, true);
 Console.WriteLine(failed == 0 ? "ALL PASSED" : $"{failed} FAILED");
 return failed;
