@@ -181,3 +181,13 @@ This file is the project's durable source of truth for test evidence and feedbac
 - Result: PASS. Core tests, Windows self-contained win-x64 publish, package listing, app startup smoke test, and artifact uploads all succeeded. Release job was skipped.
 - Findings: final branch included duplicate-ID normalization and Memory Saver suspend-race hardening. Earlier intermediate CI run 52654567786 failed publish, corrected and superseded by green runs.
 - Follow-up: PR #8 merged. PRs #6/#7/#9 closed as superseded. No user-PC testing and no distributable release produced by this workflow.
+
+
+### 2026-12-30 — PR #8 integrated batch — FINAL PASS
+- Tester / reviewer: GitHub Actions Windows runner.
+- Environment / conditions: PR #8 final head 82d869d23d94d254378e34ae7e03ca1d49a0fbca; run 52655195349; merge commit 299de8c3267288a10a00468c85a9568c6c74c22e.
+- Scenario: tests, self-contained Windows publish, package listing, startup smoke test, and artifact upload for the integrated M3/fullscreen/migration/updater batch.
+- Result: PASS. All steps succeeded.
+- Evidence / source: GitHub Actions run 52655195349.
+- Findings / defects: no CI failures on final head. Earlier intermediate compile issue was fixed before this run.
+- Follow-up / status: PR #8 merged. Main push build run 52655458758 is in progress. No user-PC validation or release yet.
