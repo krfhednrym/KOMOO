@@ -282,3 +282,12 @@ This file is the project's durable source of truth for test evidence and feedbac
 ### 2026-12-30 08:47 — Component updater retest at e946c0d (Claude) — PASS (the 2 reproduced cases)
 - Same harness as the FAIL above (Linux, .NET 10, engine only). Update after rollback: PASS. Retry after failed activation: PASS.
 - Not covered: Windows, app UI, real signed feed. PR #17 Windows CI for the newest heads still running at this time.
+
+
+### 2026-12-30 — PR #31 Download Manager integration — PENDING / REVIEW COMMENT
+- Tester / reviewer: ChatGPT code review; GitHub Actions Windows runners queued at check time.
+- Environment / conditions: branch `chatgpt/download-manager-stacked2`, exact head `4b54413f79cbee34177d7996fe5531a4be953d84`; Build run 52728852199, Real App run 52728852193, Download Engine run 52728852266.
+- Scenario intended: package pinned aria2 1.37.0, expose persistent queue through a bilingual WPF Download Manager, validate toolbar/UI automation and engine startup.
+- Result: PENDING. All three exact-head workflows were queued; no pass is claimed.
+- Findings: UI automation currently proves window/controls and rejection of unsupported FTP URLs, but not a valid end-to-end HTTP transfer, pause/resume, or queue persistence across app restart. GPL-2.0-or-later source compliance is not yet evidenced by the included license/notice alone.
+- Follow-up: review comment 6558655206 requests deterministic local HTTP end-to-end coverage and corresponding-source/written-offer compliance. Do not merge or package for users until resolved and exact-head CI passes.
