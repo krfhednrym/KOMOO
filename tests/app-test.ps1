@@ -382,7 +382,11 @@ Remove-Job $updateWatchJob -Force
 
 
 # Verify the bundled aria2 runtime and persistent Download Manager UI.
-$aria2 = Join-Path (Split-Path -Parent $Exe) 'tools\aria2c.exe'
+# A portable publish keeps tools beside the launcher; a Velopack install keeps
+# them beside the real executable under current\\. Resolve both layouts explicitly.
+$runtimeRoot = Split-Path -Parent $Exe
+if ($ManagedInstall) { $runtimeRoot = Join-Path $runtimeRoot 'current' }
+$aria2 = Join-Path $runtimeRoot 'tools\aria2c.exe'
 if (-not (Test-Path -LiteralPath $aria2 -PathType Leaf)) { throw "Bundled aria2 runtime missing: $aria2" }
 $aria2Output = & $aria2 --version 2>&1
 $aria2ExitCode = $LASTEXITCODE
@@ -391,7 +395,7 @@ if ($aria2ExitCode -ne 0 -or $aria2Version.Trim() -ne 'aria2 version 1.37.0') {
     throw "Bundled aria2 runtime version check failed (exit $aria2ExitCode): $aria2Version"
 }
 Write-Host 'PASS bundled aria2 1.37.0 runtime starts'
-$aria2Source = Join-Path (Split-Path -Parent $Exe) 'tools\aria2-1.37.0-source.tar.gz'
+$aria2Source = Join-Path $runtimeRoot 'tools\aria2-1.37.0-source.tar.gz'
 if (-not (Test-Path -LiteralPath $aria2Source -PathType Leaf)) {
     throw 'Corresponding aria2 1.37.0 source archive is missing from the distribution.'
 }
@@ -429,7 +433,7 @@ if ($kickMonitorButtons.Count -ne 1 -or -not $kickMonitorButtons[0].Current.IsEn
     throw "Expected one enabled Kick Monitor toggle; found $($kickMonitorButtons.Count)."
 }
 Write-Host 'PASS Kick Monitor toggle is available in the browser toolbar'
-$kickToolsDirectory = Join-Path (Split-Path -Parent $Exe) 'tools\kick-tools'
+$kickToolsDirectory = Join-Path $runtimeRoot 'tools\kick-tools'
 $kickToolsManifestPath = Join-Path $kickToolsDirectory 'manifest.json'
 if (-not (Test-Path -LiteralPath $kickToolsManifestPath) -or
     -not (Test-Path -LiteralPath (Join-Path $kickToolsDirectory 'UPSTREAM-LICENSE.txt')) -or
