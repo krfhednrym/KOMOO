@@ -69,6 +69,16 @@ var recoveredBrowser = browserStore.Load();
 Check(recoveredBrowser.Tabs.Count == 1 && File.Exists(P("browser/state.json.broken")),
     "corrupt browser state is backed up and safely reset");
 
+ // A read failure must not be converted into an empty state that a later Save could
+ // write over the user's existing data. A directory at the state-file path simulates
+ // an inaccessible/unreadable state entry across Windows and Unix runners.
+Directory.CreateDirectory(P("browser/blocked-state.json"));
+var blockedReadFailed = false;
+try { _ = new BrowserStateStore(P("browser/blocked-state.json")).Load(); }
+catch (Exception e) when (e is IOException or UnauthorizedAccessException) { blockedReadFailed = true; }
+Check(blockedReadFailed && Directory.Exists(P("browser/blocked-state.json")),
+    "browser state read failures propagate instead of returning a saveable empty state");
+
 var now = DateTime.UtcNow;
 var idleTab = new BrowserTabState { LastActiveUtc = now - TimeSpan.FromMinutes(20) };
 var noActivity = new TabRuntimeActivity();
