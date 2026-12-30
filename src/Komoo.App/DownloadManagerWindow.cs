@@ -113,6 +113,7 @@ public sealed class DownloadManagerWindow : Window
         {
             if (_allowClose) return;
             e.Cancel = true;
+            if (_closing) return;
             _closing = true;
             _queue.Changed -= RefreshItems;
             await _queue.CloseAsync();
