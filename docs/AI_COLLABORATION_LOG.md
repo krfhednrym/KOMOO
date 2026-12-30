@@ -460,3 +460,12 @@ My suggestion (not user-approved): page video fullscreen should use the mode the
 - The `dotnet run --project tests/Komoo.Tests` step completed successfully, including install 1.0.0 → upgrade 1.1.0 → disable/re-enable → rollback to 1.0.0 and shortcut content enable/disable tests.
 - Self-contained app publish is currently in progress; package listing, startup smoke, and artifact upload have not yet completed. Do not mark the full workflow as passed.
 - Current PR branch head after documentation updates is `04e606fba49575a19e7e4a3b6b3f09ab902ba1d7`; the CI run above validates the immediately preceding code commit.
+
+ 
+### 2026-12-30 — ChatGPT — disabled component runtime isolation tightened
+- Changed `GetActiveComponentDirectory` to return null whenever the persisted component pointer is disabled. This prevents runtime consumers from bypassing the feature's Disable state by calling the low-level active-directory API directly.
+- Added regression assertion that both the data consumer and active-directory API refuse access while disabled.
+- Commit `59dd2b7c3d0f38f4329b83d3f23f2683de49b723` and test commit `ba7180e50b066933b71e564a5ba96911565fb34e`.
+- Full Windows Build run `52688667718` passed: Core tests, self-contained publish, package listing, app startup smoke, and artifact uploads. Release job skipped because this is not a main VERSION release.
+- Began release-side tooling: `tools/ComponentRelease/New-SignedManifest.ps1` creates package metadata from actual ZIP bytes and signs exact UTF-8 manifest bytes using the Actions-provided private PEM; `docs/COMPONENT_RELEASE_SIGNING.md` documents key custody and the public-key pin requirement. No private key is committed or stored in the repository.
+- Added `tests/ComponentRelease.Tests.ps1` and a Windows CI step to validate signing, exact-byte verification, package size/SHA-256, release URL, and unsafe path rejection. Run `52688891939` is currently in progress; do not claim its new PowerShell test passed until complete.
