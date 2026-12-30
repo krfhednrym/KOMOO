@@ -203,7 +203,7 @@ static async Task ProbeKickToolsAsync(CoreWebView2 core, string sourceDirectory,
     {
         serverCancellation.Cancel();
         listener.Stop();
-        try { await serverTask; } catch (OperationCanceledException) { } catch (SocketException) { }
+        try { await serverTask; } catch (OperationCanceledException) { } catch (SocketException) { } catch (IOException) { }
         var installed = (await core.Profile.GetBrowserExtensionsAsync())
             .FirstOrDefault(x => x.Name == "KOMOO Kick Tools");
         if (installed is not null)
