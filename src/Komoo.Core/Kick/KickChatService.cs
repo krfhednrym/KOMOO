@@ -1,22 +1,28 @@
-using KickLib.Client;
-using KickLib.Client.Models.Args;
+using PusherClient;
 
 namespace Komoo.Core.Kick;
 
 /// <summary>
-/// Anonymous, read-only connection to a public Kick chatroom.
+/// Anonymous, read-only connection to a public Kick chatroom using its public Pusher channels.
 /// No Kick login, cookies, chat sending, or moderation actions are used.
 /// Events are raised on the transport callback thread; WPF consumers must marshal to the UI dispatcher.
 /// </summary>
 public sealed class KickChatService : IAsyncDisposable
 {
+    private const string PusherApplicationKey = "34bf7a0ff419a2a775b9";
+    private const string PusherCluster = "us2";
+    private const int MaxRememberedMessageIds = 2_000;
     private static readonly TimeSpan ConnectTimeout = TimeSpan.FromSeconds(15);
+
     private readonly SemaphoreSlim _gate = new(1, 1);
-    private KickClient? _client;
+    private readonly object _seenGate = new();
+    private readonly HashSet<string> _seenMessageIds = new(StringComparer.Ordinal);
+    private readonly Queue<string> _seenMessageOrder = new();
+    private Pusher? _pusher;
     private int? _chatroomId;
     private bool _disposed;
 
-    public bool IsConnected => _client?.IsConnected == true;
+    public bool IsConnected => _pusher?.State == ConnectionState.Connected;
     public int? ConnectedChatroomId => _chatroomId;
 
     public event Action<KickChatMessage>? MessageReceived;
@@ -32,31 +38,45 @@ public sealed class KickChatService : IAsyncDisposable
         try
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
-            if (_chatroomId == chatroomId && _client?.IsConnected == true) return;
+            if (_chatroomId == chatroomId && IsConnected) return;
 
             await DisconnectCoreAsync();
 
-            var client = new KickClient();
-            Attach(client);
+            var pusher = new Pusher(PusherApplicationKey, new PusherOptions
+            {
+                Cluster = PusherCluster,
+                Encrypted = true,
+                ClientTimeout = ConnectTimeout
+            });
+            pusher.BindAll(HandlePusherEvent);
+            pusher.ConnectionStateChanged += HandleConnectionStateChanged;
+            pusher.Error += HandlePusherError;
+
             try
             {
-                // KickLib requires channel subscriptions to be registered before ConnectAsync.
-                await client.ListenToChatRoomAsync(chatroomId);
+                // Kick currently publishes chat events on these public channel variants.
+                // Subscribe before ConnectAsync; PusherClient queues subscriptions until connected.
+                foreach (var channel in GetChatroomChannels(chatroomId))
+                    await pusher.SubscribeAsync(channel);
+
                 cancellationToken.ThrowIfCancellationRequested();
-                _client = client;
+                _pusher = pusher;
                 _chatroomId = chatroomId;
-                await client.ConnectAsync().WaitAsync(ConnectTimeout, cancellationToken);
+                await pusher.ConnectAsync().WaitAsync(ConnectTimeout, cancellationToken);
                 cancellationToken.ThrowIfCancellationRequested();
+
+                if (pusher.State == ConnectionState.Connected)
+                    RaiseConnectionChanged(true);
             }
             catch
             {
-                if (ReferenceEquals(_client, client))
+                if (ReferenceEquals(_pusher, pusher))
                 {
-                    _client = null;
+                    _pusher = null;
                     _chatroomId = null;
                 }
-                Detach(client);
-                try { await client.DisconnectAsync(); }
+                Detach(pusher);
+                try { await pusher.DisconnectAsync(); }
                 catch (Exception exception) { RaiseError(exception); }
                 throw;
             }
@@ -82,54 +102,88 @@ public sealed class KickChatService : IAsyncDisposable
 
     private async Task DisconnectCoreAsync()
     {
-        var client = _client;
-        _client = null;
+        var pusher = _pusher;
+        _pusher = null;
         _chatroomId = null;
-        if (client is null) return;
+        if (pusher is null) return;
 
-        Detach(client);
-        try { await client.DisconnectAsync(); }
+        Detach(pusher);
+        try { await pusher.DisconnectAsync(); }
         catch (Exception exception) { RaiseError(exception); }
         RaiseConnectionChanged(false);
     }
 
-    private void Attach(KickClient client)
+    private static IEnumerable<string> GetChatroomChannels(int chatroomId)
     {
-        client.OnMessage += HandleMessage;
-        client.OnMessageDeleted += HandleMessageDeleted;
-        client.OnConnected += HandleConnected;
-        client.OnDisconnected += HandleDisconnected;
+        yield return $"chatroom_{chatroomId}";
+        yield return $"chatrooms.{chatroomId}";
+        yield return $"chatrooms.{chatroomId}.v2";
     }
 
-    private void Detach(KickClient client)
+    private void HandlePusherEvent(string eventName, PusherEvent eventData)
     {
-        client.OnMessage -= HandleMessage;
-        client.OnMessageDeleted -= HandleMessageDeleted;
-        client.OnConnected -= HandleConnected;
-        client.OnDisconnected -= HandleDisconnected;
-    }
-
-    private void HandleMessage(object? sender, ChatMessageEventArgs args)
-    {
-        try { MessageReceived?.Invoke(KickChatMessageMapper.From(args.Data)); }
-        catch (Exception exception) { RaiseError(exception); }
-    }
-
-    private void HandleMessageDeleted(object? sender, MessageDeletedEventArgs args)
-    {
-        var messageId = args.Data.Message?.Id ?? args.Data.Id;
-        if (messageId != Guid.Empty)
+        try
         {
-            try { MessageDeleted?.Invoke(messageId.ToString("D")); }
-            catch (Exception exception) { RaiseError(exception); }
+            var json = eventData.Data?.ToString();
+            if (string.IsNullOrWhiteSpace(json)) return;
+
+            if (eventName == "App\\Events\\ChatMessageEvent")
+            {
+                var message = KickChatMessageParser.ParseMessage(json);
+                if (message is not null && RememberMessageId(message.Id))
+                    RaiseMessage(message);
+            }
+            else if (eventName == "App\\Events\\MessageDeletedEvent")
+            {
+                var messageId = KickChatMessageParser.ParseDeletedMessageId(json);
+                if (!string.IsNullOrWhiteSpace(messageId))
+                    RaiseMessageDeleted(messageId);
+            }
+        }
+        catch (Exception exception)
+        {
+            RaiseError(exception);
         }
     }
 
-    private void HandleConnected(object? sender, ClientConnectedArgs args) =>
-        RaiseConnectionChanged(true);
+    private bool RememberMessageId(string messageId)
+    {
+        if (string.IsNullOrWhiteSpace(messageId)) return true;
 
-    private void HandleDisconnected(object? sender, EventArgs args) =>
-        RaiseConnectionChanged(false);
+        lock (_seenGate)
+        {
+            if (!_seenMessageIds.Add(messageId)) return false;
+            _seenMessageOrder.Enqueue(messageId);
+            while (_seenMessageOrder.Count > MaxRememberedMessageIds)
+                _seenMessageIds.Remove(_seenMessageOrder.Dequeue());
+            return true;
+        }
+    }
+
+    private void HandleConnectionStateChanged(object sender, ConnectionState state) =>
+        RaiseConnectionChanged(state == ConnectionState.Connected);
+
+    private void HandlePusherError(object sender, PusherException exception) =>
+        RaiseError(exception);
+
+    private void Detach(Pusher pusher)
+    {
+        pusher.ConnectionStateChanged -= HandleConnectionStateChanged;
+        pusher.Error -= HandlePusherError;
+        pusher.UnbindAll();
+    }
+
+    private void RaiseMessage(KickChatMessage message)
+    {
+        try { MessageReceived?.Invoke(message); }
+        catch (Exception exception) { RaiseError(exception); }
+    }
+
+    private void RaiseMessageDeleted(string messageId)
+    {
+        try { MessageDeleted?.Invoke(messageId); }
+        catch (Exception exception) { RaiseError(exception); }
+    }
 
     private void RaiseConnectionChanged(bool connected)
     {
