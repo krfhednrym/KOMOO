@@ -1,0 +1,290 @@
+using System.IO.Compression;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using System.Text.RegularExpressions;
+
+namespace Komoo.Core.Updates;
+
+public sealed class ComponentUpdateManifest
+{
+    public int SchemaVersion { get; init; }
+    public string AppId { get; init; } = "";
+    public string MinimumAppVersion { get; init; } = "";
+    public string? MaximumAppVersion { get; init; }
+    public List<ComponentUpdatePackage> Components { get; init; } = [];
+}
+
+public sealed class ComponentUpdatePackage
+{
+    public string Id { get; init; } = "";
+    public string Version { get; init; } = "";
+    public string MinimumAppVersion { get; init; } = "";
+    public string? MaximumAppVersion { get; init; }
+    public string PackageUrl { get; init; } = "";
+    public long PackageSize { get; init; }
+    public string Sha256 { get; init; } = "";
+}
+
+public sealed record ComponentUpdateResult(
+    string ComponentId,
+    string Version,
+    long DownloadedBytes,
+    string InstalledDirectory);
+
+/// <summary>
+/// Installs independently versioned content/extensions without replacing the KOMOO executable.
+/// The detached ECDSA signature covers the exact UTF-8 manifest bytes.
+/// </summary>
+public sealed class ComponentUpdateManager(HttpClient httpClient)
+{
+    private const int MaximumManifestBytes = 2 * 1024 * 1024;
+    private const long MaximumPackageBytes = 128L * 1024 * 1024;
+    private const long MaximumExpandedBytes = 512L * 1024 * 1024;
+    private const int MaximumZipEntries = 10_000;
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        PropertyNameCaseInsensitive = false
+    };
+
+    public async Task<IReadOnlyList<ComponentUpdateResult>> ApplyAsync(
+        Uri manifestUri,
+        string signatureBase64,
+        string publicKeyPem,
+        string currentAppVersion,
+        string componentsRoot,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(manifestUri);
+        ArgumentException.ThrowIfNullOrWhiteSpace(signatureBase64);
+        ArgumentException.ThrowIfNullOrWhiteSpace(publicKeyPem);
+        ArgumentException.ThrowIfNullOrWhiteSpace(currentAppVersion);
+        ArgumentException.ThrowIfNullOrWhiteSpace(componentsRoot);
+
+        if (manifestUri.Scheme != Uri.UriSchemeHttps)
+            throw new InvalidDataException("The component manifest must use HTTPS.");
+
+        var manifestBytes = await httpClient.GetByteArrayAsync(manifestUri, cancellationToken);
+        if (manifestBytes.Length is 0 or > MaximumManifestBytes)
+            throw new InvalidDataException("The component manifest size is invalid.");
+
+        VerifySignature(manifestBytes, signatureBase64, publicKeyPem);
+        var manifest = JsonSerializer.Deserialize<ComponentUpdateManifest>(manifestBytes, JsonOptions)
+            ?? throw new InvalidDataException("The component manifest is empty.");
+        ValidateManifest(manifest, currentAppVersion);
+
+        var root = Path.GetFullPath(componentsRoot);
+        Directory.CreateDirectory(root);
+        var results = new List<ComponentUpdateResult>();
+
+        foreach (var component in manifest.Components)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var componentRoot = SafeChild(root, component.Id);
+            Directory.CreateDirectory(componentRoot);
+            var activePointer = Path.Combine(componentRoot, "active.json");
+            var previousVersion = ReadActiveVersion(activePointer);
+            if (previousVersion is not null)
+            {
+                if (!Version.TryParse(previousVersion, out var previous))
+                    throw new InvalidDataException($"Installed component '{component.Id}' has an invalid active version.");
+                var requested = Version.Parse(component.Version);
+                if (requested < previous)
+                    throw new InvalidDataException($"Downgrade refused for component '{component.Id}'.");
+                if (requested == previous)
+                    continue;
+            }
+
+            var packageUri = new Uri(component.PackageUrl, UriKind.Absolute);
+            if (packageUri.Scheme != Uri.UriSchemeHttps)
+                throw new InvalidDataException($"Component '{component.Id}' package URL must use HTTPS.");
+
+            var packagePath = Path.Combine(componentRoot, $".download-{Guid.NewGuid():N}.zip");
+            var stagingPath = Path.Combine(componentRoot, $".staging-{Guid.NewGuid():N}");
+            var installedPath = SafeChild(componentRoot, component.Version);
+            try
+            {
+                var downloaded = await DownloadAndVerifyAsync(
+                    packageUri, packagePath, component.PackageSize, component.Sha256, cancellationToken);
+
+                if (Directory.Exists(installedPath))
+                    throw new IOException($"Component version directory already exists: {component.Id}/{component.Version}");
+
+                Directory.CreateDirectory(stagingPath);
+                ExtractZipSafely(packagePath, Path.Combine(stagingPath, "content"));
+                Directory.Move(stagingPath, installedPath);
+
+                // A single small pointer file is the activation boundary. The prior
+                // version remains on disk until a later cleanup policy is introduced.
+                var pointerTemp = activePointer + "." + Guid.NewGuid().ToString("N") + ".tmp";
+                try
+                {
+                    var pointerJson = JsonSerializer.Serialize(new ActiveComponentVersion(component.Version), JsonOptions);
+                    await File.WriteAllTextAsync(pointerTemp, pointerJson, new UTF8Encoding(false), cancellationToken);
+                    File.Move(pointerTemp, activePointer, true);
+                }
+                finally
+                {
+                    if (File.Exists(pointerTemp)) File.Delete(pointerTemp);
+                }
+
+                results.Add(new ComponentUpdateResult(component.Id, component.Version, downloaded,
+                    Path.Combine(installedPath, "content")));
+            }
+            catch
+            {
+                if (Directory.Exists(stagingPath)) Directory.Delete(stagingPath, true);
+                // Do not change active.json on failure. If activation succeeded, the
+                // operation has already returned through the success path.
+                throw;
+            }
+            finally
+            {
+                if (File.Exists(packagePath)) File.Delete(packagePath);
+            }
+        }
+
+        return results;
+    }
+
+    private async Task<long> DownloadAndVerifyAsync(
+        Uri uri, string destination, long expectedSize, string expectedSha256, CancellationToken cancellationToken)
+    {
+        if (expectedSize is <= 0 or > MaximumPackageBytes)
+            throw new InvalidDataException("Component package size is outside the allowed limit.");
+        if (!Regex.IsMatch(expectedSha256, "^[A-Fa-f0-9]{64}$"))
+            throw new InvalidDataException("Component package SHA-256 is malformed.");
+
+        using var response = await httpClient.GetAsync(uri, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+        response.EnsureSuccessStatusCode();
+        if (response.Content.Headers.ContentLength is long contentLength && contentLength != expectedSize)
+            throw new InvalidDataException("Component package Content-Length does not match the manifest.");
+
+        await using var input = await response.Content.ReadAsStreamAsync(cancellationToken);
+        await using var output = new FileStream(destination, FileMode.CreateNew, FileAccess.Write, FileShare.None, 81920, true);
+        using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        var buffer = new byte[81920];
+        long total = 0;
+        while (true)
+        {
+            var read = await input.ReadAsync(buffer, cancellationToken);
+            if (read == 0) break;
+            total += read;
+            if (total > expectedSize || total > MaximumPackageBytes)
+                throw new InvalidDataException("Component package exceeded its declared size.");
+            hash.AppendData(buffer, 0, read);
+            await output.WriteAsync(buffer.AsMemory(0, read), cancellationToken);
+        }
+        await output.FlushAsync(cancellationToken);
+
+        var actualHash = Convert.ToHexString(hash.GetHashAndReset());
+        if (total != expectedSize || !CryptographicOperations.FixedTimeEquals(
+            Convert.FromHexString(actualHash), Convert.FromHexString(expectedSha256)))
+            throw new InvalidDataException("Component package size or SHA-256 verification failed.");
+        return total;
+    }
+
+    private static void VerifySignature(byte[] manifestBytes, string signatureBase64, string publicKeyPem)
+    {
+        byte[] signature;
+        try { signature = Convert.FromBase64String(signatureBase64); }
+        catch (FormatException e) { throw new InvalidDataException("Manifest signature is not valid Base64.", e); }
+
+        using var verifier = ECDsa.Create();
+        try { verifier.ImportFromPem(publicKeyPem); }
+        catch (CryptographicException e) { throw new InvalidDataException("Manifest public key is invalid.", e); }
+        if (!verifier.VerifyData(manifestBytes, signature, HashAlgorithmName.SHA256))
+            throw new InvalidDataException("Manifest signature verification failed.");
+    }
+
+    private static void ValidateManifest(ComponentUpdateManifest manifest, string currentAppVersion)
+    {
+        if (manifest.SchemaVersion != 1 || manifest.AppId != "KOMOO")
+            throw new InvalidDataException("Unsupported component manifest schema or application ID.");
+        if (!Version.TryParse(currentAppVersion, out var appVersion)
+            || !Version.TryParse(manifest.MinimumAppVersion, out var minimum)
+            || (manifest.MaximumAppVersion is not null
+                && !Version.TryParse(manifest.MaximumAppVersion, out _)))
+            throw new InvalidDataException("Manifest application compatibility version is invalid.");
+        if (appVersion < minimum || (manifest.MaximumAppVersion is not null
+            && appVersion > Version.Parse(manifest.MaximumAppVersion)))
+            throw new InvalidDataException("Component manifest is not compatible with this KOMOO version.");
+        if (manifest.Components.Count > 100)
+            throw new InvalidDataException("Component manifest contains too many entries.");
+
+        var ids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var item in manifest.Components)
+        {
+            if (!Regex.IsMatch(item.Id, "^[a-z0-9][a-z0-9._-]{0,63}$")
+                || !ids.Add(item.Id))
+                throw new InvalidDataException("Component ID is invalid or duplicated.");
+            if (!Version.TryParse(item.Version, out _)
+                || !Version.TryParse(item.MinimumAppVersion, out var componentMinimum)
+                || (item.MaximumAppVersion is not null
+                    && !Version.TryParse(item.MaximumAppVersion, out _)))
+                throw new InvalidDataException($"Component '{item.Id}' has invalid version metadata.");
+            if (!Version.TryParse(currentAppVersion, out var current)
+                || current < componentMinimum
+                || (item.MaximumAppVersion is not null && current > Version.Parse(item.MaximumAppVersion)))
+                throw new InvalidDataException($"Component '{item.Id}' is incompatible with this KOMOO version.");
+            if (item.PackageSize is <= 0 or > MaximumPackageBytes
+                || !Regex.IsMatch(item.Sha256, "^[A-Fa-f0-9]{64}$")
+                || !Uri.TryCreate(item.PackageUrl, UriKind.Absolute, out var packageUri)
+                || packageUri.Scheme != Uri.UriSchemeHttps)
+                throw new InvalidDataException($"Component '{item.Id}' package metadata is invalid.");
+        }
+    }
+
+    private static string? ReadActiveVersion(string pointerPath)
+    {
+        if (!File.Exists(pointerPath)) return null;
+        var pointer = JsonSerializer.Deserialize<ActiveComponentVersion>(
+            File.ReadAllText(pointerPath), JsonOptions);
+        return pointer?.Version;
+    }
+
+    private static string SafeChild(string parent, string child)
+    {
+        var fullParent = Path.GetFullPath(parent);
+        var fullChild = Path.GetFullPath(Path.Combine(fullParent, child));
+        var prefix = fullParent.TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+        if (!fullChild.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidDataException("Component path escapes its installation directory.");
+        return fullChild;
+    }
+
+    private static void ExtractZipSafely(string archivePath, string destination)
+    {
+        Directory.CreateDirectory(destination);
+        using var archive = ZipFile.OpenRead(archivePath);
+        if (archive.Entries.Count > MaximumZipEntries)
+            throw new InvalidDataException("Component archive contains too many entries.");
+
+        long expanded = 0;
+        foreach (var entry in archive.Entries)
+        {
+            var unixType = (entry.ExternalAttributes >> 16) & 0xF000;
+            if (unixType == 0xA000)
+                throw new InvalidDataException("Symbolic links are not allowed in component archives.");
+
+            var target = SafeChild(destination, entry.FullName.Replace('/', Path.DirectorySeparatorChar));
+            if (entry.FullName.EndsWith('/') || entry.FullName.EndsWith('\\'))
+            {
+                Directory.CreateDirectory(target);
+                continue;
+            }
+
+            expanded += entry.Length;
+            if (expanded > MaximumExpandedBytes)
+                throw new InvalidDataException("Expanded component archive exceeds the allowed size.");
+            Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+            using var source = entry.Open();
+            using var output = new FileStream(target, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+            source.CopyTo(output);
+        }
+    }
+
+    private sealed record ActiveComponentVersion(string Version);
+}
