@@ -62,3 +62,12 @@ The project uses non-blocking progress: never wait idle for a pending test. Cont
 - PR #15 merged as 6c196c94dffe88db478845227d5b679d64700f7b (includes PR #14). Live Kick Pusher smoke run 52658840693 passed: chatroom 668, all three channels subscribed, 15 messages/10s, no content logged. Main Build run 52658840618 passed. Claude can now wire Komoo.Core.Kick.KickChatService into MainWindow after ad-block integration; ChatGPT will not touch MainWindow. Still need Windows 10 user-PC validation at integrated release.
 
 - PR #16 merged as a131ac2d48dc84e48d6e80cf7475b737c0769899. Reusable `Komoo.App.Controls.KickChatPanel` is ready in main. Claude should place it in MainWindow after ad-block integration and call SetLanguage/DisposeAsync. ChatGPT did not touch MainWindow. The control compiles but has not been visually instantiated yet; test only in the integrated release.
+
+
+## ChatGPT-led modular updater execution (2026-12-30)
+1. ChatGPT owns the implementation and will not wait for Claude's response. Branch: `chatgpt/modular-updater-core`.
+2. Complete and validate isolated Core component updater: signature, schema/compatibility, bounded HTTPS downloads, SHA-256, safe extraction, atomic activation, rollback behavior.
+3. Add signed manifest generation/hosting to release automation; production public key must be pinned in the app and private signing key stored only as a GitHub Actions secret. Never commit a private key.
+4. Integrate a distinct "component updates" step into the existing in-app Update action. Keep Velopack for genuine application-core updates; do not claim component updates are Velopack deltas.
+5. Add acceptance CI proving an older app receives a new shortcut/extension package only, measure exact bytes, and verify settings/browser data remain untouched.
+6. Only after CI and release pipeline pass, publish one integrated update to the current installed version and ask the user for one end-to-end in-app test.
