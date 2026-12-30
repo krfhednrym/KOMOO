@@ -73,11 +73,27 @@ using (var pause = new CancellationTokenSource(TimeSpan.FromSeconds(1.8)))
 var partial = Path.Combine(folder, "b.bin");
 Check(outcome == DownloadOutcome.Paused && File.Exists(partial + ".aria2"), "pause keeps resume information");
 
+var other = await downloader.RunAsync(request with { Url = new Uri(baseUrl + "file.bin?other") });
+Check(other == DownloadOutcome.DifferentSource, "partial file is not resumed from another address");
+
+// Kill it a few more times at different moments: the saved state must stay usable.
+foreach (var seconds in new[] { 0.15, 0.4, 0.9 })
+    using (var pause = new CancellationTokenSource(TimeSpan.FromSeconds(seconds)))
+        await downloader.RunAsync(request, null, pause.Token);
+
+using (var pause = new CancellationTokenSource(TimeSpan.FromSeconds(1.5)))
+{
+    var one = downloader.RunAsync(new(url, folder, "d.bin", 2), null, pause.Token);
+    var two = await downloader.RunAsync(new(url, folder, "D.BIN", 2));
+    Check(two == DownloadOutcome.Busy, "same file cannot be downloaded twice at once");
+    await one;
+}
+
 delay = 0;
 ranges.Clear();
 outcome = await downloader.RunAsync(request);
 Check(outcome == DownloadOutcome.Completed && Hash(partial) == expected, "resume after restart matches");
-Check(ranges.Any(r => r > 0), "resume asked only for later ranges");
+Check(ranges.Any(r => r > 0), "resume requested at least one later range");
 
 File.WriteAllText(Path.Combine(folder, "mine.txt"), "user data");
 outcome = await downloader.RunAsync(new(url, folder, "mine.txt"));
@@ -87,6 +103,10 @@ Check(await downloader.RunAsync(new(new Uri(baseUrl + "none"), folder, "c.bin"))
 bool Refused(DownloadRequest r) { try { Aria2Downloader.Arguments(r); return false; } catch (ArgumentException) { return true; } }
 Check(Refused(new(url, folder, "../x")) && Refused(new(url, folder, "..")) && Refused(new(new Uri("file:///etc/passwd"), folder, "p")), "unsafe names and schemes refused");
 Check(Aria2Downloader.ParseProgress("[#1a2b3c 4.0MiB/12MiB(33%) CN:4 DL:2.1MiB ETA:3s]") is { Percent: 33, Connections: 4, Speed: "2.1MiB" }, "progress line parsed");
+
+Check(!File.Exists(partial + ".komoo") && !File.Exists(partial + ".aria2"), "no leftover files after completion");
+Check(await new Aria2Downloader(Path.Combine(folder, "no-aria2")).RunAsync(new(url, folder, "e.bin")) == DownloadOutcome.EngineMissing
+    && !File.Exists(Path.Combine(folder, "e.bin.komoo")), "missing engine reported without leftovers");
 
 server.Stop();
 Directory.Delete(folder, true);

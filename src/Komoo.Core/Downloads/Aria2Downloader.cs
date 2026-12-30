@@ -1,10 +1,23 @@
+using System.Collections.Concurrent;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Globalization;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.RegularExpressions;
 
 namespace Komoo.Core.Downloads;
 
-public enum DownloadOutcome { Completed, Paused, FileExists, CannotResume, NotFound, DiskFull, Failed }
+public enum DownloadOutcome
+{
+    Completed, Paused, FileExists, CannotResume, NotFound, DiskFull, Failed,
+    /// <summary>The partial file belongs to another address (or an unknown one).</summary>
+    DifferentSource,
+    /// <summary>Another download is already writing this file.</summary>
+    Busy,
+    /// <summary>aria2c could not be started.</summary>
+    EngineMissing,
+}
 
 public sealed record DownloadRequest(Uri Url, string Folder, string FileName, int Connections = 8);
 
@@ -16,6 +29,9 @@ public sealed record DownloadProgress(int Percent, int Connections, string Speed
 /// </summary>
 public sealed partial class Aria2Downloader(string aria2Path)
 {
+    // Windows file names ignore case.
+    private static readonly ConcurrentDictionary<string, byte> Active = new(StringComparer.OrdinalIgnoreCase);
+
     [GeneratedRegex(@"\((\d{1,3})%\).*?CN:(\d+)(?:.*?DL:([0-9.]+[KMGT]?i?B))?")]
     private static partial Regex Summary();
 
@@ -51,9 +67,23 @@ public sealed partial class Aria2Downloader(string aria2Path)
     {
         var arguments = Arguments(request);
         Directory.CreateDirectory(request.Folder);
-        var target = Path.Combine(request.Folder, request.FileName);
+        var target = Path.GetFullPath(Path.Combine(request.Folder, request.FileName));
+        if (!Active.TryAdd(target, 0)) return DownloadOutcome.Busy;
+        try { return await RunOwnedAsync(request, target, arguments, progress, pause); }
+        finally { Active.TryRemove(target, out _); }
+    }
+
+    private async Task<DownloadOutcome> RunOwnedAsync(DownloadRequest request, string target,
+        IReadOnlyList<string> arguments, IProgress<DownloadProgress>? progress, CancellationToken pause)
+    {
+        // Remembers which address a partial file came from. Only a hash: addresses can carry tokens.
+        var sourceFile = target + ".komoo";
+        var source = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(request.Url.AbsoluteUri)));
+        var partial = File.Exists(target + ".aria2");
+        if (partial && !(File.Exists(sourceFile) && File.ReadAllText(sourceFile) == source))
+            return DownloadOutcome.DifferentSource;
         // Without aria2's control file an existing file is someone else's: never append to it.
-        if (File.Exists(target) && !File.Exists(target + ".aria2")) return DownloadOutcome.FileExists;
+        if (File.Exists(target) && !partial) return DownloadOutcome.FileExists;
         if (pause.IsCancellationRequested) return DownloadOutcome.Paused;
 
         var start = new ProcessStartInfo(aria2Path)
@@ -69,17 +99,25 @@ public sealed partial class Aria2Downloader(string aria2Path)
             if (e.Data is not null && ParseProgress(e.Data) is { } p) progress?.Report(p);
         };
         process.ErrorDataReceived += (_, _) => { }; // drain so the process cannot block
-        process.Start();
+        File.WriteAllText(sourceFile, source);
+        try { process.Start(); }
+        catch (Win32Exception)
+        {
+            if (!partial) File.Delete(sourceFile);
+            return DownloadOutcome.EngineMissing;
+        }
         process.BeginOutputReadLine();
         process.BeginErrorReadLine();
         try { await process.WaitForExitAsync(pause); }
         catch (OperationCanceledException)
         {
-            process.Kill(entireProcessTree: true);
+            try { process.Kill(entireProcessTree: true); }
+            catch (InvalidOperationException) { } // it exited between the pause and the kill
             await process.WaitForExitAsync(CancellationToken.None);
-            return DownloadOutcome.Paused;
+            if (process.ExitCode != 0) return DownloadOutcome.Paused;
         }
 
+        if (process.ExitCode == 0) File.Delete(sourceFile);
         return process.ExitCode switch
         {
             0 => DownloadOutcome.Completed,
