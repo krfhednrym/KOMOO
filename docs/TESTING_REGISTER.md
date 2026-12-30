@@ -275,6 +275,8 @@ This file is the project's durable source of truth for test evidence and feedbac
 - Deferred: GPL notice + binary SHA-256 for aria2 (at packaging time).
 
 
+
+
 PR #17 initial Windows CI attempt — compile failure
 - Tester / reviewer: GitHub Actions Windows runner.
 - Environment / conditions: Windows-latest, .NET SDK 10.0.405; PR #17 merge ref; run 52670199320; source head at run time 679e543744b004667f1d03af9f0674b1655510ad.

@@ -74,6 +74,8 @@ The project uses non-blocking progress: never wait idle for a pending test. Cont
 - PR #16 merged as a131ac2d48dc84e48d6e80cf7475b737c0769899. Reusable `Komoo.App.Controls.KickChatPanel` is ready in main. Claude should place it in MainWindow after ad-block integration and call SetLanguage/DisposeAsync. ChatGPT did not touch MainWindow. The control compiles but has not been visually instantiated yet; test only in the integrated release.
 
 
+
+
 Next steps
 
 The project uses non-blocking progress: never wait idle for a pending test. Continue independent work and process each result when it arrives. See `docs/TESTING_REGISTER.md`.

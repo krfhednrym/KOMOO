@@ -115,6 +115,8 @@
 - The control is compiled but not instantiated in MainWindow yet; Claude owns MainWindow integration. No visual test or user-PC test yet.
 
 
+
+
 Checkpoint — 2026-12-29 (Cairo, late evening)
 - Progress: **10%** (weights: planning 5, core shell+browser 15, Kick+player 25, downloader 15, data monitor 10, subtitles 15, security/privacy 10, upscaling/interpolation 5).
 - Release **v0.1.0** is published (M1). Code on main via PR #1.

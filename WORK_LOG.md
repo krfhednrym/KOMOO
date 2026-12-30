@@ -122,6 +122,8 @@
 
 
 
+
+
 ## 2026-12-30 — ChatGPT takes updater implementation ownership
 - User appointed ChatGPT project lead and explicitly instructed not to wait for Claude; non-response means treat the agent as unavailable and keep executing.
 - Verified current MainWindow uses Velopack only for whole-app releases and logs the planned delta. No modular component update mechanism exists on main.
