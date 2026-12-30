@@ -159,8 +159,7 @@ public sealed class ComponentUpdateManager(HttpClient httpClient)
         foreach (var component in selectedComponents)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var updateGate = ComponentUpdateGates.GetOrAdd(
-                Path.Combine(root, component.Id), static _ => new SemaphoreSlim(1, 1));
+            var updateGate = GetComponentUpdateGate(root, component.Id);
             await updateGate.WaitAsync(cancellationToken);
             try
             {
@@ -305,6 +304,12 @@ public sealed class ComponentUpdateManager(HttpClient httpClient)
         }
 
         return results;
+    }
+
+    private static SemaphoreSlim GetComponentUpdateGate(string componentsRoot, string componentId)
+    {
+        var key = Path.Combine(Path.GetFullPath(componentsRoot), componentId);
+        return ComponentUpdateGates.GetOrAdd(key, static _ => new SemaphoreSlim(1, 1));
     }
 
     private async Task<byte[]> DownloadManifestAsync(Uri uri, CancellationToken cancellationToken)
@@ -525,38 +530,47 @@ public sealed class ComponentUpdateManager(HttpClient httpClient)
         EnsureNotReparsePoint(root);
         var componentRoot = SafeChild(root, componentId);
         EnsureNotReparsePoint(componentRoot);
-        var pointerPath = Path.Combine(componentRoot, "active.json");
-        EnsureNotReparsePoint(pointerPath);
-        var previous = ReadActivePointer(pointerPath)
-            ?? throw new InvalidOperationException($"Component '{componentId}' has no active version.");
-        WriteActivePointer(pointerPath, new ActiveComponentVersion(previous.Version, enabled));
+        var gate = GetComponentUpdateGate(root, componentId);
+        await gate.WaitAsync(cancellationToken);
         try
         {
-            await ComponentRuntimeRegistry.ApplyAsync(
-                componentId,
-                enabled,
-                enabled ? GetActiveComponentDirectory(root, componentId) : null,
-                cancellationToken);
-        }
-        catch (Exception activationError)
-        {
-            WriteActivePointer(pointerPath, previous);
+            var pointerPath = Path.Combine(componentRoot, "active.json");
+            EnsureNotReparsePoint(pointerPath);
+            var previous = ReadActivePointer(pointerPath)
+                ?? throw new InvalidOperationException($"Component '{componentId}' has no active version.");
+            WriteActivePointer(pointerPath, new ActiveComponentVersion(previous.Version, enabled));
             try
             {
-                var restoreEnabled = previous.Enabled ?? true;
                 await ComponentRuntimeRegistry.ApplyAsync(
                     componentId,
-                    restoreEnabled,
-                    restoreEnabled ? GetActiveComponentDirectory(root, componentId) : null,
-                    CancellationToken.None);
+                    enabled,
+                    enabled ? GetActiveComponentDirectory(root, componentId) : null,
+                    cancellationToken);
             }
-            catch (Exception restoreError)
+            catch (Exception activationError)
             {
-                throw new AggregateException(
-                    "Component state change failed and the previous runtime state could not be restored.",
-                    activationError, restoreError);
+                WriteActivePointer(pointerPath, previous);
+                try
+                {
+                    var restoreEnabled = previous.Enabled ?? true;
+                    await ComponentRuntimeRegistry.ApplyAsync(
+                        componentId,
+                        restoreEnabled,
+                        restoreEnabled ? GetActiveComponentDirectory(root, componentId) : null,
+                        CancellationToken.None);
+                }
+                catch (Exception restoreError)
+                {
+                    throw new AggregateException(
+                        "Component state change failed and the previous runtime state could not be restored.",
+                        activationError, restoreError);
+                }
+                throw;
             }
-            throw;
+        }
+        finally
+        {
+            gate.Release();
         }
     }
 
@@ -569,45 +583,54 @@ public sealed class ComponentUpdateManager(HttpClient httpClient)
     {
         ValidateComponentId(componentId);
         var root = Path.GetFullPath(componentsRoot);
-        var componentRoot = SafeChild(root, componentId);
-        var pointerPath = Path.Combine(componentRoot, "active.json");
-        var previous = ReadActivePointer(pointerPath);
-        RollbackComponent(root, componentId, targetVersion, currentAppVersion);
+        var gate = GetComponentUpdateGate(root, componentId);
+        await gate.WaitAsync(cancellationToken);
         try
         {
-            var enabled = previous?.Enabled ?? true;
-            await ComponentRuntimeRegistry.ApplyAsync(
-                componentId,
-                enabled,
-                enabled ? GetActiveComponentDirectory(root, componentId) : null,
-                cancellationToken);
-        }
-        catch (Exception activationError)
-        {
-            if (previous is null)
-            {
-                if (File.Exists(pointerPath)) File.Delete(pointerPath);
-            }
-            else
-            {
-                WriteActivePointer(pointerPath, previous);
-            }
+            var componentRoot = SafeChild(root, componentId);
+            var pointerPath = Path.Combine(componentRoot, "active.json");
+            var previous = ReadActivePointer(pointerPath);
+            RollbackComponent(root, componentId, targetVersion, currentAppVersion);
             try
             {
-                var restoreEnabled = previous is not null && (previous.Enabled ?? true);
-                var restoreDirectory = restoreEnabled && previous is not null
-                    ? GetActiveComponentDirectory(root, componentId)
-                    : null;
+                var enabled = previous?.Enabled ?? true;
                 await ComponentRuntimeRegistry.ApplyAsync(
-                    componentId, restoreEnabled, restoreDirectory, CancellationToken.None);
+                    componentId,
+                    enabled,
+                    enabled ? GetActiveComponentDirectory(root, componentId) : null,
+                    cancellationToken);
             }
-            catch (Exception restoreError)
+            catch (Exception activationError)
             {
-                throw new AggregateException(
-                    "Component rollback failed and the previous runtime state could not be restored.",
-                    activationError, restoreError);
+                if (previous is null)
+                {
+                    if (File.Exists(pointerPath)) File.Delete(pointerPath);
+                }
+                else
+                {
+                    WriteActivePointer(pointerPath, previous);
+                }
+                try
+                {
+                    var restoreEnabled = previous is not null && (previous.Enabled ?? true);
+                    var restoreDirectory = restoreEnabled && previous is not null
+                        ? GetActiveComponentDirectory(root, componentId)
+                        : null;
+                    await ComponentRuntimeRegistry.ApplyAsync(
+                        componentId, restoreEnabled, restoreDirectory, CancellationToken.None);
+                }
+                catch (Exception restoreError)
+                {
+                    throw new AggregateException(
+                        "Component rollback failed and the previous runtime state could not be restored.",
+                        activationError, restoreError);
+                }
+                throw;
             }
-            throw;
+        }
+        finally
+        {
+            gate.Release();
         }
     }
 
@@ -647,6 +670,8 @@ public sealed class ComponentUpdateManager(HttpClient httpClient)
         var metadata = JsonSerializer.Deserialize<ComponentUpdatePackage>(
             File.ReadAllText(metadataPath), JsonOptions)
             ?? throw new InvalidDataException("Installed component metadata is malformed.");
+        if (!IsReusableInstalledVersion(versionRoot, metadata))
+            throw new InvalidDataException("The requested rollback version failed installed-content integrity verification.");
         if (metadata.Id != componentId || metadata.Version != targetVersion
             || !Version.TryParse(metadata.MinimumAppVersion, out var minimum)
             || (metadata.MaximumAppVersion is not null
