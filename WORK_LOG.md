@@ -94,3 +94,10 @@
 - Integrated features: multi-tab WebView2/session restore, history search, bookmarks, pin/protect, native TrySuspendAsync Memory Saver with 5/10/15/30/60-minute threshold, fullscreen top-edge reveal, safe data-folder migration/cancel, and updater diagnostics.
 - Superseded PRs #2/#4/#6/#7/#9 closed. No release and no user-PC testing yet.
 - Main push CI run 52655458758 in progress.
+
+
+## 2026-12-30 — M4 Kick chat core merged
+- PR #13 merged to main as 252c1a3f248f962076cb0630d0b3a60eb7f72ddd after Windows CI run 52657635135 passed.
+- Uses PusherClient 2.2.1 directly (not full KickLib); the full package was rejected due Puppeteer dependencies and +3.7MB output. Direct transport increased the win-x64 artifact by only 385,689 bytes (~0.59%).
+- Core includes read-only anonymous chat, chatroom resolver with manual ID fallback, message/badge/deletion parsing, and emote segmentation. No login, cookies, send/moderation, or UI integration.
+- Live Pusher connection and Windows 10 TLS/reconnect validation remain pending; main push run 52657987678 in progress.
