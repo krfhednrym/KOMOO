@@ -450,15 +450,15 @@ using (var newerComponentHttp = new HttpClient(new QueueHttpMessageHandler(
 }
 
 var installedComponentState = ComponentUpdateManager.GetComponentState(P("component-store"), "shortcuts");
-ComponentUpdateManager.SetComponentEnabled(P("component-store"), "shortcuts", false);
+await ComponentUpdateManager.SetComponentEnabledAsync(P("component-store"), "shortcuts", false);
 var disabledShortcuts = ComponentContentStore.LoadShortcuts(P("component-store"), fallbackShortcuts);
 Check(ReferenceEquals(disabledShortcuts, fallbackShortcuts)
     && ComponentUpdateManager.GetActiveComponentDirectory(P("component-store"), "shortcuts") is null,
     "disabled component is unavailable through both content and active-directory runtime APIs");
 var disabledComponentState = ComponentUpdateManager.GetComponentState(P("component-store"), "shortcuts");
-ComponentUpdateManager.SetComponentEnabled(P("component-store"), "shortcuts", true);
+await ComponentUpdateManager.SetComponentEnabledAsync(P("component-store"), "shortcuts", true);
 var reenabledComponentState = ComponentUpdateManager.GetComponentState(P("component-store"), "shortcuts");
-ComponentUpdateManager.RollbackComponent(P("component-store"), "shortcuts", "1.0.0", "0.1.1");
+await ComponentUpdateManager.RollbackComponentAsync(P("component-store"), "shortcuts", "1.0.0", "0.1.1");
 Check(installedComponentState.ActiveVersion == "1.1.0" && installedComponentState.Enabled
     && disabledComponentState.ActiveVersion == "1.1.0" && !disabledComponentState.Enabled
     && reenabledComponentState.Enabled && reenabledComponentState.InstalledVersions.Contains("1.0.0")
