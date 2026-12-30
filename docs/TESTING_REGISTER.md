@@ -914,6 +914,12 @@ PR #17 initial Windows CI attempt — compile failure
 - Status: awaiting exact-head Windows Build and Real app test. Not live-tested against Kick; no user-PC acceptance claimed.
 
 
+## 2026-12-30 — Kick VOD Undo and downloader progress UI (PR #32)
+- Added a 10-second VOD resume Undo control and static test asserting it restores the previous currentTime.
+- Reward-popup daily guard now uses profile localStorage rather than tab-local sessionStorage; static test checks the shared marker and UTC date.
+- Download Manager now displays a per-item progress bar and aria2 segmented connection count; static test checks both UI elements are present.
+- Status: exact-head Build, Real app, and Download engine tests pending. Live Kick behavior remains unverified.
+
 ## 2026-12-30 — aria2 source archive packaging test (PR #32)
 - Build and Real app workflows now fetch official aria2 1.37.0 source tarball and verify SHA-256 `8e7021c6d5e8f8240c9cc19482e0c8589540836747744724d86bf8af5a21f0e8`.
 - Real app test asserts the source archive exists beside the packaged aria2 executable and independently verifies its checksum.
