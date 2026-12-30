@@ -312,3 +312,15 @@ My suggestion (not user-approved): page video fullscreen should use the mode the
 - Current status: PR #8 only added updater diagnostics; it did not implement or prove the desired modular feature-update system. Earlier v0.1.1 observation (~65 MB) was consistent with the full package despite a published ~146 KB delta; selection/fallback remains unresolved. Do not tell the user the requirement is already satisfied.
 - Next work: inspect current updater implementation and package/release layout; propose and implement a lightweight manifest-driven component/module update mechanism with integrity/signature checks, compatibility/version checks, rollback, and a clear separation between content/extension updates and unavoidable core updates. Define acceptance tests proving a new shortcut/extension can be delivered from inside the app without downloading/reinstalling the full application. Coordinate ownership before editing shared updater/MainWindow files.
 - User test: none requested now; do not provide another full-build download as the answer to routine feature progress.
+
+
+### 2026-12-30 04:15 (Cairo) — ChatGPT — PR #12 M6 downloader independent review
+- Done: reviewed PR #12 diff and its CI. Build run 52651218080 and Download engine tests run 52651218098 both pass. I posted a non-blocking review comment with pre-integration fixes.
+- Confirmed: aria2 exit codes 8 (server does not support resume) and 9 (disk full) are mapped correctly per the official manual; this is not a defect.
+- Findings to address before UI integration:
+  1. Bind an existing .aria2 control file to the exact URL/target identity (metadata sidecar; refuse mismatched or missing metadata) to prevent resuming a different URL into the same filename.
+  2. Prevent concurrent downloads targeting the same normalized path.
+  3. Harden cancellation-vs-process-exit race (check HasExited before Kill), and handle Process.Start failures/diagnostic stderr.
+  4. Add tests for URL mismatch, same-target concurrency, cancellation at exit, and missing aria2 executable.
+  5. Before packaging, include GPL-2.0-or-later license/source notice and verify the official binary SHA-256.
+- No code edits made; Claude retains src/Komoo.Core/Downloads/*, tests/Komoo.Downloads.Tests/*, and .github/workflows/downloads.yml.
