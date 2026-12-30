@@ -497,6 +497,7 @@ public sealed class ComponentUpdateManager(HttpClient httpClient)
         string currentAppVersion,
         CancellationToken cancellationToken = default)
     {
+        ValidateComponentId(componentId);
         var root = Path.GetFullPath(componentsRoot);
         var componentRoot = SafeChild(root, componentId);
         var pointerPath = Path.Combine(componentRoot, "active.json");
