@@ -59,10 +59,12 @@ The script calculates each package's exact byte length and SHA-256, constructs i
 
 ## Initial release payload
 
-The repository now contains:
-- `release/components/shortcuts/shortcuts.json`: the initial four Home page shortcuts.
-- `release/components/manifest-draft.json`: the first `shortcuts` component release at version `1.0.0`.
-- The main release workflow packages the source folder into `shortcuts-1.0.0.zip`, then signs the manifest and uploads the ZIP, manifest, and signature when the signing secret is configured. If the secret is absent, the core Velopack release can still proceed, but no unsigned component feed is published.
+The repository now contains three independently versioned components:
+- `shortcuts` v1.0.0: four Home page shortcuts from `release/components/shortcuts/shortcuts.json`.
+- `homepage` v1.0.0: bilingual Home page heading/subtitle content from `release/components/homepage/homepage.json`.
+- `adblock` v2026.1228.1533: uBlock Origin Lite Chromium build from the pinned official upstream release asset. The source URL, exact 9,453,568-byte size, and SHA-256 `df2da56b58a3322df722771caad81fdf334a482f44254f9f010956d978a7daf0` are recorded in `manifest-draft.json`. The builder verifies the source size/hash/version/name, rejects unsafe ZIP entries/reparse points, and includes the upstream GPL-3.0 license and provenance notice in the component package.
+
+The separate component-release job builds all draft packages as immutable `<component-id>-<version>.zip` assets and signs the manifest before publishing to the stable `components` prerelease tag. It is independent of the Velopack Core release and never publishes an unsigned manifest.
 
 ## Not yet production-enabled
 
@@ -94,3 +96,10 @@ Each package URL in the signed manifest also points to this `components` release
 The current release draft is `release/components/manifest-draft.json`. Each component's source payload lives in `release/components/<component-id>/`; for example, the shortcuts component is `release/components/shortcuts/shortcuts.json`. The release job runs `tools/ComponentRelease/Build-ComponentPackages.ps1` to create the immutable `<component-id>-<version>.zip` package before signing. It rejects duplicate/invalid IDs, empty source folders, reparse points, unsafe names, and packages above the updater's 128 MiB cap.
 
 The Windows CI test `tests/ComponentRelease.Payload.Tests.ps1` exercises the same package builder and signing tool with an ephemeral key, then verifies the emitted signature, exact package size, and SHA-256. The repository Actions secret is never needed by CI tests; the production release job uses the real Actions secret only when configured.
+
+ 
+## Live WebView2 extension lifecycle
+
+`WebView2ExtensionRuntimeHandler` is registered against KOMOO's shared WebView2 profile for the `adblock` component. It uses WebView2's extension APIs to enable/disable the extension without deleting profile data, and removes/re-adds the extension from immutable component directories when switching versions or rolling back. The extension is identified by its localized display name (`uBlock Origin Lite`); the official unpacked Chromium archive does not carry the Chrome Web Store signing key, so the store ID is provenance only and is not assumed to be the unpacked WebView2 ID.
+
+The Windows CI probe downloads the exact pinned upstream asset, verifies its SHA-256 and byte size, and tests live enable, disable, re-enable, version-directory switch, and rollback. It also verifies that at least one previously reachable ad script is blocked while an ordinary script remains loadable. This is an actual WebView2 profile/runtime test, not only a mock handler test.
