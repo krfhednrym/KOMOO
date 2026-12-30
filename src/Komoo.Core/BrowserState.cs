@@ -121,20 +121,32 @@ public sealed class BrowserStateStore(string path)
             .Take(MaxHistory)
             .ToList();
 
+        var tabIds = new HashSet<Guid>();
         foreach (var tab in state.Tabs)
         {
-            if (tab.Id == Guid.Empty) tab.Id = Guid.NewGuid();
+            if (tab.Id == Guid.Empty || !tabIds.Add(tab.Id))
+            {
+                do { tab.Id = Guid.NewGuid(); } while (!tabIds.Add(tab.Id));
+            }
             tab.Title = Limit(tab.Title, 500, "New tab");
         }
+        var bookmarkIds = new HashSet<Guid>();
         foreach (var item in state.Bookmarks)
         {
-            if (item.Id == Guid.Empty) item.Id = Guid.NewGuid();
+            if (item.Id == Guid.Empty || !bookmarkIds.Add(item.Id))
+            {
+                do { item.Id = Guid.NewGuid(); } while (!bookmarkIds.Add(item.Id));
+            }
             item.Title = Limit(item.Title, 500, item.Url);
             item.Folder = Limit(item.Folder, 200, "");
         }
+        var historyIds = new HashSet<Guid>();
         foreach (var item in state.History)
         {
-            if (item.Id == Guid.Empty) item.Id = Guid.NewGuid();
+            if (item.Id == Guid.Empty || !historyIds.Add(item.Id))
+            {
+                do { item.Id = Guid.NewGuid(); } while (!historyIds.Add(item.Id));
+            }
             item.Title = Limit(item.Title, 500, item.Url);
         }
         return state;
