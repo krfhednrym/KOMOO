@@ -44,7 +44,8 @@ public sealed class MainWindow : Window
     private readonly Button _back = new() { Content = "◀" }, _forward = new() { Content = "▶" },
         _reload = new() { Content = "⟳" }, _home = new(), _go = new() { Content = "➜" }, _bookmarks = new() { Content = "★" }, _history = new() { Content = "◷" }, _shortcuts = new() { Content = "＋★" },
         _fullscreenTaskbar = new() { Content = "▣" }, _fullscreenImmersive = new() { Content = "⛶" },
-        _update = new(), _data = new(), _language = new(), _cancelMove = new(), _memorySaver = new(), _downloads = new(), _kickMonitor = new() { Content = "🎁" };
+        _update = new(), _data = new(), _language = new(), _cancelMove = new(), _memorySaver = new(), _downloads = new(),
+        _kickTools = new() { Content = "K+" }, _kickMonitor = new() { Content = "🎁" };
     private readonly string _dataFolder;
     private readonly bool _usingFallback, _moveFailed;
     private bool _showingHome;
@@ -61,6 +62,9 @@ public sealed class MainWindow : Window
     private UpdateManager? _pendingCoreUpdateManager;
     private UpdateInfo? _pendingCoreUpdate;
     private WebView2ExtensionRuntimeHandler? _adblockRuntimeHandler;
+    private WebView2ExtensionRuntimeHandler? _kickToolsRuntimeHandler;
+    private readonly SemaphoreSlim _kickToolsGate = new(1, 1);
+    private bool _kickToolsReady;
     private bool _toolbarRevealRequested;
     private bool _pageFullscreenOwnsMode;
     private DownloadManagerWindow? _downloadManagerWindow;
@@ -84,7 +88,7 @@ public sealed class MainWindow : Window
         Background = (Brush)Application.Current.FindResource("Back");
 
         var bar = new DockPanel { Margin = new Thickness(6) };
-        foreach (var button in new[] { _back, _forward, _reload, _home, _bookmarks, _history, _shortcuts, _downloads, _usage, _kickMonitor, _memorySaver, _fullscreenTaskbar, _fullscreenImmersive })
+        foreach (var button in new[] { _back, _forward, _reload, _home, _bookmarks, _history, _shortcuts, _downloads, _usage, _kickTools, _kickMonitor, _memorySaver, _fullscreenTaskbar, _fullscreenImmersive })
         {
             DockPanel.SetDock(button, Dock.Left);
             bar.Children.Add(button);
@@ -143,6 +147,7 @@ public sealed class MainWindow : Window
         _history.Click += (_, _) => ShowHistoryDialog();
         _downloads.Click += (_, _) => ShowDownloadManager();
         _usage.Click += (_, _) => ShowUsageMonitor();
+        _kickTools.Click += async (_, _) => await ToggleKickToolsAsync();
         _kickMonitor.Click += (_, _) =>
         {
             _settings.KickMonitorEnabled = !_settings.KickMonitorEnabled;
@@ -328,6 +333,15 @@ public sealed class MainWindow : Window
         _usage.Content = "◴";
         _usage.ToolTip = _settings.Language == "ar" ? "مراقب استهلاك الإنترنت" : "Network usage";
         System.Windows.Automation.AutomationProperties.SetAutomationId(_usage, "KOMOO.UsageMonitorButton");
+        _kickTools.Content = _kickToolsReady ? "K+✓" : _settings.KickEnhancerEnabled ? "K+!" : "K+×";
+        var kickToolsStatus = _kickToolsReady
+            ? (_settings.Language == "ar" ? "مفعّل" : "Enabled")
+            : _settings.KickEnhancerEnabled
+                ? (_settings.Language == "ar" ? "تعذر التحميل" : "Unavailable")
+                : (_settings.Language == "ar" ? "متوقف" : "Disabled");
+        _kickTools.ToolTip = (_settings.Language == "ar" ? "أدوات Kick: " : "Kick Tools: ") + kickToolsStatus;
+        System.Windows.Automation.AutomationProperties.SetAutomationId(_kickTools, "KOMOO.KickToolsButton");
+        System.Windows.Automation.AutomationProperties.SetHelpText(_kickTools, kickToolsStatus);
         _kickMonitor.Content = _settings.KickMonitorEnabled ? "🎁✓" : "🎁×";
         _kickMonitor.ToolTip = _settings.KickMonitorEnabled
             ? (_settings.Language == "ar" ? "مراقب مكافآت Kick: يعمل" : "Kick Monitor: on")
@@ -438,6 +452,7 @@ public sealed class MainWindow : Window
             {
                 await web.EnsureCoreWebView2Async(_webEnvironment);
                 await EnsureAdblockRuntimeHandlerAsync(web.CoreWebView2.Profile);
+                await EnsureKickToolsRuntimeHandlerAsync(web.CoreWebView2.Profile);
                 await ConfigureWebViewAsync(web, tab);
                 if (string.Equals(tab.Url, "about:blank", StringComparison.OrdinalIgnoreCase))
                     web.NavigateToString(HomePage.Build(_settings.Language, Path.Combine(_dataFolder, "components"), _settings.HomeShortcuts, _settings.HomeShortcutsCustomized));
@@ -487,6 +502,78 @@ public sealed class MainWindow : Window
             _adblockRuntimeHandler = null;
             WriteUpdateDiagnostic($"WebView2 adblock runtime adapter could not initialize: {e.Message}");
         }
+    }
+
+    private async Task EnsureKickToolsRuntimeHandlerAsync(CoreWebView2Profile profile)
+    {
+        await _kickToolsGate.WaitAsync();
+        try
+        {
+            if (_kickToolsRuntimeHandler is not null) return;
+            var directory = Path.Combine(AppContext.BaseDirectory, "tools", "kick-tools");
+            if (_settings.KickEnhancerEnabled && !Directory.Exists(directory))
+                throw new DirectoryNotFoundException("Bundled KOMOO Kick Tools extension directory is missing.");
+            var handler = new WebView2ExtensionRuntimeHandler(profile, "kick-tools", "KOMOO Kick Tools");
+            await handler.ApplyAsync(_settings.KickEnhancerEnabled, directory);
+            _kickToolsRuntimeHandler = handler;
+            _kickToolsReady = _settings.KickEnhancerEnabled;
+            ApplyLanguage();
+        }
+        catch (Exception e)
+        {
+            _kickToolsReady = false;
+            WriteUpdateDiagnostic($"KOMOO Kick Tools could not initialize: {e.Message}");
+            ApplyLanguage();
+        }
+        finally { _kickToolsGate.Release(); }
+    }
+
+    private async Task ToggleKickToolsAsync()
+    {
+        var targetEnabled = _settings.KickEnhancerEnabled && !_kickToolsReady
+            ? true : !_settings.KickEnhancerEnabled;
+        var previous = _settings.KickEnhancerEnabled;
+        var core = ActiveWeb?.CoreWebView2;
+        if (_kickToolsRuntimeHandler is null && core is null)
+        {
+            _settings.KickEnhancerEnabled = targetEnabled;
+            _store.Save(_settings);
+            _kickToolsReady = false;
+            ApplyLanguage();
+            return;
+        }
+
+        await _kickToolsGate.WaitAsync();
+        try
+        {
+            var profile = _kickToolsRuntimeHandler is null ? core!.Profile : null;
+            var directory = Path.Combine(AppContext.BaseDirectory, "tools", "kick-tools");
+            if (targetEnabled && !Directory.Exists(directory))
+                throw new DirectoryNotFoundException("Bundled KOMOO Kick Tools extension directory is missing.");
+            _kickToolsRuntimeHandler ??= new WebView2ExtensionRuntimeHandler(profile!, "kick-tools", "KOMOO Kick Tools");
+            await _kickToolsRuntimeHandler.ApplyAsync(targetEnabled, directory);
+            _settings.KickEnhancerEnabled = targetEnabled;
+            _kickToolsReady = targetEnabled;
+            _store.Save(_settings);
+            ApplyLanguage();
+            if (core is not null && Uri.TryCreate(core.Source, UriKind.Absolute, out var activeUri)
+                && (activeUri.Host.Equals("kick.com", StringComparison.OrdinalIgnoreCase)
+                    || activeUri.Host.EndsWith(".kick.com", StringComparison.OrdinalIgnoreCase)))
+                core.Reload();
+        }
+        catch (Exception e)
+        {
+            _settings.KickEnhancerEnabled = previous;
+            _kickToolsReady = false;
+            _store.Save(_settings);
+            ApplyLanguage();
+            WriteUpdateDiagnostic($"KOMOO Kick Tools toggle failed: {e.Message}");
+            MessageBox.Show(this, _settings.Language == "ar"
+                ? "تعذر تشغيل أدوات Kick. راجع سجل الأخطاء."
+                : "KOMOO Kick Tools could not be applied. Check the diagnostic log.",
+                "KOMOO", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+        finally { _kickToolsGate.Release(); }
     }
 
     private async Task ConfigureWebViewAsync(WebView2 web, BrowserTabState tab)
