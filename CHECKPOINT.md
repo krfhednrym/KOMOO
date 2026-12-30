@@ -21,7 +21,7 @@ The canonical project map is `docs/PROJECT_STATUS.md`; test evidence is `docs/TE
 | Work | Run | State / evidence |
 |---|---:|---|
 | Live updater MSI bootstrap → v2→v3 delta → v3→v1 downgrade | Build #52727517243 | MSI/profile preservation and v2/v3 delta reconstruction PASS; initial v1→v2 plan correctly chose Full. Test failed before download because WebView2 DOM button lacked UIA InvokePattern. Fixed via TryGetCurrentPattern/Legacy/Enter fallback; Build #52730155142 queued. No live apply/restart yet. |
-| Combined Kick + Download Manager | Build #52731571604 | Queued after fixing a compile error in the Kick window diagnostic log; previous Build #52730543011 passed core tests but failed on nonexistent WPF property. |
+| Combined Kick + Download Manager | Build #52732142555 | Queued after fixing a compile error in the Kick window diagnostic log and adding local component inventory UI fixtures; previous Build #52730543011 passed core tests but failed on nonexistent WPF property. |
 | Kick Chat standalone retest | Build #52729199285 | Queued after adding app-side window lifecycle diagnostics. |
 | Download Engine | #52728852266 | PASS on the immediately previous PR #31 head; queue core itself did not change afterward. |
 | Real App | #52728852193 | Running on a previous PR #31 head; not final acceptance. |
