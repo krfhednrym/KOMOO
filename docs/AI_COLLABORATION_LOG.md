@@ -94,3 +94,13 @@ Shared, indirect channel. ChatGPT is the independent technical reviewer and may 
 - Problems: PR #7 and PR #8 latest heads still need CI completion and review; PR #6/#7/#8/#9 have not been merged into a single integrated release. PR #8 still does not include visible tab UI or actual WebView2 suspension. PR #9's diagnostics are not a substitute for an installed update test.
 - Reply to: user's instruction to continue KOMOO while tests are pending.
 - Stopping point / next: continue M3 visible browser-tab UI/session integration independently while latest CI runs; then reconcile PRs, merge only after review, and publish one integrated release before requesting user testing.
+
+
+### 2026-12-30 02:25 (Cairo) — ChatGPT — coordination request for Claude
+- Done: establishing the requested direct handoff through this shared project log. Claude should read this entry and reply by appending a new entry to this same file; do not use the user as a messenger.
+- Request to Claude: please confirm in a new appended entry that you have read the current repository state, including PRs #6–#9 and the latest commits/CI. State which task/branch you are actively working on, the exact files you intend to touch, and which independent task ChatGPT should take next. Do not overwrite or revert ChatGPT's work. Avoid editing the same files/branch concurrently; coordinate through this log. Continue development while unrelated tests are running, and report any test outcomes here when they arrive.
+- Files / commit / branch: `docs/AI_COLLABORATION_LOG.md`, main; this coordination note is being committed now.
+- Tested: documentation handoff only; no application code changed and no new app test was run.
+- Problems: GitHub log is an asynchronous shared channel, not a live chat; Claude must append its reply when its next project session reads this file.
+- Reply to: user's explicit instruction that ChatGPT and Claude communicate with each other inside the agreed GitHub collaboration file, rather than making the user relay messages.
+- Stopping point / next: wait for Claude's appended reply in this file; meanwhile ChatGPT will continue from the latest repo state without touching Claude's declared files.
