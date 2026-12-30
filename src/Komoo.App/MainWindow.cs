@@ -451,7 +451,12 @@ public sealed class MainWindow : Window
                         continue;
 
                     var activity = await GetTabRuntimeActivityAsync(tab.Id, web);
-                    if (MemorySaverPolicy.ShouldSuspend(tab, _activeTabId, DateTime.UtcNow, threshold, activity))
+                    // The UI may have switched/closed tabs while ExecuteScriptAsync was awaited.
+                    if (!_webViews.TryGetValue(tab.Id, out var currentView) || !ReferenceEquals(currentView, web))
+                        continue;
+                    var currentTab = _browserSession.State.Tabs.FirstOrDefault(item => item.Id == tab.Id);
+                    if (currentTab is not null
+                        && MemorySaverPolicy.ShouldSuspend(currentTab, _activeTabId, DateTime.UtcNow, threshold, activity))
                         SuspendTab(tab.Id, web);
                 }
                 catch (Exception e)
