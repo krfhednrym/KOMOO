@@ -191,3 +191,13 @@ This file is the project's durable source of truth for test evidence and feedbac
 - Evidence / source: GitHub Actions run 52655195349.
 - Findings / defects: no CI failures on final head. Earlier intermediate compile issue was fixed before this run.
 - Follow-up / status: PR #8 merged. Main push build run 52655458758 is in progress. No user-PC validation or release yet.
+
+
+### 2026-12-30 — PR #13 M4 Kick chat core prototype — PENDING
+- Tester / reviewer: GitHub Actions Windows runner.
+- Environment / conditions: PR #13 head 7832359bfa5f94c13547a141b161403be5fe5633; run 52656781890.
+- Scenario: restore dependencies, run core tests including Kick resolver/emote mapping, self-contained win-x64 publish, package listing, startup smoke test, and artifacts.
+- Result: PENDING at record time; workflow in progress.
+- Evidence / source: GitHub Actions run 52656781890.
+- Findings / defects: no final result yet; incremental KickLib publish footprint not measured until publish/package-list step completes.
+- Follow-up / status: await CI; review transitive dependencies and output-size delta before merge. No live Kick connection or user-PC test.
