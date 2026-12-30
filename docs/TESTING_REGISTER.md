@@ -1004,3 +1004,11 @@ PR #17 initial Windows CI attempt — compile failure
 - Result: implementation added; exact-head CI pending.
 - Evidence / source: commit `e6382fa0a81ec13246c941603ca2462c683141ea`; Build #750 (`52718831899`) and Real App #166 (`52718831753`) are queued.
 - Follow-up / status: the test must show two explicit profile-preservation PASS messages. Do not claim the profile gate complete until both checks pass on the exact head.
+
+
+### 2026-12-30 — Real App #161 portable UI test PASS after mode serialization fix
+- Tester / environment: GitHub Actions Windows-latest; Real App #161 run `52718617299`; commit `8601d1c59f8da377a75adc8523870f624007a562`.
+- Scenario: standard portable app publish and full `tests/app-test.ps1` navigation/updater UI automation.
+- Result: PASS. The explicit 'true'/'false' string mode passed to the background observer fixed the false-positive managed assertion; portable app test completed.
+- Evidence / source: Real App #161 job step 5 completed successfully.
+- Follow-up / status: This validates the portable mode only. Managed MSI UI and profile preservation still require the Build #743 / #750 migration step.
