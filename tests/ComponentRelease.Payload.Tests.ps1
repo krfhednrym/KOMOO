@@ -17,6 +17,7 @@ $key = [System.Security.Cryptography.ECDsa]::Create()
 try {
     $key.GenerateKey([System.Security.Cryptography.ECCurve]::CreateFromFriendlyName('nistP256'))
     $env:KOMOO_COMPONENT_SIGNING_PRIVATE_KEY_PEM = $key.ExportPkcs8PrivateKeyPem()
+    $env:KOMOO_COMPONENT_EXPECTED_PUBLIC_KEY_PEM = $key.ExportSubjectPublicKeyInfoPem()
     $packageBuilder = Join-Path $repoRoot 'tools/ComponentRelease/Build-ComponentPackages.ps1'
     & $packageBuilder -DraftPath $draftPath -SourceRoot $sourceRoot -PackageRoot $packages
     & $toolPath -DraftPath $draftPath -PackageRoot $packages -OutputDirectory $output -Repository 'test-owner/KOMOO' -ReleaseTag 'v0.1.1'
@@ -39,5 +40,6 @@ try {
 finally {
     $key.Dispose()
     Remove-Item Env:\KOMOO_COMPONENT_SIGNING_PRIVATE_KEY_PEM -ErrorAction SilentlyContinue
+    Remove-Item Env:\KOMOO_COMPONENT_EXPECTED_PUBLIC_KEY_PEM -ErrorAction SilentlyContinue
     if (Test-Path $root) { Remove-Item $root -Recurse -Force }
 }
