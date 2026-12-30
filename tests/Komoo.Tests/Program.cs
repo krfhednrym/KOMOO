@@ -387,6 +387,13 @@ using (var newerComponentHttp = new HttpClient(new QueueHttpMessageHandler(
         "component version history exposes retained versions and signed release notes in newest-first order");
 }
 
+var installedComponents = ComponentUpdateManager.GetInstalledComponents(P("component-store"));
+Check(installedComponents.Count == 1
+    && installedComponents[0].Id == "shortcuts"
+    && installedComponents[0].Version == "1.1.0"
+    && installedComponents[0].Enabled
+    && installedComponents[0].VersionHistory.Count == 2,
+    "installed component inventory is available locally without downloading a signed feed");
 var installedComponentState = ComponentUpdateManager.GetComponentState(P("component-store"), "shortcuts");
 await ComponentUpdateManager.SetComponentEnabledAsync(P("component-store"), "shortcuts", false);
 var disabledShortcuts = ComponentContentStore.LoadShortcuts(P("component-store"), fallbackShortcuts);
@@ -394,6 +401,10 @@ Check(ReferenceEquals(disabledShortcuts, fallbackShortcuts)
     && ComponentUpdateManager.GetActiveComponentDirectory(P("component-store"), "shortcuts") is null,
     "disabled component is unavailable through both content and active-directory runtime APIs");
 var disabledComponentState = ComponentUpdateManager.GetComponentState(P("component-store"), "shortcuts");
+var disabledInventory = ComponentUpdateManager.GetInstalledComponents(P("component-store"));
+Check(disabledInventory.Count == 1 && !disabledInventory[0].Enabled
+    && disabledInventory[0].Version == "1.1.0",
+    "local component inventory still shows disabled components and their installed versions");
 await ComponentUpdateManager.SetComponentEnabledAsync(P("component-store"), "shortcuts", true);
 var reenabledComponentState = ComponentUpdateManager.GetComponentState(P("component-store"), "shortcuts");
 await ComponentUpdateManager.RollbackComponentAsync(P("component-store"), "shortcuts", "1.0.0", "0.1.1");
