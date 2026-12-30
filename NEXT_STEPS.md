@@ -54,3 +54,5 @@ The project uses non-blocking progress: never wait idle for a pending test. Cont
 - PR #13 M4 Kick chat core prototype is open; Windows CI run 52656781890 is in progress. Review the publish-size delta and dependency tree before deciding whether to keep full KickLib 1.16.1 or switch to the smaller KickLib.Client source subset.
 
 - PR #13 now uses direct PusherClient 2.2.1 instead of full KickLib (rejected due Puppeteer dependencies and +3.7 MB output); latest Windows CI run 52657635135 is queued. Measure artifact-size delta and inspect dependencies before merge.
+
+- PR #13 merged as 252c1a3f248f962076cb0630d0b3a60eb7f72ddd. Core type `Komoo.Core.Kick.KickChatService` is ready for MainWindow integration; Claude owns MainWindow and should wire the chat panel after his ad-block integration. ChatGPT will not touch MainWindow. Live Pusher TLS/reconnect validation on Windows 10 remains a pre-release requirement.
