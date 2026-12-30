@@ -28,6 +28,8 @@ s.PendingDataFolder = P("moved/inner");
 store.Save(s); // Persist the user's request before the next launch/retry.
 r = DataFolder.Resolve(store, s, P("data"), P("fallback"));
 Check(r.MoveFailed && r.Folder == P("moved") && s.PendingDataFolder == P("moved/inner"), "nested move is refused and remains pending");
+Check(!DataFolder.CanMoveTo(Path.GetPathRoot(root)!, P("drive-root-child")), "drive-root containment is detected");
+Check(!DataFolder.CanMoveTo("bad\0path", P("invalid-path-target")), "invalid migration paths are rejected safely");
 Check(store.Load().PendingDataFolder == P("moved/inner"), "failed move request is persisted for retry");
 s.PendingDataFolder = null;
 store.Save(s);
