@@ -14,7 +14,7 @@
 - Build #761 (`52719223569`) PASS: MSI install على D:، managed layout، data folder على D:، profile/settings marker محفوظ، managed detection، delta package generation/reconstruction وتطابق SHA-256.
 - Build #834 (`52722738642`) و#863 (`52725034725`) اجتازا MSI/profile/delta package gates، لكنهما فشلا في اكتشاف نافذة updater باستخدام UIA root.
 - Build #873 (`52725756666`) نجح في اكتشاف updater عبر Win32 EnumWindows ووصل إلى update-plan assertion، لكنه فشل لأن الخطة لم تطابق `deltaCount=1; downgrade=False`.
-- آخر تعديل للكود `86f670cae7225acad8af4ef93be8a73c82addf00` يطبع plan line الفعلي، وملفات `.nupkg` في cache، وfeed manifest عند mismatch. Build التالي سيحدد إن كانت قاعدة v1 غير موجودة في cache أو أن metadata مختلفة.
+- آخر تعديل للكود `86f670cae7225acad8af4ef93be8a73c82addf00` يطبع plan line الفعلي، وملفات `.nupkg` في cache، وfeed manifest عند mismatch. Build #910 (`52727284545`) هو diagnostic retest الجاري لتحديد سبب عدم اختيار delta.
 - **لم ينجح بعد أي اختبار حي لتنزيل update أو تطبيقه أو restart/downgrade**؛ لا تدّع نجاح ذلك حتى يمر هذا المسار.
 - ما زال اختبار corrupted-package failure recovery مطلوبًا، كما أن production UI لا تعرض rollback للنسخة الأساسية. 
 - Production component feed ما زال محجوبًا حتى توفير/إعداد signing private key وpublic-key pinning.
