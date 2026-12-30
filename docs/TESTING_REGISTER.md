@@ -1236,3 +1236,11 @@ PR #17 initial Windows CI attempt — compile failure
 - Result: Core, Usage, component signing and payload tests passed. The WebView2 uBOL probe failed at compile time because diagnostic code referenced `KickChatWindow.IsSourceInitialized`, which is not a WPF Window property. No publish or app UI tests ran.
 - Correction: commit `4160b6d8b2d79f30e37fcd6153cdc3cdeb27defd` removes that unsupported diagnostic property and retains the visible-state log.
 - Follow-up: exact-head Build #52731571604 is queued. This is a compile fix; no Kick Chat or Download Manager UI PASS is claimed.
+
+
+### 2026-12-30 — PR #23 Build #52731074479 PASS: local component inventory core/UI
+- Tester / environment: GitHub Actions Windows-latest; Build run `52731074479`, job `163200504357`; tested PR #23 head `7c4bb008f114000edd9680be7b159678c231fc99`.
+- Scenario: compile and test the integrated candidate after adding local installed-component inventory and offline management controls.
+- Result: ALL PASS — Core tests (including inventory visibility and disabled-state retention), Usage tests, component manifest signing, repository component packaging/signing, live uBOL lifecycle probe, production publish, package listing, startup smoke, and real-app navigation/updater UI.
+- Evidence: all 15 build steps succeeded. Component-release and public-release jobs were correctly skipped for a pull-request build.
+- Follow-up: PR #31 contains the same local inventory code plus UI fixtures to assert the friendly uBlock Origin Lite label and local disable/rollback controls in the combined app test. Exact-head Build #52732142555 is queued.
