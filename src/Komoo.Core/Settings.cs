@@ -9,6 +9,10 @@ public sealed class AppSettings
     public string? DataFolder { get; set; }
     /// <summary>Set by the user; data is moved on next start, before anything locks it.</summary>
     public string? PendingDataFolder { get; set; }
+    /// <summary>Last destination whose migration failed; retained for diagnostics, not retried automatically.</summary>
+    public string? LastFailedDataFolder { get; set; }
+    /// <summary>Short reason for the most recent failed data-folder migration.</summary>
+    public string? LastDataFolderMoveError { get; set; }
 }
 
 public sealed class SettingsStore(string path)
