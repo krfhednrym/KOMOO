@@ -913,3 +913,10 @@ PR #17 initial Windows CI attempt — compile failure
 - Artifacts from Build #690: `komoo-win-x64` ID `18225861393`, 66,128,642 bytes, SHA-256 `d2db0c71e75e1a7abe50e0b37052a2d2d98c5d76538f60306bb41204bd8eb756`; `smoke-screenshot` ID `18225442578`, 223,538 bytes. Artifacts expire 2027-01-06.
 - Result: PASS for PR #26 build and portable-mode UI acceptance. This does NOT prove MSI installation, preservation of a pre-existing profile, or an actual delta update. The Build workflow does not currently package/install MSI on pull requests; release and component-release jobs were skipped as expected.
 - Next validation: add a safe Windows-runner MSI packaging/install/profile-preservation/two-version delta-update test before calling portable-to-managed migration complete. Do not publish a public release or install anything on the user's PC as part of CI.
+
+
+### 2026-12-30 — PR #23 integrated acceptance branch — latest-head Windows CI PASS
+- Tested base PR #23 head: `178a1d4244b78b2e3429fb0a22cedc4ae62af49e`.
+- Build #679, run `52710548595`: PASS — Core/Usage, component manifest signing, package/signing tests, live WebView2 uBOL lifecycle, self-contained publish, package listing, startup smoke, integrated real-app navigation/updater UI automation, and artifacts.
+- Dedicated Real App #112, run `52710548587`: PASS — self-contained publish and `tests/app-test.ps1`.
+- This establishes successful Windows CI for the exact PR #23 base head on which PR #26 is stacked. Release and component-release jobs were correctly skipped for the pull request; no public release or production signed component feed was published.
