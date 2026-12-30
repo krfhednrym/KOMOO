@@ -928,7 +928,7 @@ public sealed class ComponentUpdateManager(HttpClient httpClient)
                 continue;
             }
 
-            if (entry.Length < 0 || expanded + entry.Length > MaximumExpandedBytes)
+            if (entry.Length < 0 || entry.Length > MaximumExpandedBytes - expanded)
                 throw new InvalidDataException("Expanded component archive exceeds the allowed size.");
             Directory.CreateDirectory(Path.GetDirectoryName(target)!);
             using var source = entry.Open();
@@ -940,7 +940,7 @@ public sealed class ComponentUpdateManager(HttpClient httpClient)
                 var read = source.Read(buffer, 0, buffer.Length);
                 if (read == 0) break;
                 entryBytes += read;
-                if (entryBytes > entry.Length || expanded + entryBytes > MaximumExpandedBytes)
+                if (entryBytes > entry.Length || entryBytes > MaximumExpandedBytes - expanded)
                     throw new InvalidDataException("Expanded component archive exceeds its declared size.");
                 output.Write(buffer, 0, read);
             }
@@ -967,7 +967,7 @@ public sealed class ComponentUpdateManager(HttpClient httpClient)
                 throw new InvalidDataException("Component archive contains an unsafe path segment.");
 
             var deviceName = segment.Split('.')[0];
-            if (Regex.IsMatch(deviceName, "^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])$", RegexOptions.IgnoreCase))
+            if (Regex.IsMatch(deviceName, @"^(CON|PRN|AUX|NUL|CONIN\$|CONOUT\$|COM[1-9¹²³]|LPT[1-9¹²³])$", RegexOptions.IgnoreCase))
                 throw new InvalidDataException("Component archive contains a reserved Windows device name.");
         }
     }

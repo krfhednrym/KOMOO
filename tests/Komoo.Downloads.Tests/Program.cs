@@ -133,6 +133,32 @@ Check(reopened.Items.All(i => i.State == DownloadState.Completed)
     && Hash(Path.Combine(folder, "q1.bin")) == expected && Hash(Path.Combine(folder, "q2.bin")) == expected, "both finish and match");
 Check(reopened.Remove(reopened.Items[0].Id) && File.Exists(Path.Combine(folder, "q1.bin")), "removing an entry keeps the file");
 
+// A malformed/restored queue can contain duplicate or empty item IDs. Repair them
+// before any item can be resumed, otherwise the running-task dictionary can lose a process.
+var duplicateQueuePath = Path.Combine(folder, "duplicate-ids.json");
+var duplicateId = Guid.NewGuid();
+var duplicateQueueData = new[]
+{
+    new DownloadItem { Id = duplicateId, Url = url.AbsoluteUri, Folder = folder, FileName = "duplicate-one.bin", State = DownloadState.Running },
+    new DownloadItem { Id = duplicateId, Url = url.AbsoluteUri, Folder = folder, FileName = "duplicate-two.bin", State = DownloadState.Queued },
+    new DownloadItem { Id = Guid.Empty, Url = url.AbsoluteUri, Folder = folder, FileName = "empty-id.bin", State = DownloadState.Queued }
+};
+File.WriteAllText(duplicateQueuePath, System.Text.Json.JsonSerializer.Serialize(duplicateQueueData));
+var repairedQueue = new DownloadQueue(duplicateQueuePath, downloader.RunAsync);
+Check(repairedQueue.Items.Count == 3
+    && repairedQueue.Items.All(item => item.Id != Guid.Empty)
+    && repairedQueue.Items.Select(item => item.Id).Distinct().Count() == 3
+    && repairedQueue.Items.All(item => item.State == DownloadState.Paused),
+    "duplicate and empty persisted download IDs are repaired before resume");
+await repairedQueue.CloseAsync();
+var persistedRepairedQueue = new DownloadQueue(duplicateQueuePath, downloader.RunAsync);
+Check(persistedRepairedQueue.Items.Count == 3
+    && persistedRepairedQueue.Items.All(item => item.Id != Guid.Empty)
+    && persistedRepairedQueue.Items.Select(item => item.Id).Distinct().Count() == 3
+    && persistedRepairedQueue.Items.All(item => item.State == DownloadState.Paused),
+    "repaired download IDs are persisted and remain unique after a second restart");
+await persistedRepairedQueue.CloseAsync();
+
 // A delegate that throws OperationCanceledException after Pause must become Paused,
 // and CloseAsync must not fault or leave a running entry behind.
 var cancelStarted = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
