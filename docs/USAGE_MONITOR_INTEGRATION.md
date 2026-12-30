@@ -2,7 +2,7 @@
 
 ## Status
 
-Claude's PR #10 adds the core UsageLedger and HLS quality estimator, but the core is not yet wired into the browser. This document defines the safe integration path for the current multi-WebView2 MainWindow. Do not claim per-site usage is live until the tracker is attached to every tab and verified against a controlled local HTTP server.
+PR #10 is merged into main. The repository contains UsageLedger and the HLS quality estimator, but no confirmed NetworkUsageTracker or live usage dashboard is wired into the browser. This document defines the safe integration path for the current multi-WebView2 MainWindow. Do not claim per-site usage is live until the tracker is attached to every tab and verified against a controlled local HTTP server.
 
 ## WebView2 telemetry surface
 
