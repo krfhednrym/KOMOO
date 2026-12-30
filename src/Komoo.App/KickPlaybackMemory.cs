@@ -306,10 +306,15 @@ internal sealed class KickPlaybackMemory
         );
       };
       const maybeOpenReward = () => {
-        if (!monitorEnabled || rewardAutoOpened || document.visibilityState === 'hidden' || rewardDialogOpen()) return;
+        if (!monitorEnabled || rewardAutoOpened || document.visibilityState === 'hidden') return;
         const day = new Date().toISOString().slice(0, 10);
         // localStorage is shared by Kick tabs in this WebView2 profile and survives restarts.
         try { if (localStorage.getItem('__komooKickRewardOpenedDay') === day) return; } catch (e) {}
+        if (rewardDialogOpen()) {
+          rewardAutoOpened = true;
+          try { localStorage.setItem('__komooKickRewardOpenedDay', day); } catch (e) {}
+          return;
+        }
         const button = [...document.querySelectorAll('button,[role="button"]')].find(element => {
           if (!(element instanceof HTMLElement) || element.hasAttribute('disabled')
               || element.getAttribute('aria-disabled') === 'true') return false;
