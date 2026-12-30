@@ -111,7 +111,11 @@ public sealed class ComponentUpdateManager(HttpClient httpClient)
                     throw new IOException($"Component version directory already exists: {component.Id}/{component.Version}");
 
                 Directory.CreateDirectory(stagingPath);
-                ExtractZipSafely(packagePath, Path.Combine(stagingPath, "content"));
+                var contentPath = Path.Combine(stagingPath, "content");
+                ExtractZipSafely(packagePath, contentPath);
+                var metadata = JsonSerializer.Serialize(component, JsonOptions);
+                await File.WriteAllTextAsync(
+                    Path.Combine(stagingPath, "component.json"), metadata, new UTF8Encoding(false), cancellationToken);
                 Directory.Move(stagingPath, installedPath);
 
                 // A single small pointer file is the activation boundary. The prior
@@ -277,13 +281,69 @@ public sealed class ComponentUpdateManager(HttpClient httpClient)
         }
     }
 
+    public sealed record ComponentInstalledState(
+        string ComponentId, string? ActiveVersion, bool Enabled, IReadOnlyList<string> InstalledVersions);
+
+    public static ComponentInstalledState GetComponentState(string componentsRoot, string componentId)
+    {
+        ValidateComponentId(componentId);
+        var componentRoot = SafeChild(Path.GetFullPath(componentsRoot), componentId);
+        var pointer = ReadActivePointer(Path.Combine(componentRoot, "active.json"));
+        var versions = Directory.Exists(componentRoot)
+            ? Directory.GetDirectories(componentRoot)
+                .Select(Path.GetFileName)
+                .Where(name => name is not null && Version.TryParse(name, out _))
+                .Cast<string>()
+                .OrderBy(name => Version.Parse(name))
+                .ToArray()
+            : [];
+        return new ComponentInstalledState(componentId, pointer?.Version,
+            pointer is not null && (pointer.Enabled ?? true), versions);
+    }
+
+    public static void SetComponentEnabled(string componentsRoot, string componentId, bool enabled)
+    {
+        ValidateComponentId(componentId);
+        var componentRoot = SafeChild(Path.GetFullPath(componentsRoot), componentId);
+        var pointerPath = Path.Combine(componentRoot, "active.json");
+        var pointer = ReadActivePointer(pointerPath)
+            ?? throw new InvalidOperationException($"Component '{componentId}' has no active version.");
+        WriteActivePointer(pointerPath, new ActiveComponentVersion(pointer.Version, enabled));
+    }
+
+    public static void RollbackComponent(
+        string componentsRoot, string componentId, string targetVersion, string currentAppVersion)
+    {
+        ValidateComponentId(componentId);
+        if (!Version.TryParse(targetVersion, out _)
+            || !Version.TryParse(currentAppVersion, out var appVersion))
+            throw new ArgumentException("Component or application version is invalid.");
+        var componentRoot = SafeChild(Path.GetFullPath(componentsRoot), componentId);
+        var versionRoot = SafeChild(componentRoot, targetVersion);
+        var metadataPath = Path.Combine(versionRoot, "component.json");
+        var contentPath = Path.Combine(versionRoot, "content");
+        if (!File.Exists(metadataPath) || !Directory.Exists(contentPath))
+            throw new InvalidOperationException("The requested rollback version is not completely installed.");
+        var metadata = JsonSerializer.Deserialize<ComponentUpdatePackage>(
+            File.ReadAllText(metadataPath), JsonOptions)
+            ?? throw new InvalidDataException("Installed component metadata is malformed.");
+        if (metadata.Id != componentId || metadata.Version != targetVersion
+            || !Version.TryParse(metadata.MinimumAppVersion, out var minimum)
+            || (metadata.MaximumAppVersion is not null
+                && !Version.TryParse(metadata.MaximumAppVersion, out _))
+            || appVersion < minimum
+            || (metadata.MaximumAppVersion is not null && appVersion > Version.Parse(metadata.MaximumAppVersion)))
+            throw new InvalidOperationException("The requested rollback version is not compatible with this KOMOO version.");
+        var pointerPath = Path.Combine(componentRoot, "active.json");
+        var existing = ReadActivePointer(pointerPath);
+        WriteActivePointer(pointerPath, new ActiveComponentVersion(targetVersion, existing?.Enabled ?? true));
+    }
+
     public static string? GetActiveComponentDirectory(string componentsRoot, string componentId)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(componentsRoot);
         ArgumentException.ThrowIfNullOrWhiteSpace(componentId);
-        if (!Regex.IsMatch(componentId, "^[a-z0-9][a-z0-9._-]{0,63}$"))
-            throw new ArgumentException("Component ID is invalid.", nameof(componentId));
-
+        ValidateComponentId(componentId);
         var root = Path.GetFullPath(componentsRoot);
         var componentRoot = SafeChild(root, componentId);
         var activeVersion = ReadActiveVersion(Path.Combine(componentRoot, "active.json"));
@@ -296,7 +356,14 @@ public sealed class ComponentUpdateManager(HttpClient httpClient)
         return Directory.Exists(contentRoot) ? contentRoot : null;
     }
 
-    private static string? ReadActiveVersion(string pointerPath)
+    private static void ValidateComponentId(string componentId)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(componentId);
+        if (!Regex.IsMatch(componentId, "^[a-z0-9][a-z0-9._-]{0,63}$"))
+            throw new ArgumentException("Component ID is invalid.", nameof(componentId));
+    }
+
+    private static ActiveComponentVersion? ReadActivePointer(string pointerPath)
     {
         if (!File.Exists(pointerPath)) return null;
         try
@@ -305,11 +372,28 @@ public sealed class ComponentUpdateManager(HttpClient httpClient)
                 File.ReadAllText(pointerPath), JsonOptions);
             if (pointer is null || string.IsNullOrWhiteSpace(pointer.Version))
                 throw new InvalidDataException("Active component pointer is empty or malformed.");
-            return pointer.Version;
+            return pointer;
         }
         catch (JsonException e)
         {
             throw new InvalidDataException("Active component pointer is malformed.", e);
+        }
+    }
+
+    private static string? ReadActiveVersion(string pointerPath) => ReadActivePointer(pointerPath)?.Version;
+
+    private static void WriteActivePointer(string pointerPath, ActiveComponentVersion pointer)
+    {
+        var temp = pointerPath + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        try
+        {
+            var json = JsonSerializer.Serialize(pointer, JsonOptions);
+            File.WriteAllText(temp, json, new UTF8Encoding(false));
+            File.Move(temp, pointerPath, true);
+        }
+        finally
+        {
+            if (File.Exists(temp)) File.Delete(temp);
         }
     }
 
@@ -389,5 +473,5 @@ public sealed class ComponentUpdateManager(HttpClient httpClient)
         }
     }
 
-    private sealed record ActiveComponentVersion(string Version);
+    private sealed record ActiveComponentVersion(string Version, bool? Enabled = null);
 }
