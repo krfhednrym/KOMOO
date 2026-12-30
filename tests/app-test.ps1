@@ -399,3 +399,5 @@ Wait-For {
 
 
 Stop-Process $app
+
+# CI-only marker: validate the current Kick Tools probe assertion without changing test behavior.
