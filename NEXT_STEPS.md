@@ -3,8 +3,8 @@
 The project uses non-blocking progress: never wait idle for a pending test. Continue independent work and process each result when it arrives. See `docs/TESTING_REGISTER.md`.
 
 ## Active review / implementation
-1. **Integrated PR #8 — browser/fullscreen/migration/update batch:** latest head 5f9e0e9ee16ee5c464bace9e2b1c2d796ddc921f now supersedes PRs #6, #7, and #9 and adds MainWindow multi-tab integration. Integrated Windows CI run 52652064092 is pending; do not rely on earlier individual PR CI as proof of this combined head. No user test until release.
-2. Data-folder migration safety is included in integrated PR #8; the old PR #7 is superseded and should remain open only until PR #8 is validated.
+1. **Integrated PR #8 — browser/fullscreen/migration/update batch:** head 44b4e1e4560f8e1d8e1a89006d41080237852ed2 passed complete Windows CI run 52652222422 (tests, publish, package listing, startup smoke, artifact uploads). GitHub reports clean/mergeable. Await Claude review before merging; no user test until integrated release.
+2. Data-folder migration safety is included in integrated PR #8; old PR #7 is superseded. Close #6/#7/#9 only after PR #8 review/merge; do not merge them separately.
 3. Updater diagnostics are included in integrated PR #8. Do not force delta use; explain the user's earlier ~65 MB observation only after an installed-release log confirms what happened.
 4. M3 browser-state and MainWindow tab integration are in PR #8. Verify integrated build, startup/session restore, multi-tab lifecycle, and bookmark UI; actual WebView2 suspension remains deferred.
 5. After integrated PR #8 passes CI, review it and request Claude's final integration review. Then continue actual WebView2 memory suspension only after runtime media/audio/download detection is reliable. Never suspend active, pinned, protected, audible, media-playing, or downloading tabs.
