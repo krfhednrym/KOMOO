@@ -223,9 +223,11 @@ public sealed class ComponentUpdateManager(HttpClient httpClient)
 
     private static void ValidateManifest(ComponentUpdateManifest manifest, string currentAppVersion)
     {
-        if (manifest.SchemaVersion != 1 || manifest.AppId != "KOMOO")
-            throw new InvalidDataException("Unsupported component manifest schema or application ID.");
+        if (manifest is null || manifest.Components is null
+            || manifest.SchemaVersion != 1 || manifest.AppId != "KOMOO")
+            throw new InvalidDataException("Unsupported component manifest schema, application ID, or component list.");
         if (!Version.TryParse(currentAppVersion, out var appVersion)
+            || string.IsNullOrWhiteSpace(manifest.MinimumAppVersion)
             || !Version.TryParse(manifest.MinimumAppVersion, out var minimum)
             || (manifest.MaximumAppVersion is not null
                 && !Version.TryParse(manifest.MaximumAppVersion, out _)))
@@ -239,10 +241,14 @@ public sealed class ComponentUpdateManager(HttpClient httpClient)
         var ids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var item in manifest.Components)
         {
-            if (!Regex.IsMatch(item.Id, "^[a-z0-9][a-z0-9._-]{0,63}$")
+            if (item is null
+                || string.IsNullOrWhiteSpace(item.Id)
+                || !Regex.IsMatch(item.Id, "^[a-z0-9][a-z0-9._-]{0,63}$")
                 || !ids.Add(item.Id))
-                throw new InvalidDataException("Component ID is invalid or duplicated.");
-            if (!Version.TryParse(item.Version, out _)
+                throw new InvalidDataException("Component entry is null or its ID is invalid/duplicated.");
+            if (string.IsNullOrWhiteSpace(item.Version)
+                || string.IsNullOrWhiteSpace(item.MinimumAppVersion)
+                || !Version.TryParse(item.Version, out _)
                 || !Version.TryParse(item.MinimumAppVersion, out var componentMinimum)
                 || (item.MaximumAppVersion is not null
                     && !Version.TryParse(item.MaximumAppVersion, out _)))
@@ -252,7 +258,9 @@ public sealed class ComponentUpdateManager(HttpClient httpClient)
                 || (item.MaximumAppVersion is not null && current > Version.Parse(item.MaximumAppVersion)))
                 throw new InvalidDataException($"Component '{item.Id}' is incompatible with this KOMOO version.");
             if (item.PackageSize is <= 0 or > MaximumPackageBytes
+                || string.IsNullOrWhiteSpace(item.Sha256)
                 || !Regex.IsMatch(item.Sha256, "^[A-Fa-f0-9]{64}$")
+                || string.IsNullOrWhiteSpace(item.PackageUrl)
                 || !Uri.TryCreate(item.PackageUrl, UriKind.Absolute, out var packageUri)
                 || packageUri.Scheme != Uri.UriSchemeHttps)
                 throw new InvalidDataException($"Component '{item.Id}' package metadata is invalid.");
@@ -310,6 +318,7 @@ public sealed class ComponentUpdateManager(HttpClient httpClient)
             if (unixType == 0xA000)
                 throw new InvalidDataException("Symbolic links are not allowed in component archives.");
 
+            ValidateArchiveEntryName(entry.FullName);
             var target = SafeChild(destination, entry.FullName.Replace('/', Path.DirectorySeparatorChar));
             if (entry.FullName.EndsWith('/') || entry.FullName.EndsWith('\\'))
             {
@@ -336,6 +345,27 @@ public sealed class ComponentUpdateManager(HttpClient httpClient)
             if (entryBytes != entry.Length)
                 throw new InvalidDataException("Component archive entry length does not match its header.");
             expanded += entryBytes;
+        }
+    }
+
+    private static void ValidateArchiveEntryName(string entryName)
+    {
+        if (string.IsNullOrWhiteSpace(entryName)
+            || entryName.StartsWith('/') || entryName.StartsWith('\\')
+            || Path.IsPathRooted(entryName) || entryName.Contains(':'))
+            throw new InvalidDataException("Component archive contains a rooted or invalid path.");
+
+        var segments = entryName.Replace('\\', '/').Split('/');
+        foreach (var segment in segments)
+        {
+            if (segment.Length == 0 || segment is "." or ".."
+                || segment.EndsWith(' ') || segment.EndsWith('.')
+                || segment.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
+                throw new InvalidDataException("Component archive contains an unsafe path segment.");
+
+            var deviceName = segment.Split('.')[0];
+            if (Regex.IsMatch(deviceName, "^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])$", RegexOptions.IgnoreCase))
+                throw new InvalidDataException("Component archive contains a reserved Windows device name.");
         }
     }
 
