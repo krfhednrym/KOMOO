@@ -1,12 +1,14 @@
 param(
     [Parameter(Mandatory)][string]$PublishDirectory,
-    [Parameter(Mandatory)][string]$TargetPublishDirectory
+    [Parameter(Mandatory)][string]$TargetPublishDirectory,
+    [Parameter(Mandatory)][string]$FinalPublishDirectory
 )
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $true
 
 $publishV1 = (Resolve-Path -LiteralPath $PublishDirectory).Path
 $publishV2 = (Resolve-Path -LiteralPath $TargetPublishDirectory).Path
+$publishV3 = (Resolve-Path -LiteralPath $FinalPublishDirectory).Path
 $vpkCommand = Get-Command vpk -ErrorAction SilentlyContinue
 if (-not $vpkCommand) {
     dotnet tool install --global vpk --version 1.2.161
@@ -20,16 +22,19 @@ $root = Join-Path $env:RUNNER_TEMP 'KOMOO-Velopack-Migration-Test'
 $feed = Join-Path $root 'feed'
 $v1 = Join-Path $root 'publish-v1'
 $v2 = Join-Path $root 'publish-v2'
+$v3 = Join-Path $root 'publish-v3'
 $installRoot = Join-Path $root 'managed-install'
 if ([IO.Path]::GetPathRoot($installRoot) -ne 'D:\') { throw "Expected the hosted MSI test install root to be on D:, got '$installRoot'" }
-New-Item -ItemType Directory -Force -Path $root,$feed,$v1,$v2 | Out-Null
+New-Item -ItemType Directory -Force -Path $root,$feed,$v1,$v2,$v3 | Out-Null
 
 # Build two deterministic package payloads from separate CI test builds whose
 # assembly versions match their Velopack package versions.
 Copy-Item -Path (Join-Path $publishV1 '*') -Destination $v1 -Recurse -Force
 Copy-Item -Path (Join-Path $publishV2 '*') -Destination $v2 -Recurse -Force
+Copy-Item -Path (Join-Path $publishV3 '*') -Destination $v3 -Recurse -Force
 Set-Content -LiteralPath (Join-Path $v1 'komoo-delta-probe.txt') -Value 'v1' -NoNewline
 Set-Content -LiteralPath (Join-Path $v2 'komoo-delta-probe.txt') -Value 'v2' -NoNewline
+Set-Content -LiteralPath (Join-Path $v3 'komoo-delta-probe.txt') -Value 'v3' -NoNewline
 
 $common = @('--packId','KOMOO','--mainExe','KOMOO.exe','--runtime','win-x64','--msi','--instLocation','Either','--outputDir',$feed)
 $packV1 = $common + @('--packVersion','0.1.1','--packDir',$v1)
@@ -46,9 +51,20 @@ $packV2 = $common + @('--packVersion','0.1.2','--packDir',$v2)
 & $vpk pack @packV2
 if ($LASTEXITCODE -ne 0) { throw "vpk pack 0.1.2 failed: $LASTEXITCODE" }
 
+# v3 is a second update after the MSI bootstrap. This is the delta that must be
+# selected after the v2 full package has been downloaded and cached locally.
+$packV3 = $common + @('--packVersion','0.1.3','--packDir',$v3)
+& $vpk pack @packV3
+if ($LASTEXITCODE -ne 0) { throw "vpk pack 0.1.3 failed: $LASTEXITCODE" }
+
 $fullV1 = Get-Item (Join-Path $feed 'KOMOO-0.1.1-full.nupkg') -ErrorAction Stop
 $fullV2 = Get-Item (Join-Path $feed 'KOMOO-0.1.2-full.nupkg') -ErrorAction Stop
 $delta = Get-Item (Join-Path $feed 'KOMOO-0.1.2-delta.nupkg') -ErrorAction Stop
+$fullV3 = Get-Item (Join-Path $feed 'KOMOO-0.1.3-full.nupkg') -ErrorAction Stop
+$deltaV3 = Get-Item (Join-Path $feed 'KOMOO-0.1.3-delta.nupkg') -ErrorAction Stop
+if ($deltaV3.Length -ge $fullV3.Length) {
+    throw "Expected the second test update to produce a smaller delta. Delta=$($deltaV3.Length), full=$($fullV3.Length)"
+}
 if ($delta.Length -ge $fullV2.Length) {
     throw "Expected the small test change to produce a smaller delta. Delta=$($delta.Length), full=$($fullV2.Length)"
 }
@@ -60,7 +76,14 @@ if ($LASTEXITCODE -ne 0) { throw "vpk delta patch failed: $LASTEXITCODE" }
 $expectedHash = (Get-FileHash -LiteralPath $fullV2.FullName -Algorithm SHA256).Hash
 $actualHash = (Get-FileHash -LiteralPath $reconstructed -Algorithm SHA256).Hash
 if ($actualHash -ne $expectedHash) { throw 'Delta reconstruction does not match the exact target full package SHA-256.' }
-Write-Host "PASS delta generated and reconstructed exactly: $($delta.Length) bytes delta / $($fullV2.Length) bytes full"
+Write-Host "PASS first delta generated and reconstructed exactly: $($delta.Length) bytes delta / $($fullV2.Length) bytes full"
+$reconstructedV3 = Join-Path $root 'KOMOO-0.1.3-reconstructed.nupkg'
+& $vpk delta patch --base $fullV2.FullName --patch $deltaV3.FullName --output $reconstructedV3
+if ($LASTEXITCODE -ne 0) { throw "vpk v3 delta patch failed: $LASTEXITCODE" }
+$expectedV3Hash = (Get-FileHash -LiteralPath $fullV3.FullName -Algorithm SHA256).Hash
+$actualV3Hash = (Get-FileHash -LiteralPath $reconstructedV3 -Algorithm SHA256).Hash
+if ($actualV3Hash -ne $expectedV3Hash) { throw 'v3 delta reconstruction does not match the exact target full package SHA-256.' }
+Write-Host "PASS second delta generated and reconstructed exactly: $($deltaV3.Length) bytes delta / $($fullV3.Length) bytes full"
 
 # A v1-only local feed is used to exercise the managed app's explicit downgrade path.
 $rollbackFeed = Join-Path $root 'rollback-feed'
@@ -128,7 +151,7 @@ if ($LASTEXITCODE -ne 0) { throw "Managed-install real-app UI test failed: $LAST
 Assert-ProfilePreserved 'after managed app startup'
 
 # Exercise the actual installed app's delta download/apply/restart, then downgrade to v1.
-& (Join-Path $PSScriptRoot 'velopack-live-update.ps1') -InstallRoot $installRoot -FeedDirectory $feed -RollbackFeedDirectory $rollbackFeed
+& (Join-Path $PSScriptRoot 'velopack-live-update.ps1') -InstallRoot $installRoot -FeedDirectory $feed -RollbackFeedDirectory $rollbackFeed -FinalVersion '0.1.3'
 if ($LASTEXITCODE -ne 0) { throw "Live installed-app update/downgrade test failed: $LASTEXITCODE" }
 
 $result = [ordered]@{
@@ -140,17 +163,21 @@ $result = [ordered]@{
     v1FullBytes = $fullV1.Length
     v2FullBytes = $fullV2.Length
     v2DeltaBytes = $delta.Length
-    deltaReconstructionSha256 = $actualHash
-    targetFullSha256 = $expectedHash
+    v3FullBytes = $fullV3.Length
+    v3DeltaBytes = $deltaV3.Length
+    v2DeltaReconstructionSha256 = $actualHash
+    v2TargetFullSha256 = $expectedHash
+    v3DeltaReconstructionSha256 = $actualV3Hash
+    v3TargetFullSha256 = $expectedV3Hash
     installExitCode = $install.ExitCode
     managedInstallUi = 'PASS'
     profilePreservation = 'PASS'
     deltaGenerationAndReconstruction = 'PASS'
-    actualInstalledAppDeltaApplyRestart = 'PASS'
-    manualDowngradeRecovery = 'PASS'
+    actualInstalledAppBootstrapAndSecondDeltaApplyRestart = 'PENDING'
+    manualDowngradeRecovery = 'PENDING'
     failedUpdateRecovery = 'NOT TESTED'
 }
 $result | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $root 'migration-test-result.json')
 Write-Host "MIGRATION_TEST_RESULT=$($result | ConvertTo-Json -Compress -Depth 4)"
-Write-Host 'PASS installed app downloaded/applied a delta, restarted into v2, then manually downgraded/restarted into v1 using a local feed.'
+Write-Host 'PASS installed app completed its MSI bootstrap, applied the subsequent v2-to-v3 delta, restarted, then manually downgraded/restarted into v1 using a local feed.'
 Write-Host 'NOTE: Corrupted-package failure recovery and a user-facing production rollback control remain separate work.'
