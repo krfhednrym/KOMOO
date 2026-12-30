@@ -1,4 +1,12 @@
-# Architecture (proposal — awaiting approval)
+# Architecture — current implementation vs. target decision
+
+> **Important status:** the executable currently uses WPF + WebView2. This document describes that implementation and historical module plan; it is not proof that the user approved WebView2 as the final browser foundation. The user's target is to reuse a complete open-source Chromium/Brave browser application. Issue #24 and `docs/BROWSER_FOUNDATION_ASSESSMENT.md` own the P0 feasibility decision. Do not expand the custom WebView2 browser shell as if the architecture question were settled. Keep the existing implementation as a fallback until the Brave-derived feasibility spike has a measured go/no-go result.
+
+## Current code status
+- WPF / .NET 10 host and WebView2 are implemented in the current repository.
+- Modular updater and current browser acceptance batch are in open PR #23; portable-to-managed MSI handoff and migration validation are in stacked PR #26.
+- Kick chat transport/panel, UsageLedger/HLS estimator, and aria2 download engine exist in main, but several are not wired to the UI.
+- See `docs/PROJECT_STATUS.md` for the authoritative feature and test matrix.
 ```mermaid
 flowchart TD
   UI["Shell: WPF (AR/EN, dark)"] --> Core["Core: settings, storage on D:, logs, module contracts"]
