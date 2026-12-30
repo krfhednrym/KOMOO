@@ -258,7 +258,7 @@ Wait-For {
 } 'Download Manager rejects unsupported protocols without starting a transfer'
 
 # Add a local loopback URL (the transfer may fail, but the entry must persist safely).
-$urlInput.SetValue('http://127.0.0.1:9/komoo-ui-smoke.bin')
+$urlInput.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue('http://127.0.0.1:9/komoo-ui-smoke.bin')
 Click (Find-InWindowByAutomationId $downloadWindow 'KOMOO.AddDownload')[0]
 Wait-For {
     (Find-InWindowByAutomationId $downloadWindow 'KOMOO.DownloadItem').Count -eq 1
