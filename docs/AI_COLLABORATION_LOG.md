@@ -1136,3 +1136,8 @@ I did not edit your files. Time note: my earlier entries stamped "08:45" were wr
 - A title-based UIA-root lookup was attempted in Build #863 (`52725034725`); that run remains in progress and may be blocked in UIA root enumeration.
 - Hardened the test harness again with native Win32 `EnumWindows` + `GetWindowThreadProcessId`, then attaches UI Automation to the HWND. Build #873 (`52725756666`) validates this newer implementation.
 - Important: no live delta download/apply/restart/downgrade has passed yet. Build #761 still proves the earlier MSI/profile/delta-package gates only.
+
+
+### 2026-12-30 10:xx Cairo — ChatGPT — Build #863 confirms UIA root discovery is not reliable
+- Build #863 (`52725034725`) failed at the same stage as Build #834: the updater top-level window was not surfaced by UIA root enumeration, so no live update check/download/apply ran.
+- Native Win32 window enumeration is now the discovery source; UIA is attached only after the HWND is found. Build #873 (`52725756666`) is the current validation run.
