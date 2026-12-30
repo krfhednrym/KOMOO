@@ -67,7 +67,6 @@ public sealed class KickChatService : IAsyncDisposable
 
     public async Task DisconnectAsync(CancellationToken cancellationToken = default)
     {
-        if (_disposed) return;
         await _gate.WaitAsync(cancellationToken);
         try
         {
@@ -144,7 +143,6 @@ public sealed class KickChatService : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
-        if (_disposed) return;
         await _gate.WaitAsync();
         try
         {
@@ -155,7 +153,6 @@ public sealed class KickChatService : IAsyncDisposable
         finally
         {
             _gate.Release();
-            _gate.Dispose();
         }
     }
 }
