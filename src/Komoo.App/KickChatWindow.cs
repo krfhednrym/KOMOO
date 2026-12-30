@@ -7,11 +7,12 @@ public sealed class KickChatWindow : Window
 {
     private readonly KickChatPanel _panel;
 
-    public KickChatWindow(string language)
+    public KickChatWindow(string language, string? channelSlug = null)
     {
         System.Windows.Automation.AutomationProperties.SetAutomationId(this, "KOMOO.KickChatWindow");
         _panel = new KickChatPanel();
         SetLanguage(language);
+        _panel.SetChannel(channelSlug);
         Title = language == "ar" ? "دردشة Kick" : "Kick Chat";
         Width = 420;
         Height = 720;
