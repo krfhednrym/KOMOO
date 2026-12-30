@@ -575,3 +575,12 @@ PR #17 initial Windows CI attempt — compile failure
 - Scenario: existing Home/tab/restart assertions passed; Update button was located by AutomationId and clicked; top-level modal lookup expected English title only.
 - Result: FAIL at the dialog-open assertion because the runner displayed the Arabic title. This was a test localization issue, not an app failure.
 - Follow-up / status: test now accepts both English `KOMOO Updates` and Arabic `تحديثات KOMOO`; commit `f6b5d7a8cbd8bbdabf9e827e4219558dec9cd679` awaits a new Real app test run.
+
+ 
+### 2026-12-30 — Component retention/reuse regression — PASS; signer duplicate-tail — FAIL, FIX PENDING
+- Tester / reviewer: GitHub Actions Windows runner.
+- Environment / conditions: run 52697193017.
+- Scenarios: verify retained version reactivation without package download; fail runtime activation once, restore previous pointer, retry update, retain only active plus immediate rollback version; full Core and Usage tests.
+- Result: Core and Usage suites PASS. Diagnostic values: reactivation used 1 manifest request, 0 package bytes, active 1.1.0; retry resulted in active 1.2.0 and installed versions 1.1.0/1.2.0.
+- Failure: signer script parser failed due an appended duplicate fragment after the final valid body.
+- Follow-up / status: signer file is now one clean body with stable `components` tag validation; run 52697347470 is pending full Build, signer, payload, live WebView2 probe, publish, and app UI test.
