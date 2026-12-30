@@ -798,8 +798,8 @@ try
     var disabledCall = transactionHandler.LastEnabled == false && transactionHandler.LastContentDirectory is null;
     await ComponentUpdateManager.SetComponentEnabledAsync(P("component-store"), "shortcuts", true);
     Check(disabledCall && transactionHandler.LastEnabled == true
-        && transactionHandler.LastDirectory is not null
-        && Directory.Exists(transactionHandler.LastDirectory),
+        && transactionHandler.LastContentDirectory is not null
+        && Directory.Exists(transactionHandler.LastContentDirectory),
         "component disable/re-enable invokes the live runtime handler with safe active content state");
 }
 finally
