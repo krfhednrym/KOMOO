@@ -188,7 +188,7 @@ static async Task ProbeKickToolsAsync(CoreWebView2 core, string sourceDirectory,
         await handler.ApplyAsync(false, null);
         if (!await NavigateProbePageAsync(core, pageUrl + "?phase=disabled"))
             throw new InvalidOperationException("The disabled Kick Tools probe page did not load.");
-        if (await WaitForKickToolsStyleAsync(core, expected: false))
+        if (!await WaitForKickToolsStyleAsync(core, expected: false))
             throw new InvalidOperationException("Disabling KOMOO Kick Tools did not stop content-script injection.");
 
         await handler.ApplyAsync(true, testDirectory);
