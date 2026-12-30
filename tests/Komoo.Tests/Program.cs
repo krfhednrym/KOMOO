@@ -442,6 +442,56 @@ Check(installedComponentState.ActiveVersion == "1.1.0" && installedComponentStat
     && ComponentUpdateManager.GetActiveComponentDirectory(P("component-store"), "shortcuts") is not null,
     "component can be disabled and re-enabled without deleting its installed files, and compatible rollback activation succeeds");
 
+// The signed manifest can be checked without downloading payloads, and one component can be applied independently.
+var multiComponentManifest = System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(new
+{
+    schemaVersion = 1,
+    appId = "KOMOO",
+    minimumAppVersion = "0.1.0",
+    maximumAppVersion = (string?)null,
+    components = new[]
+    {
+        new { id = "shortcuts", version = "1.0.0", minimumAppVersion = "0.1.0",
+            maximumAppVersion = (string?)null, releaseNotes = "Shortcut refresh",
+            packageUrl = "https://updates.example/shortcuts.zip",
+            packageSize = componentPackageBytes.LongLength, sha256 = componentPackageHash },
+        new { id = "homepage", version = "2.0.0", minimumAppVersion = "0.1.0",
+            maximumAppVersion = (string?)null, releaseNotes = "Home content refresh",
+            packageUrl = "https://updates.example/homepage.zip",
+            packageSize = componentPackageBytes.LongLength, sha256 = componentPackageHash }
+    }
+});
+var multiComponentSignature = Convert.ToBase64String(
+    componentSigningKey.SignData(multiComponentManifest, System.Security.Cryptography.HashAlgorithmName.SHA256));
+var checkHandler = new QueueHttpMessageHandler(
+    new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new ByteArrayContent(multiComponentManifest) });
+IReadOnlyList<ComponentUpdateAvailability> availability;
+using (var checkHttp = new HttpClient(checkHandler))
+{
+    availability = await new ComponentUpdateManager(checkHttp).CheckAsync(
+        new Uri("https://updates.example/manifest.json"), multiComponentSignature,
+        componentSigningKey.ExportSubjectPublicKeyInfoPem(), "0.1.1", P("selective-store"));
+}
+Check(availability.Count == 2 && availability.All(item => item.UpdateAvailable)
+    && availability[0].Package.Id == "shortcuts" && availability[1].Package.Id == "homepage"
+    && checkHandler.Requests == 1,
+    "signed component check lists available versions and release notes without downloading component packages");
+
+var selectedHandler = new QueueHttpMessageHandler(
+    new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new ByteArrayContent(multiComponentManifest) },
+    new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new ByteArrayContent(componentPackageBytes) });
+using (var selectedHttp = new HttpClient(selectedHandler))
+{
+    var selectedResults = await new ComponentUpdateManager(selectedHttp).ApplyComponentAsync(
+        new Uri("https://updates.example/manifest.json"), multiComponentSignature,
+        componentSigningKey.ExportSubjectPublicKeyInfoPem(), "0.1.1", P("selective-store"), "shortcuts");
+    Check(selectedResults.Count == 1 && selectedResults[0].ComponentId == "shortcuts"
+        && selectedHandler.Requests == 2
+        && ComponentUpdateManager.GetActiveComponentDirectory(P("selective-store"), "shortcuts") is not null
+        && ComponentUpdateManager.GetActiveComponentDirectory(P("selective-store"), "homepage") is null,
+        "per-component apply downloads and activates only the selected component");
+}
+
 // A corrupt payload must leave the previously active component untouched.
 var rollbackComponentRoot = P("rollback-store/shortcuts");
 Directory.CreateDirectory(rollbackComponentRoot);
