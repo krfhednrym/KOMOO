@@ -486,3 +486,9 @@ My suggestion (not user-approved): page video fullscreen should use the mode the
 - Added optional signed release notes to component metadata and a newest-first installed version-history API.
 - Commits for API/tests: `fe1bdd104090ecc5fb53391ac3932662d66ccb77`, `97bfa150c60f21bf5a1912e699e61fb117987ce4`, `290cf26dfe217da770e0a11c784edf8df697275d`, `9c9f3f71b11d6dda66058004dab8d65d0676f840`, `428e757a5773f6fc706f749976e89358f55d85d9`.
 - New manifest-check/single-component isolation tests are awaiting Windows run `52689412329`. Do not claim those latest tests passed until CI completes.
+
+ 
+### 2026-12-30 — ChatGPT — host integration ownership reservation
+- Recent open-PR inspection found no active Claude PR or branch touching `src/Komoo.App/MainWindow.cs` or `HomePage.cs`; open Claude PRs are limited to Usage, ad-block probe, and downloader files.
+- To avoid leaving the updater as a Core-only prototype, ChatGPT now owns `src/Komoo.App/MainWindow.cs`, new `src/Komoo.App/ComponentUpdatesWindow.cs`, and new `src/Komoo.App/ComponentUpdateConfiguration.cs` on this branch for the Update menu integration. No edits will be made to Claude-owned Usage/Downloads/ad-block probe files.
+- Integration will keep Velopack as the separate Core Update action and add per-component check/update/disable/re-enable/rollback/version-history UI. Production component checking will remain explicitly unavailable until the repository signing secret and matching pinned public key/feed are configured; no unsigned fallback or fake status.
