@@ -406,3 +406,13 @@ This file is the project's durable source of truth for test evidence and feedbac
 - Result: PASS. Full Windows Build also passed WPF publish, package listing, startup smoke, and artifacts.
 - Evidence / source: GitHub Actions run 52690178667.
 - Follow-up / status: actual production signing awaits repository secret and pinned public key.
+
+ 
+### 2026-12-30 — Component-only older-install fixture acceptance — PASS
+- Tester / reviewer: GitHub Actions Windows runner.
+- Environment / conditions: test head `43f2eca6fa8dd1b5ece5ff499fe162ac6aa96db6`; run 52690749352.
+- Scenario: simulate an older installed app at version 0.1.1 with sentinel app binary, settings, and browser-profile files; apply one selected component from a signed manifest containing two components.
+- Result: PASS. Exactly one component ZIP was downloaded; reported bytes equal the package byte length; only manifest + selected package were requested; unselected component remained inactive; app binary, settings, and browser data sentinels remained unchanged. Full Windows Build, signer test, publish, package listing, startup smoke, and artifacts all passed.
+- Evidence / source: GitHub Actions run 52690749352.
+- Findings / defects: none.
+- Follow-up / status: this is a CI fixture, not a real installed-old-app network acceptance test. Production public key, Actions secret, published component feed, and actual installed-app byte measurement remain required before release.
