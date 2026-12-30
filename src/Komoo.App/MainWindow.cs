@@ -390,6 +390,12 @@ public sealed class MainWindow : Window
     private async Task CloseTabAsync(Guid tabId)
     {
         if (_browserSession is null) return;
+        if (_activeDownloads.TryGetValue(tabId, out var downloads)
+            && downloads.Any(item => item.State == CoreWebView2DownloadState.InProgress))
+        {
+            MessageBox.Show(this, T("tabDownloadActive"), "KOMOO");
+            return;
+        }
         if (_webViews.Remove(tabId, out var web))
         {
             web.CoreWebView2?.Stop();
