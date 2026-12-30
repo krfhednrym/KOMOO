@@ -77,9 +77,10 @@ Wait-For { (Find-InWindowByAutomationId $updateDialog 'KOMOO.ComponentUpdateHead
 Wait-For { (Find-InWindowByAutomationId $updateDialog 'KOMOO.CheckCoreUpdate').Count -ge 1 } 'Core update check action is visible'
 Wait-For { (Find-InWindowByAutomationId $updateDialog 'KOMOO.InstallCoreUpdate').Count -ge 1 } 'Core install action is visible'
 Wait-For { (Find-InWindowByAutomationId $updateDialog 'KOMOO.CheckComponents').Count -ge 1 } 'Component check action is visible'
-Wait-For { (Find-InWindowByAutomationId $updateDialog 'KOMOO.UpdateStatus').Count -ge 1 } 'component feed status is visible'
-$updateStatus = (Find-InWindowByAutomationId $updateDialog 'KOMOO.UpdateStatus')[0]
-if ([string]::IsNullOrWhiteSpace($updateStatus.Current.Name)) { throw 'Component feed status is empty.' }
+Wait-For {
+    $statusElements = Find-InWindowByAutomationId $updateDialog 'KOMOO.UpdateStatus'
+    $statusElements.Count -ge 1 -and -not [string]::IsNullOrWhiteSpace($statusElements[0].Current.Name)
+} 'component feed status is visible and populated'
 $updateDialog.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).Close()
 Write-Host 'PASS updater modal closes and returns to the browser'
 
