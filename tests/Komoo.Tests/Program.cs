@@ -39,6 +39,36 @@ Check(AddressInput.Resolve("hello world").Host == "www.google.com", "words searc
 Check(AddressInput.Resolve("javascript:alert(1)").Host == "www.google.com", "script address is not executed");
 Check(Texts.All.Values.All(t => t.Ar.Length > 0 && t.En.Length > 0), "every text has both languages");
 
+// M3 browser state: tabs, bookmarks, and history persist without accepting executable schemes.
+var browserStore = new BrowserStateStore(P("browser/state.json"));
+var browserState = new BrowserState
+{
+    Tabs =
+    [
+        new BrowserTabState { Url = "https://example.com/", Title = "Example" },
+        new BrowserTabState { Url = "about:blank", Title = "New tab", IsPinned = true },
+        new BrowserTabState { Url = "javascript:alert(1)", Title = "Unsafe" }
+    ],
+    ActiveTabIndex = 99,
+    Bookmarks = [new BookmarkEntry { Title = "Example", Url = "https://example.com/" },
+                 new BookmarkEntry { Title = "Unsafe", Url = "file:///secret.txt" }],
+    History = [new HistoryEntry { Title = "Example", Url = "https://example.com/" },
+               new HistoryEntry { Title = "Unsafe", Url = "data:text/html,unsafe" }]
+};
+browserStore.Save(browserState);
+var restoredBrowser = browserStore.Load();
+Check(restoredBrowser.Tabs.Count == 2 && restoredBrowser.Tabs[0].Url == "https://example.com/"
+    && restoredBrowser.Tabs[1].IsPinned, "browser tabs persist and unsafe schemes are discarded");
+Check(restoredBrowser.ActiveTabIndex == 1, "active tab index is clamped safely");
+Check(restoredBrowser.Bookmarks.Count == 1 && restoredBrowser.History.Count == 1,
+    "bookmarks and history persist with only web URLs");
+
+// Corrupt browser state is preserved for diagnosis and replaced with a safe empty state.
+File.WriteAllText(P("browser/state.json"), "{broken");
+var recoveredBrowser = browserStore.Load();
+Check(recoveredBrowser.Tabs.Count == 1 && File.Exists(P("browser/state.json.broken")),
+    "corrupt browser state is backed up and safely reset");
+
 Directory.Delete(root, true);
 Console.WriteLine(failed == 0 ? "ALL PASSED" : $"{failed} FAILED");
 return failed;
