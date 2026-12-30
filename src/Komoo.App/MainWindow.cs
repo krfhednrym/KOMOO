@@ -9,6 +9,7 @@ using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using Komoo.Core;
+using Komoo.Core.Downloads;
 using Komoo.Core.Updates;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.Wpf;
@@ -36,7 +37,7 @@ public sealed class MainWindow : Window
     private readonly Button _back = new() { Content = "◀" }, _forward = new() { Content = "▶" },
         _reload = new() { Content = "⟳" }, _home = new(), _go = new() { Content = "➜" }, _bookmarks = new() { Content = "★" }, _history = new() { Content = "◷" }, _shortcuts = new() { Content = "＋★" },
         _fullscreenTaskbar = new() { Content = "▣" }, _fullscreenImmersive = new() { Content = "⛶" },
-        _update = new(), _data = new(), _language = new(), _cancelMove = new(), _memorySaver = new();
+        _update = new(), _data = new(), _language = new(), _cancelMove = new(), _memorySaver = new(), _downloads = new();
     private readonly string _dataFolder;
     private readonly bool _usingFallback, _moveFailed;
     private bool _showingHome;
@@ -70,7 +71,7 @@ public sealed class MainWindow : Window
         Background = (Brush)Application.Current.FindResource("Back");
 
         var bar = new DockPanel { Margin = new Thickness(6) };
-        foreach (var button in new[] { _back, _forward, _reload, _home, _bookmarks, _history, _shortcuts, _memorySaver, _fullscreenTaskbar, _fullscreenImmersive })
+        foreach (var button in new[] { _back, _forward, _reload, _home, _bookmarks, _history, _shortcuts, _downloads, _memorySaver, _fullscreenTaskbar, _fullscreenImmersive })
         {
             DockPanel.SetDock(button, Dock.Left);
             bar.Children.Add(button);
@@ -122,6 +123,7 @@ public sealed class MainWindow : Window
         _bookmarks.Click += (_, _) => ShowBookmarksManager();
         _shortcuts.Click += (_, _) => ShowShortcutManager();
         _history.Click += (_, _) => ShowHistoryDialog();
+        _downloads.Click += (_, _) => ShowDownloadManager();
         _memorySaver.Click += (_, _) =>
         {
             _settings.MemorySaverEnabled = !_settings.MemorySaverEnabled;
@@ -224,6 +226,24 @@ public sealed class MainWindow : Window
             }
             _webViews.Clear();
         };
+    }
+
+    private void ShowDownloadManager()
+    {
+        if (_downloadManagerWindow is { IsVisible: true } existing)
+        {
+            if (existing.WindowState == WindowState.Minimized) existing.WindowState = WindowState.Normal;
+            existing.Activate();
+            return;
+        }
+
+        var window = new DownloadManagerWindow(_dataFolder, _settings.Language) { Owner = this };
+        _downloadManagerWindow = window;
+        window.Closed += (_, _) =>
+        {
+            if (ReferenceEquals(_downloadManagerWindow, window)) _downloadManagerWindow = null;
+        };
+        window.Show();
     }
 
     private string T(string key) => Texts.Get(key, _settings.Language);
