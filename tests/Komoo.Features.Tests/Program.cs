@@ -5,6 +5,7 @@ using Komoo.Core.Subtitles;
 var failed = 0;
 void Check(bool ok, string name) { Console.WriteLine((ok ? "PASS " : "FAIL ") + name); if (!ok) failed++; }
 bool Throws<T>(Action a) where T : Exception { try { a(); return false; } catch (T) { return true; } }
+bool ThrowsSaveFailure(Action a) { try { a(); return false; } catch (Exception e) when (e is UnauthorizedAccessException or IOException) { return true; } }
 var root = Directory.CreateTempSubdirectory("komoo-features").FullName;
 
 // Password vault
@@ -24,7 +25,7 @@ var opened = PasswordVault.Unlock(vaultPath, Master);
 (opened.Entries as ICollection<Credential>)?.Let(c => { try { c.Clear(); } catch (NotSupportedException) { } });
 Check(opened.Entries.Count == 1, "callers cannot change the vault through the returned list");
 Directory.CreateDirectory(vaultPath + ".tmp"); // makes the next save fail
-Check(Throws<UnauthorizedAccessException>(() => opened.Add(page, "second", "another-pass!")) || Throws<IOException>(() => opened.Add(page, "second", "another-pass!")), "a failed save is reported");
+Check(ThrowsSaveFailure(() => opened.Add(page, "second", "another-pass!")), "a failed save is reported");
 Check(opened.Entries.Count == 1, "a failed save leaves the open vault as it is on disk");
 Directory.Delete(vaultPath + ".tmp");
 Check(opened.FindForPage(new("https://kick.com/other")).Count == 1, "same origin fills");
