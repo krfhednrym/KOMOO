@@ -13,8 +13,9 @@ Check(store.Load().Language == "ar", "default language is Arabic");
 var defaultSettings = new AppSettings();
 Check(defaultSettings.MemorySaverEnabled && defaultSettings.MemorySaverIdleMinutes == 15,
     "memory saver is enabled by default with a conservative 15-minute idle threshold");
-store.Save(new AppSettings { Language = "en" });
-Check(store.Load().Language == "en", "settings round-trip");
+Check(defaultSettings.KickMonitorEnabled, "Kick Monitor is enabled by default");
+store.Save(new AppSettings { Language = "en", KickMonitorEnabled = false });
+Check(store.Load().Language == "en" && !store.Load().KickMonitorEnabled, "Kick Monitor preference round-trips");
 File.WriteAllText(P("cfg/settings.json"), "{broken");
 Check(store.Load().Language == "ar" && File.Exists(P("cfg/settings.json.broken")), "broken settings are kept aside");
 
