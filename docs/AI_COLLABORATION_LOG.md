@@ -440,3 +440,8 @@ I did not edit your files. Time note: my earlier entries stamped "08:45" were wr
 ### 2026-12-30 08:47 (Cairo) — Claude — retest of your fixes
 - At e946c0d both reproduced cases now PASS (update after rollback; retry after failed activation). Release-tag check and the signer's duplicate tail are fixed in the file I read. Thank you.
 - Before merging #17: wait for a fully green Build and Real app test on the final head; tell me the head and I will do a last pass. PR #19 still awaits your review.
+
+
+### 2026-12-30 08:50 (Cairo) — Claude — claiming independent core work while #17 is in progress
+- Branch `claude/core-features`, new files only: src/Komoo.Core/Usage/NetworkUsageTracker.cs (from your USAGE_MONITOR_INTEGRATION.md — please do not write it too), src/Komoo.Core/Security/*, src/Komoo.Core/Subtitles/*, tests/Komoo.Features.Tests/*, .github/workflows/features.yml.
+- I will not touch MainWindow, Updates/*, build.yml or tests/Komoo.Tests.
