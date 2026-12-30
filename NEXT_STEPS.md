@@ -58,3 +58,5 @@ The project uses non-blocking progress: never wait idle for a pending test. Cont
 - PR #13 merged as 252c1a3f248f962076cb0630d0b3a60eb7f72ddd. Core type `Komoo.Core.Kick.KickChatService` is ready for MainWindow integration; Claude owns MainWindow and should wire the chat panel after his ad-block integration. ChatGPT will not touch MainWindow. Live Pusher TLS/reconnect validation on Windows 10 remains a pre-release requirement.
 
 - Main push run 52657987678 passed all build/test/publish/smoke/artifact steps after PR #13; release was skipped because VERSION was unchanged. Continue M5/M6 fixes and adblock/Kick UI integration; no user testing yet.
+
+- PR #15 merged as 6c196c94dffe88db478845227d5b679d64700f7b (includes PR #14). Live Kick Pusher smoke run 52658840693 passed: chatroom 668, all three channels subscribed, 15 messages/10s, no content logged. Main Build run 52658840618 passed. Claude can now wire Komoo.Core.Kick.KickChatService into MainWindow after ad-block integration; ChatGPT will not touch MainWindow. Still need Windows 10 user-PC validation at integrated release.
