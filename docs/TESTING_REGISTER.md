@@ -749,3 +749,10 @@ PR #17 initial Windows CI attempt — compile failure
 - Passed the diagnostic-log path explicitly into the observer job (the prior version referenced it from a child job without passing it).
 - Wrapped control verification in `finally` so a discovered modal is closed even if a required AutomationId is missing, releasing the synchronous `ShowDialog` call.
 - CI runs: Build `52703409778`, Real app test `52703409815`. Result pending. Do not mark the updater UI test passing until all controls/status are found and the modal closes.
+
+
+### 2026-12-30 — Updater modal native HWND observer — PENDING CI
+- Tester / reviewer: GitHub Actions Windows runner.
+- Environment / conditions: follow-up to run `52703133320`; controller-thread UIA invocation no longer failed immediately, but the observer did not complete within its 20-second watchdog. The run was still in progress when inspected.
+- Change: replace UIA RootElement-only top-level discovery with native Win32 `EnumWindows` + process-ID filtering and title matching. The observer inspects the dialog through UIA after obtaining its HWND, verifies all required update controls and feed status, then closes it. A timeout reports all visible process-owned HWND titles and attempts to close unexpected extra owned windows to release a blocked ShowDialog call.
+- Result: PENDING. Commit `a145d69908d053ec4be9082831ed5c63db1c4461`; await Build and Real app UI runs.
