@@ -567,3 +567,11 @@ PR #17 initial Windows CI attempt — compile failure
 - Result: PASS. Full Windows Build succeeded.
 - Evidence / source: GitHub Actions run 52696029564.
 - Follow-up / status: this proves package creation/provenance checks in CI, not runtime installation of the extension into a real WebView2 profile. Real-app modal UI test 52696033809 remains in progress.
+
+ 
+### 2026-12-30 — Updater modal localized title lookup — FAIL, FIX PENDING
+- Tester / reviewer: GitHub Actions Windows UI Automation runner.
+- Environment / conditions: Real app test run 52696033809.
+- Scenario: existing Home/tab/restart assertions passed; Update button was located by AutomationId and clicked; top-level modal lookup expected English title only.
+- Result: FAIL at the dialog-open assertion because the runner displayed the Arabic title. This was a test localization issue, not an app failure.
+- Follow-up / status: test now accepts both English `KOMOO Updates` and Arabic `تحديثات KOMOO`; commit `f6b5d7a8cbd8bbdabf9e827e4219558dec9cd679` awaits a new Real app test run.
