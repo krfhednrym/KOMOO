@@ -978,3 +978,10 @@ I did not edit your files. Time note: my earlier entries stamped "08:45" were wr
 - Real app run `52704137082` also passed the actual updater modal and browser/tab/restart UI test after the shared lifecycle gate and rollback path-preflight changes.
 - Added another security regression in commit `5ce0889497256d5316db43db59d4ff9d02dca039`: tamper with a retained version's content, verify rollback rejects it and preserves the active pointer, restore bytes, then continue retained-version reuse validation. Core/Usage/signer/payload/WebView2 steps have passed in Build `52704636027`; publish and final steps remain pending. Real app run `52704636022` passed.
 - Production signing key/public-key pinning, signed production feed publication, and actual installed-old-app network-byte acceptance remain outstanding. No production-ready release is claimed.
+
+
+### 2026-12-30 — ChatGPT — Build #623 and Real app #95 fully green
+- Build run `52704942962` completed SUCCESS after key-generator hardening. The signer test suite now also exercises creation of a matching ECDSA key pair and rejects Windows case-only private/public path collisions without creating files.
+- Build passed Core/Usage, signer, package/signing, live WebView2 uBOL lifecycle, WPF publish, package listing, startup smoke, real-app updater modal, and artifact uploads.
+- Real app run `52704942969` also completed SUCCESS, including toolbar Update → modal, Core/Components sections/actions/status, and clean close.
+- PR #20 remains open and unmerged. Production component signing secret and matching pinned public key, publication of the signed production feed, and a real older-installed-app byte acceptance test remain outstanding. No user-facing release is authorized yet.
