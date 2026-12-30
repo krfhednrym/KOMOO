@@ -53,3 +53,9 @@
 - Threshold menu: 5/10/15/30/60 minutes; default 15; toggle on/off. Protects active audio/video, downloads, pinned/protected tabs, and Kick pages.
 - Searchable history dialog is integrated.
 - Windows CI run 52654567786 is queued/in progress; no result claimed. No user-PC test, no release; overall project progress remains 10%.
+
+
+## 2026-12-30 — Memory Saver compile issue found and corrected
+- Windows CI run 52654567786: all core tests passed, but WPF app publish failed with CS0103 because the activity snapshot was not passed into SuspendTabAsync.
+- Fixed in PR #8 head e540903faba9c5c8bbf318964cb07ddac13260fe by passing the TabRuntimeActivity snapshot into the suspend operation.
+- New Windows CI run 52654716973 is queued; do not claim publish/smoke success until it completes.
