@@ -7,7 +7,7 @@ public static class Texts
         ["back"] = ("رجوع", "Back"),
         ["forward"] = ("للأمام", "Forward"),
         ["reload"] = ("تحديث الصفحة", "Reload"),
-        ["home"] = ("Kick", "Kick"),
+        ["home"] = ("الرئيسية", "Home"),
         ["fullscreenTaskbar"] = ("ملء الشاشة مع شريط ويندوز", "Fullscreen (keep Windows taskbar)"),
         ["fullscreenImmersive"] = ("ملء الشاشة بالكامل", "Immersive fullscreen (hide taskbar)"),
         ["update"] = ("تحديث البرنامج", "Update app"),
