@@ -12,7 +12,7 @@
 ## 2. Current pull-request map
 | PR | State | What it contains | Verified state / next action |
 |---|---|---|---|
-| #26 | OPEN, Draft, stacked on #23 | Portable ZIP → managed MSI handoff; managed-install detection; this branch now adds an isolated MSI/profile/delta CI test | Prior Build #692 + Real App #119 passed before the new MSI test was added. New exact-head CI is pending. Not merged. |
+| #26 | OPEN, Draft, stacked on #23 | Portable ZIP → managed MSI handoff; managed-install detection; isolated MSI/profile/delta CI test | Build #699 proved MSI packaging and exact delta reconstruction but failed on a harness filename assumption; corrected Build #714 / Real App #136 are running. No formal review yet. Not merged. |
 | #23 | OPEN, Draft, based on main | Integrated modular component updater + browser acceptance fixes | Build #679 + Real App #112 passed; later #26 Build #692/Real App #119 validated the stacked tree. Not merged. |
 | #19 | OPEN, Ready for review | Claude M6 persisted download queue: saved list, pause/resume, concurrency limit | Build run 52696221451, Real App run 52696221386, Download engine run 52696221478 all PASS. ChatGPT review comment #PRR_kwDOWm1Fb88AAAABht8cPw asks for defensive cancellation cleanup and observable persistence failures; core/tests only, not UI-wired or merged. |
 | #11 | OPEN | uBlock Origin Lite/WebView2 capability probe | Probe CI passed. Review findings still matter: exact upstream asset/hash, successful baseline navigation, narrow ad-block claims, GPL-3.0 notices, WebView2 runtime/Windows 10 validation. Retain as evidence; production integration is being handled by signed component path in #23, not by merging this probe blindly. |
