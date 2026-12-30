@@ -666,3 +666,11 @@ PR #17 initial Windows CI attempt — compile failure
 - Scenarios: (1) contended runtime gate preserves UI-like SynchronizationContext for the second WebView2 handler invocation; (2) concurrent same-component update attempts serialize and only one component ZIP is downloaded.
 - Result: PASS. The complete `tests/Komoo.Tests` step passed.
 - Follow-up / status: full Build 52698842966 was still running component payload tests and later integration checks. Canonical path-key cleanup is covered by newer full Build run 52698910185.
+
+ 
+### 2026-12-30 — Signer key-pair correspondence — FAIL, FIXED / RETEST PENDING
+- Tester / reviewer: GitHub Actions Windows runner.
+- Environment / conditions: runs 52699338820 and 52699352477.
+- Scenario: require the signer to compare the public key derived from the private PEM with the app-pinned public key before writing a signed manifest.
+- Result: signer unit test passed, including rejection of a mismatched private key. The payload test failed because its ephemeral test key setup supplied the private PEM but omitted the expected public PEM.
+- Follow-up / status: payload test now supplies the matching ephemeral public key and clears it after test completion (commit `a44e301acfd4e90b201084b6a2743bdae49749b6`). Retest pending. No production secret or key was added.
