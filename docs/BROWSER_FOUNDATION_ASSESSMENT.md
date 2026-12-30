@@ -56,3 +56,27 @@ Before committing to a full migration, create a small feasibility spike on a ded
 
 ## Status
 Research and recommendation only. No Brave source was downloaded, built, or integrated in this change. The browser architecture migration is not claimed complete.
+
+
+## User decision — selective reuse, not a full Brave fork (2026-12-30)
+
+The user has chosen the second path after considering the build and maintenance burden of a complete Brave/Chromium fork. **Do not proceed with a full Brave-derived browser migration or provision a Chromium build runner as a project prerequisite.** Keep the current KOMOO host architecture while selectively adopting mature, license-compatible components and proven capabilities that solve specific KOMOO requirements.
+
+### Selection rules
+- Reuse only components that can be integrated and maintained independently; do not import the entire Brave application or Chromium source tree.
+- Prefer upstream-supported APIs, extension-compatible interfaces, and well-maintained libraries over copying large internal Brave patches or private APIs.
+- For every candidate, record its exact upstream version/commit, license and notices, Windows/.NET compatibility, dependencies, disk/RAM impact, security-update cadence, and replacement/removal path.
+- Keep KOMOO-specific functionality (Kick workflows, player integration, downloader, monitor, component updater and user data) as first-class modules; avoid coupling them to a particular browser engine.
+- Do not claim that selecting or researching a component means it has been integrated or tested.
+
+### Priority component areas to evaluate
+1. Privacy/ad/tracker protection rules and filter-list update mechanisms.
+2. Fingerprinting-protection options that can be delivered through supported browser APIs or isolated components.
+3. Extension compatibility/management and browser UX patterns that can be implemented without importing Brave's full shell.
+4. Memory-saving/page-discard behavior where the host engine exposes safe, supported controls.
+5. Dark mode/eye-comfort and media/video quality capabilities only where an independently maintainable implementation exists.
+
+### Delivery process
+Create a component-by-component evaluation matrix, then implement one bounded integration at a time behind the existing component manager. Each component must have a license/provenance record, explicit enable/disable and rollback behavior where applicable, tests, and a documented fallback. Preserve the existing WebView2 host as the current baseline; reassess the host only if a future component demonstrably cannot meet requirements.
+
+The pinned Brave v1.101.68 source details above remain research reference material only. They are not a commitment to build or fork Brave.
