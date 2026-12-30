@@ -1105,3 +1105,11 @@ PR #17 initial Windows CI attempt — compile failure
 - Scenario: use the corrected helper that waits for Velopack's automatic restart rather than launching a second root-stub instance; validate v1→v2 delta/apply/restart and v2→v1 downgrade.
 - Result: PENDING. Build #834 (`52722738642`) and Real App #228 (`52722738635`) queued.
 - Follow-up / status: Build #832 is an earlier run and does not include the latest process-restart helper correction. Only Build #834 can validate the current live-update test code.
+
+
+### 2026-12-30 — Real App #228 production suite PASS; Build #834 live updater test running
+- Tester / environment: GitHub Actions Windows-latest; Real App #228 run `52722738635`; Build #834 run `52722738642`.
+- Scenario: standard production publish and portable UI suite; separate Build workflow compiles v1/v2 test variants and executes the local-feed installed-app update test.
+- Result: Real App #228 PASS. Build #834 passed Core/Usage tests, manifest/package signing, live uBOL probe, production publish, both test-symbol v1/v2 publishes, package listing, startup smoke, and real-app UI automation; migration/live-update step 15 is currently running.
+- Evidence / source: Real App #228 job completed; Build #834 job `163172309346` step 15 in progress.
+- Follow-up / status: wait for Build #834 to report whether the installed app actually requested the delta asset, applied/restarted to v2, and downgraded/restarted to v1.
