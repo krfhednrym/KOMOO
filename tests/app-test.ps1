@@ -501,7 +501,15 @@ Wait-For {
     (Find-TopWindowsByAutomationId $app.Id 'KOMOO.DownloadManagerWindow').Count -eq 0
 } 'Download Manager closes cleanly after a completed transfer'
 
-$downloadButtons = Find-ByAutomationId $app 'KOMOO.DownloadManagerButton'
+$downloadButtons = @()
+Wait-For {
+    try {
+        $downloadButtons = Find-TopWindowsByAutomationId $app.Id 'KOMOO.DownloadManagerButton'
+        return $downloadButtons.Count -eq 1
+    }
+    catch [System.Runtime.InteropServices.COMException] { return $false }
+    catch [System.Windows.Automation.ElementNotAvailableException] { return $false }
+} 'Download Manager toolbar remains available after closing its window'
 Click $downloadButtons[0]
 Wait-For {
     $windows = @(Find-TopWindowsByAutomationId $app.Id 'KOMOO.DownloadManagerWindow')
