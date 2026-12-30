@@ -352,3 +352,12 @@ This file is the project's durable source of truth for test evidence and feedbac
 - Build 52828861325 and 52828853668 PASS: unit tests, publish, app UI test, MSI install, profile/D: preservation, v2→v3 delta (158,758 bytes vs 74,882,566 full) apply/restart, downgrade to v1. Real App PASS.
 - Earlier FAILs kept: 52754257418, 52754735877 (aria2 path), 52821015927 (second queue entry/add), 52823618000 (remove-button count), 52825760127, 52825752037 (launcher stub exit). All resolved by the passing retest.
 - NOT TESTED: user's PC, corrupt-package recovery, live Kick, Download engine workflow on this head.
+
+
+### 2026-12-30 — PR #34 subtitle timestamps beyond 24 hours — exact-head retest
+- Tester / reviewer: GitHub Actions Windows runner; ChatGPT code review.
+- Environment / conditions: .NET 10; source fix `33ca59ce7e26a037dca18801f919254f9bd4b65f`; regression test `d0cabb3349b47110476bdedd1566f117942800e4`.
+- Scenario: parse a valid 30-hour subtitle timestamp and round-trip it through SRT serialization.
+- Result: PASS — Feature core run `52838453622` and Build run `52838453637` passed on exact test commit `d0cabb3349b47110476bdedd1566f117942800e4`. Real App run `52838446888` passed on source-fix commit `33ca59ce7e26a037dca18801f919254f9bd4b65f`.
+- Findings / defects: the parser's regular expression allowed hours up to 999, but the `TimeSpan(days,hours,...)` constructor rejected hour values greater than 23. This caused valid long-form subtitles to throw at runtime. Replaced the constructor with checked tick arithmetic and added a 30-hour SRT round-trip regression test.
+- Follow-up / status: PR #34 now includes current `main` as its second merge parent in commit `e771369ef8e4f4423daf62d68f9811d282a4fe95`; GitHub reports mergeable/clean. CI for that merge commit is still running. No merge into main, UI integration, release, or user-PC validation is claimed.
