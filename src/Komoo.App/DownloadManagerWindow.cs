@@ -12,6 +12,7 @@ public sealed class DownloadManagerWindow : Window
     private readonly string _defaultFolder;
     private readonly TextBox _url = new() { MinWidth = 360, Margin = new Thickness(0, 4, 0, 8) };
     private readonly TextBox _fileName = new() { MinWidth = 220, Margin = new Thickness(0, 4, 8, 8) };
+    private readonly TextBox _connections = new() { Text = "8", Width = 48, Margin = new Thickness(0, 4, 8, 8) };
     private readonly TextBox _folder = new() { Margin = new Thickness(0, 4, 8, 8), IsReadOnly = true };
     private readonly Button _add = new() { MinWidth = 90, Margin = new Thickness(0, 4, 0, 8) };
     private readonly Button _browse = new() { MinWidth = 90, Margin = new Thickness(0, 4, 0, 8) };
@@ -43,6 +44,7 @@ public sealed class DownloadManagerWindow : Window
         System.Windows.Automation.AutomationProperties.SetAutomationId(this, "KOMOO.DownloadManagerWindow");
         System.Windows.Automation.AutomationProperties.SetAutomationId(_url, "KOMOO.DownloadUrl");
         System.Windows.Automation.AutomationProperties.SetAutomationId(_fileName, "KOMOO.DownloadFileName");
+        System.Windows.Automation.AutomationProperties.SetAutomationId(_connections, "KOMOO.DownloadConnections");
         System.Windows.Automation.AutomationProperties.SetAutomationId(_folder, "KOMOO.DownloadFolder");
         System.Windows.Automation.AutomationProperties.SetAutomationId(_add, "KOMOO.AddDownload");
         System.Windows.Automation.AutomationProperties.SetAutomationId(_browse, "KOMOO.BrowseDownloadFolder");
@@ -59,10 +61,11 @@ public sealed class DownloadManagerWindow : Window
         var form = new StackPanel();
         form.Children.Add(new TextBlock { Text = Text("url"), FontWeight = FontWeights.SemiBold });
         form.Children.Add(_url);
-        var fileRow = new DockPanel();
-        DockPanel.SetDock(_fileName, Dock.Left);
+        var fileRow = new StackPanel { Orientation = Orientation.Horizontal };
         fileRow.Children.Add(_fileName);
-        fileRow.Children.Add(new TextBlock { Text = Text("fileName"), VerticalAlignment = VerticalAlignment.Center });
+        fileRow.Children.Add(new TextBlock { Text = Text("fileName"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 12, 0) });
+        fileRow.Children.Add(_connections);
+        fileRow.Children.Add(new TextBlock { Text = Text("connections"), VerticalAlignment = VerticalAlignment.Center });
         form.Children.Add(fileRow);
         var folderRow = new DockPanel();
         DockPanel.SetDock(_browse, Dock.Right);
@@ -126,10 +129,15 @@ public sealed class DownloadManagerWindow : Window
             name = Path.GetFileName(uri.LocalPath);
         if (string.IsNullOrWhiteSpace(name))
             name = "download.bin";
+        if (!int.TryParse(_connections.Text.Trim(), out var connections) || connections is < 1 or > 16)
+        {
+            _status.Text = Text("invalidConnections");
+            return;
+        }
 
         try
         {
-            _queue.Add(uri, _folder.Text, name);
+            _queue.Add(uri, _folder.Text, name, connections);
             _url.Clear();
             _fileName.Clear();
             _status.Text = _queue.PersistenceError ?? Text("added");
@@ -198,6 +206,8 @@ public sealed class DownloadManagerWindow : Window
         ("ar", "title") => "مدير التنزيلات",
         ("ar", "url") => "رابط التنزيل",
         ("ar", "fileName") => "اسم الملف (اختياري)",
+        ("ar", "connections") => "عدد الاتصالات (1–16)",
+        ("ar", "invalidConnections") => "عدد الاتصالات يجب أن يكون من 1 إلى 16.",
         ("ar", "folder") => "مجلد الحفظ",
         ("ar", "browse") => "استعراض",
         ("ar", "chooseFolder") => "اختر مجلد التنزيلات",
@@ -220,6 +230,8 @@ public sealed class DownloadManagerWindow : Window
         ("en", "title") => "Download Manager",
         ("en", "url") => "Download URL",
         ("en", "fileName") => "File name (optional)",
+        ("en", "connections") => "Connections (1–16)",
+        ("en", "invalidConnections") => "Connections must be between 1 and 16.",
         ("en", "folder") => "Save folder",
         ("en", "browse") => "Browse",
         ("en", "chooseFolder") => "Choose download folder",
