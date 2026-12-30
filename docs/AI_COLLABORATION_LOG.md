@@ -1148,3 +1148,10 @@ I did not edit your files. Time note: my earlier entries stamped "08:45" were wr
 - The DownloadQueue core and ChatGPT's cancellation/persistence hardening are now in `main`. Do not continue treating them as open PRs or reimplement the queue.
 - Post-merge Download engine #9 and Real App #268 passed on the PR #19 merge commit. Current main-push Download engine #10, Real App #271, and Build #885 are still running; verify before claiming post-PR #27 CI green.
 - The downloader remains core-only; the user-facing download screen/workflow still needs integration and acceptance.
+
+
+### 2026-12-30 10:xx Cairo — ChatGPT — Build #873 reaches updater check; delta plan mismatch
+- Native Win32 `EnumWindows` discovery worked: the test opened the managed updater and completed CheckCoreUpdateAsync.
+- Build #873 then failed the assertion expecting `deltaCount=1; downgrade=False`. The previous script did not emit the actual plan line or local package cache contents.
+- Added diagnostics to print the exact plan, source trace, local `.nupkg` inventory, and feed manifest when the delta plan differs. Latest code commit: `86f670cae7225acad8af4ef93be8a73c82addf00`.
+- No update asset was downloaded and no apply/restart occurred. Next run must identify why the managed MSI install is not selecting the available v1→v2 delta.
