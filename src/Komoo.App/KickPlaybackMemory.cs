@@ -344,6 +344,29 @@ internal sealed class KickPlaybackMemory
         }));
       };
 
+      const showResumeUndo = (video, previousTime, resumedTime) => {
+        document.getElementById('__komooKickResumeUndo')?.remove();
+        const host = document.createElement('div');
+        host.id = '__komooKickResumeUndo';
+        const shadow = host.attachShadow({ mode: 'closed' });
+        const button = document.createElement('button');
+        const formatTime = seconds => {
+          const value = Math.max(0, Math.floor(seconds));
+          return Math.floor(value / 60) + ':' + String(value % 60).padStart(2, '0');
+        };
+        button.textContent = 'Resumed at ' + formatTime(resumedTime) + ' · Undo';
+        button.setAttribute('aria-label', 'Undo automatic VOD resume');
+        button.style.cssText = 'all:initial;display:block;padding:10px 14px;border-radius:8px;background:#182536;color:#fff;border:1px solid #38bdf8;font:13px/1.4 system-ui,sans-serif;box-shadow:0 4px 18px #0008;cursor:pointer';
+        button.addEventListener('click', () => {
+          if (video.isConnected && Number.isFinite(previousTime)) video.currentTime = previousTime;
+          host.remove();
+        }, { once: true });
+        shadow.append(button);
+        host.style.cssText = 'all:initial;position:fixed;right:20px;bottom:84px;z-index:2147483647;direction:ltr';
+        (document.body || document.documentElement).append(host);
+        setTimeout(() => host.remove(), 10000);
+      };
+
       const applyRestore = () => {
         if (!pendingRestore) return;
         const video = document.querySelector('video');
@@ -359,8 +382,11 @@ internal sealed class KickPlaybackMemory
         if (c.vodId && typeof pendingRestore.currentTime === 'number'
             && Number.isFinite(video.duration) && video.duration > 0) {
           const target = Math.max(0, Math.min(video.duration - 1, pendingRestore.currentTime));
-          if (target > 3 && Math.abs(video.currentTime - target) > 3)
+          if (target > 3 && Math.abs(video.currentTime - target) > 3) {
+            const previousTime = video.currentTime;
             video.currentTime = target;
+            showResumeUndo(video, previousTime, target);
+          }
         }
         restored = key;
         pendingRestore = null;
