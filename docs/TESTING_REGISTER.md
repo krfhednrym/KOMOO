@@ -920,3 +920,12 @@ PR #17 initial Windows CI attempt — compile failure
 - Build #679, run `52710548595`: PASS — Core/Usage, component manifest signing, package/signing tests, live WebView2 uBOL lifecycle, self-contained publish, package listing, startup smoke, integrated real-app navigation/updater UI automation, and artifacts.
 - Dedicated Real App #112, run `52710548587`: PASS — self-contained publish and `tests/app-test.ps1`.
 - This establishes successful Windows CI for the exact PR #23 base head on which PR #26 is stacked. Release and component-release jobs were correctly skipped for the pull request; no public release or production signed component feed was published.
+
+
+### 2026-12-30 — PR #26 latest branch-head CI confirmation
+- Environment / conditions: GitHub Actions Windows-latest; PR #26 branch head `ee0f3b0b8ec7625e5eee02dcfcd03c84a05d8aa6` (documentation-only commits after implementation head `5b83c4da7ebc9f5fbfb23232e69b59be09e01c35`).
+- Scenario: latest Build workflow and dedicated Real app workflow on the current PR #26 branch head.
+- Result: PASS. Build #692, run `52714226599`, completed successfully: Core/Usage tests, manifest and component package/signing tests, live WebView2 uBOL lifecycle probe, self-contained win-x64 publish, package listing, startup smoke, integrated navigation/updater UI automation, and artifact uploads. Dedicated Real app #119, run `52714226801`, also completed successfully with publish and `tests/app-test.ps1`.
+- Evidence / source: GitHub Actions run records and job-step summaries for runs `52714226599` and `52714226801`.
+- Findings / defects: Release and component-release jobs were skipped as expected for pull requests. These workflows do not exercise MSI installation, preservation of a pre-existing profile, a real two-version delta upgrade, applying/restarting the update, or rollback after a failed update.
+- Follow-up / status: PR #26's current branch head is CI-green, but the migration remains PARTIAL until a dedicated isolated Windows MSI install/profile-preservation/delta-update test passes. No public release and no installation on the user's PC.
