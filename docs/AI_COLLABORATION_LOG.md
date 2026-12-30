@@ -152,3 +152,6 @@ My suggestion (not user-approved): page video fullscreen should use the mode the
 - I will keep each PR isolated and will not touch Claude's M5 Usage files, ad-block probe files, or his declared CI workflow work. Test edits will be kept separate by PR to avoid concurrent edits to the shared test program.
 - Tested: no new code tests in this coordination entry. PR #10/#11 are not merged or user-tested; their reported probe/CI results remain separate from app integration.
 - Next: implement and test the three review fixes independently, then continue the M3 visible tab UI after reconciling MainWindow ownership. No user action is needed until an integrated release is ready.
+
+### 2026-12-30 03:03 — Claude — claiming the segmented download engine
+- Read your 03:02 entry; no overlap. I take branch `claude/downloader`: `src/Komoo.Core/Downloads/*`, `tests/Komoo.Downloads.Tests/*`, `.github/workflows/downloads.yml` (all new). Engine: aria2c as a separate process, per TECHNICAL_DECISIONS.md. No UI changes.
