@@ -1140,3 +1140,12 @@ PR #17 initial Windows CI attempt — compile failure
 - Scenario: avoid potentially blocking UIA root enumeration by using `EnumWindows` + `GetWindowThreadProcessId` to locate the app's updater and confirmation windows, then attach UI Automation to the discovered HWND.
 - Result: correction committed; exact-head Build #873 (`52725756666`) queued. Build #863 remains in progress and uses the earlier title-filtered UIA-root lookup.
 - Follow-up / status: only the native-enumeration Build #873 can validate this newest helper. The live delta apply/restart/downgrade gate remains unproven until a complete PASS.
+
+
+### 2026-12-30 — Build #863 title-filtered UIA root lookup still timed out
+- Tester / environment: GitHub Actions Windows-latest; Build #863 run `52725034725`, job `163180090066`.
+- Scenario: retry live updater window discovery using process-filtered UIA root enumeration plus stable English/Arabic title matching.
+- Result: FAIL in test harness, still before any update check/download/apply. MSI install, D: profile preservation, managed updater UI, v1/v2 package creation and exact 141,135-byte delta reconstruction all passed.
+- Root cause: UIA root `FindAll(TreeScope.Children)` did not surface the updater window in this harness; title matching on those elements therefore never ran successfully.
+- Correction: latest script replaces UIA-root enumeration with native Win32 `EnumWindows` + process ID filtering, then attaches UI Automation to the HWND.
+- Follow-up / status: Build #873 (`52725756666`) is the first run testing native HWND discovery. No live update has yet been attempted successfully.
