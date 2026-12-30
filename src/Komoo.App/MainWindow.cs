@@ -92,13 +92,17 @@ public sealed class MainWindow : Window
         _memorySaverTimer.Tick += async (_, _) => await RunMemorySaverAsync();
 
         var root = new Grid();
-        root.Children.Add(_webHost);
-        _toolbar.VerticalAlignment = VerticalAlignment.Top;
+        root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+        Grid.SetRow(_toolbar, 0);
+        Grid.SetRow(_webHost, 1);
         root.Children.Add(_toolbar);
+        root.Children.Add(_webHost);
         _fullscreenExit.HorizontalAlignment = HorizontalAlignment.Right;
         _fullscreenExit.VerticalAlignment = VerticalAlignment.Top;
         _fullscreenExit.ToolTip = _settings.Language == "ar" ? "الخروج من ملء الشاشة" : "Exit fullscreen";
         _fullscreenExit.Click += (_, _) => SetFullscreenMode(FullscreenMode.Normal);
+        Grid.SetRowSpan(_fullscreenExit, 2);
         Panel.SetZIndex(_fullscreenExit, 10);
         root.Children.Add(_fullscreenExit);
         Content = root;
