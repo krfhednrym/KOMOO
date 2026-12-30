@@ -1157,3 +1157,12 @@ PR #17 initial Windows CI attempt — compile failure
 - Result on PR #27 merge commit / current main: Download engine #10 (`52726395142`), Real App #271 (`52726395202`), and Build #885 (`52726395191`) were in progress at the time of this snapshot.
 - Scope: persisted DownloadQueue plus defensive cancellation and persistence error reporting are now in main. This does not include downloader UI wiring or end-user download UI acceptance.
 - Follow-up / status: check all three post-merge runs before claiming the main-branch merge fully validated; do not reimplement the queue.
+
+
+### 2026-12-30 — Build #873 native window discovery passed; delta-plan assertion failed
+- Tester / environment: GitHub Actions Windows-latest; Build #873 run `52725756666`, job `163182514839`.
+- Scenario: locate updater via native Win32 HWND enumeration, open updater, check the v1→v2 local feed, and assert the plan selects exactly one delta.
+- Result: PARTIAL. The updater window was successfully located and the update check reached the plan assertion (unlike Builds #834/#863). The test then failed because the observed plan did not match the expected `downgrade=False; deltaCount=1`; the old script did not print the exact plan or installed package-cache inventory.
+- What passed again: both test builds, MSI install on D:, profile preservation, managed UI, v1/v2 package creation and exact delta reconstruction (141,135 bytes).
+- Correction: commit `86f670cae7225acad8af4ef93be8a73c82addf00` adds the exact plan line, source trace, local `.nupkg` cache inventory, and feed manifest to CI output when delta selection differs.
+- Follow-up / status: next Build run must determine whether the base package is missing from the managed install cache or whether feed/plan metadata differs. No download/apply/restart has yet been attempted.
