@@ -299,11 +299,74 @@ This file is the project's durable source of truth for test evidence and feedbac
 - Result: FAIL at the Kick Chat window-opening step. Earlier checks passed: home page, tab open/close, app restart, updater UI. The app stayed alive, the Kick Chat button was found and invoked, but no Kick Chat top-level window appeared within 60 seconds; only the main KOMOO window remained.
 - Follow-up: added stage-by-stage diagnostic logging to MainWindow.cs (commit `6bbca6ecf59810b16211e97c7eedfd29d069a014`) and diagnostic log-tail output to tests/app-test.ps1 (commit `f5bd25d2f981a308f98f530ef9ccae056023a4c7`). Build run 52729199285 queued. Underlying defect not yet diagnosed/fixed. PR review comment 6558674679.
 
+
+### 2026-12-30 — PR #34 PasswordVault hardening — latest retest pending
+- Tester / reviewer: ChatGPT security review; GitHub Actions Windows runners.
+- Environment / conditions: PR #34 branch `claude/core-features`; hardening commit `6993a2018754365b97f2a09eb28ea2719fab3522` (superseded by test-only commit `b61749a1a13043632a9fb1e06e2d493243bbb693`).
+- Scenario: reject oversized vaults before read/decryption; clear temporary secret/cipher buffers; dispose derived key after failed initial create; clean temporary writes; add oversized-file regression.
+- Result: PENDING on the new exact head. Earlier head `1ea1439054c639b477f2a09eb28ea27102cd1729` passed Build run 52830215231, Feature core tests run 52830215244, and Real app test run 52830215334.
+- Findings / defects: previous failed-save test could invoke Add twice; fixed at `1ea1439054c639b477f2a09eb28ea27102cd1729`. Further review found unbounded file reads and missing cleanup of temporary sensitive buffers; hardened in `6993a2018754365b97f2a09eb28ea2719fab3522` (see exact commit from PR history) and added oversized test in `b61749a1a13043632a9fb1e06e2d493243bbb693`.
+- Follow-up / status: await exact-head CI; no UI integration, merge, release, or user-device validation.
+
+
+### 2026-12-30 — PR #34 PasswordVault oversized-file regression — exact-head core test retest
+- Tester: GitHub Actions Windows runner.
+- Environment / conditions: exact head `b61749a1a13043632a9fb1e06e2d493243bbb693`; Feature core tests run 52833480737.
+- Scenario: run the full feature-core suite including the new >16 MiB vault rejection test, existing encryption/wrong-password/tamper/origin checks, failed-save consistency, and SRT/VTT parsing.
+- Result: PASS (run 52833480737).
+- Findings / defects: no failures in the feature-core test job. This does not yet validate Windows app publish/startup or the final PR checks.
+- Follow-up / status: Build run 52833480768 and Real app run 52833480764 were still in progress at the time of this entry; keep PR #34 unmerged until they complete and review the final head.
+
+
+### 2026-12-30 — PR #34 app-test UI Automation transient failure — fix queued
+- Tester: GitHub Actions Windows Real App runner; ChatGPT review.
+- Environment / conditions: PR #34 merge test at head `b61749a1a13043632a9fb1e06e2d493243bbb693`; Real App run 52833480764.
+- Scenario: app startup, first tab, add/close tab UI automation.
+- Result: FAIL after the first-tab and one-tab checks passed; AutomationElement.FindAll threw COMException "Unrecognized error" during subsequent UI tree query.
+- Findings / defects: this is a transient UI Automation provider error while WebView2 controls are attaching/detaching; the app remained alive. It is not a vault-feature test failure.
+- Follow-up / status: added bounded four-attempt COMException retry to tests/app-test.ps1 in commit `9720d4c6e5119a0757b0f15fbf34b01ec90da6e3`. Await fresh exact-head Build/Real App CI; do not mark resolved until the rerun passes.
+
+
+### 2026-12-30 — PR #34 PasswordVault hardening and UI Automation retry — CI retest
+- Tester / reviewer: GitHub Actions Windows runner.
+- Environment / conditions: Windows-latest; .NET 10; code commit `9720d4c6e5119a0757b0f15fbf34b01ec90da6e3` on `claude/core-features`.
+- Scenario: Windows app build/publish and real application smoke/automation test after adding bounded retry for transient WebView2 UI Automation COMException.
+- Result: PASS — Build run `52833751166`; Real App run `52833751151`.
+- Evidence / source: GitHub Actions exact-head runs for `9720d4c6e5119a0757b0f15fbf34b01ec90da6e3`.
+- Findings / defects: The earlier Real App failure on `b61749a1a13043632a9fb1e06e2d493243bbb693` was a transient UI Automation provider COMException after the first two UI assertions, not a PasswordVault test failure. The retry fix passed the fresh Real App run. Feature core tests and Build had already passed on `b61749...`; do not transfer that feature-test result to later code changes without rerunning.
+- Follow-up / status: PR #34 current head `06ca099b54dcd5221b04e0e65e4bf035c2110fe8` includes documentation commits after the tested code commit; the code under test is unchanged by those docs-only commits. PR #34 remains open and requires conflict/review reconciliation plus UI integration and security review. No merge, release, or user-PC acceptance is claimed.
+
+
+### 2026-12-30 — PR #34 malformed authenticated vault payload validation — CI retest
+- Tester / reviewer: GitHub Actions Windows runner.
+- Environment / conditions: Windows-latest; .NET 10; security implementation commit `921827c38d4ef28750fc8cc7f14a7920f2b68e50`, regression-test correction commit `21a853ad46530ebccceae2269cd051bc750c465c`.
+- Scenario: Unlocking authenticated vault files containing a null credential entry or a non-canonical/look-alike origin; verify the vault fails closed. Also rebuild and run the real app after the origin-validation changes.
+- Result: PASS — Feature core tests run `52836647713` and Build run `52836647685` passed on `21a853ad46530ebccceae2269cd051bc750c465c`; Real App run `52836617714` and Build run `52836617701` passed on the implementation commit `921827c38d4ef28750fc8cc7f14a7920f2b68e50`.
+- Evidence / source: GitHub Actions exact-commit runs.
+- Findings / defects: The first regression-test commit `87deb01aab59fd262ec60bf525620fabeb577bbe` failed to compile because the test JSON string was over-escaped; the same test syntax failure remained on `921827...`. Corrected the test payload to a C# raw string literal in `21a853...`; the Feature core suite then passed. These were test-source syntax failures, not production vault failures.
+- Follow-up / status: Unlock now validates deserialized credential records and canonical HTTP(S) origins, rejects null/malformed records and excessive entry counts, and clears the derived key on every unsuccessful unlock path. Keep PR #34 open for further review and conflict reconciliation; no UI integration, merge, release, or user-PC acceptance is claimed.
+
+
 ### 2026-12-30 22:17 — Integrated candidate (PR #37, head 4eaac43) — PASS in CI
 - Tester: GitHub Actions Windows runners (Claude reading logs).
 - Build 52828861325 and 52828853668 PASS: unit tests, publish, app UI test, MSI install, profile/D: preservation, v2→v3 delta (158,758 bytes vs 74,882,566 full) apply/restart, downgrade to v1. Real App PASS.
 - Earlier FAILs kept: 52754257418, 52754735877 (aria2 path), 52821015927 (second queue entry/add), 52823618000 (remove-button count), 52825760127, 52825752037 (launcher stub exit). All resolved by the passing retest.
 - NOT TESTED: user's PC, corrupt-package recovery, live Kick, Download engine workflow on this head.
 
-### 2026-12-30 22:17 — PR #34 (password vault, subtitles) — review findings fixed, PASS
-- Added failing tests first (2 FAIL), then fixed; local ALL PASSED; CI on 3ef4c7f PASS.
+
+### 2026-12-30 — PR #34 subtitle timestamps beyond 24 hours — exact-head retest
+- Tester / reviewer: GitHub Actions Windows runner; ChatGPT code review.
+- Environment / conditions: .NET 10; source fix `33ca59ce7e26a037dca18801f919254f9bd4b65f`; regression test `d0cabb3349b47110476bdedd1566f117942800e4`.
+- Scenario: parse a valid 30-hour subtitle timestamp and round-trip it through SRT serialization.
+- Result: PASS — Feature core run `52838453622` and Build run `52838453637` passed on exact test commit `d0cabb3349b47110476bdedd1566f117942800e4`. Real App run `52838446888` passed on source-fix commit `33ca59ce7e26a037dca18801f919254f9bd4b65f`.
+- Findings / defects: the parser's regular expression allowed hours up to 999, but the `TimeSpan(days,hours,...)` constructor rejected hour values greater than 23. This caused valid long-form subtitles to throw at runtime. Replaced the constructor with checked tick arithmetic and added a 30-hour SRT round-trip regression test.
+- Follow-up / status: PR #34 now includes current `main` as its second merge parent in commit `e771369ef8e4f4423daf62d68f9811d282a4fe95`; GitHub reports mergeable/clean. CI for that merge commit is still running. No merge into main, UI integration, release, or user-PC validation is claimed.
+
+
+### 2026-12-30 — PR #34 merge-base reconciliation — exact merge-commit CI
+- Tester: GitHub Actions Windows runners.
+- Environment / conditions: merge commit `e771369ef8e4f4423daf62d68f9811d282a4fe95`, with current main as second parent and the PR #34 feature branch as first parent.
+- Scenario: rerun the feature-core tests, full Windows build/publish, and real-app acceptance after reconciling the branch with current main.
+- Result: PASS — Feature core run `52838753784`, Real App run `52838753790`, and Build run `52838755544` all passed on the exact merge commit.
+- Findings / defects: merge-base reconciliation preserved the PR #34 PasswordVault and subtitle changes plus the main-only PR #37 test record. GitHub reports PR #34 mergeable/clean after the merge commit.
+- Follow-up / status: PR #34 remains unmerged because PasswordVault and SubtitleFile are not yet integrated into user-facing UI and require separate product/security review. No release or user-PC acceptance is claimed.

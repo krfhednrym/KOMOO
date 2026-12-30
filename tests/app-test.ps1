@@ -6,11 +6,21 @@ Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
 $AE = [System.Windows.Automation.AutomationElement]
 
 function Find($app, $property, $value) {
-    $app.Refresh()
-    if ($app.HasExited) { throw "KOMOO exited with code $($app.ExitCode)" }
-    if ($app.MainWindowHandle -eq 0) { return @() }
     $c = New-Object System.Windows.Automation.PropertyCondition $property, $value
-    @($AE::FromHandle($app.MainWindowHandle).FindAll([System.Windows.Automation.TreeScope]::Descendants, $c))
+    for ($attempt = 1; $attempt -le 4; $attempt++) {
+        $app.Refresh()
+        if ($app.HasExited) { throw "KOMOO exited with code $($app.ExitCode)" }
+        if ($app.MainWindowHandle -eq 0) { return @() }
+        try {
+            return @($AE::FromHandle($app.MainWindowHandle).FindAll([System.Windows.Automation.TreeScope]::Descendants, $c))
+        }
+        catch [System.Runtime.InteropServices.COMException] {
+            if ($attempt -eq 4) { throw }
+            # WebView2 can transiently invalidate its UIA provider while a tab is attaching/detaching.
+            Start-Sleep -Milliseconds (150 * $attempt)
+        }
+    }
+    return @()
 }
 # Toolbar glyphs also appear as text children, so keep only real buttons.
 function Buttons($app, $name) {
