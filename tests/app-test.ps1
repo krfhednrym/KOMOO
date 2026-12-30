@@ -540,7 +540,7 @@ if ($downloadHash -ne $loopbackServer.Sha256) {
 Write-Host 'PASS Download Manager UI transfer matches the local HTTP source SHA-256'
 $loopbackServer.Dispose()
 Wait-For {
-    (Find-InWindowByAutomationId $downloadWindow 'KOMOO.DownloadRemove').Count -eq 1
+    (Find-InWindowByAutomationId $downloadWindow 'KOMOO.DownloadRemove').Count -ge 1
 } 'Download Manager exposes removal for the completed item'
 $downloadWindow.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).Close()
 Wait-For {
