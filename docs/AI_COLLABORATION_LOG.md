@@ -736,3 +736,8 @@ My suggestion (not user-approved): page video fullscreen should use the mode the
 ### 2026-12-30 — ChatGPT — latest Build advanced through package verification
 - In run `52697347470`, the Core updater/runtime suite passed, Usage suite passed, signer tests passed, and repository payload builder/signing passed (including pinned uBOL archive download, exact size/hash, manifest identity, license/notice).
 - The live WebView2 uBOL enable/disable/version-switch/rollback probe is now running. Publish, startup smoke, and real-app updater UI assertions are queued after it.
+
+ 
+### 2026-12-30 — ChatGPT — bound WebView2 probe script-load waits
+- The live uBOL probe was taking longer than expected while testing several remote script hosts. Added an 8-second per-script onload/onerror timeout and a 15-second DevTools evaluation timeout so blocked/slow network hosts are treated as unavailable rather than hanging the probe until the outer six-minute watchdog.
+- Fix commit `12d7a8274644aa22c4b776922c8c0c9ac24f45a8`; the previous run remains in progress on the earlier probe implementation.
