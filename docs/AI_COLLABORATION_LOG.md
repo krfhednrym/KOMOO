@@ -704,3 +704,9 @@ My suggestion (not user-approved): page video fullscreen should use the mode the
 - A parallel implementation added `src/Komoo.App/WebView2ExtensionRuntimeHandler.cs` and MainWindow registration via `EnsureAdblockRuntimeHandlerAsync`. This is the integrated adapter path; it registers the `adblock` handler against the shared profile and applies persisted enabled state on first WebView initialization.
 - Removed my duplicate `src/Komoo.App/Updates/WebView2ExtensionRuntimeHandler.cs` file after the Build detected duplicate type/method definitions. Retained the root-level adapter and its MainWindow wiring; no functionality was removed.
 - Build run 52695331504 exposed the duplicate type and is recorded as a failed intermediate run; the duplicate file is removed. A new build/UI run is pending.
+
+ 
+### 2026-12-30 — ChatGPT — language-independent updater UI automation
+- The first updater-modal UI test failed after all Home/tab/restart checks passed because it looked up the toolbar button by visible text; the actual button's accessible name is language-dependent and the initial lookup returned no element.
+- Added stable WPF AutomationIds to the toolbar Update button and the update window's Core/Components headers, check/install buttons, and status text. Reworked the real-app test to locate controls by AutomationId, making it independent of English/Arabic UI text.
+- Latest test commit `55de06b48b8dc2f7a4f693783ab265a388fe2a54`; Build run `52695888198` and Real app test run `52695888283` are in progress.
