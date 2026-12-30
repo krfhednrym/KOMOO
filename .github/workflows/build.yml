@@ -13,7 +13,7 @@ permissions:
 jobs:
   build:
     runs-on: windows-latest
-    timeout-minutes: 20
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -30,6 +30,12 @@ jobs:
         shell: pwsh
         run: ./tests/Run-AdBlockRuntimeProbe.ps1
       - run: dotnet publish src/Komoo.App -c Release -r win-x64 --self-contained -o publish -p:Version=$(Get-Content VERSION)
+      - name: Publish CI-only local updater test variant v1
+        run: dotnet publish src/Komoo.App -c Release -r win-x64 --self-contained -o publish-update-test-v1 -p:Version=0.1.1 -p:KOMOOEnableLocalUpdateTest=true
+      - name: Publish CI-only local updater test variant v2
+        run: dotnet publish src/Komoo.App -c Release -r win-x64 --self-contained -o publish-update-test-v2 -p:Version=0.1.2 -p:KOMOOEnableLocalUpdateTest=true
+      - name: Publish CI-only local updater test variant v3
+        run: dotnet publish src/Komoo.App -c Release -r win-x64 --self-contained -o publish-update-test-v3 -p:Version=0.1.3 -p:KOMOOEnableLocalUpdateTest=true
       - name: Download and verify pinned aria2 runtime
         shell: pwsh
         run: |
@@ -58,6 +64,16 @@ jobs:
           if ($sourceActual -ne $sourceHash) { throw "aria2 source archive SHA-256 mismatch: $sourceActual" }
           Write-Host "Verified corresponding aria2 1.37.0 source archive: $sourceActual"
           & ./tools/KickExtension/Build-KickTools.ps1 -Destination (Join-Path $tools 'kick-tools')
+      - name: Copy verified runtime tools into updater test variants
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $sourceTools = Join-Path $PWD 'publish/tools'
+          foreach ($variant in @('publish-update-test-v1', 'publish-update-test-v2', 'publish-update-test-v3')) {
+            $destinationTools = Join-Path $PWD "$variant/tools"
+            New-Item -ItemType Directory -Force -Path $destinationTools | Out-Null
+            Copy-Item -Path (Join-Path $sourceTools '*') -Destination $destinationTools -Recurse -Force
+          }
       - run: dotnet list src/Komoo.App package
       - name: Smoke test (app starts, stays alive, screenshot)
         shell: pwsh
@@ -77,6 +93,9 @@ jobs:
       - name: Test real app navigation and in-app updater UI
         shell: pwsh
         run: ./tests/app-test.ps1 publish/KOMOO.exe
+      - name: Test MSI migration, profile preservation, delta update, and rollback
+        shell: pwsh
+        run: ./tests/velopack-msi-migration.ps1 -PublishDirectory publish-update-test-v1 -TargetPublishDirectory publish-update-test-v2 -FinalPublishDirectory publish-update-test-v3
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: smoke-screenshot, path: screen.png, retention-days: 7, if-no-files-found: ignore }
@@ -117,7 +136,7 @@ jobs:
           $repo = "https://github.com/$env:GITHUB_REPOSITORY"
           # Previous release is needed to build the small delta package.
           if (gh release list --limit 1) { vpk download github --repoUrl $repo --token $env:GH_TOKEN }
-          vpk pack --packId KOMOO --packVersion $v --packDir publish --mainExe KOMOO.exe --msi --instLocation Either
+          vpk pack --packId KOMOO --packVersion $v --packDir publish --mainExe KOMOO.exe --runtime win-x64 --msi --instLocation Either
           vpk upload github --repoUrl $repo --token $env:GH_TOKEN --publish --releaseName "KOMOO $v" --tag "v$v" --targetCommitish $env:GITHUB_SHA
 
   # Component assets publish independently from Velopack app releases.
