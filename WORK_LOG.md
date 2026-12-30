@@ -148,3 +148,9 @@
 - Added stable component-only prerelease publishing workflow and initial shortcuts/homepage component payloads.
 - Full Windows Build and app integration smoke passed: runs 52694518714 and 52694518738.
 - Remaining production blockers: maintainer must provision signing secret and pin public key; publish signed component feed; run real installed-old-app network-byte acceptance. No user test requested yet.
+
+ 
+## 2026-12-30 — Modular updater PR #20 clean-base handoff
+- Created PR #20 from current main to avoid the stale/dirty merge base of PR #17; the 31-file source tree is identical to the reviewed updater branch tree.
+- PR #17 closed as superseded; no code was merged.
+- Added private/public signing-key correspondence validation and a test for mismatched key rejection. Full Windows CI run 52699517412 has passed Core, Usage, signer, and payload tests; WebView2 probe and remaining integration checks are running.
