@@ -1,0 +1,266 @@
+using System.IO;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using Microsoft.Web.WebView2.Core;
+
+namespace Komoo.App;
+
+/// <summary>
+/// Stores only local Kick playback preferences. It deliberately never stores page URLs,
+/// cookies, chat messages, or authentication data.
+/// </summary>
+internal sealed class KickPlaybackMemory
+{
+    private readonly string _path;
+    private readonly object _gate = new();
+    private readonly JsonSerializerOptions _json = new() { WriteIndented = true };
+    private State _state;
+
+    public KickPlaybackMemory(string dataFolder)
+    {
+        var root = Path.Combine(dataFolder, "kick-monitor");
+        Directory.CreateDirectory(root);
+        _path = Path.Combine(root, "playback-memory.json");
+        _state = Load();
+    }
+
+    public async Task InstallAsync(CoreWebView2 core)
+    {
+        await core.AddScriptToExecuteOnDocumentCreatedAsync(DocumentCreatedScript);
+        core.WebMessageReceived += (_, e) => HandleMessage(core, e);
+    }
+
+    private void HandleMessage(CoreWebView2 core, CoreWebView2WebMessageReceivedEventArgs e)
+    {
+        if (!Uri.TryCreate(e.Source, UriKind.Absolute, out var source)
+            || !(source.Host.Equals("kick.com", StringComparison.OrdinalIgnoreCase)
+                || source.Host.EndsWith(".kick.com", StringComparison.OrdinalIgnoreCase)))
+            return;
+
+        string raw;
+        try { raw = e.TryGetWebMessageAsString(); }
+        catch (InvalidOperationException) { return; }
+
+        Message? message;
+        try { message = JsonSerializer.Deserialize<Message>(raw); }
+        catch (JsonException) { return; }
+        if (message is null || message.Source != "komoo-kick-playback"
+            || !IsSafeKey(message.Channel) || (message.VodId is not null && !IsSafeKey(message.VodId)))
+            return;
+
+        if (message.Type == "ready")
+        {
+            var saved = Read(message.Channel, message.VodId);
+            var restore = JsonSerializer.Serialize(new
+            {
+                type = "restore",
+                channel = message.Channel,
+                vodId = message.VodId,
+                volume = saved.Volume,
+                currentTime = saved.CurrentTime,
+                playbackRate = saved.PlaybackRate
+            });
+            core.PostWebMessageAsJson(restore);
+            return;
+        }
+
+        if (message.Type != "state" || message.Volume is null
+            || !double.IsFinite(message.Volume.Value) || message.Volume is < 0 or > 1)
+            return;
+
+        var currentTime = message.CurrentTime;
+        if (message.VodId is not null
+            && (currentTime is null || !double.IsFinite(currentTime.Value) || currentTime < 0 || currentTime > 60 * 60 * 24 * 30))
+            currentTime = null;
+
+        var playbackRate = message.PlaybackRate;
+        if (playbackRate is null || !double.IsFinite(playbackRate.Value) || playbackRate < 0.25 || playbackRate > 4)
+            playbackRate = 1;
+
+        Save(message.Channel, message.VodId, message.Volume.Value, currentTime, playbackRate.Value);
+    }
+
+    private (double? Volume, double? CurrentTime, double? PlaybackRate) Read(string channel, string? vodId)
+    {
+        lock (_gate)
+        {
+            _state.Channels.TryGetValue(channel, out var channelState);
+            VodState? vodState = null;
+            if (vodId is not null)
+                _state.Vods.TryGetValue(Key(channel, vodId), out vodState);
+            return (channelState?.Volume, vodState?.CurrentTime, vodState?.PlaybackRate);
+        }
+    }
+
+    private void Save(string channel, string? vodId, double volume, double? currentTime, double playbackRate)
+    {
+        lock (_gate)
+        {
+            _state.Channels[channel] = new ChannelState { Volume = volume };
+            if (vodId is not null && currentTime is not null)
+            {
+                var key = Key(channel, vodId);
+                if (!_state.Vods.TryGetValue(key, out var vod))
+                    _state.Vods[key] = vod = new VodState();
+                vod.CurrentTime = currentTime;
+                vod.PlaybackRate = playbackRate;
+            }
+            Persist();
+        }
+    }
+
+    private State Load()
+    {
+        if (!File.Exists(_path)) return new State();
+        try
+        {
+            var loaded = JsonSerializer.Deserialize<State>(File.ReadAllText(_path), _json);
+            return loaded ?? new State();
+        }
+        catch (JsonException)
+        {
+            // Preserve a damaged file for diagnosis; never overwrite the only copy silently.
+            var backup = _path + "." + DateTime.UtcNow.Ticks + ".broken";
+            File.Copy(_path, backup);
+            return new State();
+        }
+    }
+
+    private void Persist()
+    {
+        var temp = _path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        try
+        {
+            File.WriteAllText(temp, JsonSerializer.Serialize(_state, _json));
+            File.Move(temp, _path, overwrite: true);
+        }
+        finally
+        {
+            if (File.Exists(temp)) File.Delete(temp);
+        }
+    }
+
+    private static bool IsSafeKey(string value) =>
+        !string.IsNullOrWhiteSpace(value) && value.Length <= 128
+        && Regex.IsMatch(value, "^[a-zA-Z0-9_-]+$", RegexOptions.CultureInvariant);
+
+    private static string Key(string channel, string vodId) => channel + "/" + vodId;
+
+    private sealed class State
+    {
+        public Dictionary<string, ChannelState> Channels { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+        public Dictionary<string, VodState> Vods { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+    }
+
+    private sealed class ChannelState { public double? Volume { get; set; } }
+    private sealed class VodState { public double? CurrentTime { get; set; } public double? PlaybackRate { get; set; } }
+
+    private sealed class Message
+    {
+        public string? Source { get; set; }
+        public string? Type { get; set; }
+        public string? Channel { get; set; }
+        public string? VodId { get; set; }
+        public double? CurrentTime { get; set; }
+        public double? Volume { get; set; }
+        public double? PlaybackRate { get; set; }
+    }
+
+    private const string DocumentCreatedScript = """
+    (() => {
+      if (window.top !== window || !window.chrome?.webview) return;
+      const host = location.hostname.toLowerCase();
+      if (host !== 'kick.com' && !host.endsWith('.kick.com')) return;
+      if (window.__komooKickPlaybackMemory) return;
+      window.__komooKickPlaybackMemory = true;
+
+      const context = () => {
+        const parts = location.pathname.split('/').filter(Boolean);
+        const channel = (parts[0] || '').toLowerCase();
+        const match = location.pathname.match(/\/(?:video|videos)\/([a-zA-Z0-9_-]{1,128})(?:\/|$)/i);
+        const vodId = match ? match[1] : null;
+        return { channel, vodId };
+      };
+      let announced = '';
+      let restored = '';
+      let lastSaved = 0;
+      let pendingRestore = null;
+
+      const send = (type) => {
+        const c = context();
+        const video = document.querySelector('video');
+        if (!c.channel || !video) return;
+        window.chrome.webview.postMessage(JSON.stringify({
+          source: 'komoo-kick-playback',
+          type,
+          channel: c.channel,
+          vodId: c.vodId,
+          currentTime: c.vodId && Number.isFinite(video.currentTime) ? video.currentTime : null,
+          volume: Number.isFinite(video.volume) ? video.volume : 1,
+          playbackRate: Number.isFinite(video.playbackRate) ? video.playbackRate : 1
+        }));
+      };
+
+      const applyRestore = () => {
+        if (!pendingRestore) return;
+        const video = document.querySelector('video');
+        if (!video || video.readyState < 1) return;
+        const c = context();
+        if (pendingRestore.channel !== c.channel || pendingRestore.vodId !== c.vodId) return;
+        const key = c.channel + '/' + (c.vodId || 'live');
+        if (restored === key) return;
+        if (typeof pendingRestore.volume === 'number')
+          video.volume = Math.max(0, Math.min(1, pendingRestore.volume));
+        if (typeof pendingRestore.playbackRate === 'number')
+          video.playbackRate = Math.max(0.25, Math.min(4, pendingRestore.playbackRate));
+        if (c.vodId && typeof pendingRestore.currentTime === 'number'
+            && Number.isFinite(video.duration) && video.duration > 0) {
+          const target = Math.max(0, Math.min(video.duration - 1, pendingRestore.currentTime));
+          if (target > 3 && Math.abs(video.currentTime - target) > 3)
+            video.currentTime = target;
+        }
+        restored = key;
+        pendingRestore = null;
+      };
+
+      window.chrome.webview.addEventListener('message', event => {
+        const data = event.data;
+        if (!data || data.type !== 'restore') return;
+        pendingRestore = data;
+        applyRestore();
+      });
+
+      const announce = () => {
+        const c = context();
+        if (!c.channel || !document.querySelector('video')) return;
+        const key = c.channel + '/' + (c.vodId || 'live');
+        if (key !== announced) {
+          announced = key;
+          restored = '';
+          send('ready');
+        }
+        applyRestore();
+      };
+
+      const observer = new MutationObserver(announce);
+      observer.observe(document.documentElement, { childList: true, subtree: true });
+      const timer = setInterval(() => {
+        announce();
+        const now = Date.now();
+        if (now - lastSaved >= 8000) {
+          lastSaved = now;
+          send('state');
+        }
+      }, 1500);
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') send('state');
+      });
+      window.addEventListener('pagehide', () => {
+        send('state');
+        clearInterval(timer);
+        observer.disconnect();
+      });
+      announce();
+    })();
+    """;
+}
