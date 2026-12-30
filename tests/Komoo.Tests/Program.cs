@@ -8,6 +8,9 @@ string P(string n) => Path.Combine(root, n);
 var store = new SettingsStore(P("cfg/settings.json"));
 
 Check(store.Load().Language == "ar", "default language is Arabic");
+var defaultSettings = new AppSettings();
+Check(defaultSettings.MemorySaverEnabled && defaultSettings.MemorySaverIdleMinutes == 15,
+    "memory saver is enabled by default with a conservative 15-minute idle threshold");
 store.Save(new AppSettings { Language = "en" });
 Check(store.Load().Language == "en", "settings round-trip");
 File.WriteAllText(P("cfg/settings.json"), "{broken");
