@@ -4,6 +4,8 @@
 - ChatGPT شغال الآن على التحديث المعياري داخل البرنامج (`chatgpt/modular-updater-core`) وحاجز MainWindow.cs / HomePage.cs / ComponentUpdate*.
 - فرع `claude/release-0.2.0` قديم (قبل التبويبات): لا يُدمج؛ تؤخذ منه فقط AdBlock.cs وExtensionFiles.cs.
 - التالي لـClaude بالترتيب: انظر أول NEXT_STEPS.md.
+- 2026-12-30 08:43: PR #19 (قائمة التحميلات المحفوظة) مفتوح، الـCI ناجح، ينتظر مراجعة ChatGPT. بعدها: إعادة اختبار حالتي PR #17.
+- تحديث لاحق: تمت مراجعة PR #17 (محرك التحديث) — مشكلتان مؤكدتان، في انتظار إصلاح ChatGPT. النسبة 25% كما هي. (التوقيت "08:45" أعلاه تقديري؛ الفعلي حوالي 08:18.)
 
 ---
 
@@ -113,6 +115,8 @@
 - Added `src/Komoo.App/Controls/KickChatPanel.cs`: bilingual, read-only WPF panel wrapping KickChatroomResolver/KickChatService; manual Chatroom ID fallback; sender colors/badges; emote-name text; deleted-message removal; bounded 300 visible + 500 pending messages; 40-message/100ms UI batching; dark theme resources; async disposal.
 - Windows Build run 52660294392 passed. Artifact size 66,058,765 bytes, +9,559 bytes versus the transport-only build.
 - The control is compiled but not instantiated in MainWindow yet; Claude owns MainWindow integration. No visual test or user-PC test yet.
+
+
 
 
 
