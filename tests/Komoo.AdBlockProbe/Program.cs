@@ -47,10 +47,15 @@ var thread = new Thread(() =>
                 await completed.Task.WaitAsync(TimeSpan.FromSeconds(30));
                 core.NavigationCompleted -= OnNavigationCompleted;
 
-                var script = $"new Promise(r=>{{const s=document.createElement('script');s.onload=()=>r(true);s.onerror=()=>r(false);s.src='{url}?'+Date.now();document.head.appendChild(s)}})";
+                var urlLiteral = System.Text.Json.JsonSerializer.Serialize(url);
+                var script = "new Promise(r=>{let done=false;const finish=v=>{if(done)return;done=true;clearTimeout(timer);r(v)};" +
+                    "const timer=setTimeout(()=>finish(false),8000);const s=document.createElement('script');" +
+                    "s.onload=()=>finish(true);s.onerror=()=>finish(false);s.src=" + urlLiteral +
+                    "+'?'+Date.now();document.head.appendChild(s)})";
                 var response = await core.CallDevToolsProtocolMethodAsync(
                     "Runtime.evaluate",
-                    System.Text.Json.JsonSerializer.Serialize(new { expression = script, awaitPromise = true, returnByValue = true }));
+                    System.Text.Json.JsonSerializer.Serialize(new { expression = script, awaitPromise = true, returnByValue = true }))
+                    .WaitAsync(TimeSpan.FromSeconds(15));
                 return System.Text.Json.JsonDocument.Parse(response).RootElement
                     .GetProperty("result").GetProperty("value").GetBoolean();
             }
