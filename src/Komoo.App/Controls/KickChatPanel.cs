@@ -17,6 +17,7 @@ public sealed class KickChatPanel : UserControl, IAsyncDisposable
     private readonly HttpClient _httpClient = new();
     private readonly KickChatroomResolver _resolver;
     private readonly KickChatService _chat = new();
+    private readonly CancellationTokenSource _lifetime = new();
     private readonly TextBlock _channelLabel = new();
     private readonly TextBlock _chatroomLabel = new();
     private readonly TextBox _channelInput = new() { Margin = new Thickness(0, 2, 0, 6) };
@@ -69,6 +70,9 @@ public sealed class KickChatPanel : UserControl, IAsyncDisposable
         _clearButton.ToolTip = Text("clearTip");
         UpdateConnectButton();
         _status.TextAlignment = _language == "ar" ? TextAlignment.Right : TextAlignment.Left;
+        SetStatus(_chat.IsSubscribed && _chat.ConnectedChatroomId is int roomId
+            ? $"{Text("connected")} · {roomId}"
+            : _chat.IsConnected ? Text("subscribing") : Text("disconnected"));
     }
 
     public async Task ConnectAsync(
@@ -82,11 +86,13 @@ public sealed class KickChatPanel : UserControl, IAsyncDisposable
         _busy = true;
         UpdateConnectButton();
         SetStatus(Text("resolving"));
+        using var linkedCancellation = CancellationTokenSource.CreateLinkedTokenSource(
+            cancellationToken, _lifetime.Token);
         try
         {
-            var chatroomId = await _resolver.ResolveAsync(channelSlug, manualChatroomId, cancellationToken);
+            var chatroomId = await _resolver.ResolveAsync(channelSlug, manualChatroomId, linkedCancellation.Token);
             SetStatus(Text("connecting"));
-            await _chat.ConnectAsync(chatroomId, cancellationToken);
+            await _chat.ConnectAsync(chatroomId, linkedCancellation.Token);
             SetStatus($"{Text("connected")} · {chatroomId}");
         }
         catch (Exception exception)
@@ -376,6 +382,7 @@ public sealed class KickChatPanel : UserControl, IAsyncDisposable
     {
         if (_disposed) return;
         _disposed = true;
+        _lifetime.Cancel();
 
         _chat.MessageReceived -= HandleMessageReceived;
         _chat.MessageDeleted -= HandleMessageDeleted;
@@ -384,5 +391,6 @@ public sealed class KickChatPanel : UserControl, IAsyncDisposable
 
         await _chat.DisposeAsync();
         _httpClient.Dispose();
+        _lifetime.Dispose();
     }
 }
