@@ -67,7 +67,7 @@ public static class KickChatMessageMapper
 public static class KickChatContentParser
 {
     private static readonly Regex EmotePattern = new(
-        @"\\[emote:(?<id>\\d+):(?<name>[^\\]]+)\\]",
+        @"\[emote:(?<id>\d+):(?<name>[^\]]+)\]",
         RegexOptions.Compiled | RegexOptions.CultureInvariant,
         TimeSpan.FromMilliseconds(100));
 
