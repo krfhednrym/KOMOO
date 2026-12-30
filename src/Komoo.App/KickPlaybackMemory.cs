@@ -30,6 +30,16 @@ internal sealed class KickPlaybackMemory
         core.WebMessageReceived += (_, e) => HandleMessage(core, e);
     }
 
+    public void SetMonitorEnabled(CoreWebView2 core, bool enabled)
+    {
+        if (!Uri.TryCreate(core.Source, UriKind.Absolute, out var source)
+            || !(source.Host.Equals("kick.com", StringComparison.OrdinalIgnoreCase)
+                || source.Host.EndsWith(".kick.com", StringComparison.OrdinalIgnoreCase)))
+            return;
+        core.PostWebMessageAsJson(JsonSerializer.Serialize(new { type = "config", monitorEnabled = enabled }));
+    }
+
+
     private void HandleMessage(CoreWebView2 core, CoreWebView2WebMessageReceivedEventArgs e)
     {
         if (!Uri.TryCreate(e.Source, UriKind.Absolute, out var source)
@@ -189,6 +199,30 @@ internal sealed class KickPlaybackMemory
       let restored = '';
       let lastSaved = 0;
       let pendingRestore = null;
+      let monitorEnabled = false;
+
+      const rewardDialogOpen = () => {
+        return [...document.querySelectorAll('[role="dialog"]')].some(dialog =>
+          /claim your reward|daily rewards/i.test((dialog.innerText || '').trim())
+        );
+      };
+      const maybeOpenReward = () => {
+        if (!monitorEnabled || document.visibilityState === 'hidden' || rewardDialogOpen()) return;
+        const day = new Date().toISOString().slice(0, 10);
+        try { if (sessionStorage.getItem('__komooKickRewardOpenedDay') === day) return; } catch (e) {}
+        const button = [...document.querySelectorAll('button,[role="button"]')].find(element => {
+          if (!(element instanceof HTMLElement) || element.hasAttribute('disabled')
+              || element.getAttribute('aria-disabled') === 'true') return false;
+          const label = [element.getAttribute('aria-label'), element.getAttribute('title'), element.innerText]
+            .filter(Boolean).join(' ').replace(/\\s+/g, ' ').trim();
+          return /^claim reward$/i.test(label);
+        });
+        if (!button) return;
+        // Kick's own top-bar Claim Reward button opens the reward dialog.
+        // Never press the Claim button inside the dialog: claiming remains the user's action.
+        button.click();
+        try { sessionStorage.setItem('__komooKickRewardOpenedDay', day); } catch (e) {}
+      };
 
       const send = (type) => {
         const c = context();
@@ -229,12 +263,19 @@ internal sealed class KickPlaybackMemory
 
       window.chrome.webview.addEventListener('message', event => {
         const data = event.data;
-        if (!data || data.type !== 'restore') return;
+        if (!data) return;
+        if (data.type === 'config') {
+          monitorEnabled = data.monitorEnabled === true;
+          maybeOpenReward();
+          return;
+        }
+        if (data.type !== 'restore') return;
         pendingRestore = data;
         applyRestore();
       });
 
       const announce = () => {
+        maybeOpenReward();
         const c = context();
         if (!c.channel || !document.querySelector('video')) return;
         const key = c.channel + '/' + (c.vodId || 'live');
