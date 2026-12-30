@@ -3,7 +3,7 @@
 **اقرأ أولًا:** `docs/PROJECT_STATUS.md` — هو الخريطة الموحدة الحالية، ويعلو على أي ترتيب أو حالة قديمة أدناه.
 
 1. Migration first gates مكتملة: Build #761 PASS على exact test code (MSI install، install root D:، data folder D:، حفظ settings/profile marker قبل وبعد التشغيل، managed UI recognition، وdelta package reconstruction). لا تكرر هذه الاختبارات إلا إذا تغير كود التنفيذ.
-2. ابدأ بوابة مستقلة لاختبار UpdateManager على تثبيت فعلي باستخدام local feed: download delta، apply، restart، تحقق من الإصدار والملفات الجديدة، ثم اختبار recovery/rollback عند فشل التحديث. إعادة بناء nupkg من delta وحدها لا تثبت أن التطبيق المثبت طبّق التحديث.
+2. اختبر التنفيذ الجديد للبوابة الحية على Windows Runner: test-only source يوجّه التطبيق إلى local feed، وTracingUpdateSource يسجل اسم asset المطلوب؛ يجب إثبات تنزيل delta نفسها، تطبيقها، restart إلى v2، ثم manual downgrade/restart إلى v1. بعد نجاح ذلك أضف corrupted-package failure/recovery test وقيّم الحاجة إلى زر rollback إنتاجي. إعادة بناء nupkg من delta وحدها لا تثبت أن التطبيق المثبت طبّق التحديث.
 3. راجع PR #19 (Claude DownloadQueue) بعد قراءة diff كاملًا. CI الخاص به ناجح بالفعل؛ لا تعِد تشغيل الاختبارات نفسها بلا سبب. لا تلمس ملفات Downloads المملوكة لClaude قبل التنسيق.
 4. Issue #24: تم pin للـBrave browser وbrave-core على tag v1.101.68 بتوقيعين موثّقين. الخطوة التالية: راجع متطلبات Windows الخاصة بالـtag، الرخص والعلامة التجارية، وسعة runner، ثم ابنِ baseline غير معدل على runner مخصص قبل go/no-go. لا تبدأ checkout/build كامل على جهاز المستخدم.
 5. بعد قرار أساس المتصفح: خطط لتركيب KickChatPanel الحالي وUsage tracker الحالي في المضيف المختار، من دون بناء نسخ مكررة.
