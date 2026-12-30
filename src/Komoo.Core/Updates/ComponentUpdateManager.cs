@@ -266,6 +266,7 @@ public sealed class ComponentUpdateManager(HttpClient httpClient)
 
                 results.Add(new ComponentUpdateResult(component.Id, component.Version, downloaded,
                     Path.Combine(installedPath, "content")));
+                PruneOldComponentVersions(componentRoot, component.Version, previousVersion);
             }
             catch
             {
@@ -526,7 +527,7 @@ public sealed class ComponentUpdateManager(HttpClient httpClient)
                     componentId,
                     restoreEnabled,
                     restoreEnabled ? GetActiveComponentDirectory(root, componentId) : null,
-                    CancellationToken.None).ConfigureAwait(false);
+                    CancellationToken.None);
             }
             catch (Exception restoreError)
             {
@@ -720,6 +721,26 @@ public sealed class ComponentUpdateManager(HttpClient httpClient)
         if (!fullChild.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
             throw new InvalidDataException("Component path escapes its installation directory.");
         return fullChild;
+    }
+
+    private static void PruneOldComponentVersions(
+        string componentRoot, string activeVersion, string? previousVersion)
+    {
+        if (!Directory.Exists(componentRoot)) return;
+        foreach (var directory in Directory.GetDirectories(componentRoot))
+        {
+            var version = Path.GetFileName(directory);
+            if (!Version.TryParse(version, out _)
+                || string.Equals(version, activeVersion, StringComparison.Ordinal)
+                || string.Equals(version, previousVersion, StringComparison.Ordinal))
+                continue;
+
+            // Keep the active version and the immediately previous version for
+            // rollback. Ignore staging/download folders and refuse to traverse
+            // reparse points during cleanup.
+            EnsureNotReparsePoint(directory);
+            Directory.Delete(directory, recursive: true);
+        }
     }
 
     private static bool IsReusableInstalledVersion(string installedPath, ComponentUpdatePackage expected)
