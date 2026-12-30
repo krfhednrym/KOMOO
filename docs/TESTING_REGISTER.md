@@ -887,3 +887,13 @@ PR #17 initial Windows CI attempt — compile failure
 - Status: CI PASS, but not yet tested on the user's PC. The user-testable browser fixes are present in this artifact.
 - Component updates remain intentionally unavailable in this build until a reviewed public key is pinned and matching Actions private-key secret/signed feed are configured; do not report component lifecycle as user-tested.
 - Architecture remains WPF + WebView2, not a Brave fork. See `docs/BROWSER_FOUNDATION_ASSESSMENT.md`.
+
+
+### 2026-12-30 — Portable ZIP to managed updater transition — implementation checkpoint
+- Tester / reviewer: ChatGPT source review; automated CI not yet reported for this branch.
+- Environment / conditions: GitHub branch `chatgpt/portable-to-velopack-transition`, based on PR #23 head `178a1d4244b78b2e3429fb0a22cedc4ae62af49e`.
+- Scenario: Detect a Velopack-managed install and expose a one-time installer handoff for portable ZIP builds; preserve existing user profile by installing the managed app separately.
+- Result: PARTIAL / NOT TESTED.
+- Evidence / source: Commit `51ee5faf171a8af688ada410e0b07d639818dd79` adds the bilingual one-time installer action and release-page handoff; `87841802027c8dce3d76efce50830355395c30ca` passes the managed-install detection into the updater window; `21b46d5417bf7f1f94b1fdaf2fae441f6bbef00a` adds the UI automation assertion.
+- Findings / defects: This is a guided one-time MSI migration, not a silent in-place conversion of the extracted ZIP. The release workflow already packages a Velopack MSI on main releases. User profile/settings remain in the existing AppData locations; the old extracted ZIP is not deleted. Future in-app updates still require launching the MSI-installed copy. No claim is made that the MSI is published or migration has passed end-to-end.
+- Follow-up / status: Await Windows CI on this branch; then add/execute a dedicated Windows MSI install + same-profile preservation + delta-upgrade test before declaring migration complete. Do not issue an interim ZIP or request user testing.
