@@ -166,7 +166,10 @@ public sealed class MainWindow : Window
         {
             _fullscreenHoverTimer.Stop();
             _memorySaverTimer.Stop();
-            foreach (var view in _webViews.Values.ToArray()) view.Dispose();
+            foreach (var view in _webViews.Values.ToArray())
+            {
+                try { view.Dispose(); } catch (Exception) { }
+            }
             _webViews.Clear();
         };
     }
@@ -407,7 +410,7 @@ public sealed class MainWindow : Window
         {
             web.CoreWebView2?.Stop();
             _webHost.Children.Remove(web);
-            web.Dispose();
+            try { web.Dispose(); } catch (Exception) { }
         }
         _activeDownloads.Remove(tabId);
         if (!_browserSession.CloseTab(tabId)) return;
