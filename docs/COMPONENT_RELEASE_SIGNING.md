@@ -77,3 +77,14 @@ Component ZIPs are extracted into an immutable version folder. The package's exp
 - `adblock`: the unpacked WebView2 extension root; `manifest.json` must be directly at the extracted content root. Runtime activation is handled by the WebView2 adapter, not by arbitrary DLL loading.
 
 A disabled or malformed data-only component falls back to built-in Home page content. A component's installed version folders are retained for compatible rollback; updates must never overwrite a version directory in place.
+
+## Independent component publishing
+
+Component releases do **not** increment KOMOO's `VERSION` and do not use the Velopack release tag. When `release/components/manifest-draft.json` is present on `main`, the separate `component-release` job signs the draft and publishes the ZIP assets plus `manifest.json` / `manifest.sig` to the stable GitHub prerelease tag `components`. The prerelease tag is intentionally separate from the latest stable Velopack release.
+
+The application feed URLs are fixed to:
+
+- `https://github.com/krfhednrym/KOMOO/releases/download/components/manifest.json`
+- `https://github.com/krfhednrym/KOMOO/releases/download/components/manifest.sig`
+
+Each package URL in the signed manifest also points to this `components` release. ZIP filenames must include the component version so existing assets remain immutable; update the manifest/signature assets when publishing a new component version. The component publishing job runs independently of the Core release job. If a draft exists but the signing secret is missing, the component job fails closed and publishes nothing.
