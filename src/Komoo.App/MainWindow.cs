@@ -525,7 +525,7 @@ public sealed class MainWindow : Window
                     var currentTab = _browserSession.State.Tabs.FirstOrDefault(item => item.Id == tab.Id);
                     if (currentTab is not null
                         && MemorySaverPolicy.ShouldSuspend(currentTab, _activeTabId, DateTime.UtcNow, threshold, activity))
-                        await SuspendTabAsync(tab.Id, web);
+                        await SuspendTabAsync(tab.Id, web, activity);
                 }
                 catch (Exception e)
                 {
@@ -575,13 +575,14 @@ public sealed class MainWindow : Window
         return new TabRuntimeActivity { IsPlayingMedia = playingMedia };
     }
 
-    private async Task SuspendTabAsync(Guid tabId, WebView2 web)
+    private async Task SuspendTabAsync(Guid tabId, WebView2 web, TabRuntimeActivity activity)
     {
+        var session = _browserSession;
         var core = web.CoreWebView2;
-        if (core is null) return;
+        if (session is null || core is null) return;
         try
         {
-            _browserSession?.UpdateTabSnapshot(tabId, core.Source, core.DocumentTitle);
+            session.UpdateTabSnapshot(tabId, core.Source, core.DocumentTitle);
             // Inactive WebView2 controls are already Collapsed; TrySuspendAsync preserves
             // page state while pausing timers/animations and reducing renderer memory.
             var accepted = await core.TrySuspendAsync();
@@ -589,7 +590,7 @@ public sealed class MainWindow : Window
 
             if (!_webViews.TryGetValue(tabId, out var currentView) || !ReferenceEquals(currentView, web))
                 return;
-            var currentTab = _browserSession?.State.Tabs.FirstOrDefault(item => item.Id == tabId);
+            var currentTab = session.State.Tabs.FirstOrDefault(item => item.Id == tabId);
             if (currentTab is null) return;
 
             var currentThreshold = TimeSpan.FromMinutes(Math.Clamp(_settings.MemorySaverIdleMinutes, 5, 60));
@@ -597,7 +598,7 @@ public sealed class MainWindow : Window
                 && MemorySaverPolicy.ShouldSuspend(currentTab, _activeTabId, DateTime.UtcNow, currentThreshold, activity);
             var suspended = core.IsSuspended && stillEligible;
             if (!suspended && core.IsSuspended) core.Resume();
-            _browserSession.SetSuspended(tabId, suspended);
+            session.SetSuspended(tabId, suspended);
             RenderTabs();
         }
         catch (Exception e)
