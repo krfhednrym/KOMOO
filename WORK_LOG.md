@@ -73,3 +73,10 @@
 - CI run 52654567786 passed all core tests but failed app publish with CS0103: the activity snapshot variable was out of scope in SuspendTabAsync.
 - Fixed by passing TabRuntimeActivity into SuspendTabAsync and revalidating current eligibility after TrySuspendAsync completes. Fix commit: e540903faba9c5c8bbf318964cb07ddac13260fe.
 - New CI run 52654716973 queued. No app publish/smoke result claimed yet.
+
+
+## 2026-12-30 — Integrated PR #8 native Memory Saver CI pass
+- Head e540903faba9c5c8bbf318964cb07ddac13260fe passed complete Windows CI run 52654716973: core tests, self-contained Windows publish, package listing, app startup smoke test, and artifact uploads.
+- An earlier run 52654567786 passed tests but failed publish due a missing activity parameter; corrected in e540903 and fully rerun successfully.
+- PR #8 is clean/mergeable and supersedes #6/#7/#9. Await Claude final review before merge. No user-PC testing or release.
+- M4 Kick research, M5 usage integration plan, and aria2-vs-aria2-next comparison are recorded in dedicated docs; no new dependencies adopted.
