@@ -1051,3 +1051,11 @@ PR #17 initial Windows CI attempt — compile failure
   - Delta package was 140,270 bytes against a 68,721,627-byte full package for the synthetic one-file payload; `vpk delta patch` reconstructed the exact target SHA-256 `889DD76AA4574BD9F44AAE75899F7CD1D313ADC5A5A4FAE09C0CBADD8783B05E`.
 - Findings / limits: This proves MSI install, profile preservation, D: path override, managed-mode recognition, and delta package generation/reconstruction. The delta is synthetic and does not prove the installed app downloaded/applied it. Actual installed-app delta download/apply/restart/rollback remains NOT TESTED.
 - Follow-up / status: first migration gates PASS. Keep live installed-app update/apply/recovery gate open; do not publish a release or install on the user's PC.
+
+
+### 2026-12-30 — Real App #183 portable suite PASS after managed-test refactor
+- Tester / environment: GitHub Actions Windows-latest; Real App #183 run `52719763458`; code commit `6d8a554311dd8cdc77e695b99ec045226f33302a`.
+- Scenario: publish and run the standard portable `tests/app-test.ps1` after restoring it to the stable portable-only suite and moving managed-mode checks to a separate script.
+- Result: PASS. Publish and full portable navigation/updater UI automation succeeded.
+- Evidence / source: Real App #183 job completed successfully.
+- Follow-up / status: Build #774 still needs to validate the focused managed-install UI probe and migration step; Build #761 still needs to finish its explicit D: data-folder assertion.
