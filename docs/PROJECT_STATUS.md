@@ -52,7 +52,7 @@ Issue #25 remains P0. Separate the gates; passing one does not imply the next:
 3. **Profile preservation gate:** PASS in Build #761 (also Build #750). The existing `%APPDATA%\\KOMOO\\settings.json` kept its D: data-folder setting, and the marker SHA-256 survived both immediately after MSI install and after managed app startup. Explicit D: data-folder assertion passed; observed path: `D:\\KOMOO-Data`.
 4. **Delta package gate:** PASS for the synthetic one-file test payload in Build #761: generated a 140,270-byte delta for a 68,721,617-byte full package and reconstructed the exact target package SHA-256. This is a packaging-integrity proof, not a production update-size prediction or installed-app download/apply proof.
 5. **Managed install UI gate:** PASS in Build #761 (also Build #750): Core update check enabled and one-time migration action hidden for the installed app.
-6. **Actual installed-app update/apply/restart/rollback gate:** NOT YET IMPLEMENTED/TESTED. Delta reconstruction is not the same as the installed KOMOO app downloading/applying the update. Do not claim full updater acceptance until this separate test exists.
+6. **Actual installed-app update/apply/restart/downgrade gate:** implementation now in progress using a compile-time-only local source in CI test builds. It will install v1, verify the app downloads the actual delta asset, applies it, restarts into v2, then exercise a manual downgrade to v1. Exact-head CI is pending. Corrupted-package failure recovery and a user-facing production rollback control remain separate work.
 7. **Production component feed gate:** BLOCKED on maintainer-controlled public-key pinning, matching Actions secret, and signed component release.
 
 The migration test is isolated to an ephemeral Windows runner. It must not publish a public release or install anything on the user's PC.
@@ -74,7 +74,7 @@ The migration test is isolated to an ephemeral Windows runner. It must not publi
 
 ## 8. Priority order — avoid duplicated work
 1. Migration first gates are complete: Build #761 PASS includes MSI install, D: install and data paths, profile preservation, managed UI recognition and delta package integrity. Do not repeat these tests unless executable code changes.
-2. Design and implement the separate safe test for actual installed-app update/download/apply/restart and recovery/rollback using a local test feed; do not confuse it with package reconstruction.
+2. Validate the new CI-only live update test: local feed, exact delta asset download, ApplyUpdatesAndRestart, v2 verification, and manual downgrade/restart to v1. After that, add a corrupted-package failure/recovery test and decide whether production needs a user-facing Core rollback control.
 3. Review Claude PR #19, preserving his ownership of Downloads paths; then decide how to integrate its saved queue UI without duplicate downloader work.
 4. Continue Issue #24 feasibility: exact Brave + brave-core source tags are pinned; next validate tag-specific Windows toolchain, license/branding, runner cost/capacity, then an unmodified build spike. No full fork work before the go/no-go evidence.
 5. After the browser foundation decision, integrate the existing Kick chat panel and the Usage tracker/UI into the chosen host, avoiding duplicate implementations.
