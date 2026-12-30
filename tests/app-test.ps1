@@ -12,7 +12,20 @@ function Find($app, $property, $value) {
     if ($app.HasExited) { throw "KOMOO exited with code $($app.ExitCode)" }
     if ($app.MainWindowHandle -eq 0) { return @() }
     $c = New-Object System.Windows.Automation.PropertyCondition $property, $value
-    @($AE::FromHandle($app.MainWindowHandle).FindAll([System.Windows.Automation.TreeScope]::Descendants, $c))
+    try {
+        @($AE::FromHandle($app.MainWindowHandle).FindAll([System.Windows.Automation.TreeScope]::Descendants, $c))
+    }
+    catch [System.Runtime.InteropServices.COMException] {
+        # WebView2's UIA provider can transiently reject tree queries while a tab
+        # is being created or destroyed. Treat that poll as "not found"; Wait-For
+        # will retry instead of aborting the entire real-app smoke test.
+        Write-Verbose "Transient UI Automation provider error: $($_.Exception.Message)"
+        @()
+    }
+    catch [System.Windows.Automation.ElementNotAvailableException] {
+        Write-Verbose "UI Automation element was replaced during a tree query."
+        @()
+    }
 }
 # Toolbar glyphs also appear as text children, so keep only real buttons.
 function Buttons($app, $name) {
