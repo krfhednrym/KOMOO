@@ -808,3 +808,10 @@ PR #17 initial Windows CI attempt — compile failure
 - All steps passed: Core tests (including disable/update race regression), Usage tests, manifest signer tests, component payload packaging/signing tests, live WebView2 uBOL lifecycle probe, self-contained WPF publish, dependency listing, app startup smoke, real-app navigation/updater modal test, and artifact uploads.
 - Paired Real app test #88 (`52704137082`) also passed: toolbar Update opens the modal; Core/Components controls and populated status are visible; modal closes cleanly.
 - Result: FULL CI PASS for the shared lifecycle gate + rollback path validation code. PR #20 remains open/unmerged. Production signing key/public key/feed and older-installed-app byte acceptance remain external blockers.
+
+
+### 2026-12-30 — WebView2 UI Automation transient provider error — FIX APPLIED, CI PENDING
+- Failed Real app test run: `52704398015`, job `163111225406`, on merge checkout for PR #20 head `3253ae912a2487219ecc7b06a9e4187457ca6a1d`.
+- Publish succeeded; initial home-page and one-tab assertions passed. The next UIA tree query failed with COM error `Unrecognized error.` from `AutomationElement.FindAll` while the browser was changing tabs. This is a test-controller/UIA provider failure; it does not establish an application crash.
+- Harness fix committed as `ed095904d2d806764232edd837c1c04e674b25bb`: transient UIA COMException / ElementNotAvailableException in the polling helper now counts as a temporary “not found” result so the existing bounded Wait-For loop can retry.
+- Validation: Build run `52704680670` queued for the fix; a newer branch head now exists, so confirm CI is attached to the latest head before treating the test as validated.
