@@ -16,6 +16,8 @@ internal sealed class KickPlaybackMemory
     private readonly JsonSerializerOptions _json = new() { WriteIndented = true };
     private State _state;
 
+    public event Action<string>? Diagnostic;
+
     public KickPlaybackMemory(string dataFolder)
     {
         var root = Path.Combine(dataFolder, "kick-monitor");
@@ -36,7 +38,11 @@ internal sealed class KickPlaybackMemory
             || !(source.Host.Equals("kick.com", StringComparison.OrdinalIgnoreCase)
                 || source.Host.EndsWith(".kick.com", StringComparison.OrdinalIgnoreCase)))
             return;
-        core.PostWebMessageAsJson(JsonSerializer.Serialize(new { type = "config", monitorEnabled = enabled }));
+        try { core.PostWebMessageAsJson(JsonSerializer.Serialize(new { type = "config", monitorEnabled = enabled })); }
+        catch (Exception e) when (e is InvalidOperationException or System.Runtime.InteropServices.COMException)
+        {
+            Diagnostic?.Invoke($"Could not update Kick Monitor state: {e.Message}");
+        }
     }
 
 
@@ -70,7 +76,11 @@ internal sealed class KickPlaybackMemory
                 currentTime = saved.CurrentTime,
                 playbackRate = saved.PlaybackRate
             });
-            core.PostWebMessageAsJson(restore);
+            try { core.PostWebMessageAsJson(restore); }
+            catch (Exception e) when (e is InvalidOperationException or System.Runtime.InteropServices.COMException)
+            {
+                Diagnostic?.Invoke($"Could not restore Kick playback state: {e.Message}");
+            }
             return;
         }
 
@@ -87,7 +97,11 @@ internal sealed class KickPlaybackMemory
         if (playbackRate is null || !double.IsFinite(playbackRate.Value) || playbackRate < 0.25 || playbackRate > 4)
             playbackRate = 1;
 
-        Save(message.Channel, message.VodId, message.Volume.Value, currentTime, playbackRate.Value);
+        try { Save(message.Channel, message.VodId, message.Volume.Value, currentTime, playbackRate.Value); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            Diagnostic?.Invoke($"Could not persist local Kick playback state: {e.Message}");
+        }
     }
 
     private (double? Volume, double? CurrentTime, double? PlaybackRate) Read(string channel, string? vodId)
