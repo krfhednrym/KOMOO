@@ -33,3 +33,5 @@ jobs:
 # Run downloader acceptance for integrated candidate branches.
 
 # CI acceptance for the fully stacked managed-updater + Kick + downloads candidate.
+
+# Final exact-head CI trigger for the merged three-PR candidate.

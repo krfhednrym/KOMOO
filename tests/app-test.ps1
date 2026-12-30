@@ -573,3 +573,5 @@ Stop-Process $app
 # CI acceptance run for merged PR23 + PR32 + managed-updater candidate.
 
 # Run integrated PR23+PR26+PR32 Windows UI acceptance on the merged candidate.
+
+# Final exact-head CI trigger for the merged three-PR candidate.
