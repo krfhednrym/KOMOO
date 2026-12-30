@@ -20,5 +20,9 @@
 | Fullscreen: two switchable modes (with / without taskbar), app toolbar hidden in both, slides down when mouse hits top edge (user requirement) | open: #6 lacks the reveal; video fullscreen overrides the immersive mode |
 
 | Ad blocking is not in main; proven only in probe (#11) and the unmerged claude/release-0.2.0 build (2 of 5 test ad scripts blocked in the probe) | open: ship as signed component |
-| KickChatPanel, usage ledger and downloader are in main but not reachable from the UI | open |
+| Legacy KickChatPanel/read-only chat service exists in code but is not wired to the UI | intentionally not part of the requested product; do not add a separate Kick Chat window or duplicate native chat |
+| Usage ledger is in main but not reachable from the UI | open: connect and test in a later batch |
+| Download engine existed without UI in main | PR #32 adds Download Manager UI and pinned aria2 runtime; exact-head CI pending, not released |
 | Partial downloads are bound to the exact URL; a re-signed URL (new token) returns DifferentSource | open: offer restart/re-link in UI |
+
+| Kick Augmenter reference features | Kick Monitor reward/gift popup handling and quality selection memory are not implemented yet; PR #32 currently adds local VOD position, playback-rate, and per-channel volume memory (CI pending) |
