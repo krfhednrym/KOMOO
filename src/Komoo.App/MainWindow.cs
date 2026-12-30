@@ -297,7 +297,7 @@ public sealed class MainWindow : Window
     {
         if (_browserSession is null || _webEnvironment is null) return;
         var tab = _browserSession.State.Tabs.FirstOrDefault(item => item.Id == tabId);
-        if (tab is null) return;
+        if (tab is null || !_browserSession.SelectTab(tabId)) return;
 
         _activeTabId = tabId;
         if (tab.IsSuspended) _browserSession.SetSuspended(tabId, false);
@@ -419,7 +419,7 @@ public sealed class MainWindow : Window
 
     private async Task SelectTabAsync(Guid tabId)
     {
-        if (_browserSession is null || !_browserSession.SelectTab(tabId)) return;
+        if (_browserSession is null) return;
         await ActivateTabAsync(tabId);
     }
 
