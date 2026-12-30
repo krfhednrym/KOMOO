@@ -48,10 +48,11 @@
 ## 5. Updater and migration acceptance gates
 Issue #25 remains P0. Separate the gates; passing one does not imply the next:
 1. **Portable UI gate:** PASS — portable build exposes a one-time MSI action and disables the managed Core update button (PR #26 UI automation).
-2. **MSI packaging/install gate:** PASS in Build #714. Velopack created the x64 MSI, `msiexec` installed it successfully into an explicit D: runner path, and the test found the root stub, `Update.exe`, `current\\KOMOO.exe`, and `current\\sq.version`. This also proves the `VELOPACK_INSTALLDIR` custom-path override on the hosted D: volume; it does not prove an interactive folder picker.
-3. **Profile preservation gate:** PENDING. Build #714 installed MSI but then the managed-app UI test attached to the root launcher stub and exited before the settings/data-folder marker verification. The harness now resolves the actual `current\\KOMOO.exe` process; Build #732 retest pending.
+2. **MSI packaging/install gate:** PASS in Build #750. Velopack created the x64 MSI; `msiexec` installed it with exit code 0 into an explicit D: runner path; root stub, `Update.exe`, `current\\KOMOO.exe`, and `current\\sq.version` were verified. This proves the `VELOPACK_INSTALLDIR` custom-path override on hosted D:, not an interactive folder picker.
+3. **Profile preservation gate:** PASS in Build #750. The existing `%APPDATA%\\KOMOO\\settings.json` kept its D: data-folder setting, and the marker SHA-256 survived both immediately after MSI install and after managed app startup. Data folder observed: `D:\\KOMOO-Data`.
 4. **Delta package gate:** PASS for the synthetic one-file test payload in Build #714: generated a 140,270-byte delta for a 68,721,632-byte full package and reconstructed the exact target package SHA-256. This is a packaging-integrity proof, not a production update-size prediction or installed-app download/apply proof.
-5. **Actual installed-app update/apply/restart/rollback gate:** NOT YET IMPLEMENTED/TESTED. Delta reconstruction is not the same as the installed KOMOO app downloading/applying the update. Do not claim full updater acceptance until this separate test exists.
+5. **Managed install UI gate:** PASS in Build #750: Core update check enabled and one-time migration action hidden for the installed app.
+6. **Actual installed-app update/apply/restart/rollback gate:** NOT YET IMPLEMENTED/TESTED. Delta reconstruction is not the same as the installed KOMOO app downloading/applying the update. Do not claim full updater acceptance until this separate test exists.
 6. **Production component feed gate:** BLOCKED on maintainer-controlled public-key pinning, matching Actions secret, and signed component release.
 
 The migration test is isolated to an ephemeral Windows runner. It must not publish a public release or install anything on the user's PC.
