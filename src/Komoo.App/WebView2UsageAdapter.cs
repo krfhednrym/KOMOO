@@ -71,7 +71,10 @@ internal sealed class WebView2UsageAdapter : IDisposable
                             _tracker.ResponseReceived(_tabId, requestId, redirectUrl, cached, false);
                             var redirectBytes = Number(redirect, "encodedDataLength");
                             if (redirectBytes > 0)
-                                _tracker.LoadingFinished(_tabId, requestId, redirectBytes, DateTime.Now);
+                            {
+                                if (_tracker.LoadingFinished(_tabId, requestId, redirectBytes, DateTime.Now))
+                                    _usageRecorded();
+                            }
                             else
                                 _tracker.LoadingFailed(_tabId, requestId);
                         }
