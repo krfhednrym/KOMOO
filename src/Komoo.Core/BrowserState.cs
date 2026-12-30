@@ -17,6 +17,7 @@ public sealed class BrowserTabState
     public string Title { get; set; } = "New tab";
     public bool IsPinned { get; set; }
     public bool IsProtected { get; set; }
+    public bool IsSuspended { get; set; }
     public DateTime LastActiveUtc { get; set; } = DateTime.UtcNow;
 
     public static BrowserTabState New() => new();
