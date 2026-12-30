@@ -1166,3 +1166,13 @@ PR #17 initial Windows CI attempt — compile failure
 - What passed again: both test builds, MSI install on D:, profile preservation, managed UI, v1/v2 package creation and exact delta reconstruction (141,135 bytes).
 - Correction: commit `86f670cae7225acad8af4ef93be8a73c82addf00` adds the exact plan line, source trace, local `.nupkg` cache inventory, and feed manifest to CI output when delta selection differs.
 - Follow-up / status: next Build run must determine whether the base package is missing from the managed install cache or whether feed/plan metadata differs. No download/apply/restart has yet been attempted.
+
+
+### 2026-12-30 — Main branch post-merge CI ALL PASS after PR #19 + #27
+- Tester / environment: GitHub Actions Windows-latest; current main HEAD `9d78bd15f6d8ac21620649964ec2895cd3e9cb27`.
+- Result: ALL PASS on the final main merge commit:
+  - Download engine #10 run `52726395142`: PASS.
+  - Real App #271 run `52726395202`: PASS.
+  - Build #885 run `52726395191`: PASS (Core/Usage tests, production publish, package listing, startup smoke, artifact uploads; release job skipped as expected for a branch push).
+- Earlier PR #19 merge commit `3544d86fefb244000c7b840002a68f8953a52206` also passed Download engine #9 (`52726297528`), Real App #268 (`52726297543`), and Build #882 (`52726297611`).
+- Follow-up / status: PR #19/#27 download queue code is now in main and post-merge CI is green. It remains core-only; downloader UI wiring and end-user workflow tests are still required.
