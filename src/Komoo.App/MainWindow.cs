@@ -513,9 +513,12 @@ public sealed class MainWindow : Window
             var directory = Path.Combine(AppContext.BaseDirectory, "tools", "kick-tools");
             if (_settings.KickEnhancerEnabled && !Directory.Exists(directory))
                 throw new DirectoryNotFoundException("Bundled KOMOO Kick Tools extension directory is missing.");
-            var handler = new WebView2ExtensionRuntimeHandler(profile, "kick-tools", "KOMOO Kick Tools");
-            await handler.ApplyAsync(_settings.KickEnhancerEnabled, directory);
+            var handler = new WebView2ExtensionRuntimeHandler(profile, "kick-tools", "KOMOO Kick Tools",
+                ReadKickToolsActiveDirectory());
+            await handler.ApplyAsync(_settings.KickEnhancerEnabled,
+                _settings.KickEnhancerEnabled ? directory : null);
             _kickToolsRuntimeHandler = handler;
+            if (Directory.Exists(directory)) SaveKickToolsActiveDirectory(directory);
             _kickToolsReady = _settings.KickEnhancerEnabled;
             ApplyLanguage();
         }
@@ -526,6 +529,34 @@ public sealed class MainWindow : Window
             ApplyLanguage();
         }
         finally { _kickToolsGate.Release(); }
+    }
+
+    private string? ReadKickToolsActiveDirectory()
+    {
+        try
+        {
+            var path = Path.Combine(_dataFolder, "components", "kick-tools", "active-directory.txt");
+            return File.Exists(path) ? File.ReadAllText(path).Trim() : null;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            WriteUpdateDiagnostic($"Could not read Kick Tools component path state: {e.Message}");
+            return null;
+        }
+    }
+
+    private void SaveKickToolsActiveDirectory(string directory)
+    {
+        try
+        {
+            var path = Path.Combine(_dataFolder, "components", "kick-tools", "active-directory.txt");
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            File.WriteAllText(path, Path.GetFullPath(directory));
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            WriteUpdateDiagnostic($"Could not persist Kick Tools component path state: {e.Message}");
+        }
     }
 
     private async Task ToggleKickToolsAsync()
@@ -550,8 +581,10 @@ public sealed class MainWindow : Window
             var directory = Path.Combine(AppContext.BaseDirectory, "tools", "kick-tools");
             if (targetEnabled && !Directory.Exists(directory))
                 throw new DirectoryNotFoundException("Bundled KOMOO Kick Tools extension directory is missing.");
-            _kickToolsRuntimeHandler ??= new WebView2ExtensionRuntimeHandler(profile!, "kick-tools", "KOMOO Kick Tools");
-            await _kickToolsRuntimeHandler.ApplyAsync(targetEnabled, directory);
+            _kickToolsRuntimeHandler ??= new WebView2ExtensionRuntimeHandler(profile!, "kick-tools", "KOMOO Kick Tools",
+                ReadKickToolsActiveDirectory());
+            await _kickToolsRuntimeHandler.ApplyAsync(targetEnabled, targetEnabled ? directory : null);
+            if (targetEnabled) SaveKickToolsActiveDirectory(directory);
             _settings.KickEnhancerEnabled = targetEnabled;
             _kickToolsReady = targetEnabled;
             _store.Save(_settings);
