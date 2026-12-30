@@ -32,7 +32,7 @@ public sealed class MainWindow : Window
     private Guid _activeTabId;
     private readonly TextBox _address = new() { FlowDirection = FlowDirection.LeftToRight };
     private readonly Button _back = new() { Content = "◀" }, _forward = new() { Content = "▶" },
-        _reload = new() { Content = "⟳" }, _home = new(), _go = new() { Content = "➜" }, _bookmarks = new() { Content = "★" },
+        _reload = new() { Content = "⟳" }, _home = new(), _go = new() { Content = "➜" }, _bookmarks = new() { Content = "★" }, _history = new() { Content = "◷" },
         _fullscreenTaskbar = new() { Content = "▣" }, _fullscreenImmersive = new() { Content = "⛶" },
         _update = new(), _data = new(), _language = new(), _cancelMove = new();
     private readonly string _dataFolder;
@@ -62,7 +62,7 @@ public sealed class MainWindow : Window
         Background = (Brush)Application.Current.FindResource("Back");
 
         var bar = new DockPanel { Margin = new Thickness(6) };
-        foreach (var button in new[] { _back, _forward, _reload, _home, _go, _bookmarks, _fullscreenTaskbar, _fullscreenImmersive })
+        foreach (var button in new[] { _back, _forward, _reload, _home, _go, _bookmarks, _history, _fullscreenTaskbar, _fullscreenImmersive })
         {
             DockPanel.SetDock(button, Dock.Left);
             bar.Children.Add(button);
@@ -93,6 +93,7 @@ public sealed class MainWindow : Window
         _reload.Click += (_, _) => ActiveWeb?.CoreWebView2?.Reload();
         _home.Click += (_, _) => NavigateHome();
         _bookmarks.Click += (_, _) => ShowBookmarksMenu();
+        _history.Click += (_, _) => ShowHistoryDialog();
         _tabStrip.NewTabRequested += () => _ = OpenTabAsync();
         _tabStrip.TabSelectionRequested += id => _ = SelectTabAsync(id);
         _tabStrip.TabCloseRequested += id => _ = CloseTabAsync(id);
@@ -171,6 +172,7 @@ public sealed class MainWindow : Window
         _cancelMove.Visibility = string.IsNullOrWhiteSpace(_settings.PendingDataFolder)
             ? Visibility.Collapsed : Visibility.Visible;
         _bookmarks.ToolTip = T("bookmarks");
+        _history.ToolTip = T("history");
         RenderTabs();
         _language.Content = T("language");
     }
@@ -373,6 +375,68 @@ public sealed class MainWindow : Window
         var state = _browserSession.State;
         var active = state.Tabs[Math.Clamp(state.ActiveTabIndex, 0, state.Tabs.Count - 1)];
         await ActivateTabAsync(active.Id);
+    }
+
+    private void ShowHistoryDialog()
+    {
+        var session = _browserSession;
+        if (session is null) return;
+
+        var dialog = new Window
+        {
+            Owner = this,
+            Title = T("history"),
+            Width = 680,
+            Height = 520,
+            MinWidth = 480,
+            MinHeight = 320,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            WindowStyle = WindowStyle.ToolWindow,
+            Background = this.Background,
+            FlowDirection = _settings.Language == "ar" ? FlowDirection.RightToLeft : FlowDirection.LeftToRight
+        };
+        var root = new DockPanel { Margin = new Thickness(10) };
+        var search = new TextBox
+        {
+            Margin = new Thickness(0, 0, 0, 8),
+            Padding = new Thickness(8, 5, 8, 5),
+            ToolTip = T("searchHistory")
+        };
+        var list = new ListBox();
+        DockPanel.SetDock(search, Dock.Top);
+        root.Children.Add(search);
+        root.Children.Add(list);
+        dialog.Content = root;
+
+        void Refresh()
+        {
+            list.Items.Clear();
+            foreach (var entry in session.SearchHistory(search.Text, 250))
+            {
+                var item = new ListBoxItem
+                {
+                    Tag = entry,
+                    Content = entry.Title + Environment.NewLine + entry.Url
+                        + Environment.NewLine + entry.VisitedUtc.ToLocalTime().ToString("g"),
+                    Padding = new Thickness(6),
+                    Margin = new Thickness(1)
+                };
+                list.Items.Add(item);
+            }
+        }
+
+        search.TextChanged += (_, _) => Refresh();
+        list.MouseDoubleClick += (_, _) =>
+        {
+            if (list.SelectedItem is ListBoxItem { Tag: HistoryEntry entry })
+            {
+                ActiveWeb?.CoreWebView2?.Navigate(entry.Url);
+                dialog.Close();
+            }
+        };
+        Refresh();
+        dialog.Loaded += (_, _) => search.Focus();
+        dialog.ShowDialog();
     }
 
     private void ShowBookmarksMenu()
