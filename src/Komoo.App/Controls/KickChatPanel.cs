@@ -1,8 +1,10 @@
+using System.Collections.Concurrent;
 using System.Net.Http;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
 using System.Windows.Media;
+using System.Windows.Threading;
 using Komoo.Core.Kick;
 
 namespace Komoo.App.Controls;
@@ -14,6 +16,8 @@ namespace Komoo.App.Controls;
 public sealed class KickChatPanel : UserControl, IAsyncDisposable
 {
     private const int MaxMessages = 300;
+    private const int MaxPendingMessages = 500;
+    private const int MaxMessagesPerTick = 40;
 
     private readonly HttpClient _httpClient = new();
     private readonly KickChatroomResolver _resolver;
@@ -30,6 +34,10 @@ public sealed class KickChatPanel : UserControl, IAsyncDisposable
     private readonly ScrollViewer _scrollViewer;
     private readonly Dictionary<string, Border> _messageRows = new(StringComparer.Ordinal);
     private readonly Queue<string> _messageOrder = new();
+    private readonly ConcurrentQueue<KickChatMessage> _pendingMessages = new();
+    private readonly ConcurrentQueue<string> _pendingDeletions = new();
+    private readonly DispatcherTimer _flushTimer = new() { Interval = TimeSpan.FromMilliseconds(100) };
+    private int _pendingMessageCount;
     private string _language = "en";
     private bool _autoScroll = true;
     private bool _busy;
@@ -50,6 +58,8 @@ public sealed class KickChatPanel : UserControl, IAsyncDisposable
             CanContentScroll = true
         };
         BuildLayout();
+        _flushTimer.Tick += FlushPendingMessages;
+        _flushTimer.Start();
         _chat.MessageReceived += HandleMessageReceived;
         _chat.MessageDeleted += HandleMessageDeleted;
         _chat.ConnectionChanged += HandleConnectionChanged;
@@ -134,6 +144,8 @@ public sealed class KickChatPanel : UserControl, IAsyncDisposable
         _messageRows.Clear();
         _messageOrder.Clear();
         _messages.Children.Clear();
+        while (_pendingMessages.TryDequeue(out _)) Interlocked.Decrement(ref _pendingMessageCount);
+        while (_pendingDeletions.TryDequeue(out _)) { }
         _autoScroll = true;
     }
 
@@ -210,11 +222,40 @@ public sealed class KickChatPanel : UserControl, IAsyncDisposable
         }
     }
 
-    private void HandleMessageReceived(KickChatMessage message) =>
-        PostToUi(() => AddMessage(message));
+    private void HandleMessageReceived(KickChatMessage message)
+    {
+        if (_disposed) return;
+        _pendingMessages.Enqueue(message);
+        Interlocked.Increment(ref _pendingMessageCount);
 
-    private void HandleMessageDeleted(string messageId) =>
-        PostToUi(() => RemoveMessage(messageId));
+        // Bound pending work so a very busy channel cannot flood the WPF dispatcher or grow memory.
+        while (Volatile.Read(ref _pendingMessageCount) > MaxPendingMessages
+            && _pendingMessages.TryDequeue(out _))
+            Interlocked.Decrement(ref _pendingMessageCount);
+    }
+
+    private void HandleMessageDeleted(string messageId)
+    {
+        if (!_disposed) _pendingDeletions.Enqueue(messageId);
+    }
+
+    private void FlushPendingMessages(object? sender, EventArgs e)
+    {
+        if (_disposed) return;
+
+        for (var i = 0; i < MaxMessagesPerTick; i++)
+        {
+            if (!_pendingMessages.TryDequeue(out var message)) break;
+            Interlocked.Decrement(ref _pendingMessageCount);
+            AddMessage(message);
+        }
+
+        for (var i = 0; i < MaxMessagesPerTick; i++)
+        {
+            if (!_pendingDeletions.TryDequeue(out var messageId)) break;
+            RemoveMessage(messageId);
+        }
+    }
 
     private void HandleConnectionChanged(bool connected) =>
         PostToUi(() =>
@@ -395,6 +436,8 @@ public sealed class KickChatPanel : UserControl, IAsyncDisposable
         if (_disposed) return;
         _disposed = true;
         _lifetime.Cancel();
+        _flushTimer.Stop();
+        _flushTimer.Tick -= FlushPendingMessages;
 
         _chat.MessageReceived -= HandleMessageReceived;
         _chat.MessageDeleted -= HandleMessageDeleted;
