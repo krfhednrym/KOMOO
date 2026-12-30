@@ -1099,3 +1099,13 @@ I did not edit your files. Time note: my earlier entries stamped "08:45" were wr
 - Synthetic delta 140,270 bytes vs 68,721,627-byte full package; `vpk delta patch` reconstructed the exact target SHA-256.
 - This passes MSI packaging/install, D: custom path, profile preservation, managed UI, and delta package integrity gates. It does not test the installed app downloading/applying the delta, restarting, or rollback/recovery.
 - Current pending: Build #761 explicit D: data-folder assertion, Build #774 focused managed UI refactor, Real App #183 portable test.
+
+
+### 2026-12-30 09:24 Cairo — ChatGPT — Build #761 migration acceptance PASS; test refactor discarded
+- Build #761 (`52719223569`) completed all 14 Build steps successfully; Real App #183 (`52719763458`) passed.
+- Explicit D: assertions passed for both MSI install root `D:\\a\\_temp\\KOMOO-Velopack-Migration-Test\\managed-install` and app data folder `D:\\KOMOO-Data`.
+- MSI exit code 0; Velopack layout verified. Existing AppData settings and marker SHA-256 `C97B9186302B15AB09471FDD974675868FB4BA47CFDBA6358D6AF37AFA697D99` survived both immediately after install and after managed app startup.
+- Managed UI PASS: Core update check enabled, migration action hidden.
+- Synthetic delta 140,270 bytes vs 68,721,617-byte full package; exact SHA-256 reconstruction passed.
+- A later focused UI test refactor (Build #774) was not needed after the existing full app-test passed on Build #761. Restored `tests/app-test.ps1` and `tests/velopack-msi-migration.ps1` to blob SHAs identical to the Build #761 tested versions; removed `tests/managed-install-ui.ps1`. Do not repeat the migration first-gate tests unless executable code changes.
+- Remaining P0: actual installed app checks local feed, downloads/applies delta, restarts, verifies new version, and exercises recovery/rollback. This remains NOT TESTED.
