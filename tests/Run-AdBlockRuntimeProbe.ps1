@@ -16,7 +16,10 @@ try {
     if (-not (Test-Path (Join-Path $extension 'manifest.json') -PathType Leaf)) {
         throw 'uBOL archive did not contain a root manifest.json.'
     }
-    dotnet run --project tests/Komoo.AdBlockProbe -- $extension
+    $kickTools = Join-Path $tempRoot 'kick-tools'
+    & ./tools/KickExtension/Build-KickTools.ps1 -Destination $kickTools
+    if ($LASTEXITCODE -ne 0) { throw "KOMOO Kick Tools package build failed with exit code $LASTEXITCODE." }
+    dotnet run --project tests/Komoo.AdBlockProbe -- $extension $kickTools
     if ($LASTEXITCODE -ne 0) { throw "WebView2 runtime probe failed with exit code $LASTEXITCODE." }
 }
 finally {
