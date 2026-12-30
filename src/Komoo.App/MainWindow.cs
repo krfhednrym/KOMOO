@@ -114,7 +114,7 @@ public sealed class MainWindow : Window
         {
             FlowDirection = _settings.Language == "ar" ? FlowDirection.RightToLeft : FlowDirection.LeftToRight
         };
-        var thresholdItems = new List<MenuItem>();
+        var thresholdItems = new Dictionary<int, MenuItem>();
         foreach (var minutes in new[] { 5, 10, 15, 30, 60 })
         {
             var item = new MenuItem
@@ -128,15 +128,16 @@ public sealed class MainWindow : Window
                 _store.Save(_settings);
                 ApplyLanguage();
             };
-            thresholdItems.Add(item);
+            thresholdItems.Add(minutes, item);
             memoryThresholdMenu.Items.Add(item);
         }
         memoryThresholdMenu.Opened += (_, _) =>
         {
-            foreach (var item in thresholdItems)
-                item.IsChecked = string.Equals(item.Header?.ToString(),
-                    _settings.Language == "ar" ? $"{_settings.MemorySaverIdleMinutes} دقيقة" : $"{_settings.MemorySaverIdleMinutes} min",
-                    StringComparison.Ordinal);
+            foreach (var pair in thresholdItems)
+            {
+                pair.Value.Header = _settings.Language == "ar" ? $"{pair.Key} دقيقة" : $"{pair.Key} min";
+                pair.Value.IsChecked = pair.Key == _settings.MemorySaverIdleMinutes;
+            }
             memoryThresholdMenu.FlowDirection = _settings.Language == "ar"
                 ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
         };
