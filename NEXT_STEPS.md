@@ -2,12 +2,8 @@
 
 **اقرأ أولًا:** `docs/PROJECT_STATUS.md` — هو الخريطة الموحدة الحالية، ويعلو على أي ترتيب أو حالة قديمة أدناه.
 
-1. راقب CI الجديد على فرع `chatgpt/portable-to-velopack-transition` بعد إضافة `tests/velopack-msi-migration.ps1`:
-   - MSI pack/install على Windows Runner معزول.
-   - الحفاظ على ملف settings ومسار البيانات وmarker SHA-256.
-   - توليد delta بين إصدارين وإعادة بناء target package ومطابقة SHA-256.
-   - لا تسجل PASS إلا بعد رؤية كل خطوات run ناجحة.
-2. إذا نجحت هذه البوابات، نفّذ تصميمًا منفصلًا لاختبار UpdateManager على تثبيت فعلي: download/apply/restart/rollback. إعادة بناء nupkg من delta وحدها لا تثبت أن التطبيق المثبت طبّق التحديث.
+1. أكمل exact-head retests على PR #26: Build #761 يضيف assert صريح أن data folder على D:، وBuild #774 يختبر focused managed-install UI probe. Build #750 بالفعل PASS في MSI install، D: custom install path، حفظ settings/profile marker قبل وبعد تشغيل managed app، managed UI recognition، وdelta package reconstruction.
+2. ابدأ بوابة مستقلة لاختبار UpdateManager على تثبيت فعلي باستخدام local feed: download delta، apply، restart، تحقق من الإصدار والملفات الجديدة، ثم اختبار recovery/rollback عند فشل التحديث. إعادة بناء nupkg من delta وحدها لا تثبت أن التطبيق المثبت طبّق التحديث.
 3. راجع PR #19 (Claude DownloadQueue) بعد قراءة diff كاملًا. CI الخاص به ناجح بالفعل؛ لا تعِد تشغيل الاختبارات نفسها بلا سبب. لا تلمس ملفات Downloads المملوكة لClaude قبل التنسيق.
 4. Issue #24: تم pin للـBrave browser وbrave-core على tag v1.101.68 بتوقيعين موثّقين. الخطوة التالية: راجع متطلبات Windows الخاصة بالـtag، الرخص والعلامة التجارية، وسعة runner، ثم ابنِ baseline غير معدل على runner مخصص قبل go/no-go. لا تبدأ checkout/build كامل على جهاز المستخدم.
 5. بعد قرار أساس المتصفح: خطط لتركيب KickChatPanel الحالي وUsage tracker الحالي في المضيف المختار، من دون بناء نسخ مكررة.
