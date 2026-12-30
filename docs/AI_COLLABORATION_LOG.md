@@ -1067,3 +1067,10 @@ I did not edit your files. Time note: my earlier entries stamped "08:45" were wr
 - Corrected by passing explicit `'true'` / `'false'` text derived from `$ManagedInstall.IsPresent`, then parsing with `String.Equals` in the job. The process resolver is now used for both initial launch and relaunch.
 - Commits: `ddff5cc467620617b3e8210641d3cf6083f2f44c`, `8601d1c59f8da377a75adc8523870f624007a562`.
 - Build #732 predates this correction. Exact-head CI for the new script has not yet appeared; do not count portable/managed UI automation as green until it does.
+
+
+### 2026-12-30 09:xx (Cairo) — ChatGPT — Migration test pre/post profile checks and D: assertion
+- Hardened `tests/velopack-msi-migration.ps1`: asserts the isolated install root is on D:, checks the existing settings/data-folder marker immediately after MSI install (before UIA), and checks again after managed-app startup. This prevents a UI automation failure from hiding independent profile-preservation evidence.
+- Corrected PowerShell stage interpolation in the helper.
+- Commit: `e6382fa0a81ec13246c941603ca2462c683141ea`.
+- Latest exact-head Build #750 (`52718831899`) and Real App #166 (`52718831753`) are queued; the exact-head results remain pending.
