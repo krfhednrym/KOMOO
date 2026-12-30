@@ -238,7 +238,7 @@ internal sealed class KickPlaybackMemory
           if (saved === 'auto' || /^\d{3,4}$/.test(saved || '')) activeQualityPreference = saved;
           if (activeQualityPreference && activeQualityPreference !== 'auto')
             storageSetItem.call(sessionStorageRef, kickQualityKey, activeQualityPreference);
-          else if (activeQualityPreference === 'auto')
+          else
             storageRemoveItem.call(sessionStorageRef, kickQualityKey);
         } catch (e) {}
       };
