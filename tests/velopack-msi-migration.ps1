@@ -1,0 +1,123 @@
+param(
+    [Parameter(Mandatory)][string]$PublishDirectory
+)
+$ErrorActionPreference = 'Stop'
+$PSNativeCommandUseErrorActionPreference = $true
+
+$publish = (Resolve-Path -LiteralPath $PublishDirectory).Path
+$vpkCommand = Get-Command vpk -ErrorAction SilentlyContinue
+if (-not $vpkCommand) {
+    dotnet tool install --global vpk --version 1.2.161
+    $toolPath = Join-Path $env:USERPROFILE '.dotnet\tools\vpk.exe'
+    if (-not (Test-Path -LiteralPath $toolPath)) { throw 'vpk 1.2.161 was not installed.' }
+    $vpk = $toolPath
+}
+else { $vpk = $vpkCommand.Source }
+
+$root = Join-Path $env:RUNNER_TEMP 'KOMOO-Velopack-Migration-Test'
+$feed = Join-Path $root 'feed'
+$v1 = Join-Path $root 'publish-v1'
+$v2 = Join-Path $root 'publish-v2'
+$installRoot = Join-Path $root 'managed-install'
+New-Item -ItemType Directory -Force -Path $root,$feed,$v1,$v2 | Out-Null
+
+# Build two deterministic package payloads from the exact CI publish output.
+Copy-Item -Path (Join-Path $publish '*') -Destination $v1 -Recurse -Force
+Copy-Item -Path (Join-Path $publish '*') -Destination $v2 -Recurse -Force
+Set-Content -LiteralPath (Join-Path $v1 'komoo-delta-probe.txt') -Value 'KOMOO delta package baseline v1' -NoNewline
+Set-Content -LiteralPath (Join-Path $v2 'komoo-delta-probe.txt') -Value 'KOMOO delta package target v2 with a small changed payload' -NoNewline
+
+$common = @('--packId','KOMOO','--mainExe','KOMOO.exe','--msi','--instLocation','Either','--outputDir',$feed)
+$packV1 = $common + @('--packVersion','0.1.1','--packDir',$v1)
+& $vpk pack @packV1
+if ($LASTEXITCODE -ne 0) { throw "vpk pack 0.1.1 failed: $LASTEXITCODE" }
+
+$packV2 = $common + @('--packVersion','0.1.2','--packDir',$v2)
+& $vpk pack @packV2
+if ($LASTEXITCODE -ne 0) { throw "vpk pack 0.1.2 failed: $LASTEXITCODE" }
+
+$fullV1 = Get-Item (Join-Path $feed 'KOMOO-0.1.1-full.nupkg') -ErrorAction Stop
+$fullV2 = Get-Item (Join-Path $feed 'KOMOO-0.1.2-full.nupkg') -ErrorAction Stop
+$delta = Get-Item (Join-Path $feed 'KOMOO-0.1.2-delta.nupkg') -ErrorAction Stop
+if ($delta.Length -ge $fullV2.Length) {
+    throw "Expected the small test change to produce a smaller delta. Delta=$($delta.Length), full=$($fullV2.Length)"
+}
+
+# Reconstruct v2 from v1 + delta, then compare exact bytes with the v2 full package.
+$reconstructed = Join-Path $root 'KOMOO-0.1.2-reconstructed.nupkg'
+& $vpk delta patch --base $fullV1.FullName --patch $delta.FullName --output $reconstructed
+if ($LASTEXITCODE -ne 0) { throw "vpk delta patch failed: $LASTEXITCODE" }
+$expectedHash = (Get-FileHash -LiteralPath $fullV2.FullName -Algorithm SHA256).Hash
+$actualHash = (Get-FileHash -LiteralPath $reconstructed -Algorithm SHA256).Hash
+if ($actualHash -ne $expectedHash) { throw 'Delta reconstruction does not match the exact target full package SHA-256.' }
+Write-Host "PASS delta generated and reconstructed exactly: $($delta.Length) bytes delta / $($fullV2.Length) bytes full"
+
+# The preceding app-test.ps1 invocation already launched the portable publish and verified
+# its portable-only updater UI. Reuse the real profile created by that run.
+$settingsPath = Join-Path $env:APPDATA 'KOMOO\settings.json'
+if (-not (Test-Path -LiteralPath $settingsPath)) { throw "Portable app did not create its settings file: $settingsPath" }
+$settingsBefore = Get-Content -LiteralPath $settingsPath -Raw | ConvertFrom-Json
+$dataFolder = [string]$settingsBefore.DataFolder
+if ([string]::IsNullOrWhiteSpace($dataFolder) -or -not (Test-Path -LiteralPath $dataFolder -PathType Container)) {
+    throw "Portable profile data folder is missing or invalid: '$dataFolder'"
+}
+$marker = Join-Path $dataFolder 'migration-preservation-marker.txt'
+$markerContent = "Created by portable-profile migration test at $([DateTime]::UtcNow.ToString('O'))"
+Set-Content -LiteralPath $marker -Value $markerContent -NoNewline
+$markerHash = (Get-FileHash -LiteralPath $marker -Algorithm SHA256).Hash
+$settingsDataFolderBefore = $dataFolder
+
+$msi = Get-Item (Join-Path $feed 'KOMOO-0.1.1.msi') -ErrorAction Stop
+$msiLog = Join-Path $root 'msiexec-install.log'
+$installArgs = @('/i',$msi.FullName,'/qn','/norestart',"VELOPACK_INSTALLDIR=$installRoot",'/l*v',$msiLog)
+$install = Start-Process -FilePath 'msiexec.exe' -ArgumentList $installArgs -Wait -PassThru
+if ($install.ExitCode -notin @(0,3010)) {
+    throw "MSI installation failed with exit code $($install.ExitCode). Log: $msiLog"
+}
+
+$required = @(
+    (Join-Path $installRoot 'KOMOO.exe'),
+    (Join-Path $installRoot 'Update.exe'),
+    (Join-Path $installRoot 'current\KOMOO.exe'),
+    (Join-Path $installRoot 'current\sq.version')
+)
+foreach ($path in $required) {
+    if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw "Velopack MSI layout is incomplete; missing $path" }
+}
+Write-Host "PASS MSI installed into isolated runner path: $installRoot"
+
+# This launches the MSI-installed root stub, then checks the real UI's IsInstalled-derived
+# state: the migration button is hidden and the in-app Core update check is enabled.
+& (Join-Path $PSScriptRoot 'app-test.ps1') -Exe (Join-Path $installRoot 'KOMOO.exe') -ManagedInstall
+if ($LASTEXITCODE -ne 0) { throw "Managed-install real-app UI test failed: $LASTEXITCODE" }
+
+$settingsAfter = Get-Content -LiteralPath $settingsPath -Raw | ConvertFrom-Json
+if ([string]$settingsAfter.DataFolder -ne $settingsDataFolderBefore) {
+    throw "Existing data-folder setting changed during MSI installation: '$($settingsAfter.DataFolder)'"
+}
+if (-not (Test-Path -LiteralPath $marker -PathType Leaf)) { throw 'Existing user data marker disappeared after MSI install.' }
+$markerHashAfter = (Get-FileHash -LiteralPath $marker -Algorithm SHA256).Hash
+if ($markerHashAfter -ne $markerHash) { throw 'Existing user data marker content changed after MSI install.' }
+Write-Host "PASS existing AppData settings and selected data folder were preserved: $dataFolder"
+Write-Host "PASS user data marker SHA-256 preserved: $markerHash"
+
+$result = [ordered]@{
+    msi = $msi.Name
+    installRoot = $installRoot
+    dataFolder = $dataFolder
+    profileSettingsPath = $settingsPath
+    markerSha256 = $markerHash
+    v1FullBytes = $fullV1.Length
+    v2FullBytes = $fullV2.Length
+    v2DeltaBytes = $delta.Length
+    deltaReconstructionSha256 = $actualHash
+    targetFullSha256 = $expectedHash
+    installExitCode = $install.ExitCode
+    managedInstallUi = 'PASS'
+    profilePreservation = 'PASS'
+    deltaGenerationAndReconstruction = 'PASS'
+    actualInstalledAppDeltaApplyRestartRollback = 'NOT TESTED'
+}
+$result | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $root 'migration-test-result.json')
+Write-Host "MIGRATION_TEST_RESULT=$($result | ConvertTo-Json -Compress -Depth 4)"
+Write-Host 'NOTE: This proves MSI install/profile preservation and delta package generation/reconstruction; it does not yet apply the delta to the installed app or test restart/rollback.'
