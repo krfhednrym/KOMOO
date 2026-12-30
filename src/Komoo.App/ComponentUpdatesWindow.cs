@@ -1,0 +1,319 @@
+using System.Net.Http;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using Komoo.Core.Updates;
+
+namespace Komoo.App;
+
+public sealed class ComponentUpdatesWindow : Window
+{
+    private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(20) };
+    private readonly string _appVersion;
+    private readonly string _componentsRoot;
+    private readonly string _language;
+    private readonly Uri? _manifestUri;
+    private readonly Uri? _signatureUri;
+    private readonly string? _publicKeyPem;
+    private readonly Func<Task> _updateCore;
+    private readonly StackPanel _componentList = new() { Margin = new Thickness(0, 8, 0, 8) };
+    private readonly TextBlock _status = new() { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 8) };
+    private readonly Button _refresh = new();
+    private readonly Button _coreUpdate = new();
+
+    public ComponentUpdatesWindow(
+        string appVersion,
+        string componentsRoot,
+        string language,
+        Uri? manifestUri,
+        Uri? signatureUri,
+        string? publicKeyPem,
+        Func<Task> updateCore)
+    {
+        _appVersion = appVersion;
+        _componentsRoot = componentsRoot;
+        _language = language == "ar" ? "ar" : "en";
+        _manifestUri = manifestUri;
+        _signatureUri = signatureUri;
+        _publicKeyPem = publicKeyPem;
+        _updateCore = updateCore;
+
+        Title = _language == "ar" ? "تحديثات KOMOO" : "KOMOO Updates";
+        Width = 760;
+        Height = 680;
+        MinWidth = 620;
+        MinHeight = 480;
+        WindowStartupLocation = WindowStartupLocation.CenterOwner;
+        FlowDirection = _language == "ar" ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
+        Background = new SolidColorBrush(Color.FromRgb(15, 27, 45));
+        Foreground = Brushes.White;
+
+        var root = new DockPanel { Margin = new Thickness(18) };
+        var header = new StackPanel();
+        header.Children.Add(new TextBlock
+        {
+            Text = _language == "ar" ? "تحديثات البرنامج والمكونات" : "Application and component updates",
+            FontSize = 22,
+            FontWeight = FontWeights.SemiBold,
+            Margin = new Thickness(0, 0, 0, 12)
+        });
+
+        var corePanel = new Border
+        {
+            BorderBrush = new SolidColorBrush(Color.FromRgb(48, 75, 105)),
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(8),
+            Padding = new Thickness(12),
+            Margin = new Thickness(0, 0, 0, 12)
+        };
+        var coreStack = new StackPanel();
+        coreStack.Children.Add(new TextBlock
+        {
+            Text = _language == "ar" ? "تحديث التطبيق الأساسي" : "Full Application / Core Update",
+            FontWeight = FontWeights.SemiBold,
+            FontSize = 16
+        });
+        coreStack.Children.Add(new TextBlock
+        {
+            Text = (_language == "ar" ? "الإصدار المثبت: " : "Installed version: ") + _appVersion,
+            Margin = new Thickness(0, 5, 0, 8),
+            Foreground = Brushes.LightGray
+        });
+        _coreUpdate.Content = _language == "ar" ? "فحص تحديث البرنامج" : "Check core update";
+        _coreUpdate.HorizontalAlignment = HorizontalAlignment.Left;
+        _coreUpdate.Click += async (_, _) => await _updateCore();
+        coreStack.Children.Add(_coreUpdate);
+        corePanel.Child = coreStack;
+        header.Children.Add(corePanel);
+
+        var componentHeader = new DockPanel();
+        var title = new TextBlock
+        {
+            Text = _language == "ar" ? "تحديثات المكونات والإضافات" : "Components / Add-ons Update",
+            FontWeight = FontWeights.SemiBold,
+            FontSize = 16,
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        DockPanel.SetDock(title, Dock.Left);
+        componentHeader.Children.Add(title);
+        _refresh.Content = _language == "ar" ? "فحص المكونات" : "Check components";
+        _refresh.HorizontalAlignment = HorizontalAlignment.Right;
+        _refresh.Click += async (_, _) => await RefreshAsync();
+        DockPanel.SetDock(_refresh, Dock.Right);
+        componentHeader.Children.Add(_refresh);
+        header.Children.Add(componentHeader);
+        header.Children.Add(_status);
+
+        DockPanel.SetDock(header, Dock.Top);
+        root.Children.Add(header);
+        var scroll = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+        scroll.Content = _componentList;
+        root.Children.Add(scroll);
+        Content = root;
+
+        Loaded += async (_, _) => await RefreshAsync();
+    }
+
+    private bool IsConfigured =>
+        _manifestUri?.Scheme == Uri.UriSchemeHttps
+        && _signatureUri?.Scheme == Uri.UriSchemeHttps
+        && !string.IsNullOrWhiteSpace(_publicKeyPem);
+
+    private string Text(string english, string arabic) => _language == "ar" ? arabic : english;
+
+    private async Task RefreshAsync()
+    {
+        if (!IsConfigured)
+        {
+            _componentList.Children.Clear();
+            _status.Text = Text(
+                "Component updates are not enabled yet: the signed feed and pinned production public key have not been configured. Core updates remain available above.",
+                "تحديث المكونات غير مفعّل بعد: لم يتم إعداد مصدر التحديث ومفتاح التوقيع العام المثبّت. تحديث التطبيق الأساسي متاح بالأعلى.");
+            _refresh.IsEnabled = false;
+            return;
+        }
+
+        _refresh.IsEnabled = false;
+        _status.Text = Text("Verifying signed component manifest…", "جارٍ التحقق من توقيع قائمة المكونات…");
+        try
+        {
+            var signature = await DownloadSignatureAsync(_signatureUri!);
+            var manager = new ComponentUpdateManager(Http);
+            var availability = await manager.CheckAsync(
+                _manifestUri!, signature, _publicKeyPem!, _appVersion, _componentsRoot);
+            _componentList.Children.Clear();
+            if (availability.Count == 0)
+                _status.Text = Text("No independently updateable components are published.", "لا توجد مكونات مستقلة منشورة للتحديث.");
+            else
+                _status.Text = Text("Signed component feed verified.", "تم التحقق من مصدر تحديث المكونات.");
+
+            foreach (var item in availability)
+                AddComponentRow(manager, item);
+        }
+        catch (Exception e)
+        {
+            _componentList.Children.Clear();
+            _status.Text = Text("Component update check failed: ", "فشل فحص تحديث المكونات: ") + e.Message;
+        }
+        finally
+        {
+            _refresh.IsEnabled = true;
+        }
+    }
+
+    private void AddComponentRow(ComponentUpdateManager manager, ComponentUpdateAvailability item)
+    {
+        var panel = new StackPanel();
+        var stateText = item.InstalledVersion is null
+            ? Text("Not installed", "غير مثبت")
+            : !item.Enabled ? Text("Disabled", "متوقف")
+            : item.UpdateAvailable ? Text("Update available", "يتوفر تحديث")
+            : Text("Up to date", "محدّث");
+        panel.Children.Add(new TextBlock
+        {
+            Text = item.Package.Id + " — " + stateText,
+            FontWeight = FontWeights.SemiBold,
+            FontSize = 15
+        });
+        panel.Children.Add(new TextBlock
+        {
+            Text = Text("Installed: ", "المثبت: ") + (item.InstalledVersion ?? "—")
+                + "    " + Text("Available: ", "المتاح: ") + item.Package.Version
+                + "    " + Text("Download: ", "حجم التنزيل: ") + item.Package.PackageSize.ToString("N0") + " bytes",
+            Foreground = Brushes.LightGray,
+            Margin = new Thickness(0, 4, 0, 4)
+        });
+
+        if (!string.IsNullOrWhiteSpace(item.Package.ReleaseNotes))
+            panel.Children.Add(new TextBlock
+            {
+                Text = Text("What's new: ", "ما الجديد: ") + item.Package.ReleaseNotes,
+                TextWrapping = TextWrapping.Wrap,
+                Margin = new Thickness(0, 2, 0, 6)
+            });
+
+        var actions = new WrapPanel { Margin = new Thickness(0, 4, 0, 0) };
+        var update = new Button
+        {
+            Content = Text("Update component", "تحديث المكوّن"),
+            IsEnabled = item.UpdateAvailable,
+            Margin = new Thickness(0, 0, 8, 0),
+            Padding = new Thickness(10, 4, 10, 4)
+        };
+        update.Click += async (_, _) => await ApplyComponentAsync(item.Package.Id);
+        actions.Children.Add(update);
+
+        var toggle = new Button
+        {
+            Content = item.Enabled ? Text("Disable", "تعطيل") : Text("Enable", "تفعيل"),
+            IsEnabled = item.InstalledVersion is not null,
+            Margin = new Thickness(0, 0, 8, 0),
+            Padding = new Thickness(10, 4, 10, 4)
+        };
+        toggle.Click += (_, _) =>
+        {
+            ComponentUpdateManager.SetComponentEnabled(_componentsRoot, item.Package.Id, !item.Enabled);
+            _ = RefreshAsync();
+        };
+        actions.Children.Add(toggle);
+
+        if (item.VersionHistory.Count > 0)
+        {
+            var history = new ComboBox
+            {
+                Width = 150,
+                Margin = new Thickness(0, 0, 8, 0),
+                ItemsSource = item.VersionHistory.Select(v => v.Version).ToArray(),
+                SelectedItem = item.InstalledVersion
+            };
+            actions.Children.Add(history);
+            var rollback = new Button
+            {
+                Content = Text("Roll back", "رجوع لإصدار سابق"),
+                IsEnabled = false,
+                Padding = new Thickness(10, 4, 10, 4)
+            };
+            history.SelectionChanged += (_, _) =>
+                rollback.IsEnabled = history.SelectedItem is string selected
+                    && selected != item.InstalledVersion;
+            rollback.Click += (_, _) =>
+            {
+                if (history.SelectedItem is not string selected) return;
+                ComponentUpdateManager.RollbackComponent(
+                    _componentsRoot, item.Package.Id, selected, _appVersion);
+                _ = RefreshAsync();
+            };
+            actions.Children.Add(rollback);
+        }
+
+        panel.Children.Add(actions);
+        foreach (var version in item.VersionHistory)
+        {
+            if (string.IsNullOrWhiteSpace(version.ReleaseNotes)) continue;
+            panel.Children.Add(new TextBlock
+            {
+                Text = Text("Version ", "الإصدار ") + version.Version + ": " + version.ReleaseNotes,
+                Foreground = Brushes.LightGray,
+                TextWrapping = TextWrapping.Wrap,
+                Margin = new Thickness(4, 3, 4, 0)
+            });
+        }
+
+        _componentList.Children.Add(new Border
+        {
+            BorderBrush = new SolidColorBrush(Color.FromRgb(48, 75, 105)),
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(8),
+            Padding = new Thickness(12),
+            Margin = new Thickness(0, 0, 0, 10),
+            Child = panel
+        });
+    }
+
+    private async Task ApplyComponentAsync(string componentId)
+    {
+        try
+        {
+            _status.Text = Text("Updating ", "جارٍ تحديث ") + componentId + "…";
+            _refresh.IsEnabled = false;
+            var signature = await DownloadSignatureAsync(_signatureUri!);
+            var manager = new ComponentUpdateManager(Http);
+            var results = await manager.ApplyComponentAsync(
+                _manifestUri!, signature, _publicKeyPem!, _appVersion, _componentsRoot, componentId);
+            var bytes = results.Sum(result => result.DownloadedBytes);
+            _status.Text = Text("Downloaded ", "تم تنزيل ") + bytes.ToString("N0")
+                + Text(" bytes for ", " بايت للمكوّن ") + componentId + ".";
+        }
+        catch (Exception e)
+        {
+            _status.Text = Text("Update failed: ", "فشل التحديث: ") + e.Message;
+        }
+        finally
+        {
+            _refresh.IsEnabled = true;
+            await RefreshAsync();
+        }
+    }
+
+    private static async Task<string> DownloadSignatureAsync(Uri uri)
+    {
+        if (uri.Scheme != Uri.UriSchemeHttps)
+            throw new InvalidDataException("Component signature URL must use HTTPS.");
+        using var response = await Http.GetAsync(uri, HttpCompletionOption.ResponseHeadersRead);
+        response.EnsureSuccessStatusCode();
+        if (response.Content.Headers.ContentLength is long length && length > 16 * 1024)
+            throw new InvalidDataException("Component signature exceeds the allowed size.");
+        await using var input = await response.Content.ReadAsStreamAsync();
+        using var output = new MemoryStream();
+        var buffer = new byte[4096];
+        while (true)
+        {
+            var read = await input.ReadAsync(buffer);
+            if (read == 0) break;
+            if (output.Length + read > 16 * 1024)
+                throw new InvalidDataException("Component signature exceeds the allowed size.");
+            output.Write(buffer, 0, read);
+        }
+        return System.Text.Encoding.ASCII.GetString(output.ToArray()).Trim();
+    }
+}
