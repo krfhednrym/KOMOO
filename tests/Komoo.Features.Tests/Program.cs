@@ -79,6 +79,10 @@ Check(SubtitleFile.Parse(SubtitleFile.WriteSrt(cues)).SequenceEqual(cues) && Sub
 var shifted = SubtitleFile.Shift(cues, TimeSpan.FromSeconds(-2.7));
 Check(shifted.Count == 1 && shifted[0].Start == TimeSpan.FromMilliseconds(300), "delay moves cues and drops those before zero");
 Check(SubtitleFile.Parse("junk\n00:99:00,000 --> 00:99:01,000\nx\n").Count == 0, "damaged timing is skipped");
+var longTimestamp = SubtitleFile.Parse("1\n30:00:00,123 --> 30:00:02,456\nlate cue\n");
+Check(longTimestamp.Count == 1 && longTimestamp[0].Start == TimeSpan.FromHours(30) + TimeSpan.FromMilliseconds(123)
+    && SubtitleFile.Parse(SubtitleFile.WriteSrt(longTimestamp)).SequenceEqual(longTimestamp),
+    "subtitle timestamps beyond 24 hours parse and round-trip");
 
 var blocks = "WEBVTT\n\nNOTE draft\n00:00:09.000 --> 00:00:10.000\nhidden\n\nSTYLE\n00:00:11.000 --> 00:00:12.000\n::cue {}\n\n00:00:01.000 --> 00:00:02.000\nshown\n";
 var kept = SubtitleFile.Parse(blocks);
