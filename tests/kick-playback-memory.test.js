@@ -23,6 +23,14 @@ class FakeElement {
   closest(selector) { return selector === '[role="menuitemradio"]' ? this : null; }
   click() { this.clicked++; }
 }
+class FakeDomElement {
+  constructor(tag, elements) { this.tagName = tag; this.style = {}; this.listeners = new Map(); this.elements = elements; this.children = []; }
+  setAttribute(name, value) { this[name] = value; }
+  addEventListener(name, callback) { this.listeners.set(name, callback); }
+  attachShadow() { const shadow = { append: child => this.children.push(child) }; return shadow; }
+  append(child) { this.children.push(child); }
+  remove() { if (this.id) this.elements.delete(this.id); }
+}
 
 const localStorage = new FakeStorage();
 const sessionStorage = new FakeStorage();
@@ -58,7 +66,7 @@ const history = {
 const sandbox = {
   window, document, location, history, localStorage, sessionStorage, Storage: FakeStorage, HTMLElement: FakeElement,
   setInterval(callback) { timerCallback = callback; return 1; },
-  clearInterval() {}, queueMicrotask(callback) { callback(); },
+  clearInterval() {}, setTimeout() { return 1; }, queueMicrotask(callback) { callback(); },
   console, Date, JSON, Math, Number, String, RegExp, Array, Object, Set
 };
 vm.runInNewContext(script, sandbox, { timeout: 1000 });
@@ -126,5 +134,11 @@ const savedState = postedMessages.filter(message => message.type === 'state').at
 assert.equal(savedState.currentTime, 90);
 assert.equal(savedState.volume, 0.8);
 assert.equal(savedState.playbackRate, 1.25);
+const undoHost = document.getElementById('__komooKickResumeUndo');
+assert.ok(undoHost, 'automatic VOD resume exposes an Undo affordance');
+assert.match(undoHost.children[0].textContent, /Undo/);
+undoHost.children[0].listeners.get('click')();
+assert.equal(video.currentTime, 0, 'Undo returns to the previous VOD position');
+assert.equal(document.getElementById('__komooKickResumeUndo'), null, 'Undo dismisses its affordance');
 
-console.log('PASS Kick playback memory: per-channel quality, VOD restore, local state save, Auto, and one-shot reward dialog');
+console.log('PASS Kick playback memory: per-channel quality, VOD restore/Undo, local state save, Auto, and one-shot reward dialog');
