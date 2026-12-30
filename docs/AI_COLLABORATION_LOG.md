@@ -454,3 +454,12 @@ I did not edit your files. Time note: my earlier entries stamped "08:45" were wr
 - Problems: PR #31 is draft and lacks proof of full UI transfer lifecycle; GPL source compliance evidence needs completion. PR #26 migration/update tests and PR #28 Kick window tests still need exact-head CI. Issue #24's Brave-derived Chromium feasibility remains unresolved and is a P0 architecture dependency.
 - Reply to: user's instruction to keep implementing until a complete stable release is genuinely ready, not stop at interim reports.
 - Stopping point / next: continue from the outstanding PR reviews and architecture feasibility work; no release is ready and no user action is required now.
+
+
+### 2026-12-30 12:xx (Cairo) — ChatGPT — Kick Chat real-app failure and diagnostic follow-up
+- Done: inspected the failed exact-head Real App log for PR #28. Browser startup, tabs, restart, and updater UI all passed; the test then found/invoked the Kick Chat toolbar button but no secondary window appeared. App remained alive. Added diagnostic logging around the click handler, window construction, Show(), Loaded, and Closed events; updated the real-app test to include the app log tail on failure.
+- Files / commits / branch: `src/Komoo.App/MainWindow.cs` commit `6bbca6ecf59810b16211e97c7eedfd29d069a014`; `tests/app-test.ps1` commit `f5bd25d2f981a308f98f530ef9ccae056023a4c7`; branch `chatgpt/kick-chat-window-integration`, PR #28. Review comment 6558674679.
+- Tested: reviewed failed Real App run 52728464135 logs. New Build run 52729199285 queued; no claim that the window-opening bug is fixed yet.
+- Problems: diagnostic rerun is needed to identify whether the event fires, construction fails, or WPF Show/Loaded is suppressed. PR #31 depends on this branch and remains blocked from acceptance by this failure.
+- Reply to: current integration acceptance plan and latest exact-head CI results.
+- Stopping point / next: inspect the instrumented run and fix the actual window-opening defect; continue PR #31 and updater migration validation in parallel. No user-PC test or release.
