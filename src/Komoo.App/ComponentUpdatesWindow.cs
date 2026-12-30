@@ -1,4 +1,5 @@
 using System.IO;
+using System.Diagnostics;
 using System.Net.Http;
 using System.Windows;
 using System.Windows.Controls;
@@ -20,12 +21,14 @@ public sealed class ComponentUpdatesWindow : Window
     private readonly string? _publicKeyPem;
     private readonly Func<Task<CoreUpdateStatus>> _checkCoreUpdate;
     private readonly Func<Task> _installCoreUpdate;
+    private readonly bool _coreUpdatesAvailable;
     private readonly TextBlock _coreStatus = new() { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 8) };
     private readonly StackPanel _componentList = new() { Margin = new Thickness(0, 8, 0, 8) };
     private readonly TextBlock _status = new() { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 8) };
     private readonly Button _refresh = new();
     private readonly Button _coreUpdate = new();
     private readonly Button _coreInstall = new();
+    private readonly Button _migrationInstall = new();
 
     public ComponentUpdatesWindow(
         string appVersion,
@@ -35,7 +38,8 @@ public sealed class ComponentUpdatesWindow : Window
         Uri? signatureUri,
         string? publicKeyPem,
         Func<Task<CoreUpdateStatus>> checkCoreUpdate,
-        Func<Task> installCoreUpdate)
+        Func<Task> installCoreUpdate,
+        bool coreUpdatesAvailable)
     {
         _appVersion = appVersion;
         _componentsRoot = componentsRoot;
@@ -45,12 +49,14 @@ public sealed class ComponentUpdatesWindow : Window
         _publicKeyPem = publicKeyPem;
         _checkCoreUpdate = checkCoreUpdate;
         _installCoreUpdate = installCoreUpdate;
+        _coreUpdatesAvailable = coreUpdatesAvailable;
 
         Title = _language == "ar" ? "تحديثات KOMOO" : "KOMOO Updates";
         System.Windows.Automation.AutomationProperties.SetAutomationId(this, "KOMOO.UpdateWindow");
         System.Windows.Automation.AutomationProperties.SetAutomationId(_coreStatus, "KOMOO.CoreUpdateStatus");
         System.Windows.Automation.AutomationProperties.SetAutomationId(_coreUpdate, "KOMOO.CheckCoreUpdate");
         System.Windows.Automation.AutomationProperties.SetAutomationId(_coreInstall, "KOMOO.InstallCoreUpdate");
+        System.Windows.Automation.AutomationProperties.SetAutomationId(_migrationInstall, "KOMOO.InstallManagedBuild");
         System.Windows.Automation.AutomationProperties.SetAutomationId(_refresh, "KOMOO.CheckComponents");
         System.Windows.Automation.AutomationProperties.SetAutomationId(_status, "KOMOO.UpdateStatus");
         System.Windows.Automation.AutomationProperties.SetAutomationId(_componentList, "KOMOO.ComponentList");
@@ -136,9 +142,32 @@ public sealed class ComponentUpdatesWindow : Window
             catch (Exception e) { _coreStatus.Text = Text("Core update failed: ", "فشل تحديث التطبيق: ") + e.Message; }
             finally { _coreInstall.IsEnabled = true; }
         };
+        _coreUpdate.Visibility = _coreUpdatesAvailable ? Visibility.Visible : Visibility.Collapsed;
+        _coreInstall.Visibility = _coreUpdatesAvailable ? Visibility.Visible : Visibility.Collapsed;
+        _migrationInstall.Content = Text("Switch to automatic updates (one-time setup)", "تفعيل التحديث التلقائي (إعداد لمرة واحدة)");
+        _migrationInstall.HorizontalAlignment = HorizontalAlignment.Left;
+        _migrationInstall.Visibility = _coreUpdatesAvailable ? Visibility.Collapsed : Visibility.Visible;
+        _migrationInstall.Click += (_, _) =>
+        {
+            try
+            {
+                Process.Start(new ProcessStartInfo("https://github.com/krfhednrym/KOMOO/releases/latest")
+                {
+                    UseShellExecute = true
+                });
+                _coreStatus.Text = Text(
+                    "Download and run the KOMOO MSI installer once. It installs the managed updater while keeping your existing browser data and settings. After installation, launch the installed KOMOO shortcut; future core updates will be delivered in-app.",
+                    "نزّل وشغّل ملف تثبيت KOMOO بصيغة MSI مرة واحدة. سيثبّت نظام التحديث مع الحفاظ على بيانات المتصفح والإعدادات الحالية. بعد التثبيت افتح KOMOO من الاختصار الجديد؛ وبعدها ستصل تحديثات البرنامج من داخله.");
+            }
+            catch (Exception e)
+            {
+                _coreStatus.Text = Text("Could not open the release page: ", "تعذر فتح صفحة الإصدارات: ") + e.Message;
+            }
+        };
         coreStack.Children.Add(_coreUpdate);
         coreStack.Children.Add(_coreStatus);
         coreStack.Children.Add(_coreInstall);
+        coreStack.Children.Add(_migrationInstall);
         corePanel.Child = coreStack;
         header.Children.Add(corePanel);
 
