@@ -205,9 +205,11 @@ Remove-Job $updateWatchJob -Force
 # Verify the bundled aria2 runtime and persistent Download Manager UI.
 $aria2 = Join-Path (Split-Path -Parent $Exe) 'tools\aria2c.exe'
 if (-not (Test-Path -LiteralPath $aria2 -PathType Leaf)) { throw "Bundled aria2 runtime missing: $aria2" }
-$aria2Version = & $aria2 --version 2>&1 | Select-Object -First 1
-if ($LASTEXITCODE -ne 0 -or $aria2Version -notmatch 'aria2 version 1\.37\.0') {
-    throw "Bundled aria2 runtime version check failed: $aria2Version"
+$aria2Output = & $aria2 --version 2>&1
+$aria2ExitCode = $LASTEXITCODE
+$aria2Version = [string]($aria2Output | Select-Object -First 1)
+if ($aria2ExitCode -ne 0 -or $aria2Version.Trim() -ne 'aria2 version 1.37.0') {
+    throw "Bundled aria2 runtime version check failed (exit $aria2ExitCode): $aria2Version"
 }
 Write-Host 'PASS bundled aria2 1.37.0 runtime starts'
 $downloadButtons = Find-ByAutomationId $app 'KOMOO.DownloadManagerButton'
