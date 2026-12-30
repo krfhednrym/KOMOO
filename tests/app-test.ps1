@@ -531,3 +531,5 @@ Wait-For {
 Stop-Process $app
 
 # Trigger integrated candidate real-app acceptance on Windows.
+
+# CI acceptance run for merged PR23 + PR32 + managed-updater candidate.
