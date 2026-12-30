@@ -291,7 +291,7 @@ public sealed class MainWindow : Window
             };
             window.Loaded += (_, _) => WriteUpdateDiagnostic("Kick chat window Loaded event fired.");
             window.Show();
-            WriteUpdateDiagnostic($"Kick chat window Show() returned; visible={window.IsVisible}; sourceInitialized={window.IsSourceInitialized}.");
+            WriteUpdateDiagnostic($"Kick chat window Show() returned; visible={window.IsVisible}.");
         }
         catch (Exception exception)
         {
