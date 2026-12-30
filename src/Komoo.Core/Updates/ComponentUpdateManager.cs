@@ -262,7 +262,8 @@ public sealed class ComponentUpdateManager(HttpClient httpClient)
     public static string? GetActiveComponentDirectory(string componentsRoot, string componentId)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(componentsRoot);
-        if (!Regex.IsMatch(componentId ?? "", "^[a-z0-9][a-z0-9._-]{0,63}$"))
+        ArgumentException.ThrowIfNullOrWhiteSpace(componentId);
+        if (!Regex.IsMatch(componentId, "^[a-z0-9][a-z0-9._-]{0,63}$"))
             throw new ArgumentException("Component ID is invalid.", nameof(componentId));
 
         var root = Path.GetFullPath(componentsRoot);
