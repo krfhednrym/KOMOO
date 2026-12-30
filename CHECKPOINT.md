@@ -44,3 +44,12 @@ Important updater test design: first MSI update v1→v2 may legitimately be Full
 
 ## Operating rule
 Claude is optional support, not a dependency. If Claude is silent/red, continue implementation and review without waiting. While one CI job is running, continue independent work. Do not stop at a test-only artifact; stop only when the official release is built and verified, or report the exact blocker and required action.
+
+
+## 2026-12-30 13:10 Cairo — PR #26 managed updater acceptance
+- Successful exact integration test: GitHub Actions run 52736194282 on commit b64a86baf46b07a5b384e44072d37c040ae63915.
+- The Windows runner installed the v1 MSI into an isolated D: path, preserved `%APPDATA%\KOMOO\settings.json` and the `D:\KOMOO-Data` marker, started the managed app, bootstrapped v1→v2 with the full package, then performed a real v2→v3 delta update and restart. The selected delta was 141,136 bytes versus 68,722,186 bytes full. The app then manually downgraded to v1 and restarted successfully.
+- Both v2 and v3 deltas reconstructed byte-for-byte to the target full package SHA-256. The initial full-package migration is expected because a fresh MSI install has no cached v1 nupkg; the subsequent update uses the delta as required.
+- Manual rollback and profile preservation PASS. Corrupted/failed package recovery remains NOT TESTED.
+- A later parallel run 52736179891 failed at PowerShell parse time before live-update testing. Diagnostics in `tests/velopack-live-update.ps1` were simplified in commit cc5ab41471e92254695be445b8ccd656812c63ba; latest-head retest is queued.
+- Production signed component feed remains fail-closed until the public key, Actions private-key secret, and signed feed are configured. No merge/release authorized.
