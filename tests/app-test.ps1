@@ -270,6 +270,7 @@ Wait-For {
     }).Count -eq 0
 } 'Download Manager closes cleanly and pauses its queue'
 
+$downloadButtons = Find-ByAutomationId $app 'KOMOO.DownloadManagerButton'
 Click $downloadButtons[0]
 Wait-For {
     $windows = @(TopWindowsForProcess $app.Id | Where-Object {
