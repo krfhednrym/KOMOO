@@ -122,11 +122,14 @@ function Apply-FeedUpdate([string]$source, [bool]$allowDowngrade, [string]$targe
         $install = $script:liveInstallButton
 
         $log = if (Test-Path -LiteralPath $diagnosticsPath) { Get-Content -LiteralPath $diagnosticsPath -Raw } else { '' }
-        if ($log -notmatch [regex]::Escape("target=$targetVersion")) {
-            throw "Update diagnostics do not show target $targetVersion."
-        }
-        if ($allowDowngrade -and $log -notmatch 'downgrade=True') {
-            throw 'Downgrade test did not report downgrade=True.'
+        $planLine = @($log -split "`r?`n" | Where-Object { $_ -match "Update plan: target=$([regex]::Escape($targetVersion));" } | Select-Object -Last 1)
+        if ($planLine.Count -ne 1) { throw "Update diagnostics do not show target $targetVersion." }
+        if ($allowDowngrade) {
+            if ($planLine[0] -notmatch 'downgrade=True' -or $planLine[0] -notmatch 'deltaCount=0') {
+                throw 'Rollback feed did not produce a full-package downgrade plan.'
+            }
+        } elseif ($planLine[0] -notmatch 'downgrade=False' -or $planLine[0] -notmatch 'deltaCount=1') {
+            throw 'The v1-to-v2 update did not select exactly one delta.'
         }
 
         $oldProcessId = $app.Id
