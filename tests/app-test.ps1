@@ -399,3 +399,5 @@ Wait-For {
 
 
 Stop-Process $app
+
+# CI-only marker: validates the current stacked KOMOO candidate without changing test behavior.
