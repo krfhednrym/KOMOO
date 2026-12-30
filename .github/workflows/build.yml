@@ -89,7 +89,7 @@ jobs:
           $repo = "https://github.com/$env:GITHUB_REPOSITORY"
           # Previous release is needed to build the small delta package.
           if (gh release list --limit 1) { vpk download github --repoUrl $repo --token $env:GH_TOKEN }
-          vpk pack --packId KOMOO --packVersion $v --packDir publish --mainExe KOMOO.exe --msi --instLocation Either
+          vpk pack --packId KOMOO --packVersion $v --packDir publish --mainExe KOMOO.exe --runtime win-x64 --msi --instLocation Either
           vpk upload github --repoUrl $repo --token $env:GH_TOKEN --publish --releaseName "KOMOO $v" --tag "v$v" --targetCommitish $env:GITHUB_SHA
 
   # Component assets publish independently from Velopack app releases.
