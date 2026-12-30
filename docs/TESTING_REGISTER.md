@@ -230,3 +230,13 @@ This file is the project's durable source of truth for test evidence and feedbac
 - Result: PASS. All build/test/publish/smoke/artifact steps succeeded; release job skipped because VERSION did not change.
 - Evidence / source: GitHub Actions run 52657987678.
 - Findings / defects: no CI failures. No release and no user-PC testing.
+
+
+### 2026-12-30 — live Kick Pusher integration smoke — FINAL PASS
+- Tester / reviewer: GitHub Actions Windows runner (windows-latest).
+- Environment / conditions: PR #15 head 41dd77c58bf629c0dc1b1146fd3f9206b6903318; workflow run 52658840693; public Kick chatroom ID 668 (xQc channel).
+- Scenario: connect via PusherClient 2.2.1, confirm all three public channel subscriptions, observe incoming chat for 10 seconds without logging message content, then disconnect.
+- Result: PASS. Pusher connected; all three channels subscribed; 15 chat messages observed; clean disconnect.
+- Evidence / source: GitHub Actions run 52658840693 logs.
+- Findings / defects: no live transport/TLS failure on the GitHub Windows runner. This is not a Windows 10 user-PC test.
+- Follow-up / status: PR #15 merged (6c196c94dffe88db478845227d5b679d64700f7b). Main Build run 52658840618 passed. MainWindow integration and user-PC validation remain pending.
