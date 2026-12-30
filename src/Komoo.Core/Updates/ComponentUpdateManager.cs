@@ -234,8 +234,8 @@ public sealed class ComponentUpdateManager(HttpClient httpClient)
                     try
                     {
                         var restoreEnabled = previousPointer is not null && (previousPointer.Enabled ?? true);
-                        var restoreDirectory = restoreEnabled && previousPointer is not null
-                            ? Path.Combine(componentRoot, previousPointer.Version, "content")
+                        var restoreDirectory = restoreEnabled
+                            ? GetActiveComponentDirectory(root, component.Id)
                             : null;
                         await ComponentRuntimeRegistry.ApplyAsync(
                             component.Id, restoreEnabled, restoreDirectory, CancellationToken.None);
