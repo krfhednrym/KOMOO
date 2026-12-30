@@ -477,6 +477,14 @@ Check(availability.Count == 2 && availability.All(item => item.UpdateAvailable)
     && checkHandler.Requests == 1,
     "signed component check lists available versions and release notes without downloading component packages");
 
+var oldInstallRoot = P("old-installed-app");
+var oldUserDataRoot = P("old-user-data");
+Directory.CreateDirectory(oldInstallRoot);
+Directory.CreateDirectory(Path.Combine(oldUserDataRoot, "browser"));
+File.WriteAllText(Path.Combine(oldInstallRoot, "KOMOO.exe"), "old app binary sentinel");
+File.WriteAllText(Path.Combine(oldUserDataRoot, "settings.json"), "{\\"language\\":\\"ar\\"}");
+File.WriteAllText(Path.Combine(oldUserDataRoot, "browser", "profile.dat"), "browser profile sentinel");
+
 var selectedHandler = new QueueHttpMessageHandler(
     new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new ByteArrayContent(multiComponentManifest) },
     new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new ByteArrayContent(componentPackageBytes) });
@@ -486,10 +494,14 @@ using (var selectedHttp = new HttpClient(selectedHandler))
         new Uri("https://updates.example/manifest.json"), multiComponentSignature,
         componentSigningKey.ExportSubjectPublicKeyInfoPem(), "0.1.1", P("selective-store"), "shortcuts");
     Check(selectedResults.Count == 1 && selectedResults[0].ComponentId == "shortcuts"
+        && selectedResults[0].DownloadedBytes == componentPackageBytes.LongLength
         && selectedHandler.Requests == 2
         && ComponentUpdateManager.GetActiveComponentDirectory(P("selective-store"), "shortcuts") is not null
-        && ComponentUpdateManager.GetActiveComponentDirectory(P("selective-store"), "homepage") is null,
-        "per-component apply downloads and activates only the selected component");
+        && ComponentUpdateManager.GetActiveComponentDirectory(P("selective-store"), "homepage") is null
+        && File.ReadAllText(Path.Combine(oldInstallRoot, "KOMOO.exe")) == "old app binary sentinel"
+        && File.ReadAllText(Path.Combine(oldUserDataRoot, "settings.json")) == "{\\"language\\":\\"ar\\"}"
+        && File.ReadAllText(Path.Combine(oldUserDataRoot, "browser", "profile.dat")) == "browser profile sentinel",
+        "older installed app receives exactly one component ZIP while app binary, settings, and browser data remain unchanged");
 }
 
 // A corrupt payload must leave the previously active component untouched.
