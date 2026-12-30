@@ -27,10 +27,16 @@ Copy-Item -Path (Join-Path $publish '*') -Destination $v2 -Recurse -Force
 Set-Content -LiteralPath (Join-Path $v1 'komoo-delta-probe.txt') -Value 'KOMOO delta package baseline v1' -NoNewline
 Set-Content -LiteralPath (Join-Path $v2 'komoo-delta-probe.txt') -Value 'KOMOO delta package target v2 with a small changed payload' -NoNewline
 
-$common = @('--packId','KOMOO','--mainExe','KOMOO.exe','--msi','--instLocation','Either','--outputDir',$feed)
+$common = @('--packId','KOMOO','--mainExe','KOMOO.exe','--runtime','win-x64','--msi','--instLocation','Either','--outputDir',$feed)
 $packV1 = $common + @('--packVersion','0.1.1','--packDir',$v1)
 & $vpk pack @packV1
 if ($LASTEXITCODE -ne 0) { throw "vpk pack 0.1.1 failed: $LASTEXITCODE" }
+
+# vpk names the MSI by target RID, not package version. Preserve v1 before v2 overwrites it.
+$msiV1 = Join-Path $feed 'KOMOO-win.msi'
+if (-not (Test-Path -LiteralPath $msiV1 -PathType Leaf)) { throw "vpk did not create the expected x64 MSI: $msiV1" }
+$msi = Join-Path $root 'KOMOO-0.1.1.msi'
+Copy-Item -LiteralPath $msiV1 -Destination $msi -Force
 
 $packV2 = $common + @('--packVersion','0.1.2','--packDir',$v2)
 & $vpk pack @packV2
@@ -67,7 +73,7 @@ Set-Content -LiteralPath $marker -Value $markerContent -NoNewline
 $markerHash = (Get-FileHash -LiteralPath $marker -Algorithm SHA256).Hash
 $settingsDataFolderBefore = $dataFolder
 
-$msi = Get-Item (Join-Path $feed 'KOMOO-0.1.1.msi') -ErrorAction Stop
+$msi = Get-Item -LiteralPath $msi -ErrorAction Stop
 $msiLog = Join-Path $root 'msiexec-install.log'
 $installArgs = @('/i',$msi.FullName,'/qn','/norestart',"VELOPACK_INSTALLDIR=$installRoot",'/l*v',$msiLog)
 $install = Start-Process -FilePath 'msiexec.exe' -ArgumentList $installArgs -Wait -PassThru
