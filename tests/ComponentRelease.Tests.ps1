@@ -25,6 +25,13 @@ try {
         $expectedHash = (Get-FileHash $package.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
         if ($manifest.components.Count -ne 1 -or $manifest.components[0].packageSize -ne $package.Length -or $manifest.components[0].sha256 -ne $expectedHash -or $manifest.components[0].releaseNotes -ne 'Initial shortcut set' -or $manifest.components[0].packageUrl -ne 'https://github.com/test-owner/KOMOO/releases/download/v0.1.0/shortcuts-1.0.0.zip') { throw 'Generated manifest metadata does not match the actual package.' }
         Write-Host 'PASS signed manifest, exact-byte signature, package size/hash, and release URL'
+        $stableOutput = Join-Path $root 'stable-feed'
+        & $builder -DraftPath $draftPath -PackageRoot $packages -OutputDirectory $stableOutput -Repository 'test-owner/KOMOO' -ReleaseTag 'components'
+        $stableManifest = [System.IO.File]::ReadAllText((Join-Path $stableOutput 'manifest.json')) | ConvertFrom-Json
+        if ($stableManifest.components[0].packageUrl -ne 'https://github.com/test-owner/KOMOO/releases/download/components/shortcuts-1.0.0.zip') {
+            throw 'Stable component release tag was not preserved in the signed package URL.'
+        }
+        Write-Host 'PASS stable non-v application component release tag'
     }
     finally { if ($null -ne $signingKey) { $signingKey.Dispose() }; Remove-Item Env:\KOMOO_COMPONENT_SIGNING_PRIVATE_KEY_PEM -ErrorAction SilentlyContinue }
     $badDraft = $draft | ConvertTo-Json -Depth 8 | ConvertFrom-Json -AsHashtable
@@ -36,7 +43,7 @@ try {
     if (-not $rejected) { throw 'Unsafe package path was not rejected.' }
     Write-Host 'PASS unsafe package path rejected'
 
-    $badDraft.components[0].packageFile = 'shortcuts.zip'
+    $badDraft.components[0].packageFile = 'shortcuts?.zip'
     $badDraftPath = Join-Path $root 'bad-name-draft.json'
     $badDraft | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $badDraftPath -Encoding utf8
     $wrongNameRejected = $false
@@ -44,7 +51,7 @@ try {
         & (Join-Path $PSScriptRoot '..\\tools\\ComponentRelease\\New-SignedManifest.ps1') -DraftPath $badDraftPath -PackageRoot $packages -OutputDirectory (Join-Path $root 'bad-name-output') -Repository 'test-owner/KOMOO' -ReleaseTag 'components'
     }
     catch { $wrongNameRejected = $true }
-    if (-not $wrongNameRejected) { throw 'Non-versioned component package filename was not rejected.' }
-    Write-Host 'PASS non-versioned package filename rejected'
+    if (-not $wrongNameRejected) { throw 'Invalid component package filename characters were not rejected.' }
+    Write-Host 'PASS invalid component package filename rejected'
 }
 finally { Remove-Item Env:\KOMOO_COMPONENT_SIGNING_PRIVATE_KEY_PEM -ErrorAction SilentlyContinue; if (Test-Path $root) { Remove-Item $root -Recurse -Force } }
