@@ -1168,3 +1168,11 @@ I did not edit your files. Time note: my earlier entries stamped "08:45" were wr
 - Added diagnostics for the exact `UpdateInfo` plan, `BaseRelease`, delta count, installed package-cache `.nupkg` files, and local feed manifest.
 - Build #910 (`52727284545`) is running to identify whether the installed MSI has a local base package available or whether channel/feed metadata is mismatched.
 - The update asset has not yet been downloaded or applied in any run.
+
+
+### 2026-12-30 13:10 Cairo — ChatGPT — managed updater real delta acceptance
+- Verified GitHub Actions Build run 52736194282 on commit b64a86baf46b07a5b384e44072d37c040ae63915.
+- The test installed the v1 MSI, preserved the AppData settings and D:\KOMOO-Data marker, started the managed app, bootstrapped v1→v2 using a full package, downloaded/applied the v2→v3 delta (141,136 bytes vs 68,722,186 bytes full), restarted into v3, then manually downgraded and restarted into v1.
+- Delta package reconstruction for both v2 and v3 matched the target full package SHA-256 exactly. The initial MSI bootstrap using a full package is expected; the subsequent in-app update is the delta path the user asked for.
+- Fixed the updater test harness to handle non-focusable WebView2 controls with a LegacyIAccessible/native mouse fallback. A separate parallel run 52736179891 hit a PowerShell parse error before the live update; follow-up commit cc5ab41471e92254695be445b8ccd656812c63ba simplifies diagnostics, and latest-head retest is queued.
+- Remaining: retest latest PR #26 head; add failed/corrupt package recovery coverage; signed component feed still needs key/secret/feed configuration. No merge or release.
