@@ -542,3 +542,11 @@ PR #17 initial Windows CI attempt — compile failure
 - Result: PASS. The published app passed every UI Automation scenario.
 - Evidence / source: GitHub Actions run 52694708566 (Real app test).
 - Follow-up / status: this verifies tab/Home/restart behavior, not the interactive Component Updates window or actual signed feed installation.
+
+ 
+### 2026-12-30 — Updater modal UI automation — PENDING CI
+- Tester / reviewer: GitHub Actions Windows UI Automation runner.
+- Environment / conditions: app-test commit `505cf5f8772b5edfe575229966ef3370212411cc`; Real app test run 52695150180.
+- Scenarios: existing Home/tab/restart checks plus opening the toolbar Update action, verifying separate Core and Components sections, check/install actions, fail-closed feed-not-configured message, and closing the modal.
+- Result: PENDING. The published app build is running; the UI Automation step has not started yet.
+- Follow-up / status: no signed production feed is required for this test; it only verifies the UI surfaces and safe unconfigured state.
