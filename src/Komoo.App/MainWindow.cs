@@ -48,6 +48,8 @@ public sealed class MainWindow : Window
     private readonly DispatcherTimer _memorySaverTimer = new() { Interval = TimeSpan.FromMinutes(2) };
     private readonly Dictionary<Guid, HashSet<CoreWebView2DownloadOperation>> _activeDownloads = [];
     private bool _memorySaverRunning;
+    private UpdateManager? _pendingCoreUpdateManager;
+    private UpdateInfo? _pendingCoreUpdate;
     private bool _toolbarRevealRequested;
     private bool _pageFullscreenOwnsMode;
 
@@ -766,7 +768,8 @@ public sealed class MainWindow : Window
             ComponentUpdateConfiguration.ManifestUri,
             ComponentUpdateConfiguration.SignatureUri,
             ComponentUpdateConfiguration.PinnedPublicKeyPem,
-            UpdateCoreAsync)
+            CheckCoreUpdateAsync,
+            InstallCoreUpdateAsync)
         {
             Owner = this
         };
@@ -774,37 +777,50 @@ public sealed class MainWindow : Window
         return Task.CompletedTask;
     }
 
-    private async Task UpdateCoreAsync()
+    private async Task<CoreUpdateStatus> CheckCoreUpdateAsync()
     {
+        var manager = new UpdateManager(new GithubSource(Repository, null, false));
+        WriteUpdateDiagnostic($"Check started; installed={manager.IsInstalled}; portable={manager.IsPortable}; current={manager.CurrentVersion}");
+        if (!manager.IsInstalled)
+        {
+            WriteUpdateDiagnostic("Check stopped: this build is not a Velopack installation.");
+            throw new InvalidOperationException(T("notInstalled"));
+        }
+
+        var update = await manager.CheckForUpdatesAsync();
+        _pendingCoreUpdateManager = manager;
+        _pendingCoreUpdate = update;
+        if (update is null)
+        {
+            WriteUpdateDiagnostic("No update available.");
+            return new CoreUpdateStatus(null, 0, 0, false);
+        }
+
+        var deltas = update.DeltasToTarget;
+        var deltaBytes = deltas.Sum(asset => asset.Size);
+        var deltaDescription = deltas.Length == 0 ? "none"
+            : string.Join("; ", deltas.Select(asset => $"{asset.FileName} ({asset.Size} bytes)"));
+        var baseDescription = update.BaseRelease is null ? "installed-version candidate"
+            : $"{update.BaseRelease.FileName} ({update.BaseRelease.Version})";
+        WriteUpdateDiagnostic($"Update plan: target={update.TargetFullRelease.Version}; full={update.TargetFullRelease.FileName} ({update.TargetFullRelease.Size} bytes); base={baseDescription}; deltaCount={deltas.Length}; deltaBytes={deltaBytes}; deltas={deltaDescription}; downgrade={update.IsDowngrade}");
+        return new CoreUpdateStatus(
+            update.TargetFullRelease.Version.ToString(),
+            update.TargetFullRelease.Size,
+            deltaBytes,
+            update.IsDowngrade);
+    }
+
+    private async Task InstallCoreUpdateAsync()
+    {
+        if (_pendingCoreUpdateManager is null || _pendingCoreUpdate is null)
+            throw new InvalidOperationException(T("upToDate"));
+
         _update.IsEnabled = false;
         var timer = Stopwatch.StartNew();
         try
         {
-            var manager = new UpdateManager(new GithubSource(Repository, null, false));
-            WriteUpdateDiagnostic($"Check started; installed={manager.IsInstalled}; portable={manager.IsPortable}; current={manager.CurrentVersion}");
-            if (!manager.IsInstalled)
-            {
-                WriteUpdateDiagnostic("Check stopped: this build is not a Velopack installation.");
-                MessageBox.Show(this, T("notInstalled"), "KOMOO");
-                return;
-            }
-
-            var update = await manager.CheckForUpdatesAsync();
-            if (update is null)
-            {
-                WriteUpdateDiagnostic("No update available.");
-                MessageBox.Show(this, T("upToDate"), "KOMOO");
-                return;
-            }
-
-            var deltas = update.DeltasToTarget;
-            var deltaBytes = deltas.Sum(asset => asset.Size);
-            var deltaDescription = deltas.Length == 0 ? "none"
-                : string.Join("; ", deltas.Select(asset => $"{asset.FileName} ({asset.Size} bytes)"));
-            var baseDescription = update.BaseRelease is null ? "installed-version candidate"
-                : $"{update.BaseRelease.FileName} ({update.BaseRelease.Version})";
-            WriteUpdateDiagnostic($"Update plan: target={update.TargetFullRelease.Version}; full={update.TargetFullRelease.FileName} ({update.TargetFullRelease.Size} bytes); base={baseDescription}; deltaCount={deltas.Length}; deltaBytes={deltaBytes}; deltas={deltaDescription}; downgrade={update.IsDowngrade}");
-
+            var manager = _pendingCoreUpdateManager;
+            var update = _pendingCoreUpdate;
             await manager.DownloadUpdatesAsync(update,
                 percent => Dispatcher.BeginInvoke(() => _update.Content = $"{T("updating")} {percent}%"));
 
@@ -819,7 +835,7 @@ public sealed class MainWindow : Window
         {
             timer.Stop();
             WriteUpdateDiagnostic($"Update failed after {timer.Elapsed}: {e}");
-            MessageBox.Show(this, T("updateFailed") + "\n\n" + e.Message, "KOMOO");
+            throw;
         }
         finally
         {
