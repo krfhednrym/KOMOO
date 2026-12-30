@@ -54,10 +54,19 @@ public sealed class DownloadQueue
             var loaded = JsonSerializer.Deserialize<List<DownloadItem>>(File.ReadAllText(path));
             if (loaded is null || loaded.Any(i => i is null || i.Url is null || i.Folder is null || i.FileName is null))
                 throw new JsonException("Unexpected download list shape.");
+            // Persisted queue files are user data and may contain duplicate or empty IDs
+            // (for example after manual edits or damaged restores). A duplicate ID would
+            // overwrite the running-task dictionary entry and could let aria2 outlive CloseAsync.
+            var ids = new HashSet<Guid>();
+            foreach (var item in loaded)
+            {
+                while (item.Id == Guid.Empty || !ids.Add(item.Id))
+                    item.Id = Guid.NewGuid();
+                // Nothing is running after a restart; the user decides when to continue.
+                if (item.State is DownloadState.Running or DownloadState.Queued)
+                    item.State = DownloadState.Paused;
+            }
             _items.AddRange(loaded);
-            // Nothing is running after a restart; the user decides when to continue.
-            foreach (var item in _items.Where(i => i.State is DownloadState.Running or DownloadState.Queued))
-                item.State = DownloadState.Paused;
         }
         catch (Exception e) when (e is FileNotFoundException or DirectoryNotFoundException) { }
         catch (JsonException)
