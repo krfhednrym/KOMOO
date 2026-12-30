@@ -1,0 +1,83 @@
+# KOMOO — Reconciled Project Status
+**Snapshot:** 2026-12-30 09:xx Cairo  
+**Purpose:** One current, cross-session source of truth. This snapshot reconciles the repository, open/closed PRs, issues, releases, CI, collaboration log, and test register. Older checkpoint/roadmap entries are historical evidence, not current status.
+
+## 1. Repository and release truth
+- Repository: `krfhednrym/KOMOO`; default branch: `main`.
+- `main` currently points to `3252fe71a3884908b5fb0d0f7a57fcfb889297ea`.
+- Latest public release is **v0.1.1** (published 2026-12-29). It includes a portable ZIP, Velopack Setup.exe, and full package assets. It predates today's integrated PR #23/#26 work.
+- The user manually tested v0.1.0 and v0.1.1 in prior conversations. Confirmed: app starts, general browsing and YouTube work, Arabic/English works, Home and data-folder selection work. The user reported Kick playback at 720p with about 1 GB RAM / 27–40% GPU / about 10% CPU on the tested system. This is not evidence that all planned features work.
+- The latest integrated candidate is **not in main and not released**. Do not describe PR #23/#26 as installed or released.
+
+## 2. Current pull-request map
+| PR | State | What it contains | Verified state / next action |
+|---|---|---|---|
+| #26 | OPEN, Draft, stacked on #23 | Portable ZIP → managed MSI handoff; managed-install detection; this branch now adds an isolated MSI/profile/delta CI test | Prior Build #692 + Real App #119 passed before the new MSI test was added. New exact-head CI is pending. Not merged. |
+| #23 | OPEN, Draft, based on main | Integrated modular component updater + browser acceptance fixes | Build #679 + Real App #112 passed; later #26 Build #692/Real App #119 validated the stacked tree. Not merged. |
+| #19 | OPEN, Ready for review | Claude M6 persisted download queue: saved list, pause/resume, concurrency limit | Build run 52696221451, Real App run 52696221386, Download engine run 52696221478 all PASS. Core/tests only; not wired to UI; not merged; needs independent code review and reconciliation onto the eventual integration branch. |
+| #11 | OPEN | uBlock Origin Lite/WebView2 capability probe | Probe CI passed. Review findings still matter: exact upstream asset/hash, successful baseline navigation, narrow ad-block claims, GPL-3.0 notices, WebView2 runtime/Windows 10 validation. Retain as evidence; production integration is being handled by signed component path in #23, not by merging this probe blindly. |
+
+### Superseded / merged PRs — do not redo
+- Merged: #1 initial shell; #3 address/Home UX; #5 Home icon + installer location; #8 browser state/fullscreen/data-migration safety/update diagnostics; #10 UsageLedger/HLS estimator core; #12 aria2 segmented download engine; #13 Kick read-only chat transport; #14/#15 confirmed Kick Pusher subscriptions/live smoke; #16 reusable Kick chat panel; #18 real-app UI test.
+- Closed without merge as superseded: #2, #4, #6, #7, #9, #17, #20, #22. Their surviving code was consolidated into later merged PRs or #23; do not reopen or reimplement without a specific regression.
+- PR #17's updater engine work flowed through #20 and is now represented in #23. Claude independently reproduced and retested the key version-directory retry/rollback defects; the fixes passed on commit e946c0d in that earlier branch. The integrated updater still needs production feed and installation acceptance.
+
+## 3. Current architecture and product-direction decision
+- Current executable host is **WPF / .NET 10 + Microsoft WebView2**. It is not a Brave fork and does not reuse the complete Brave browser application.
+- The user expectation is a customized, existing Chromium/Brave browser foundation. This is a material P0 product requirement, not a cosmetic preference.
+- Issue #24 tracks a Brave-derived feasibility spike. Candidate stable release investigated: Brave `v1.101.68`, bundled Chromium `159.0.8154.113`; this is a candidate only. Exact matching brave-core revision/toolchain, license/branding review, and high-resource runner feasibility remain unresolved. No Brave source has been downloaded, built, or integrated.
+- Keep WebView2 as the existing fallback during the feasibility spike. Do not begin a full Chromium build on the user's HP (8 GB RAM, limited C: space, D: HDD).
+
+## 4. Feature-by-feature status
+| Area | Implemented in repository | CI / automated evidence | User / production acceptance |
+|---|---|---|---|
+| Shell, AR/EN, WPF, WebView2, data folder | In main | Multiple Windows builds and app-start tests | General shell/browser tested by user on v0.1.x; migration recovery not proven end-to-end |
+| Browser tabs/session, bookmarks, history, Memory Saver, fullscreen, Home shortcuts | Main via #8; #23 adds current acceptance refinements (global + per-tab Memory Saver, tab placement, Go button, fullscreen exit/restore, bookmark/history management, editable shortcuts) | #23 Build #679 and Real App #112 PASS; stacked tree later revalidated in #692/#119 | No user acceptance on #23 candidate yet; actual RAM reduction and Windows 10 behavior not measured on new candidate |
+| Core updater | Velopack integration and diagnostics exist; #23 adds integrated UI/check/download/apply; #26 adds portable-vs-managed gate and one-time MSI handoff | UI automation passes for portable mode; managed-mode assertion is being added now | Existing v0.1.1 portable install cannot self-update through the current managed path; no proven MSI migration yet |
+| Component updater | Signed manifest engine, per-component update/disable/re-enable/history/rollback, safe package handling, runtime handlers, bilingual UI in #23 | Manifest/package signing tests and live WebView2 uBOL lifecycle probe pass in PR CI | Production feed intentionally fail-closed: no pinned production public key + matching GitHub Actions private-key secret + published signed feed. Not user-testable yet |
+| Ad blocking / uBOL | WebView2 capability probe (#11); runtime lifecycle test in #23; component integration path | Probe/lifecycle CI passed | Not a production signed component; probe showed only 2/5 known scripts blocked. Never promise universal Kick/in-stream/server-side ad removal |
+| Kick chat | Read-only resolver/Pusher transport in main; confirmed subscriptions and reusable WPF KickChatPanel component in main | Live runner smoke passed: public chatroom 668, all three channels subscribed, 15 messages/10 sec; build passed | Panel is not yet mounted in MainWindow; no visual integrated test or user-PC test. Kick video/player integration remains absent |
+| Usage monitor | UsageLedger + HLS estimator core in main | Usage tests pass; fixes from Claude PR #10 were merged | NetworkUsageTracker/UI not confirmed in main. No controlled-WebView2 measured bytes test; HLS is estimate, not actual usage |
+| Downloader | aria2 1.37.0 segmented/resumable engine merged in #12; saved DownloadQueue implementation in PR #19 | Download engine tests and PR #19 Build/Real App tests all pass | Queue PR #19 is not merged or wired to UI; no end-user download UI acceptance |
+| Player/VOD | Basic browser playback only | No full player acceptance evidence | Quality memory, VOD resume, precise seek, live rewind, recording, player diagnostics and related addendum features largely missing |
+| Subtitles / translation | No confirmed implementation | Not tested | Not implemented; page translation was absent in v0.1.0 |
+| Passwords / privacy / security manager | No confirmed user-facing implementation | Not tested | Planned, not implemented |
+| Upscaling / interpolation | No confirmed implementation | Not tested | Planned, not implemented; GTX 1650 Ti benchmark required later |
+| Kick Monitor reward/gift popup opening | Requirement exists in Kick addendum | No verified implementation | Must not duplicate the feature or auto-claim/click/purchase; investigate original behavior and preserve user control |
+
+## 5. Updater and migration acceptance gates
+Issue #25 remains P0. Separate the gates; passing one does not imply the next:
+1. **Portable UI gate:** PASS — portable build exposes a one-time MSI action and disables the managed Core update button (PR #26 UI automation).
+2. **MSI packaging/install gate:** newly added CI test; PENDING. It will create a local MSI using the same Velopack pack options, install into an isolated runner directory, and inspect the expected managed layout.
+3. **Profile preservation gate:** newly added CI test; PENDING. It uses the portable run's real settings file/data-folder selection and a SHA-256 marker, then verifies they survive MSI install and managed-app startup.
+4. **Delta package gate:** newly added CI test; PENDING. It creates two local package versions, requires a smaller delta, applies the delta with `vpk delta patch`, and compares the reconstructed package SHA-256 to the target full package.
+5. **Actual installed-app update/apply/restart/rollback gate:** NOT YET IMPLEMENTED/TESTED. Delta reconstruction is not the same as the installed KOMOO app downloading/applying the update. Do not claim full updater acceptance until this separate test exists.
+6. **Production component feed gate:** BLOCKED on maintainer-controlled public-key pinning, matching Actions secret, and signed component release.
+
+The migration test is isolated to an ephemeral Windows runner. It must not publish a public release or install anything on the user's PC.
+
+## 6. Other-model / cross-session work recovered
+- Claude's merged work: UsageLedger/HLS estimator (#10), aria2 segmented download engine (#12), Kick transport (#13–15), KickChatPanel component (#16), real-app UI automation (#18).
+- Claude's open PR #19 is a separate saved download queue, not part of main and not yet UI-wired.
+- Claude's AI_COLLABORATION_LOG entry claims a branch `claude/core-features` for NetworkUsageTracker/Security/Subtitles. That branch is not present in the current GitHub branch listing, and there is no PR for it. Treat it as an unverified work claim, not delivered code, until a pushed branch/commit is found.
+- Claude's old `claude/release-0.2.0` branch is obsolete relative to the multi-tab integration; do not merge it. Reuse no code from it without review. Its ad-block host integration is not the current path.
+- The open probe PR #11 is evidence only and should not be confused with a production component implementation.
+
+## 7. Stale documentation corrected by this snapshot
+- The old `CHECKPOINT.md` 08:45 entry says 25% and describes PR #17 as current; that is obsolete.
+- The old `NEXT_STEPS.md` top section refers to PR #8/#17 as active; obsolete.
+- `docs/MINDMAP.md` and the first table in `docs/FEATURE_MATRIX.md` did not reflect merged #8/#10/#12/#13–#16/#18 or current #23/#26.
+- `KNOWN_ISSUES.md` still described address bar/Home/fullscreen and other fixes as pending in old PRs; the current state is now mapped here.
+- This file is the authoritative current snapshot. Historical log/register entries remain preserved and must not be rewritten.
+
+## 8. Priority order — avoid duplicated work
+1. Run and fix the newly added PR #26 isolated MSI + profile-preservation + delta reconstruction test. Record exact commit/run and each gate separately.
+2. Design a separate safe test for actual installed-app update/download/apply/restart/rollback using a local test feed; do not confuse it with package reconstruction.
+3. Review Claude PR #19, preserving his ownership of Downloads paths; then decide how to integrate its saved queue UI without duplicate downloader work.
+4. Continue Issue #24 feasibility: pin exact Brave + brave-core pair, licenses/toolchain/runner cost, then unmodified build spike. No full fork work before the go/no-go evidence.
+5. After the browser foundation decision, integrate the existing Kick chat panel and the Usage tracker/UI into the chosen host, avoiding duplicate implementations.
+6. Provision production component signing only when the maintainer can safely pin/store the keys; until then keep it fail-closed.
+7. Complete remaining product modules from the master prompt/addendum in priority order. Do not inflate progress by counting disconnected core classes as completed user features.
+
+## 9. Progress reporting
+Do not use a single percentage until the feature weights and acceptance criteria are reconciled with the master prompt. Report separate counts/states: in main, open PR, CI passed, user verified, blocked, and not started. A feature is not complete merely because its core class compiles.
