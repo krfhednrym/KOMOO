@@ -32,3 +32,8 @@ Kick addendum: Player items with M4, chat extras as M4b after basic chat, record
 ## M4 live Pusher validation — 2026-12-30
 - PR #15 merged as 6c196c94dffe88db478845227d5b679d64700f7b; live smoke 52658840693 passed (public chatroom 668, three channel subscriptions, 15 messages/10 seconds, clean disconnect).
 - Transport validated on GitHub Windows runner. MainWindow integration and user's Windows 10 validation remain acceptance criteria.
+
+
+## M4 WPF chat panel component — 2026-12-30
+- PR #16 merged as a131ac2d48dc84e48d6e80cf7475b737c0769899; Build run 52660294392 passed.
+- The reusable panel is ready, but MainWindow placement and visual validation remain. Keep no-login/read-only behavior.
