@@ -307,3 +307,12 @@ This file is the project's durable source of truth for test evidence and feedbac
 - Result: PENDING on the new exact head. Earlier head `1ea1439054c639b477f2a09eb28ea27102cd1729` passed Build run 52830215231, Feature core tests run 52830215244, and Real app test run 52830215334.
 - Findings / defects: previous failed-save test could invoke Add twice; fixed at `1ea1439054c639b477f2a09eb28ea27102cd1729`. Further review found unbounded file reads and missing cleanup of temporary sensitive buffers; hardened in `6993a2018754365b97f2a09eb28ea2719fab3522` (see exact commit from PR history) and added oversized test in `b61749a1a13043632a9fb1e06e2d493243bbb693`.
 - Follow-up / status: await exact-head CI; no UI integration, merge, release, or user-device validation.
+
+
+### 2026-12-30 — PR #34 PasswordVault oversized-file regression — exact-head core test retest
+- Tester: GitHub Actions Windows runner.
+- Environment / conditions: exact head `b61749a1a13043632a9fb1e06e2d493243bbb693`; Feature core tests run 52833480737.
+- Scenario: run the full feature-core suite including the new >16 MiB vault rejection test, existing encryption/wrong-password/tamper/origin checks, failed-save consistency, and SRT/VTT parsing.
+- Result: PASS (run 52833480737).
+- Findings / defects: no failures in the feature-core test job. This does not yet validate Windows app publish/startup or the final PR checks.
+- Follow-up / status: Build run 52833480768 and Real app run 52833480764 were still in progress at the time of this entry; keep PR #34 unmerged until they complete and review the final head.
