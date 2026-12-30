@@ -170,10 +170,19 @@ Check(session.SetPinned(secondTab.Id, true) && session.State.Tabs.Single(t => t.
 Check(session.SetProtected(secondTab.Id, true) && session.State.Tabs.Single(t => t.Id == secondTab.Id).IsProtected,
     "protection state is persisted for a tab");
 
+var activityBeforeSnapshot = session.State.Tabs.Single(t => t.Id == secondTab.Id).LastActiveUtc;
+Check(session.UpdateTabSnapshot(secondTab.Id, "https://example.org/snapshot", "Snapshot")
+    && session.State.Tabs.Single(t => t.Id == secondTab.Id).LastActiveUtc == activityBeforeSnapshot,
+    "background tab snapshot updates URL/title without resetting inactivity");
+Check(session.SetSuspended(secondTab.Id, true)
+    && session.State.Tabs.Single(t => t.Id == secondTab.Id).IsSuspended,
+    "suspended state is persisted");
+
 var restoredFlags = new BrowserSessionManager(sessionStore);
 Check(restoredFlags.State.Tabs.Single(t => t.Id == secondTab.Id).IsPinned
-    && restoredFlags.State.Tabs.Single(t => t.Id == secondTab.Id).IsProtected,
-    "pinned and protected flags survive a browser session restart");
+    && restoredFlags.State.Tabs.Single(t => t.Id == secondTab.Id).IsProtected
+    && restoredFlags.State.Tabs.Single(t => t.Id == secondTab.Id).IsSuspended,
+    "pinned, protected and suspended flags survive a browser session restart");
 Check(!session.UpdateTab(secondTab.Id, "javascript:alert(1)", "Unsafe"),
     "tab navigation rejects executable schemes");
 Check(session.SelectTab(firstTab.Id) && session.State.ActiveTabIndex == 0,
