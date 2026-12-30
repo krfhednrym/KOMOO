@@ -298,6 +298,7 @@ public sealed class ComponentUpdatesWindow : Window
 
     private async Task ApplyComponentAsync(string componentId)
     {
+        string? outcome = null;
         try
         {
             _status.Text = Text("Updating ", "جارٍ تحديث ") + componentId + "…";
@@ -307,17 +308,20 @@ public sealed class ComponentUpdatesWindow : Window
             var results = await manager.ApplyComponentAsync(
                 _manifestUri!, signature, _publicKeyPem!, _appVersion, _componentsRoot, componentId);
             var bytes = results.Sum(result => result.DownloadedBytes);
-            _status.Text = Text("Downloaded ", "تم تنزيل ") + bytes.ToString("N0")
-                + Text(" bytes for ", " بايت للمكوّن ") + componentId + ".";
+            outcome = results.Count == 0
+                ? Text("No component payload was needed; the installed version is already current.", "لم تكن هناك حاجة لتنزيل حزمة؛ الإصدار المثبت محدّث بالفعل.")
+                : Text("Updated ", "تم تحديث ") + componentId + Text("; downloaded ", "؛ حجم التنزيل ")
+                    + bytes.ToString("N0") + Text(" bytes.", " بايت.");
         }
         catch (Exception e)
         {
-            _status.Text = Text("Update failed: ", "فشل التحديث: ") + e.Message;
+            outcome = Text("Update failed: ", "فشل التحديث: ") + e.Message;
         }
         finally
         {
             _refresh.IsEnabled = true;
             await RefreshAsync();
+            if (outcome is not null) _status.Text = outcome;
         }
     }
 
