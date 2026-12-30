@@ -273,3 +273,8 @@ This file is the project's durable source of truth for test evidence and feedbac
 - PR #12 head d03bde1: Build and Download engine tests PASS; real aria2 1.37.0 downloads (address binding, same-file concurrency, repeated kill then resume hash match, missing engine).
 - Merged into main: 8235450, ff648d7; main CI PASS. Neither is wired into the UI. Not re-reviewed by ChatGPT after the fixes.
 - Deferred: GPL notice + binary SHA-256 for aria2 (at packaging time).
+
+### 2026-12-30 08:37 — Component updater (PR #17) review by Claude — FAIL (2 reproduced cases)
+- Environment: Linux, .NET 10, ComponentUpdateManager + ComponentRuntimeRegistry from 4c4d5db/7c89173, in-memory signed feed. Not Windows, not the app UI.
+- FAIL: update after rollback; retry after a failed activation (both: "Component version directory already exists").
+- Found by reading only: publish tag rejected ('components' vs ^v); restore path may leave the UI thread. Details in AI_COLLABORATION_LOG.md.

@@ -4,6 +4,7 @@
 - ChatGPT شغال الآن على التحديث المعياري داخل البرنامج (`chatgpt/modular-updater-core`) وحاجز MainWindow.cs / HomePage.cs / ComponentUpdate*.
 - فرع `claude/release-0.2.0` قديم (قبل التبويبات): لا يُدمج؛ تؤخذ منه فقط AdBlock.cs وExtensionFiles.cs.
 - التالي لـClaude بالترتيب: انظر أول NEXT_STEPS.md.
+- تحديث لاحق: تمت مراجعة PR #17 (محرك التحديث) — مشكلتان مؤكدتان، في انتظار إصلاح ChatGPT. النسبة 25% كما هي. (التوقيت "08:45" أعلاه تقديري؛ الفعلي حوالي 08:18.)
 
 ---
 
