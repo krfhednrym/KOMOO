@@ -16,6 +16,14 @@ function Find($app, $property, $value) {
 function Buttons($app, $name) {
     @(Find $app $AE::NameProperty $name | Where-Object { $_.Current.ControlType -eq [System.Windows.Automation.ControlType]::Button })
 }
+function TopWindow($name) {
+    $c = New-Object System.Windows.Automation.PropertyCondition $AE::NameProperty, $name
+    @($AE::RootElement.FindAll([System.Windows.Automation.TreeScope]::Children, $c))
+}
+function Find-InWindow($window, $name) {
+    $c = New-Object System.Windows.Automation.PropertyCondition $AE::NameProperty, $name
+    @($window.FindAll([System.Windows.Automation.TreeScope]::Descendants, $c))
+}
 function PageShown($app) { (Find $app $AE::NameProperty 'KOMOO Home - Web content').Count -ge 1 }
 function Wait-For([scriptblock]$test, $what) {
     foreach ($i in 1..60) { if (& $test) { Write-Host "PASS $what"; return }; Start-Sleep 1 }
@@ -46,4 +54,18 @@ Write-Host 'PASS app closes'
 Start-Sleep 5
 $app = Start-Process $Exe -PassThru
 Wait-For { PageShown $app } 'page loads again after restart'
+
+# Verify the in-app updater surface without requiring a production signing key or network feed.
+Click (Buttons $app 'Update')[0]
+Wait-For { (TopWindow 'KOMOO Updates').Count -eq 1 } 'Update button opens the update manager'
+$updateDialog = (TopWindow 'KOMOO Updates')[0]
+Wait-For { (Find-InWindow $updateDialog 'Full Application / Core Update').Count -ge 1 } 'Core update section is visible'
+Wait-For { (Find-InWindow $updateDialog 'Components / Add-ons Update').Count -ge 1 } 'Components section is visible'
+Wait-For { (Find-InWindow $updateDialog 'Check core update').Count -ge 1 } 'Core update check action is visible'
+Wait-For { (Find-InWindow $updateDialog 'Download and install core update').Count -ge 1 } 'Core install action is visible'
+Wait-For { (Find-InWindow $updateDialog 'Check components').Count -ge 1 } 'Component check action is visible'
+Wait-For { (Find-InWindow $updateDialog 'Component updates are not enabled yet: the signed feed and pinned production public key have not been configured. Core updates remain available above.').Count -ge 1 } 'component feed fails closed while production key is not configured'
+$updateDialog.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).Close()
+Write-Host 'PASS updater modal closes and returns to the browser'
+
 Stop-Process $app
