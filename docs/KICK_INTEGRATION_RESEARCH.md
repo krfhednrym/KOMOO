@@ -69,3 +69,21 @@ Kick's developer documentation and Swagger expose OAuth 2.1, channel/category/us
 - Do not expose private user data in logs; redact tokens and keep chat-history retention configurable.
 
 Credential reference: https://docs.kick.com/getting-started/generating-tokens-oauth2-flow (App Access Token requires client_id + client_secret; User Access Token exchange requires code_verifier + client_secret; PKCE uses S256).
+
+
+## Additional working reference found — StreamChatOverlay
+Repository: https://github.com/uruskan/StreamChatOverlay (MIT, updated 2026-03-19, WPF/.NET 9).
+- It demonstrates anonymous, read-only Kick chat with no login. Its Kick service resolves the chatroom ID from `/api/v2/channels/{slug}` (with v1 fallback), then uses KickLib's Pusher WebSocket client.
+- It parses message content/emote fragments and maps sender name/color/time; its README explicitly distinguishes the chatroom ID from the top-level channel ID and documents a manual fallback when Cloudflare blocks the endpoint.
+- Its full app is not a good dependency: it also brings TwitchLib, CommunityToolkit.Mvvm, H.NotifyIcon, and WpfAnimatedGif. We only need its Kick transport approach and parser behavior.
+- The repository is a useful real-world validation of the no-login/read-only requirement; do not copy its overlay UI or Twitch dependencies.
+
+## Kick transport shortlist (updated 2026-12-30)
+1. **KickLib full NuGet 1.16.1** — MIT, actively updated (upstream commit ec6417211d053dd03cadfe16cb3af05049ab2aa0, 2026-12-26), targets .NET 10. It exposes public Pusher chat events and is the lowest implementation effort. Its .NET 10 dependency group does not include Puppeteer, but still brings several API/HTTP/Polly/JSON packages beyond chat.
+2. **KickLib.Client source subproject only** — MIT, same upstream commit, separate project targeting .NET 10; 52 source files. Uses PusherClient 2.2.1 plus logging/regex support and avoids the full KickLib API dependency tree. It is a viable pinned-source option, but requires vendoring 52 files and preserving the upstream MIT notice.
+3. **PusherClient 2.2.1 directly** — MIT, approximately 144 KB package, but last released 2022-12-20 and has NaCl.Net/Newtonsoft/WebSocket4Net dependencies. KOMOO would need to maintain its own Kick event models, reconnection policy, and message parser.
+4. **Native ClientWebSocket** — no package dependency, but KOMOO would own Pusher protocol handshake, heartbeat/ping-pong, subscriptions, reconnect/backoff, and all Kick event parsing. Highest maintenance risk.
+5. **StreamChatOverlay** — MIT WPF/.NET 9 reference implementation; useful for proving the public chat flow and chatroom-ID fallback, but not a dependency to embed.
+
+### Recommendation for the prototype
+Start with a small isolated POC using KickLib 1.16.1 (not the StreamChatOverlay app). Measure the incremental win-x64 publish size and idle memory before committing to the dependency. Keep the interface read-only and anonymous; use a validated channel slug and public chatroom-ID resolver with a manual ID fallback. If the dependency footprint is unacceptable, switch to the pinned KickLib.Client source subset. Do not implement chat sending, moderation, or OAuth in this MVP. No cookies or browser-session scraping.
