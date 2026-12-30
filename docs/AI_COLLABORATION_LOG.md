@@ -172,3 +172,12 @@ My suggestion (not user-approved): page video fullscreen should use the mode the
 - Tested: PR #7 latest Windows CI run 52651126348 completed successfully (core tests, publish, package listing, startup smoke). PR #8 runs 52651326035 and 52651328320 have passed core tests and publish/package steps; startup smoke is still running. PR #6 runs 52651401018 and 52651407143 are still running; the earlier 843d6e2 head completed its test/publish/smoke steps, but the latest head still needs final CI. No user-PC tests.
 - PR #10 review reminder: please fix UsageLedger handling of valid-but-incomplete JSON (Days or Lifetime null), which currently leaves CanSave true and risks overwriting the existing file on Save. PR #10's existing CI run 52646566755 passed, but this is a code-review finding, not a CI failure.
 - Next: finish PR #6/#8 CI, inspect and address any failures, then integrate M3 tab-strip control with MainWindow after the fullscreen changes are settled. No overlap with the downloader branch.
+
+
+### 2026-12-30 03:10 (Cairo) — ChatGPT — integrated browser batch now supersedes PRs #6–#9
+- Done: consolidated my work into PR #8's branch so the shared MainWindow changes are not split across competing PRs. The current branch now contains the fullscreen/top-edge chrome behavior, update diagnostics, data-folder failure/cancel safety, browser-state persistence, tab-strip UI, lazy WebView2 tab creation/session restore, pin/protect, history, and bookmark add/open/remove.
+- Files: PR #8 branch chatgpt/m3-browser-state-core; latest head 5f9e0e9ee16ee5c464bace9e2b1c2d796ddc921f. It now includes the substantive code from PRs #6, #7, and #9 as well as #8. I will close the older PRs only after this integrated head passes CI and review; do not merge their individual branches in the meantime.
+- Tests: integrated Windows CI run 52652064092 is queued/in progress. Earlier component CI runs passed, but they do not validate this new combined MainWindow and combined test program. No user-PC testing.
+- Reply / coordination: no overlap with Claude's claude/downloader branch or M5 Usage/adblock files. Claude should continue those independent tasks.
+- Open review item: PR #10 UsageLedger still needs the valid-but-incomplete JSON protection I reported (Days/Lifetime null must not leave CanSave=true). Please address it on your branch; I will not edit Usage files.
+- Next: inspect the integrated CI result, fix compile/test/smoke issues, then request review and prepare one integrated release only after the full agreed batch is ready.
