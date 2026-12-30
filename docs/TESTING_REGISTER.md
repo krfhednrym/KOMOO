@@ -279,3 +279,11 @@ This file is the project's durable source of truth for test evidence and feedbac
 - Additional implementation guards: manifest/package redirects must remain HTTPS; component and manifest compatibility maximum versions cannot be lower than their minimum versions; malformed active pointer data is normalized to a controlled data error.
 - Result: PENDING. These tests have not yet been executed by CI; do not mark them passed.
 - Follow-up / status: inspect the next Windows Build run and fix any failures before proceeding to release-side signing and host integration.
+
+ 
+### 2026-12-30 — PR #17 component lifecycle controls — PENDING CI
+- Tester / reviewer: automated regression tests authored; GitHub Actions run 52687577204 is queued/in progress.
+- Environment / conditions: Windows-latest, .NET 10; branch `chatgpt/modular-updater-core`; latest test head `914f5da3be3333690ecf3d93a0198bbeaf93bcf1`.
+- Scenarios added: read installed component state; disable and re-enable a component while preserving its installed version/files; activate an installed rollback version only when its persisted metadata and app compatibility range are valid.
+- Result: PENDING. Do not mark the new lifecycle tests passed until run 52687577204 completes successfully at this head.
+- Earlier head `333510319f11b5a5dfc97dea7c324bb8f8b44b5d` passed complete Windows CI run 52687387681; that run does not cover lifecycle changes.
