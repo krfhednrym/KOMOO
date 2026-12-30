@@ -19,6 +19,7 @@ $feed = Join-Path $root 'feed'
 $v1 = Join-Path $root 'publish-v1'
 $v2 = Join-Path $root 'publish-v2'
 $installRoot = Join-Path $root 'managed-install'
+if ([IO.Path]::GetPathRoot($installRoot) -ne 'D:\\') { throw "Expected the hosted MSI test install root to be on D:, got '$installRoot'" }
 New-Item -ItemType Directory -Force -Path $root,$feed,$v1,$v2 | Out-Null
 
 # Build two deterministic package payloads from the exact CI publish output.
@@ -92,20 +93,23 @@ foreach ($path in $required) {
 }
 Write-Host "PASS MSI installed into isolated runner path: $installRoot"
 
+function Assert-ProfilePreserved([string]$stage) {
+    $settingsAfter = Get-Content -LiteralPath $settingsPath -Raw | ConvertFrom-Json
+    if ([string]$settingsAfter.DataFolder -ne $settingsDataFolderBefore) {
+        throw "Existing data-folder setting changed $stage: '$($settingsAfter.DataFolder)'"
+    }
+    if (-not (Test-Path -LiteralPath $marker -PathType Leaf)) { throw "Existing user data marker disappeared $stage." }
+    $markerHashAfter = (Get-FileHash -LiteralPath $marker -Algorithm SHA256).Hash
+    if ($markerHashAfter -ne $markerHash) { throw "Existing user data marker content changed $stage." }
+    Write-Host "PASS existing AppData settings and data-folder marker preserved $stage: $dataFolder"
+}
+Assert-ProfilePreserved 'immediately after MSI install'
+
 # This launches the MSI-installed root stub, then checks the real UI's IsInstalled-derived
 # state: the migration button is hidden and the in-app Core update check is enabled.
 & (Join-Path $PSScriptRoot 'app-test.ps1') -Exe (Join-Path $installRoot 'KOMOO.exe') -ManagedInstall
 if ($LASTEXITCODE -ne 0) { throw "Managed-install real-app UI test failed: $LASTEXITCODE" }
-
-$settingsAfter = Get-Content -LiteralPath $settingsPath -Raw | ConvertFrom-Json
-if ([string]$settingsAfter.DataFolder -ne $settingsDataFolderBefore) {
-    throw "Existing data-folder setting changed during MSI installation: '$($settingsAfter.DataFolder)'"
-}
-if (-not (Test-Path -LiteralPath $marker -PathType Leaf)) { throw 'Existing user data marker disappeared after MSI install.' }
-$markerHashAfter = (Get-FileHash -LiteralPath $marker -Algorithm SHA256).Hash
-if ($markerHashAfter -ne $markerHash) { throw 'Existing user data marker content changed after MSI install.' }
-Write-Host "PASS existing AppData settings and selected data folder were preserved: $dataFolder"
-Write-Host "PASS user data marker SHA-256 preserved: $markerHash"
+Assert-ProfilePreserved 'after managed app startup'
 
 $result = [ordered]@{
     msi = $msi.Name
