@@ -1369,3 +1369,20 @@ PR #17 initial Windows CI attempt — compile failure
 - Real App run `52744739184` — **PASS**. Verified bundled Apache-licensed Kick Tools package is sanitized and enabled, `K+` toolbar disable/re-enable, Usage Monitor UI/clear-history action, Download Manager valid/invalid URL handling, pause/resume/remove, queue persistence after manager close/reopen, Kick playback tests, reward-monitor active-tab guard, VOD Undo, and updater UI.
 - The earlier Download Engine run `52740423032` also passed on head `7d99189`; no DownloadQueue/Aria2Downloader core changes were made after that run. Current Real App tests also revalidated the queue UI/persistence.
 - Result: the new Kick Tools extension integration is now validated in the Windows WebView2 runtime on code-equivalent current PR #32 source. Live Kick account/page validation remains outstanding. No merge, release, or user-PC installation.
+
+
+### 2026-12-30 — PR #37 integrated managed updater + uBOL lifecycle — exact-head CI
+- Tester: GitHub Actions Windows runners.
+- Environment / conditions: PR #37 combined candidate, exact code head `8f66ed21597b9de3981ed6711419e6c1ee0711e2`.
+- Scenario: full Windows Build and Real App acceptance, including component package/signature checks, live WebView2 uBOL enable/disable/update/rollback probe, managed MSI migration, D: data/profile preservation, delta reconstruction/apply/restart, and manual downgrade/restart.
+- Result: PASS — Build run `52837226655`; Real App run `52837226928`.
+- Findings / defects: previous failures in managed tool path, persistent Download Manager queue assertions, and launcher-stub process tracking were resolved in earlier exact-head fixes. This exact-head run completed the MSI acceptance step successfully and the live uBOL lifecycle probe passed.
+- Follow-up / status: no user-PC install, production signed feed, live Kick account validation, or corrupt-package recovery is claimed. New fullscreen airspace regression coverage was added after this tested head and is awaiting its own CI.
+
+### 2026-12-30 — PR #37 fullscreen exit control — root-cause fix and regression test queued
+- Tester / reviewer: ChatGPT code review; GitHub Actions Windows runner.
+- Environment / conditions: root-cause fix commit `89bb220aed7bea35244b306c0e002b30457781d7`; regression-test commit `57d691565cad54445239c7110d3c6d812f78ce48`.
+- Scenario: enter immersive fullscreen, reveal the toolbar, verify the exit button is actually hit-testable above WebView2 content, click it, and verify normal chrome returns.
+- Result: PENDING at register time. Earlier isolated real-app run `52838307354` passed the same fix on branch `claude/ux-fixes`; PR #37 now contains the ported fix and test, with exact-head Build/Real App runs `52839088719`, `52839084891`, and `52839084874` queued/in progress.
+- Findings / defects: prior Grid-row relocation did not fix the defect. The actual cause was WebView2's native child HWND occluding WPF overlays (airspace). The exit button is now a child of the toolbar DockPanel, not a floating overlay.
+- Follow-up / status: do not mark PR #37 fullscreen fixed until the exact PR #37 regression-test commit passes Real App and Build.
