@@ -4,8 +4,14 @@ using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using System.IO;
+using System.Linq;
+using System.Net;
+using System.Net.Sockets;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Nodes;
 // Integration probe for the real KOMOO WebView2 extension runtime adapter.
-// Usage: dotnet run --project tests/Komoo.AdBlockProbe -- <unpacked uBOL folder>
+// Usage: dotnet run --project tests/Komoo.AdBlockProbe -- <unpacked uBOL folder> <KOMOO Kick Tools folder>
 using Komoo.App;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
@@ -19,7 +25,10 @@ string[] adScripts =
     "https://c.amazon-adsystem.com/aax2/apstag.js",
 ];
 const string NormalScript = "https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js";
+if (args.Length < 2)
+    throw new ArgumentException("Expected paths to the unpacked uBOL and KOMOO Kick Tools extension folders.");
 var extension = Path.GetFullPath(args[0]);
+var kickTools = Path.GetFullPath(args[1]);
 var exitCode = 1;
 
 var thread = new Thread(() =>
@@ -114,7 +123,8 @@ var thread = new Thread(() =>
             if (await CountBlockedAsync() == 0)
                 throw new InvalidOperationException("Rolling back to the prior component directory did not reactivate the extension.");
 
-            Console.WriteLine("PASS: live enable, disable, re-enable, version switch, and rollback all work in WebView2.");
+            await ProbeKickToolsAsync(core, kickTools, profilePath);
+            Console.WriteLine("PASS: uBlock and KOMOO Kick Tools runtime probes completed.");
             exitCode = 0;
         }
         catch (Exception e)
@@ -145,4 +155,105 @@ static void CopyDirectory(string source, string destination)
         File.Copy(file, Path.Combine(destination, Path.GetFileName(file)), overwrite: true);
     foreach (var directory in Directory.EnumerateDirectories(source))
         CopyDirectory(directory, Path.Combine(destination, Path.GetFileName(directory)));
+}
+
+
+static async Task ProbeKickToolsAsync(CoreWebView2 core, string sourceDirectory, string profilePath)
+{
+    var testDirectory = Path.Combine(profilePath, "komoo-kick-tools-local-probe");
+    CopyDirectory(sourceDirectory, testDirectory);
+    var manifestPath = Path.Combine(testDirectory, "manifest.json");
+    var manifest = JsonNode.Parse(await File.ReadAllTextAsync(manifestPath))!.AsObject();
+    const string localMatch = "http://127.0.0.1/*";
+    ((JsonArray)manifest["host_permissions"]!).Add(localMatch);
+    ((JsonArray)manifest["content_scripts"]![0]!["matches"]!).Add(localMatch);
+    ((JsonArray)manifest["web_accessible_resources"]![0]!["matches"]!).Add(localMatch);
+    await File.WriteAllTextAsync(manifestPath, manifest.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
+
+    using var listener = new TcpListener(IPAddress.Loopback, 0);
+    listener.Start();
+    var port = ((IPEndPoint)listener.LocalEndpoint).Port;
+    using var serverCancellation = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+    var serverTask = ServeProbePagesAsync(listener, 3, serverCancellation.Token);
+    var pageUrl = $"http://127.0.0.1:{port}/";
+
+    var handler = new WebView2ExtensionRuntimeHandler(core.Profile, "kick-tools-probe", "KOMOO Kick Tools");
+    await handler.ApplyAsync(true, testDirectory);
+    if (!await NavigateProbePageAsync(core, pageUrl + "?phase=enabled"))
+        throw new InvalidOperationException("The local Kick Tools probe page did not load.");
+    if (!await WaitForKickToolsStyleAsync(core, expected: true))
+        throw new InvalidOperationException("KOMOO Kick Tools content script did not load its web-accessible feature modules.");
+
+    await handler.ApplyAsync(false, null);
+    if (!await NavigateProbePageAsync(core, pageUrl + "?phase=disabled"))
+        throw new InvalidOperationException("The disabled Kick Tools probe page did not load.");
+    if (await WaitForKickToolsStyleAsync(core, expected: false))
+        throw new InvalidOperationException("Disabling KOMOO Kick Tools did not stop content-script injection.");
+
+    await handler.ApplyAsync(true, testDirectory);
+    if (!await NavigateProbePageAsync(core, pageUrl + "?phase=reenabled"))
+        throw new InvalidOperationException("The re-enabled Kick Tools probe page did not load.");
+    if (!await WaitForKickToolsStyleAsync(core, expected: true))
+        throw new InvalidOperationException("Re-enabling KOMOO Kick Tools did not restore content-script injection.");
+
+    await serverTask.WaitAsync(TimeSpan.FromSeconds(15));
+    listener.Stop();
+    var installed = (await core.Profile.GetBrowserExtensionsAsync())
+        .FirstOrDefault(x => x.Name == "KOMOO Kick Tools");
+    if (installed is not null)
+        await installed.RemoveAsync();
+    Console.WriteLine("PASS: KOMOO Kick Tools content script, module resources, disable, and re-enable work in WebView2.");
+}
+
+static async Task<bool> NavigateProbePageAsync(CoreWebView2 core, string url)
+{
+    var completed = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+    EventHandler<CoreWebView2NavigationCompletedEventArgs>? handler = null;
+    handler = (_, e) =>
+    {
+        core.NavigationCompleted -= handler;
+        completed.TrySetResult(e.IsSuccess);
+    };
+    core.NavigationCompleted += handler;
+    core.Navigate(url);
+    return await completed.Task.WaitAsync(TimeSpan.FromSeconds(20));
+}
+
+static async Task<bool> WaitForKickToolsStyleAsync(CoreWebView2 core, bool expected)
+{
+    for (var attempt = 0; attempt < 40; attempt++)
+    {
+        var result = await core.ExecuteScriptAsync("document.getElementById('ukick-btn-styles') !== null");
+        var present = string.Equals(result.Trim(), "true", StringComparison.OrdinalIgnoreCase);
+        if (present == expected) return true;
+        await Task.Delay(250);
+    }
+    return false;
+}
+
+static async Task ServeProbePagesAsync(TcpListener listener, int requestCount, CancellationToken cancellationToken)
+{
+    var body = Encoding.UTF8.GetBytes(
+        "<!doctype html><html><head><link rel='icon' href='data:,'></head><body>KOMOO Kick Tools local extension probe</body></html>");
+    var header = Encoding.ASCII.GetBytes(
+        $"HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {body.Length}\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n");
+
+    for (var request = 0; request < requestCount; request++)
+    {
+        using var client = await listener.AcceptTcpClientAsync(cancellationToken);
+        using var stream = client.GetStream();
+        var buffer = new byte[4096];
+        var received = 0;
+        while (received < buffer.Length)
+        {
+            var count = await stream.ReadAsync(buffer.AsMemory(received), cancellationToken);
+            if (count == 0) break;
+            received += count;
+            if (Encoding.ASCII.GetString(buffer, 0, received).Contains("\r\n\r\n", StringComparison.Ordinal))
+                break;
+        }
+        await stream.WriteAsync(header.AsMemory(), cancellationToken);
+        await stream.WriteAsync(body.AsMemory(), cancellationToken);
+        await stream.FlushAsync(cancellationToken);
+    }
 }
