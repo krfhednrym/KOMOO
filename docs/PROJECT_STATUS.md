@@ -54,14 +54,14 @@ Issue #25 remains P0. Separate the gates; passing one does not imply the next:
 3. **Profile preservation gate:** PASS in Build #761 (also Build #750). The existing `%APPDATA%\\KOMOO\\settings.json` kept its D: data-folder setting, and the marker SHA-256 survived both immediately after MSI install and after managed app startup. Explicit D: data-folder assertion passed; observed path: `D:\\KOMOO-Data`.
 4. **Delta package gate:** PASS for the synthetic one-file test payload in Build #761: generated a 140,270-byte delta for a 68,721,617-byte full package and reconstructed the exact target package SHA-256. This is a packaging-integrity proof, not a production update-size prediction or installed-app download/apply proof.
 5. **Managed install UI gate:** PASS in Build #761 (also Build #750): Core update check enabled and one-time migration action hidden for the installed app.
-6. **Actual installed-app update/apply/restart/downgrade gate:** implementation is in CI using a compile-time-only local source. Build #834/#863 failed updater-window discovery; Build #873 located the updater via native Win32 and reached update-plan validation, but failed the expected delta-count assertion. The next run emits plan and package-cache diagnostics; actual download/apply/restart is still untested. No live update has passed yet. Corrupted-package failure recovery and a user-facing production rollback control remain separate work.
+6. **Actual installed-app update/apply/restart/downgrade gate:** implementation is in CI using a compile-time-only local source. Build #52727517243 passed MSI install/profile preservation, v1/v2/v3 package creation, and exact delta reconstruction. It correctly planned v1→v2 as a Full bootstrap, then failed before download because a WebView2 DOM button lacked UIA InvokePattern. The harness now uses TryGetCurrentPattern/LegacyIAccessible plus focused Enter fallback; Build #52730155142 is the exact-code retest. No live update/apply/restart/downgrade has passed yet. Corrupted-package failure recovery and a user-facing production rollback control remain separate work.
 7. **Production component feed gate:** BLOCKED on maintainer-controlled public-key pinning, matching Actions secret, and signed component release.
 
 The migration test is isolated to an ephemeral Windows runner. It must not publish a public release or install anything on the user's PC.
 
 ## 6. Other-model / cross-session work recovered
 - Claude's merged work: UsageLedger/HLS estimator (#10), aria2 segmented download engine (#12), Kick transport (#13–15), KickChatPanel component (#16), real-app UI automation (#18).
-- Claude's open PR #19 is a separate saved download queue, not part of main and not yet UI-wired. ChatGPT's review comment #PRR_kwDOWm1Fb88AAAABht8cPw identifies cancellation cleanup and silent persistence-failure handling to address before merge.
+- PR #19 (persistent DownloadQueue) and PR #27 (cancellation/persistence hardening) are merged and green on main. The queue remains core-only there; PR #31 adds the user-facing Download Manager UI and pinned aria2 runtime.
 - Claude's AI_COLLABORATION_LOG entry claims a branch `claude/core-features` for NetworkUsageTracker/Security/Subtitles. That branch is not present in the current GitHub branch listing, and there is no PR for it. Treat it as an unverified work claim, not delivered code, until a pushed branch/commit is found.
 - Claude's old `claude/release-0.2.0` branch is obsolete relative to the multi-tab integration; do not merge it. Reuse no code from it without review. Its ad-block host integration is not the current path.
 - The open probe PR #11 is evidence only and should not be confused with a production component implementation.
@@ -75,13 +75,13 @@ The migration test is isolated to an ephemeral Windows runner. It must not publi
 - This file is the authoritative current snapshot. Historical log/register entries remain preserved and must not be rewritten.
 
 ## 8. Priority order — avoid duplicated work
-1. Migration first gates are complete: Build #761 PASS includes MSI install, D: install and data paths, profile preservation, managed UI recognition and delta package integrity. Do not repeat these tests unless executable code changes.
-2. Validate the new CI-only live update test: local feed, exact delta asset download, ApplyUpdatesAndRestart, v2 verification, and manual downgrade/restart to v1. After that, add a corrupted-package failure/recovery test and decide whether production needs a user-facing Core rollback control.
-3. Review Claude PR #19, preserving his ownership of Downloads paths; then decide how to integrate its saved queue UI without duplicate downloader work.
-4. Continue Issue #24 feasibility: exact Brave + brave-core source tags are pinned; next validate tag-specific Windows toolchain, license/branding, runner cost/capacity, then an unmodified build spike. No full fork work before the go/no-go evidence.
-5. After the browser foundation decision, integrate the existing Kick chat panel and the Usage tracker/UI into the chosen host, avoiding duplicate implementations.
-6. Provision production component signing only when the maintainer can safely pin/store the keys; until then keep it fail-closed.
-7. Complete remaining product modules from the master prompt/addendum in priority order. Do not inflate progress by counting disconnected core classes as completed user features.
+1. Migration first gates are complete: Build #761 PASS includes MSI install, D: install/data paths, profile preservation, managed UI recognition and synthetic delta integrity. Do not repeat unless executable code changes.
+2. Finish Build #52730155142: confirm v1→v2 bootstrap package download, v2 restart, v2→v3 real delta download/apply/restart, and v3→v1 downgrade/restart. If it fails, use its exact diagnostics and fix the harness or updater; do not hand a test artifact to the user.
+3. Finish exact-head PR #31 combined Build/Real App/Download Engine validation for Kick Chat + Download Manager. Fix window lifecycle and UIA issues until both windows are proven; then merge #31 into #23's branch.
+4. Re-run PR #26 against the final #23 + #31 tree. Review and merge #23/#26 to main only after all gates pass.
+5. Resolve Issue #24 Brave foundation feasibility: source tags are pinned, but tag-specific Windows toolchain, license/branding, runner cost/capacity, and an unmodified build spike remain open. Do not call WebView2 a Brave fork; obtain explicit user approval before any WebView2 interim Release.
+6. Provision production component signing only when the maintainer can safely pin/store the public/private keys. Until then, show local installed components and allow disable/rollback, but keep new component downloads fail-closed.
+7. After the architecture decision and final acceptance, bump VERSION to 0.2.0 and publish one official Release. Complete remaining modules later without inflating progress by counting disconnected core classes as completed user features.
 
 ## 9. Progress reporting
 Do not use a single percentage until the feature weights and acceptance criteria are reconciled with the master prompt. Report separate counts/states: in main, open PR, CI passed, user verified, blocked, and not started. A feature is not complete merely because its core class compiles.
