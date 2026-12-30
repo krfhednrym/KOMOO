@@ -4,6 +4,37 @@ $packages = Join-Path $root 'packages'
 $output = Join-Path $root 'signed'
 New-Item -ItemType Directory -Path $packages -Force | Out-Null
 try {
+    $keygen = Join-Path $PSScriptRoot '..\tools\ComponentRelease\New-SigningKeyPair.ps1'
+    $keyDirectory = Join-Path $root 'generated-keys'
+    $privateKeyPath = Join-Path $keyDirectory 'component-signing-private.pem'
+    $publicKeyPath = Join-Path $keyDirectory 'component-signing-public.pem'
+    & $keygen -PrivateKeyPath $privateKeyPath -PublicKeyPath $publicKeyPath
+    $generatedPrivate = [System.Security.Cryptography.ECDsa]::Create()
+    $generatedPublic = [System.Security.Cryptography.ECDsa]::Create()
+    try {
+        $generatedPrivate.ImportFromPem([System.IO.File]::ReadAllText($privateKeyPath))
+        $generatedPublic.ImportFromPem([System.IO.File]::ReadAllText($publicKeyPath))
+        if (-not [System.Security.Cryptography.CryptographicOperations]::FixedTimeEquals(
+            $generatedPrivate.ExportSubjectPublicKeyInfo(), $generatedPublic.ExportSubjectPublicKeyInfo())) {
+            throw 'Generated private/public signing key pair does not match.'
+        }
+    }
+    finally {
+        $generatedPrivate.Dispose()
+        $generatedPublic.Dispose()
+    }
+    Write-Host 'PASS signing key generator creates a matching ECDSA key pair'
+
+    $collisionPrivate = Join-Path $keyDirectory 'case-collision.pem'
+    $collisionPublic = Join-Path $keyDirectory 'CASE-COLLISION.PEM'
+    $collisionRejected = $false
+    try { & $keygen -PrivateKeyPath $collisionPrivate -PublicKeyPath $collisionPublic }
+    catch { $collisionRejected = $_.Exception.Message -like '*must be different*' }
+    if (-not $collisionRejected -or (Test-Path $collisionPrivate) -or (Test-Path $collisionPublic)) {
+        throw 'Case-insensitive private/public key path collision was not rejected safely.'
+    }
+    Write-Host 'PASS case-insensitive signing key path collision rejected without creating files'
+
     $payload = Join-Path $root 'payload'
     New-Item -ItemType Directory -Path $payload -Force | Out-Null
     Set-Content -LiteralPath (Join-Path $payload 'shortcuts.json') -Value '{"items":[{"title":"Example","url":"https://example.com"}]}' -NoNewline
