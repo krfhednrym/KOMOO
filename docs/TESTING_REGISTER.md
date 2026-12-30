@@ -1270,3 +1270,15 @@ PR #17 initial Windows CI attempt — compile failure
 - Environment: PR #28 merge commit `a2313acb707c57e1222a6319a6129ec9c7b236fb`; run 52728464135.
 - Result: FAIL at the Kick Chat window-opening step. Earlier checks passed: home page, tab open/close, app restart, updater UI. The app stayed alive, the Kick Chat button was found and invoked, but no Kick Chat top-level window appeared within 60 seconds; only the main KOMOO window remained.
 - Follow-up: added stage-by-stage diagnostic logging to MainWindow.cs (commit `6bbca6ecf59810b16211e97c7eedfd29d069a014`) and diagnostic log-tail output to tests/app-test.ps1 (commit `f5bd25d2f981a308f98f530ef9ccae056023a4c7`). Build run 52729199285 queued. Underlying defect not yet diagnosed/fixed. PR review comment 6558674679.
+
+
+### 2026-12-30 — PR #26 exact-head managed MSI migration and updater acceptance — PASS
+- Tester: GitHub Actions Windows runner; source head `1a4b52063911225b09c0df087c2bc66497892b33`.
+- Build run: `52741823114` (job `163236667785`) — PASS. Real App run: `52741823033` (job `163236667072`) — PASS.
+- Managed-install UI acceptance: PASS. The installed MSI was discovered as a managed install; the Core updater controls were enabled and the Components feed status was visible. The earlier timeout at `tests/managed-install-ui.ps1:18` is not reproduced on this exact head.
+- Data preservation: PASS. Existing AppData settings and the `D:\\KOMOO-Data` marker were preserved after MSI install and managed-app startup.
+- Bootstrap behavior: PASS. Initial MSI install bootstrapped v1→v2 using the full package as expected when no delta base was cached.
+- Delta behavior: PASS. Installed v2→v3 update downloaded/applied a 141,141-byte delta instead of a 68,726,277-byte full package, restarted, and reached v3. Both delta reconstructions matched target full-package SHA-256 (v2 delta 141,144 bytes; v3 delta 141,141 bytes).
+- Recovery: PASS for explicit manual downgrade v3→v1 followed by restart. Corrupted/failed-package recovery remains NOT TESTED; a production user-facing rollback control remains separate work.
+- Evidence: workflow logs for Build run `52741823114`; migration result recorded `managedInstallUi=PASS`, `profilePreservation=PASS`, `deltaGenerationAndReconstruction=PASS`, `actualInstalledAppBootstrapAndSecondDeltaApplyRestart=PASS`, `manualDowngradeRecovery=PASS`, `failedUpdateRecovery=NOT TESTED`.
+- Follow-up: retain the fail-closed component signing/feed gate; integrate this validated migration path with the final PR #23 + PR #32 candidate and rerun the integrated acceptance suite. No release, merge, or user-PC install is claimed.
