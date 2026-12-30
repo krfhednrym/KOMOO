@@ -4,6 +4,19 @@ using Komoo.Core.Subtitles;
 
 var failed = 0;
 void Check(bool ok, string name) { Console.WriteLine((ok ? "PASS " : "FAIL ") + name); if (!ok) failed++; }
+void WriteAuthenticatedVault(string path, byte[] salt, byte[] key, string json)
+{
+    var header = Encoding.UTF8.GetBytes("KMVT1").Concat(salt).ToArray();
+    var nonce = System.Security.Cryptography.RandomNumberGenerator.GetBytes(12);
+    var plain = Encoding.UTF8.GetBytes(json);
+    var cipher = new byte[plain.Length];
+    var tag = new byte[16];
+    using (var aes = new System.Security.Cryptography.AesGcm(key, 16))
+        aes.Encrypt(nonce, plain, cipher, tag, header);
+    File.WriteAllBytes(path, [.. header, .. nonce, .. tag, .. cipher]);
+    System.Security.Cryptography.CryptographicOperations.ZeroMemory(plain);
+    System.Security.Cryptography.CryptographicOperations.ZeroMemory(cipher);
+}
 bool Throws<T>(Action a) where T : Exception { try { a(); return false; } catch (T) { return true; } }
 bool ThrowsSaveFailure(Action a) { try { a(); return false; } catch (Exception e) when (e is UnauthorizedAccessException or IOException) { return true; } }
 var root = Directory.CreateTempSubdirectory("komoo-features").FullName;
@@ -22,6 +35,21 @@ var raw = Encoding.Latin1.GetString(File.ReadAllBytes(vaultPath));
 Check(!raw.Contains("newer-pass") && !raw.Contains("kareem") && !raw.Contains("kick.com"), "nothing is readable in the file");
 Check(Throws<VaultLockedException>(() => PasswordVault.Unlock(vaultPath, "wrong password!!")), "wrong master password is refused");
 var opened = PasswordVault.Unlock(vaultPath, Master);
+var keyField = typeof(PasswordVault).GetField("_key", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+var saltField = typeof(PasswordVault).GetField("_salt", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+var testKey = ((byte[])keyField.GetValue(opened)!).ToArray();
+var testSalt = ((byte[])saltField.GetValue(opened)!).ToArray();
+var nullEntryPath = Path.Combine(root, "null-entry.bin");
+WriteAuthenticatedVault(nullEntryPath, testSalt, testKey, "[null]");
+Check(Throws<VaultLockedException>(() => PasswordVault.Unlock(nullEntryPath, Master)),
+    "authenticated vault with a null credential entry is rejected");
+var invalidOriginPath = Path.Combine(root, "invalid-origin.bin");
+WriteAuthenticatedVault(invalidOriginPath, testSalt, testKey,
+    "[{\\"Id\\":\\"11111111-1111-1111-1111-111111111111\\",\\"Origin\\":\\"https://kick.com.evil.net/\\",\\"Username\\":\\"u\\",\\"Password\\":\\"p\\",\\"Notes\\":\\"\\",\\"UpdatedUtc\\":\\"2026-12-30T20:00:00Z\\"}]");
+Check(Throws<VaultLockedException>(() => PasswordVault.Unlock(invalidOriginPath, Master)),
+    "authenticated vault with a non-canonical origin is rejected");
+System.Security.Cryptography.CryptographicOperations.ZeroMemory(testKey);
+System.Security.Cryptography.CryptographicOperations.ZeroMemory(testSalt);
 (opened.Entries as ICollection<Credential>)?.Let(c => { try { c.Clear(); } catch (NotSupportedException) { } });
 Check(opened.Entries.Count == 1, "callers cannot change the vault through the returned list");
 Directory.CreateDirectory(vaultPath + ".tmp"); // makes the next save fail
