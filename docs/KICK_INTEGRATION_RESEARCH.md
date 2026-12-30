@@ -91,3 +91,10 @@ Reject the full KickLib NuGet package for the lightweight MVP: its net10 depende
 
 ## Dependency correction — full KickLib rejected
 NuGet's current KickLib 1.15.0 dependency page lists PuppeteerExtraSharp and PuppeteerSharp under the net10.0 group (alongside FluentResults, JsonSubTypes, Microsoft.Extensions.Http/Polly, Newtonsoft.Json, Otp.NET, Polly, PusherClient, and WebSocketSharper). The earlier assumption that Puppeteer was absent from the net10 group was incorrect. The KickLib 1.16.1 prototype's win-x64 artifact grew from 65,663,517 bytes to 69,369,871 bytes (+3,706,354 bytes). The full package is therefore rejected for the lightweight MVP. Use PusherClient directly for the next prototype.
+
+
+## Prototype outcome — 2026-12-30
+- The direct PusherClient 2.2.1 prototype was merged via PR #13 (commit 252c1a3f248f962076cb0630d0b3a60eb7f72ddd).
+- Windows CI run 52657635135 passed. The self-contained win-x64 artifact increased by 385,689 bytes (~0.59%) versus the pre-Kick baseline.
+- This validates the dependency footprint and compilation, not a live Kick connection. Pusher TLS/reconnect behavior and the actual public channel event flow must be verified on Windows 10 before release.
+- Core API: `Komoo.Core.Kick.KickChatService` + `KickChatroomResolver`; no UI integration, no login/cookies, read-only only.
