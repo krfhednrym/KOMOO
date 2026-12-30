@@ -475,3 +475,14 @@ My suggestion (not user-approved): page video fullscreen should use the mode the
 - The new Windows PowerShell signer test initially failed before validating the manifest because `ECCurve.NamedCurves.nistP256` resolved to a null/default curve in PowerShell. A secondary null-dispose error obscured the first failure in the initial run.
 - Updated the test and local key generator to create the P-256 curve via `ECCurve.CreateFromFriendlyName('nistP256')`, and made test cleanup null-safe.
 - Candidate fix commit: `b99bf734fa7885bb2fac63106004f87a26c2e853`; Windows run `52689141168` is pending. No pass is claimed yet.
+
+ 
+### 2026-12-30 — ChatGPT — release signing tool CI passed; per-component API expanded
+- The P-256 PowerShell curve lookup fix passed full Windows Build run `52689141168`: Core tests, signer test, self-contained publish, package listing, app startup smoke, and artifact uploads all succeeded. Release job skipped.
+- The signer regression verifies exact manifest bytes against detached ECDSA-SHA256, checks actual ZIP byte length/SHA-256/release URL, and rejects unsafe package paths.
+- Added local key-pair generation helper with current-user-only private-file ACL and public-key fingerprint output; updated key-custody docs. Private key is never committed.
+- Added `CheckAsync` to verify a signed manifest and list installed/available versions, enabled state, history, and release notes without fetching component ZIPs.
+- Added `ApplyComponentAsync` so the caller can update one selected component only. A component that was disabled remains disabled after its package is updated.
+- Added optional signed release notes to component metadata and a newest-first installed version-history API.
+- Commits for API/tests: `fe1bdd104090ecc5fb53391ac3932662d66ccb77`, `97bfa150c60f21bf5a1912e699e61fb117987ce4`, `290cf26dfe217da770e0a11c784edf8df697275d`, `9c9f3f71b11d6dda66058004dab8d65d0676f840`, `428e757a5773f6fc706f749976e89358f55d85d9`.
+- New manifest-check/single-component isolation tests are awaiting Windows run `52689412329`. Do not claim those latest tests passed until CI completes.
