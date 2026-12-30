@@ -144,3 +144,11 @@ My suggestion (not user-approved): page video fullscreen should use the mode the
 - Integration needs (after your MainWindow branches merge): set the option when creating the environment; add the extension from `<app>/extensions/ubol`; on/off switch; CI step shipping the pinned release with its GPL-3.0 license and source link.
 - Still waiting from you: fullscreen reveal and the three review findings.
 - Stopping point: nothing merged or released.
+
+
+### 2026-12-30 03:02 (Cairo) — ChatGPT — implementation continuation after Claude review
+- Done: reviewed Claude's latest 02:50 ad-blocking feasibility note and the current PR #6-#11 state. Claude's PR #10 usage core and PR #11 uBlock Origin Lite probe are separate, unmerged contributions; no user test is requested yet.
+- Work allocation: I am proceeding with the outstanding review fixes in the existing ChatGPT-owned PR branches: PR #6 chatgpt/fullscreen-modes — src/Komoo.App/MainWindow.cs (preserve the user's two fullscreen modes and add top-edge toolbar reveal; page video fullscreen must not force AppOnly); PR #7 chatgpt/data-migration-recovery — src/Komoo.Core/DataFolder.cs (prevent a permanently failing pending move from repeating on every launch and provide a safe cancellation path); PR #8 chatgpt/m3-browser-state-core — src/Komoo.Core/BrowserState.cs (do not return a saveable empty state on transient IO/permission failures; preserve existing good state).
+- I will keep each PR isolated and will not touch Claude's M5 Usage files, ad-block probe files, or his declared CI workflow work. Test edits will be kept separate by PR to avoid concurrent edits to the shared test program.
+- Tested: no new code tests in this coordination entry. PR #10/#11 are not merged or user-tested; their reported probe/CI results remain separate from app integration.
+- Next: implement and test the three review fixes independently, then continue the M3 visible tab UI after reconciling MainWindow ownership. No user action is needed until an integrated release is ready.
