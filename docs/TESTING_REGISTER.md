@@ -1217,3 +1217,14 @@ PR #17 initial Windows CI attempt — compile failure
 - Result: PASS. Runtime retrieval succeeded and `tests/Komoo.Downloads.Tests` completed successfully.
 - Evidence: all workflow steps, including the download-engine test command, concluded success.
 - Follow-up: the queue/engine source did not change after this head; exact-head Build #52729297334 will compile and test the combined UI. The latest close-handler change is UI lifecycle code and still needs combined Build validation.
+
+
+### 2026-12-30 — Build #52730155142: updater plan PASS; fallback type load failed before download
+- Tester / environment: GitHub Actions Windows-latest; Build run `52730155142`, job `163197346276`; tested commit `22db9b1777c3716f140e561a9d48e970772f2a70`.
+- Scenario: rerun the three-version MSI/bootstrap/delta/downgrade acceptance after the WebView2 UIA activation fix.
+- Result:
+  - PASS: all core, usage, signing, uBOL, publish, v1/v2/v3 package, delta reconstruction, MSI D: install, profile preservation, and managed updater UI steps.
+  - PASS: updater CheckCoreUpdate and InstallCoreUpdate controls were activated using UIA InvokePattern; the observed v1→v2 plan correctly chose a full bootstrap package with `deltaCount=0`.
+  - FAIL: after invoking InstallCoreUpdate, the PowerShell fallback attempted to resolve `System.Windows.Automation.LegacyIAccessiblePattern`, which is unavailable in the runner's UIAutomation assemblies. The failure occurred before confirmation/download/apply.
+- Correction: commit `11eac5db8e121dd19bc1ce9776426b246603274a` removes the unavailable LegacyIAccessible type; the fallback now focuses the exact element and sends Enter if InvokePattern is absent.
+- Follow-up: Build #52731348938 is running the corrected exact-head test. No live package download/apply/restart has passed yet.
