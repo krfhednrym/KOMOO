@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
-using System.IO;
 using System.Linq;
 using System.Net;
 using System.Net.Sockets;
@@ -221,11 +220,17 @@ static async Task<bool> NavigateProbePageAsync(CoreWebView2 core, string url)
 
 static async Task<bool> WaitForKickToolsStyleAsync(CoreWebView2 core, bool expected)
 {
+    if (!expected)
+    {
+        await Task.Delay(2000);
+        var disabledResult = await core.ExecuteScriptAsync("document.getElementById('ukick-btn-styles') !== null");
+        return !string.Equals(disabledResult.Trim(), "true", StringComparison.OrdinalIgnoreCase);
+    }
+
     for (var attempt = 0; attempt < 40; attempt++)
     {
         var result = await core.ExecuteScriptAsync("document.getElementById('ukick-btn-styles') !== null");
-        var present = string.Equals(result.Trim(), "true", StringComparison.OrdinalIgnoreCase);
-        if (present == expected) return true;
+        if (string.Equals(result.Trim(), "true", StringComparison.OrdinalIgnoreCase)) return true;
         await Task.Delay(250);
     }
     return false;
