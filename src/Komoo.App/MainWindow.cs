@@ -98,6 +98,10 @@ public sealed class MainWindow : Window
             DockPanel.SetDock(button, Dock.Right);
             bar.Children.Add(button);
         }
+        // Keep the fullscreen exit affordance inside the WPF toolbar. A WPF overlay
+        // placed over WebView2 is occluded by WebView2's native child HWND (airspace).
+        DockPanel.SetDock(_fullscreenExit, Dock.Right);
+        bar.Children.Add(_fullscreenExit);
         var addressPanel = new DockPanel { LastChildFill = true, Margin = new Thickness(4, 0, 4, 0) };
         DockPanel.SetDock(_go, Dock.Right);
         addressPanel.Children.Add(_go);
@@ -125,13 +129,8 @@ public sealed class MainWindow : Window
         Grid.SetRow(_webHost, 1);
         root.Children.Add(_toolbar);
         root.Children.Add(_webHost);
-        _fullscreenExit.HorizontalAlignment = HorizontalAlignment.Right;
-        _fullscreenExit.VerticalAlignment = VerticalAlignment.Top;
         _fullscreenExit.ToolTip = _settings.Language == "ar" ? "الخروج من ملء الشاشة" : "Exit fullscreen";
         _fullscreenExit.Click += (_, _) => SetFullscreenMode(FullscreenMode.Normal);
-        Grid.SetRowSpan(_fullscreenExit, 2);
-        Panel.SetZIndex(_fullscreenExit, 10);
-        root.Children.Add(_fullscreenExit);
         Content = root;
 
         StateChanged += (_, _) => CaptureNormalBounds();
@@ -1169,8 +1168,6 @@ public sealed class MainWindow : Window
         if (mode == FullscreenMode.Normal)
         {
             _fullscreenExit.Visibility = Visibility.Collapsed;
-            Grid.SetRow(_fullscreenExit, 0);
-            Grid.SetRowSpan(_fullscreenExit, 2);
             _fullscreenHoverTimer.Stop();
             _toolbarRevealRequested = false;
             _toolbar!.Visibility = Visibility.Visible;
@@ -1240,8 +1237,6 @@ public sealed class MainWindow : Window
         if (mode != FullscreenMode.Normal)
         {
             _fullscreenExit.Visibility = Visibility.Visible;
-            Grid.SetRow(_fullscreenExit, 0);
-            Grid.SetRowSpan(_fullscreenExit, 2);
             _toolbarRevealRequested = false;
             _toolbar!.Visibility = Visibility.Collapsed;
             ((TranslateTransform)_toolbar.RenderTransform).Y = -Math.Max(1, _toolbar.ActualHeight);
@@ -1285,10 +1280,6 @@ public sealed class MainWindow : Window
         if (_toolbar is null || _toolbarRevealRequested) return;
         _toolbarRevealRequested = true;
         _toolbar.Visibility = Visibility.Visible;
-        // Keep the exit affordance in the content row while the toolbar is revealed,
-        // so it cannot cover the right-aligned language/data/update controls.
-        Grid.SetRow(_fullscreenExit, 1);
-        Grid.SetRowSpan(_fullscreenExit, 1);
         var transform = (TranslateTransform)_toolbar.RenderTransform;
         var from = transform.Y;
         var to = 0d;
@@ -1315,8 +1306,6 @@ public sealed class MainWindow : Window
             if (!_toolbarRevealRequested && _fullscreenMode != FullscreenMode.Normal)
             {
                 _toolbar.Visibility = Visibility.Collapsed;
-                Grid.SetRow(_fullscreenExit, 0);
-                Grid.SetRowSpan(_fullscreenExit, 2);
             }
         };
         transform.BeginAnimation(TranslateTransform.YProperty, animation);
