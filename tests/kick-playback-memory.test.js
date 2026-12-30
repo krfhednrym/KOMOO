@@ -41,6 +41,9 @@ const webviewListeners = new Map();
 const postedMessages = [];
 let timerCallback = null;
 const rewardButton = new FakeElement('Claim Reward');
+const rewardDialog = new FakeElement('Daily Rewards');
+const claimInsideDialog = new FakeElement('Claim');
+let rewardDialogVisible = false;
 const video = { isConnected: true, readyState: 1, currentTime: 0, duration: 300, volume: 1, playbackRate: 1, seekable: { length: 1, end() { return 300; } }, addEventListener() {} };
 const location = { hostname: 'kick.com', pathname: '/channel-a' };
 const window = {
@@ -62,6 +65,7 @@ const document = {
   createElement() { return new FakeElement(); },
   querySelector(selector) { return selector === 'video' && location.pathname.includes('/videos/') ? video : null; },
   querySelectorAll(selector) {
+    if (selector === '[role="dialog"]') return rewardDialogVisible ? [rewardDialog] : [];
     if (selector === 'button,[role="button"]') return [rewardButton];
     return [];
   }
@@ -117,6 +121,11 @@ webviewMessage({ data: { type: 'config', monitorEnabled: false } });
 timerCallback();
 assert.equal(rewardButton.clicked, 0);
 webviewMessage({ data: { type: 'config', monitorEnabled: true } });
+rewardDialogVisible = true;
+timerCallback();
+assert.equal(rewardButton.clicked, 0, 'an already-open reward dialog is not clicked again');
+assert.equal(claimInsideDialog.clicked, 0, 'the in-dialog Claim action is never automated');
+rewardDialogVisible = false;
 timerCallback();
 assert.equal(rewardButton.clicked, 1, 'native Claim Reward button opens once');
 timerCallback();
