@@ -4,7 +4,13 @@ KOMOO component packages are separate from Velopack application releases. The co
 
 ## Signing key handling
 
-1. Generate one P-256 ECDSA key pair on a trusted administrator workstation.
+1. Generate one P-256 ECDSA key pair on a trusted administrator workstation using `tools/ComponentRelease/New-SigningKeyPair.ps1`:
+
+   ```powershell
+   .\\tools\\ComponentRelease\\New-SigningKeyPair.ps1 -PrivateKeyPath .\\private\\komoo-component-signing.pem -PublicKeyPath .\\public\\komoo-component-public.pem
+   ```
+
+   The helper restricts the private file ACL to the current Windows account and prints the public-key SHA-256 fingerprint. Verify the ACL and keep a secure offline backup.
 2. Store the **private PEM** only as the repository Actions secret `KOMOO_COMPONENT_SIGNING_PRIVATE_KEY_PEM`. Never commit it, put it in a package, or write it to build logs/artifacts.
 3. Pin the matching **public SubjectPublicKeyInfo PEM** in the application as a reviewed constant/resource before enabling production component updates. The application must not accept a public key supplied by the downloaded manifest.
 4. Back up the private key securely offline. Rotation requires shipping the next trusted public key through a reviewed application-core update before signing with it.
