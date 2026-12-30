@@ -28,22 +28,24 @@ const localStorage = new FakeStorage();
 const sessionStorage = new FakeStorage();
 const documentListeners = new Map();
 const webviewListeners = new Map();
+const postedMessages = [];
 let timerCallback = null;
 const rewardButton = new FakeElement('Claim Reward');
+const video = { readyState: 1, currentTime: 0, duration: 300, volume: 1, playbackRate: 1, seekable: { length: 1, end() { return 300; } }, addEventListener() {} };
 const location = { hostname: 'kick.com', pathname: '/channel-a' };
 const window = {
   localStorage, sessionStorage, location,
   addEventListener() {},
   chrome: { webview: {
     addEventListener(name, callback) { webviewListeners.set(name, callback); },
-    postMessage() {}
+    postMessage(raw) { postedMessages.push(JSON.parse(raw)); }
   } }
 };
 window.top = window;
 const document = {
   visibilityState: 'visible',
   addEventListener(name, callback) { documentListeners.set(name, callback); },
-  querySelector() { return null; },
+  querySelector(selector) { return selector === 'video' && location.pathname.includes('/videos/') ? video : null; },
   querySelectorAll(selector) {
     if (selector === 'button,[role="button"]') return [rewardButton];
     return [];
@@ -98,4 +100,22 @@ timerCallback();
 assert.equal(rewardButton.clicked, 1, 'reward dialog does not repeatedly reopen');
 assert.ok(sessionStorage.getItem('__komooKickRewardOpenedDay'));
 
-console.log('PASS Kick playback memory: per-channel quality, native clear recovery, Auto, and one-shot reward dialog');
+// VOD position, volume and playback rate are restored through the WebView2 bridge.
+history.pushState({}, '', '/channel-b/videos/vod-123');
+timerCallback();
+assert.ok(postedMessages.some(message => message.type === 'ready' && message.vodId === 'vod-123'));
+webviewMessage({ data: {
+  type: 'restore', channel: 'channel-b', vodId: 'vod-123',
+  currentTime: 90, volume: 0.8, playbackRate: 1.25
+} });
+assert.equal(video.currentTime, 90);
+assert.equal(video.volume, 0.8);
+assert.equal(video.playbackRate, 1.25);
+document.visibilityState = 'hidden';
+documentListeners.get('visibilitychange')();
+const savedState = postedMessages.filter(message => message.type === 'state').at(-1);
+assert.equal(savedState.currentTime, 90);
+assert.equal(savedState.volume, 0.8);
+assert.equal(savedState.playbackRate, 1.25);
+
+console.log('PASS Kick playback memory: per-channel quality, VOD restore, local state save, Auto, and one-shot reward dialog');
