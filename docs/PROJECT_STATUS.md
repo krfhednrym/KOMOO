@@ -12,7 +12,7 @@
 ## 2. Current pull-request map
 | PR | State | What it contains | Verified state / next action |
 |---|---|---|---|
-| #26 | OPEN, Draft, stacked on #23 | Portable ZIP → managed MSI handoff; managed-install detection; isolated MSI/profile/delta CI test | Build #699 proved MSI packaging and exact delta reconstruction but failed on a harness filename assumption. Build #714 (`52717361170`) uses the corrected filename/runtime but predates the managed-mode UIA argument fix. Static review found that the managed-mode flag was not passed into the background UIA job; fixed in commit `738e552c667e6a00c74c04f389f2587d40f2d872`. Build #725 (`52718041573`) is the mode-flag retest; Build #732 (`52718289776`) and Real App #152 (`52718289866`) include the actual-process attachment fix and are running. No formal review yet. Not merged. |
+| #26 | OPEN, Draft, stacked on #23 | Portable ZIP → managed MSI handoff; managed-install detection; isolated MSI/profile/delta CI test | Build #750 (`52718831899`) and Real App #166 (`52718831753`) PASS the first migration gates: x64 MSI install to D:, profile/settings marker preserved before/after managed startup, managed UI recognizes install, and synthetic delta reconstructs exact target hash. Latest D:-data-folder assert Build #761 (`52719223569`) and focused managed UI refactor Build #774 (`52719763372`) remain pending; Real App #183 (`52719763458`) is running. Actual installed-app delta download/apply/restart/rollback is still not tested. No formal review yet. Not merged. |
 | #23 | OPEN, Draft, based on main | Integrated modular component updater + browser acceptance fixes | Build #679 + Real App #112 passed; later #26 Build #692/Real App #119 validated the stacked tree. Not merged. |
 | #19 | OPEN, Ready for review | Claude M6 persisted download queue: saved list, pause/resume, concurrency limit | Build run 52696221451, Real App run 52696221386, Download engine run 52696221478 all PASS. ChatGPT review comment #PRR_kwDOWm1Fb88AAAABht8cPw asks for defensive cancellation cleanup and observable persistence failures; core/tests only, not UI-wired or merged. |
 | #11 | OPEN | uBlock Origin Lite/WebView2 capability probe | Probe CI passed. Review findings still matter: exact upstream asset/hash, successful baseline navigation, narrow ad-block claims, GPL-3.0 notices, WebView2 runtime/Windows 10 validation. Retain as evidence; production integration is being handled by signed component path in #23, not by merging this probe blindly. |
@@ -50,10 +50,10 @@ Issue #25 remains P0. Separate the gates; passing one does not imply the next:
 1. **Portable UI gate:** PASS — portable build exposes a one-time MSI action and disables the managed Core update button (PR #26 UI automation).
 2. **MSI packaging/install gate:** PASS in Build #750. Velopack created the x64 MSI; `msiexec` installed it with exit code 0 into an explicit D: runner path; root stub, `Update.exe`, `current\\KOMOO.exe`, and `current\\sq.version` were verified. This proves the `VELOPACK_INSTALLDIR` custom-path override on hosted D:, not an interactive folder picker.
 3. **Profile preservation gate:** PASS in Build #750. The existing `%APPDATA%\\KOMOO\\settings.json` kept its D: data-folder setting, and the marker SHA-256 survived both immediately after MSI install and after managed app startup. Data folder observed: `D:\\KOMOO-Data`.
-4. **Delta package gate:** PASS for the synthetic one-file test payload in Build #714: generated a 140,270-byte delta for a 68,721,632-byte full package and reconstructed the exact target package SHA-256. This is a packaging-integrity proof, not a production update-size prediction or installed-app download/apply proof.
+4. **Delta package gate:** PASS for the synthetic one-file test payload in Build #750: generated a 140,270-byte delta for a 68,721,627-byte full package and reconstructed the exact target package SHA-256. This is a packaging-integrity proof, not a production update-size prediction or installed-app download/apply proof.
 5. **Managed install UI gate:** PASS in Build #750: Core update check enabled and one-time migration action hidden for the installed app.
 6. **Actual installed-app update/apply/restart/rollback gate:** NOT YET IMPLEMENTED/TESTED. Delta reconstruction is not the same as the installed KOMOO app downloading/applying the update. Do not claim full updater acceptance until this separate test exists.
-6. **Production component feed gate:** BLOCKED on maintainer-controlled public-key pinning, matching Actions secret, and signed component release.
+7. **Production component feed gate:** BLOCKED on maintainer-controlled public-key pinning, matching Actions secret, and signed component release.
 
 The migration test is isolated to an ephemeral Windows runner. It must not publish a public release or install anything on the user's PC.
 
@@ -73,10 +73,10 @@ The migration test is isolated to an ephemeral Windows runner. It must not publi
 - This file is the authoritative current snapshot. Historical log/register entries remain preserved and must not be rewritten.
 
 ## 8. Priority order — avoid duplicated work
-1. Run and fix the newly added PR #26 isolated MSI + profile-preservation + delta reconstruction test. Record exact commit/run and each gate separately.
-2. Design a separate safe test for actual installed-app update/download/apply/restart/rollback using a local test feed; do not confuse it with package reconstruction.
+1. Complete the exact-head retests for the D: data-folder assertion (Build #761) and focused managed UI probe (Build #774); Build #750 already proves the core MSI/profile/managed-UI/delta-package gates.
+2. Design and implement the separate safe test for actual installed-app update/download/apply/restart and recovery/rollback using a local test feed; do not confuse it with package reconstruction.
 3. Review Claude PR #19, preserving his ownership of Downloads paths; then decide how to integrate its saved queue UI without duplicate downloader work.
-4. Continue Issue #24 feasibility: pin exact Brave + brave-core pair, licenses/toolchain/runner cost, then unmodified build spike. No full fork work before the go/no-go evidence.
+4. Continue Issue #24 feasibility: exact Brave + brave-core source tags are pinned; next validate tag-specific Windows toolchain, license/branding, runner cost/capacity, then an unmodified build spike. No full fork work before the go/no-go evidence.
 5. After the browser foundation decision, integrate the existing Kick chat panel and the Usage tracker/UI into the chosen host, avoiding duplicate implementations.
 6. Provision production component signing only when the maintainer can safely pin/store the keys; until then keep it fail-closed.
 7. Complete remaining product modules from the master prompt/addendum in priority order. Do not inflate progress by counting disconnected core classes as completed user features.
