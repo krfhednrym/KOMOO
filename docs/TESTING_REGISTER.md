@@ -1209,3 +1209,11 @@ PR #17 initial Windows CI attempt — compile failure
   - Download Manager UI checks were not reached because Kick Chat is tested first.
 - Correction / follow-up: latest combined PR #31 head adds logs for toolbar request, constructor, Show(), Loaded, and Closed, and includes diagnostics in the UI-test failure message. Exact-head Build #52729297334 is queued.
 - No claim that Kick Chat or Download Manager UI passed yet.
+
+
+### 2026-12-30 — PR #31 Download Engine #52728852266 PASS (previous combined head)
+- Tester / environment: GitHub Actions Windows-latest; run `52728852266`, job `163192944402`; tested PR #31 head `4b54413f79cbee34177d7996fe5531a4be953d84`.
+- Scenario: retrieve official aria2 1.37.0 for the engine test, then run the full persistent queue + aria2 integration test program.
+- Result: PASS. Runtime retrieval succeeded and `tests/Komoo.Downloads.Tests` completed successfully.
+- Evidence: all workflow steps, including the download-engine test command, concluded success.
+- Follow-up: the queue/engine source did not change after this head; exact-head Build #52729297334 will compile and test the combined UI. The latest close-handler change is UI lifecycle code and still needs combined Build validation.
