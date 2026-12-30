@@ -19,7 +19,7 @@ public static class MemorySaverPolicy
         ArgumentNullException.ThrowIfNull(tab);
         ArgumentNullException.ThrowIfNull(activity);
 
-        if (tab.Id == activeTabId || tab.IsPinned || tab.IsProtected)
+        if (tab.Id == activeTabId || tab.IsPinned || tab.IsProtected || tab.IsSuspended)
             return false;
         if (activity.IsAudible || activity.IsPlayingMedia || activity.HasActiveDownload)
             return false;
