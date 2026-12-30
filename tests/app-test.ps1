@@ -554,7 +554,7 @@ $app.CloseMainWindow() | Out-Null
 if (-not $app.WaitForExit(20000)) { throw 'FAIL app did not close after completed download' }
 Write-Host 'PASS app closes after completed download'
 Start-Sleep 2
-$app = Start-Process $Exe -PassThru
+$app = Start-KOMOO -path $Exe -managed $ManagedInstall.IsPresent
 Wait-For { PageShown $app } 'KOMOO restarts after completed download'
 $downloadButtons = Find-ByAutomationId $app 'KOMOO.DownloadManagerButton'
 if ($downloadButtons.Count -ne 1) { throw "Expected one Download Manager toolbar button after app restart; found $($downloadButtons.Count)." }
