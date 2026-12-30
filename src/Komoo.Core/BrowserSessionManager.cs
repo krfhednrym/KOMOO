@@ -58,6 +58,27 @@ public sealed class BrowserSessionManager
         return true;
     }
 
+    public bool SetSuspended(Guid tabId, bool isSuspended)
+    {
+        var tab = State.Tabs.FirstOrDefault(item => item.Id == tabId);
+        if (tab is null) return false;
+        tab.IsSuspended = isSuspended;
+        Save();
+        return true;
+    }
+
+    /// <summary>Update the last known URL/title without treating a background snapshot as user activity.</summary>
+    public bool UpdateTabSnapshot(Guid tabId, string url, string title)
+    {
+        if (!IsAllowedTabUrl(url)) return false;
+        var tab = State.Tabs.FirstOrDefault(item => item.Id == tabId);
+        if (tab is null) return false;
+        tab.Url = url;
+        tab.Title = string.IsNullOrWhiteSpace(title) ? url : title[..Math.Min(title.Length, 500)];
+        Save();
+        return true;
+    }
+
     public bool SetProtected(Guid tabId, bool isProtected)
     {
         var tab = State.Tabs.FirstOrDefault(item => item.Id == tabId);
