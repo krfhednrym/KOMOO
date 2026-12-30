@@ -585,3 +585,10 @@ My suggestion (not user-approved): page video fullscreen should use the mode the
 - Added a UI correction so successful/failed component update status and actual downloaded bytes remain visible after the component list refresh.
 - Windows Build run `52691923850` passed all Core tests, signer tests, self-contained WPF publish, package listing, startup smoke, and artifact uploads. This run includes the initial component package source/draft and release workflow changes. The latest UI status correction at `28903482e20d0363464479fe00abca1fed30b08c` is being validated by run `52692089700`.
 - Production feed remains deliberately disabled until the maintainer adds the private signing PEM secret and pins the matching public key in the app. The CI older-install fixture has passed, but no real installed-app network test or release has been performed.
+
+ 
+### 2026-12-30 — ChatGPT — bilingual Home page and store hardening CI passed
+- Windows Build run `52691871193` passed fully with bilingual `homepage.json` consumer tests, signer tests, WPF publish, package listing, startup smoke, and artifacts.
+- Windows Build run `52691923850` passed fully after adding reparse-point rejection for component roots, version folders, active pointers, metadata, and content directories, plus bounded signature/public-key input before network access.
+- Changed component publishing architecture to be genuinely independent from Velopack: a separate `component-release` job publishes versioned component ZIPs and signed manifest/signature to a stable prerelease tag `components`; it no longer waits for or increments the app VERSION. The app now points to `releases/download/components/manifest.json` and `.sig`, so component-only releases cannot replace the latest stable Velopack release.
+- The new release workflow syntax/build is being checked by run `52692135355`. Because there is no component draft or production secret yet, the actual GitHub release creation/upload branch has not executed; the signing helper itself is covered by passing PowerShell tests.
