@@ -4,7 +4,7 @@ For exact implementation state and CI evidence, see `docs/PROJECT_STATUS.md` and
 
 | Issue / gap | Current state | Next action |
 |---|---|---|
-| Browser foundation mismatch | P0 open, Issue #24. KOMOO is WPF + WebView2, not a Brave-derived browser application. | Complete pinned Brave feasibility/build/integration spike on a suitable runner, or obtain explicit approval for a WebView2 interim release. |
+| Browser foundation strategy | Full Brave/Chromium fork deferred by user decision (2026-12-30). KOMOO remains WPF + WebView2 and will selectively reuse independently maintainable components. uBOL has a pinned release and passing WebView2 integration-candidate CI, but no production signed feed yet. | Follow docs/SELECTIVE_BROWSER_COMPONENTS.md; finish signed-feed setup and real-page validation for uBOL, then evaluate other components individually. Do not schedule a full Chromium build. |
 | Managed updater failure recovery | MSI migration, profile/D: preservation, delta apply/restart and manual downgrade/restart passed on PR #26 exact head. Corrupt/failed package recovery remains untested. | Add failure/corrupt package recovery and rerun after PR #23 + #26 + #32 integration. |
 | Production component feed | Component updater is deliberately fail-closed without production signing configuration. | Pin public key, configure matching Actions private-key secret, publish and verify a signed test feed. Never commit private keys. |
 | Live Kick validation | Kick Tools package and Windows runtime lifecycle pass; no live Kick page/account acceptance yet. | Validate actual Kick UI with user-controlled account/session; weekly/event/Drops popup handling remains open. Never auto-claim or purchase. |
