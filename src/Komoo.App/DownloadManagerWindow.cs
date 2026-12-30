@@ -181,13 +181,30 @@ public sealed class DownloadManagerWindow : Window
             var details = new StackPanel();
             details.Children.Add(new TextBlock { Text = item.FileName, FontWeight = FontWeights.SemiBold });
             var host = Uri.TryCreate(item.Url, UriKind.Absolute, out var itemUri) ? itemUri.Host : Text("invalidSavedUrl");
+            var progress = item.Progress;
+            var outcomeText = item.Outcome is null ? "" : " · " + Text(item.Outcome.Value.ToString());
+            var progressText = progress is null
+                ? $"{host} · {Text(item.State.ToString())}{outcomeText}"
+                : $"{host} · {Text(item.State.ToString())} · {progress.Percent}% · {progress.Speed} · {Text("connections")}: {progress.Connections}";
             details.Children.Add(new TextBlock
             {
-                Text = $"{host} · {Text(item.State.ToString())}"
-                    + (item.Progress is null ? "" : $" · {item.Progress.Percent}% · {item.Progress.Speed}"),
+                Text = progressText,
                 Foreground = Brushes.LightGray,
                 TextTrimming = TextTrimming.CharacterEllipsis
             });
+            if (item.State is DownloadState.Running or DownloadState.Completed)
+            {
+                var bar = new ProgressBar
+                {
+                    Minimum = 0,
+                    Maximum = 100,
+                    Value = item.State == DownloadState.Completed ? 100 : Math.Clamp(progress?.Percent ?? 0, 0, 100),
+                    Height = 7,
+                    Margin = new Thickness(0, 5, 12, 0)
+                };
+                System.Windows.Automation.AutomationProperties.SetAutomationId(bar, "KOMOO.DownloadProgress");
+                details.Children.Add(bar);
+            }
             DockPanel.SetDock(details, Dock.Left);
             layout.Children.Add(details);
             row.Child = layout;
@@ -214,12 +231,21 @@ public sealed class DownloadManagerWindow : Window
         ("ar", "resume") => "استئناف",
         ("ar", "remove") => "حذف من القائمة",
         ("ar", "count") => "عدد التنزيلات",
+        ("ar", "connections") => "اتصالات",
         ("ar", "invalidSavedUrl") => "رابط محفوظ غير صالح",
         ("ar", "Queued") => "في الانتظار",
         ("ar", "Running") => "جارٍ التنزيل",
         ("ar", "Paused") => "متوقف مؤقتًا",
         ("ar", "Completed") => "مكتمل",
+        ("ar", "Completed") => "مكتمل",
         ("ar", "Failed") => "فشل",
+        ("ar", "FileExists") => "الملف موجود بالفعل",
+        ("ar", "CannotResume") => "تعذر استئناف الملف الجزئي",
+        ("ar", "NotFound") => "الرابط غير موجود",
+        ("ar", "DiskFull") => "مساحة القرص غير كافية",
+        ("ar", "DifferentSource") => "الملف الجزئي يخص رابطًا مختلفًا",
+        ("ar", "Busy") => "الملف مستخدم في تنزيل آخر",
+        ("ar", "EngineMissing") => "محرك التنزيل غير موجود",
         ("en", "title") => "Download Manager",
         ("en", "url") => "Download URL",
         ("en", "fileName") => "File name (optional)",
@@ -236,12 +262,21 @@ public sealed class DownloadManagerWindow : Window
         ("en", "resume") => "Resume",
         ("en", "remove") => "Remove",
         ("en", "count") => "Downloads",
+        ("en", "connections") => "connections",
         ("en", "invalidSavedUrl") => "Invalid saved URL",
         ("en", "Queued") => "Queued",
         ("en", "Running") => "Downloading",
         ("en", "Paused") => "Paused",
         ("en", "Completed") => "Completed",
+        ("en", "Completed") => "Completed",
         ("en", "Failed") => "Failed",
+        ("en", "FileExists") => "File already exists",
+        ("en", "CannotResume") => "Partial file cannot be resumed",
+        ("en", "NotFound") => "URL not found",
+        ("en", "DiskFull") => "Not enough disk space",
+        ("en", "DifferentSource") => "Partial file belongs to another URL",
+        ("en", "Busy") => "File is used by another download",
+        ("en", "EngineMissing") => "Download engine is missing",
         _ => key
     };
 }

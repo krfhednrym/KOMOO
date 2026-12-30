@@ -27,9 +27,17 @@ $kickScriptPath = Join-Path $env:RUNNER_TEMP 'komoo-kick-playback-memory.js'
 Set-Content -LiteralPath $kickScriptPath -Value $kickScript -NoNewline -Encoding utf8
 & $node.Source --check $kickScriptPath
 if ($LASTEXITCODE -ne 0) { throw 'Kick playback-memory JavaScript syntax validation failed.' }
+& $node.Source (Join-Path $PSScriptRoot 'kick-playback-memory.test.js') $kickScriptPath
+if ($LASTEXITCODE -ne 0) { throw 'Kick playback-memory behavior tests failed.' }
 Write-Host 'PASS Kick playback-memory script is syntactically valid and local-only'
-if ($kickScript -notmatch 'claim reward' -or $kickScript -notmatch 'sessionStorage') {
-    throw 'Kick Monitor must detect the native Claim Reward entry point and limit auto-open to once per UTC day.'
+if ($kickScript -notmatch 'showResumeUndo' -or $kickScript -notmatch 'Undo automatic VOD resume'
+    -or $kickScript -notmatch 'video\.currentTime = previousTime') {
+    throw 'Automatic VOD resume must expose a working Undo action.'
+}
+Write-Host 'PASS Kick VOD auto-resume includes a user-visible Undo action'
+if ($kickScript -notmatch 'claim reward' -or $kickScript -notmatch "localStorage\.getItem\('__komooKickRewardOpenedDay'\)"
+    -or $kickScript -notmatch 'toISOString\(\)\.slice\(0, 10\)') {
+    throw 'Kick Monitor must detect the native Claim Reward entry point and enforce a shared, persistent once-per-UTC-day limit.'
 }
 Write-Host 'PASS Kick Monitor only opens the native reward dialog; it does not auto-claim'
 $mainWindowSource = Get-Content -LiteralPath (Join-Path $PSScriptRoot '..\src\Komoo.App\MainWindow.cs') -Raw
@@ -271,6 +279,11 @@ Wait-For {
     return $false
 } 'Download Manager window opens from toolbar'
 $downloadWindow = $script:downloadWindow
+$downloadSource = Get-Content -LiteralPath (Join-Path $PSScriptRoot '..\src\Komoo.App\DownloadManagerWindow.cs') -Raw
+if ($downloadSource -notmatch 'KOMOO\.DownloadProgress' -or $downloadSource -notmatch 'progress\.Connections') {
+    throw 'Download Manager must expose per-item progress bars and segmented connection counts.'
+}
+Write-Host 'PASS Download Manager source exposes progress bars and connection counts'
 foreach ($id in @('KOMOO.DownloadUrl', 'KOMOO.DownloadFileName', 'KOMOO.DownloadFolder', 'KOMOO.AddDownload', 'KOMOO.DownloadQueue', 'KOMOO.DownloadStatus')) {
     $elements = Find-InWindowByAutomationId $downloadWindow $id
     if ($elements.Count -lt 1) { throw "Download Manager is missing UI element '$id'." }

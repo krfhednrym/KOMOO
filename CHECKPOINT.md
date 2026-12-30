@@ -290,8 +290,21 @@ Checkpoint — 2026-12-29 (Cairo, late evening)
 - No merge, release, or user test requested. Continue with exact-head CI review and the next Kick Augmenter capability batch.
 
 
+## 2026-12-30 — Kick playback and downloader UX refinements (PR #32)
+- Added a user-visible 10-second Undo action after automatic VOD resume; it restores the exact pre-resume playhead position.
+- Changed the daily reward marker from tab-local sessionStorage to Kick-profile localStorage, enforcing one open per UTC day across tabs and browser restarts.
+- Added per-download progress bars and segmented connection counts to Download Manager rows.
+- Added static acceptance checks for VOD resume Undo, shared daily reward marker, active-tab gating, and downloader progress UI. Exact-head CI pending; no live Kick test or user-PC acceptance claimed.
+
 ## 2026-12-30 — aria2 corresponding-source packaging (PR #32)
 - Added official upstream aria2 1.37.0 source archive download to both Windows packaging workflows, with SHA-256 verification (`8e7021c6...a21f0e8`). The source archive is copied into `publish/tools/aria2-1.37.0-source.tar.gz` alongside `aria2c.exe`, COPYING and NOTICE.
 - Updated the third-party notice with the official source URL and archive hash; added a real-app test that checks source archive presence and checksum.
 - Rationale: the bundled aria2 executable is a separate GPL-2.0-or-later process. Include corresponding source rather than only a license text. Final transitive-library/source compliance review remains before public release.
 - Exact-head CI pending; no merge/release/user test.
+
+
+## 2026-12-30 — remove obsolete Kick Chat code, not just its toolbar (PR #32)
+- Deleted the unused `KickChatPanel`, Pusher chat service, chatroom resolver, chat message/parser models, live Pusher probe project/workflow, and vendored PusherClient notices.
+- Removed the `PusherClient` NuGet dependency from `Komoo.Core` and removed its resolver/parser tests. This eliminates the unused transport dependency rather than merely hiding its UI.
+- Corrected a documentation mismatch: `FEATURE_MATRIX.md` had claimed per-channel quality memory existed, but the active `KickPlaybackMemory.cs` contained no `stream_quality` implementation. It is now explicitly marked NOT implemented; the orphaned MIT attribution note was removed pending actual code integration.
+- Exact-head CI is required to confirm the dependency removal and remaining app build. No merge/release/user test.

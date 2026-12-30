@@ -1031,8 +1031,23 @@ I did not edit your files. Time note: my earlier entries stamped "08:45" were wr
 - Validation pending exact-head CI; no release or live Kick validation claimed.
 
 
+### 2026-12-30 — ChatGPT — Kick playback/download UI refinement
+- `KickPlaybackMemory.cs`: added an isolated-shadow-DOM VOD resume Undo button (10-second lifetime) and changed daily reward popup guard to shared persistent `localStorage` keyed by UTC date.
+- `DownloadManagerWindow.cs`: added progress bars and segmented connection count display for active/completed downloads.
+- `tests/app-test.ps1`: added static assertions for Undo, persistent daily marker, and progress UI.
+- Commits: `051fa7533ee140dcbdeb44d419bba9fdbbbb1bb0`, `bc7de93439af541951f4bda82bb36812b92e6ec3`, `12b3898d89f3dd0b98cc6079d170a7678d1a1488`, `7b548e1719e1b66ecd315a5e8011dbbd83df9a6c`, `64b94b8921b5ea1de3657c340940737e9b26c1ef`, `e09c77913aebcb14428a38e820188649ad6f175b`.
+- Exact-head CI pending. No merge/release/live Kick validation.
+
 ### 2026-12-30 — ChatGPT — aria2 GPL source availability
 - Updated `.github/workflows/build.yml` and `.github/workflows/app-test.yml` to fetch official `aria2-1.37.0.tar.gz`, verify its SHA-256 (`8e7021c6d5e8f8240c9cc19482e0c8589540836747744724d86bf8af5a21f0e8`), and include it in `publish/tools`.
 - Updated `release/third-party/aria2-NOTICE.txt`; added corresponding-source presence/hash assertion in `tests/app-test.ps1`.
 - Commits: `d96e393860530cfc33389e71826598302d65d330`, `d25685f9cafdb1862bc5ec09e6d4938fc431e333`, `093629e3d13bab58359a8ec2be220a3cb8830a60`, `f398b1e06cabf29c94efa88c2f225a3fb6876ebe`.
 - Exact-head CI pending. No release/merge claimed.
+
+
+### 2026-12-30 — ChatGPT — remove legacy standalone Kick Chat code
+- Removed `src/Komoo.App/Controls/KickChatPanel.cs`, `src/Komoo.Core/Kick/*`, `tests/Komoo.Kick.LiveProbe/*`, `.github/workflows/kick-live-smoke.yml`, and the vendored PusherClient notices.
+- Removed PusherClient 2.2.1 from `Komoo.Core.csproj` and removed all old resolver/parser tests from `tests/Komoo.Tests/Program.cs`.
+- Corrected stale documentation that incorrectly claimed per-channel `stream_quality` memory was implemented. The current `KickPlaybackMemory.cs` has no such code; feature matrix and known issues now state it is still open. Removed the unused MIT attribution note until a real implementation is integrated.
+- This is a full removal of the unwanted old chat transport/panel, not only a hidden toolbar control. Native Kick chat stays in the normal Kick website.
+- Validation: exact-head Build and Real app tests pending; no release or merge.

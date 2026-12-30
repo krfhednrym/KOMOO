@@ -74,13 +74,26 @@ internal sealed class KickPlaybackMemory
                 vodId = message.VodId,
                 volume = saved.Volume,
                 currentTime = saved.CurrentTime,
-                playbackRate = saved.PlaybackRate
+                playbackRate = saved.PlaybackRate,
+                qualityHeight = saved.QualityHeight
             });
             try { core.PostWebMessageAsJson(restore); }
             catch (Exception e) when (e is InvalidOperationException or System.Runtime.InteropServices.COMException)
             {
                 Diagnostic?.Invoke($"Could not restore Kick playback state: {e.Message}");
             }
+            return;
+        }
+
+        if (message.Type == "quality")
+        {
+            if (message.QualityHeight is null)
+            {
+                SaveQuality(message.Channel, null);
+                return;
+            }
+            if (message.QualityHeight is >= 144 and <= 4320)
+                SaveQuality(message.Channel, message.QualityHeight);
             return;
         }
 
@@ -104,7 +117,7 @@ internal sealed class KickPlaybackMemory
         }
     }
 
-    private (double? Volume, double? CurrentTime, double? PlaybackRate) Read(string channel, string? vodId)
+    private (double? Volume, double? CurrentTime, double? PlaybackRate, int? QualityHeight) Read(string channel, string? vodId)
     {
         lock (_gate)
         {
@@ -112,7 +125,18 @@ internal sealed class KickPlaybackMemory
             VodState? vodState = null;
             if (vodId is not null)
                 _state.Vods.TryGetValue(Key(channel, vodId), out vodState);
-            return (channelState?.Volume, vodState?.CurrentTime, vodState?.PlaybackRate);
+            return (channelState?.Volume, vodState?.CurrentTime, vodState?.PlaybackRate, channelState?.QualityHeight);
+        }
+    }
+
+    private void SaveQuality(string channel, int? qualityHeight)
+    {
+        lock (_gate)
+        {
+            if (!_state.Channels.TryGetValue(channel, out var channelState))
+                _state.Channels[channel] = channelState = new ChannelState();
+            channelState.QualityHeight = qualityHeight;
+            Persist();
         }
     }
 
@@ -179,7 +203,7 @@ internal sealed class KickPlaybackMemory
         public Dictionary<string, VodState> Vods { get; set; } = new(StringComparer.OrdinalIgnoreCase);
     }
 
-    private sealed class ChannelState { public ChannelState() { } public double? Volume { get; set; } }
+    private sealed class ChannelState { public ChannelState() { } public double? Volume { get; set; } public int? QualityHeight { get; set; } }
     private sealed class VodState { public VodState() { } public double? CurrentTime { get; set; } public double? PlaybackRate { get; set; } }
 
     private sealed class Message
@@ -192,6 +216,7 @@ internal sealed class KickPlaybackMemory
         public double? CurrentTime { get; set; }
         public double? Volume { get; set; }
         public double? PlaybackRate { get; set; }
+        public int? QualityHeight { get; set; }
     }
 
     private const string DocumentCreatedScript = """
@@ -306,9 +331,15 @@ internal sealed class KickPlaybackMemory
         );
       };
       const maybeOpenReward = () => {
-        if (!monitorEnabled || rewardAutoOpened || document.visibilityState === 'hidden' || rewardDialogOpen()) return;
+        if (!monitorEnabled || rewardAutoOpened || document.visibilityState === 'hidden') return;
         const day = new Date().toISOString().slice(0, 10);
-        try { if (sessionStorage.getItem('__komooKickRewardOpenedDay') === day) return; } catch (e) {}
+        // localStorage is shared by Kick tabs in this WebView2 profile and survives restarts.
+        try { if (localStorage.getItem('__komooKickRewardOpenedDay') === day) return; } catch (e) {}
+        if (rewardDialogOpen()) {
+          rewardAutoOpened = true;
+          try { localStorage.setItem('__komooKickRewardOpenedDay', day); } catch (e) {}
+          return;
+        }
         const button = [...document.querySelectorAll('button,[role="button"]')].find(element => {
           if (!(element instanceof HTMLElement) || element.hasAttribute('disabled')
               || element.getAttribute('aria-disabled') === 'true') return false;
@@ -320,7 +351,7 @@ internal sealed class KickPlaybackMemory
         // Never press the Claim button inside the dialog: claiming remains the user's action.
         button.click();
         rewardAutoOpened = true;
-        try { sessionStorage.setItem('__komooKickRewardOpenedDay', day); } catch (e) {}
+        try { localStorage.setItem('__komooKickRewardOpenedDay', day); } catch (e) {}
       };
 
       const send = (type) => {
@@ -338,6 +369,29 @@ internal sealed class KickPlaybackMemory
         }));
       };
 
+      const showResumeUndo = (video, previousTime, resumedTime) => {
+        document.getElementById('__komooKickResumeUndo')?.remove();
+        const host = document.createElement('div');
+        host.id = '__komooKickResumeUndo';
+        const shadow = host.attachShadow({ mode: 'closed' });
+        const button = document.createElement('button');
+        const formatTime = seconds => {
+          const value = Math.max(0, Math.floor(seconds));
+          return Math.floor(value / 60) + ':' + String(value % 60).padStart(2, '0');
+        };
+        button.textContent = 'Resumed at ' + formatTime(resumedTime) + ' · Undo';
+        button.setAttribute('aria-label', 'Undo automatic VOD resume');
+        button.style.cssText = 'all:initial;display:block;padding:10px 14px;border-radius:8px;background:#182536;color:#fff;border:1px solid #38bdf8;font:13px/1.4 system-ui,sans-serif;box-shadow:0 4px 18px #0008;cursor:pointer';
+        button.addEventListener('click', () => {
+          if (video.isConnected && Number.isFinite(previousTime)) video.currentTime = previousTime;
+          host.remove();
+        }, { once: true });
+        shadow.append(button);
+        host.style.cssText = 'all:initial;position:fixed;right:20px;bottom:84px;z-index:2147483647;direction:ltr';
+        (document.body || document.documentElement).append(host);
+        setTimeout(() => host.remove(), 10000);
+      };
+
       const applyRestore = () => {
         if (!pendingRestore) return;
         const video = document.querySelector('video');
@@ -353,8 +407,11 @@ internal sealed class KickPlaybackMemory
         if (c.vodId && typeof pendingRestore.currentTime === 'number'
             && Number.isFinite(video.duration) && video.duration > 0) {
           const target = Math.max(0, Math.min(video.duration - 1, pendingRestore.currentTime));
-          if (target > 3 && Math.abs(video.currentTime - target) > 3)
+          if (target > 3 && Math.abs(video.currentTime - target) > 3) {
+            const previousTime = video.currentTime;
             video.currentTime = target;
+            showResumeUndo(video, previousTime, target);
+          }
         }
         restored = key;
         pendingRestore = null;
