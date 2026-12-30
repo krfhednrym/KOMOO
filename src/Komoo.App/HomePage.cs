@@ -6,7 +6,7 @@ namespace Komoo.App;
 
 internal static class HomePage
 {
-    public static string Build(string language, string? componentsRoot = null, IReadOnlyList<HomeShortcut>? userShortcuts = null)
+    public static string Build(string language, string? componentsRoot = null, IReadOnlyList<HomeShortcut>? userShortcuts = null, bool useUserShortcuts = false)
     {
         var arabic = language == "ar";
         ComponentShortcut[] defaults =
@@ -20,8 +20,8 @@ internal static class HomePage
             ? defaults
             : ComponentContentStore.LoadShortcuts(componentsRoot, defaults);
         // Explicit user choices always win over defaults supplied by signed components.
-        var shortcuts = userShortcuts is { Count: > 0 }
-            ? userShortcuts.Where(item => Uri.TryCreate(item.Url, UriKind.Absolute, out var uri)
+        var shortcuts = useUserShortcuts && userShortcuts is not null
+            ? userShortcuts!.Where(item => Uri.TryCreate(item.Url, UriKind.Absolute, out var uri)
                 && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps))
                 .Take(100).Select(item => new ComponentShortcut(item.Title, item.Url)).ToArray()
             : componentDefaults;
