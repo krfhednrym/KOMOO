@@ -73,7 +73,7 @@ public sealed class BrowserTabStrip : UserControl
                 Background = Brushes.Transparent,
                 Foreground = selected ? SystemColors.HighlightTextBrush : SystemColors.ControlTextBrush,
                 ToolTip = tab.IsSuspended
-                    ? (arabic ? "علامة معلّقة؛ سيتم تحميلها عند فتحها" : "Sleeping tab; it reloads when selected")
+                    ? (arabic ? "علامة معلّقة؛ ستستأنف عند فتحها مع الحفاظ على حالة الصفحة" : "Sleeping tab; page state resumes when selected")
                     : tab.Url
             };
             select.Click += (_, _) => TabSelectionRequested?.Invoke(tab.Id);
