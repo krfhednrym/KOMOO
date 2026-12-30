@@ -2,7 +2,7 @@
 
 ## Status
 
-Claude's PR #10 adds the core UsageLedger and HLS quality estimator, but the core is not yet wired into the browser. This document defines the safe integration path for the current multi-WebView2 MainWindow. Do not claim per-site usage is live until the tracker is attached to every tab and verified against a controlled local HTTP server.
+PR #32 now wires the UsageLedger to every WebView2 tab through a bounded per-tab Network-domain tracker and adds a bilingual Network Usage Monitor window. The monitor reports session, today, 7-day, 30-day, lifetime, and top-host totals; it excludes cached/service-worker responses and stores host names only. The Core tracker has unit tests for per-tab request-ID isolation, cache exclusion, failure cleanup, and tab-close cleanup. Exact-head Windows build and real-app UI validation are pending. Controlled local HTTP transfer verification is still required before calling the measurement fully accepted.
 
 ## WebView2 telemetry surface
 
@@ -29,7 +29,7 @@ Call UsageLedger.Save on a 3–5 second debounce and on orderly app shutdown, no
 
 - WebView2 DownloadStarting/DownloadOperation byte counters need a separate adapter. Check whether CDP loadingFinished reports the download; avoid double-counting. Record only the final transferred bytes once or maintain a clearly labelled live estimate.
 - HLS playlist/variant parsing is an estimate, not actual network traffic. Keep actual bytes and HLS projected bytes in separate fields/UI labels. Do not add the estimate to the actual usage total.
-- A future HLS adapter may capture only small .m3u8 response bodies with Network.getResponseBody, parse selected variant bandwidth/duration using HlsEstimator, and stop tracking when the player changes source. Do not capture media segments or store playlist URLs.
+- The current Usage Monitor does not yet display HLS projected estimates; actual CDP transfer bytes remain separate. A future HLS adapter may capture only small .m3u8 response bodies with Network.getResponseBody, parse selected variant bandwidth/duration using HlsEstimator, and stop tracking when the player changes source. Do not capture media segments or store playlist URLs.
 
 ## UI and user expectations
 

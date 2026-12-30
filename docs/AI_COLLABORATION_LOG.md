@@ -1058,3 +1058,24 @@ I did not edit your files. Time note: my earlier entries stamped "08:45" were wr
 - Updated `tests/app-test.ps1` static acceptance guard for progress, connection count, and actionable failures.
 - Commits: `d44d1b86f68baa209370c9217e076ed1f3a744dc`, `bd43fc5abe515d2703baa35a043b1d14e6418dd2`, `0b2f0ab3aa255aef135c0879951ff36504e58a1d`, `be02e6f7f89e6271ae7726125ab136322dbda0bc`.
 - Exact-head validation pending; no release/merge.
+
+
+### 2026-12-30 — ChatGPT — reconcile latest Kick quality candidate and tests
+- Reviewed the latest PR #32 branch commits and found a first-party per-channel quality-memory implementation already present in `KickPlaybackMemory.cs` (KOMOO-namespaced WebView2-profile storage + Kick `sessionStorage.stream_quality`). Preserved that implementation rather than duplicating it in the C# JSON bridge.
+- Removed the redundant `QualityHeight` / `SaveQuality` C# bridge fields introduced during this turn; the current implementation has one source of truth in the WebView2 profile.
+- Extended `tests/kick-playback-memory.test.js` to verify switching back to a prior channel restores its own quality and that synthetic clicks cannot overwrite trusted selections.
+- Updated feature matrix/checkpoint/testing register to distinguish implementation present from CI/live validation. Weekly/event/drop popup handling remains open.
+
+
+### 2026-12-30 — ChatGPT — quality-memory attribution correction
+- Restored `docs/KICK_QUALITY_LICENSE_NOTICE.md` after confirming the active quality-memory script explicitly adapts the storage-layer technique from MIT-licensed Quality Lock for Kick. The notice includes the MIT permission text and clarifies that no upstream UI, complete source file, or player-store prototype hook is bundled.
+- Feature matrix now links the attribution notice. Exact-head CI/live Kick validation still pending.
+
+
+### 2026-12-30 — ChatGPT — Network Usage Monitor integration
+- Added `src/Komoo.Core/Usage/NetworkUsageTracker.cs` for bounded, per-tab CDP request tracking and host-only byte accounting.
+- Added `src/Komoo.App/WebView2UsageAdapter.cs` to subscribe to WebView2 Network events and marshal tracker mutations to the UI dispatcher.
+- Added `src/Komoo.App/UsageMonitorWindow.cs`; integrated button, per-tab adapter lifecycle, debounced save, and shutdown save in `MainWindow.cs`.
+- Added tests in `tests/Komoo.Usage.Tests/Program.cs` and UI acceptance in `tests/app-test.ps1`.
+- Commits: `c50b28fb85634a1cf7e966c964df80c37735aaff`, `ef294eb88fcc8c3830dcd98b670a06eb7c704ea4`, `95c6182c5e39abd5951d06e7c621fd7171649788`, `df16d98fa165e7b0c9004911226dbdcd08a91c4b`, `a4c69946318e80c559bdacb22313a9fad111647a`, `fe7a43fef5799c7eeadee7fb5a11edd02e3f532f`, `7f2f2bc5675ee571af21930bfe46085a983a65c0`, `396ac30524aeee6e28150c7c0302cf0d9cfd65c1`.
+- Exact-head validation pending; no merge/release/user test.

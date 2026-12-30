@@ -185,8 +185,9 @@ public sealed class DownloadManagerWindow : Window
             var outcomeText = item.State == DownloadState.Failed && item.Outcome is not null
                 ? " · " + Text(item.Outcome.Value.ToString()) : "";
             var progressText = progress is null
-                ? $"{host} · {Text(item.State.ToString())}{outcomeText}"
+                ? $"{host} · {Text(item.State.ToString())}"
                 : $"{host} · {Text(item.State.ToString())} · {progress.Percent}% · {progress.Speed} · {Text("connections")}: {progress.Connections}";
+            progressText += outcomeText;
             details.Children.Add(new TextBlock
             {
                 Text = progressText,

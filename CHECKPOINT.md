@@ -306,7 +306,7 @@ Checkpoint — 2026-12-29 (Cairo, late evening)
 ## 2026-12-30 — remove obsolete Kick Chat code, not just its toolbar (PR #32)
 - Deleted the unused `KickChatPanel`, Pusher chat service, chatroom resolver, chat message/parser models, live Pusher probe project/workflow, and vendored PusherClient notices.
 - Removed the `PusherClient` NuGet dependency from `Komoo.Core` and removed its resolver/parser tests. This eliminates the unused transport dependency rather than merely hiding its UI.
-- Corrected a documentation mismatch: `FEATURE_MATRIX.md` had claimed per-channel quality memory existed, but the active `KickPlaybackMemory.cs` contained no `stream_quality` implementation. It is now explicitly marked NOT implemented; the orphaned MIT attribution note was removed pending actual code integration.
+- Reconciled per-channel quality memory after reviewing the latest branch commits: a first-party candidate now stores trusted per-channel menu selections under a KOMOO-namespaced WebView2-profile key and uses Kick's `sessionStorage.stream_quality` contract. Added Node behavior tests for channel isolation, switching back, Auto, and synthetic-click rejection. It does not use Kick cookies, private APIs, or a player-store prototype hook. Live Kick validation remains outstanding. Restored a concise MIT attribution notice (`docs/KICK_QUALITY_LICENSE_NOTICE.md`) for the adapted storage-layer technique; KOMOO does not include the reference extension's UI or broader player-store hook.
 - Exact-head CI is required to confirm the dependency removal and remaining app build. No merge/release/user test.
 
 
@@ -314,3 +314,10 @@ Checkpoint — 2026-12-29 (Cairo, late evening)
 - Download Manager rows now show actionable reasons for failed aria2 transfers (existing file, wrong partial source, disk full, cannot resume, missing engine, etc.) instead of a generic Failed label.
 - The real-app static acceptance guard now requires the progress bar, segmented connection count, and key failure reasons.
 - Exact-head Build / Real App / Download engine validation is pending; no user test requested.
+
+
+## 2026-12-30 — Network Usage Monitor integration (PR #32)
+- Added `NetworkUsageTracker` in Core: per-tab CDP request IDs, host-only storage, cache/service-worker exclusion, bounded pending-request map, failed-request cleanup, and per-tab cleanup.
+- Added `WebView2UsageAdapter` attaching Network.requestWillBeSent / responseReceived / requestServedFromCache / loadingFinished / loadingFailed before navigation; it records `encodedDataLength` and debounces persistence to the existing data folder.
+- Added bilingual Usage Monitor UI with session/today/7-day/30-day/lifetime totals, top hosts, and user-confirmed clear-history action.
+- Added Core tests and real-app UI automation. Exact-head Windows Build, Usage tests, and Real App checks pending; controlled local HTTP byte-count acceptance still remains.
