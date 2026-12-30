@@ -18,6 +18,8 @@ public static class ComponentRuntimeRegistry
 {
     private static readonly ConcurrentDictionary<string, IComponentRuntimeHandler> Handlers =
         new(StringComparer.Ordinal);
+    private static readonly ConcurrentDictionary<string, SemaphoreSlim> Gates =
+        new(StringComparer.Ordinal);
 
     public static void Register(IComponentRuntimeHandler handler)
     {
@@ -51,9 +53,18 @@ public static class ComponentRuntimeRegistry
         if (!enabled && activeContentDirectory is not null)
             throw new ArgumentException("Disabled runtime components cannot have an active content directory.", nameof(activeContentDirectory));
 
-        if (!Handlers.TryGetValue(componentId, out var handler))
-            return false;
-        await handler.ApplyAsync(enabled, activeContentDirectory, cancellationToken).ConfigureAwait(false);
-        return true;
+        var gate = Gates.GetOrAdd(componentId, static _ => new SemaphoreSlim(1, 1));
+        await gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            if (!Handlers.TryGetValue(componentId, out var handler))
+                return false;
+            await handler.ApplyAsync(enabled, activeContentDirectory, cancellationToken).ConfigureAwait(false);
+            return true;
+        }
+        finally
+        {
+            gate.Release();
+        }
     }
 }
