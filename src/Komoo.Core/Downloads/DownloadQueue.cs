@@ -40,6 +40,7 @@ public sealed class DownloadQueue
     /// <summary>Last persistence warning/error. Cleared after a successful save.</summary>
     public string? PersistenceError { get; private set; }
     private readonly int _ownerThreadId = Environment.CurrentManagedThreadId;
+    private readonly SynchronizationContext? _ownerContext = SynchronizationContext.Current;
 
     public DownloadQueue(string path,
         Func<DownloadRequest, IProgress<DownloadProgress>, CancellationToken, Task<DownloadOutcome>> run,
@@ -59,7 +60,7 @@ public sealed class DownloadQueue
                 item.State = DownloadState.Paused;
         }
         catch (Exception e) when (e is FileNotFoundException or DirectoryNotFoundException) { }
-        catch (JsonException e)
+        catch (JsonException)
         {
             var backup = path + "." + DateTime.UtcNow.Ticks + ".broken";
             try
@@ -137,8 +138,12 @@ public sealed class DownloadQueue
 
     [Conditional("DEBUG")]
     private void AssertOwnerThread()
-        => Debug.Assert(Environment.CurrentManagedThreadId == _ownerThreadId,
+    {
+        if (_ownerContext is null) return; // Headless tests/hosts have no UI context to enforce.
+        Debug.Assert(Environment.CurrentManagedThreadId == _ownerThreadId
+            && ReferenceEquals(SynchronizationContext.Current, _ownerContext),
             "DownloadQueue public members must be called from the owning UI thread.");
+    }
 
     private DownloadItem? Find(Guid id) => _items.FirstOrDefault(i => i.Id == id);
 
