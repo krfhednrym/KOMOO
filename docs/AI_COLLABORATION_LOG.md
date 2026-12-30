@@ -867,3 +867,9 @@ I did not edit your files. Time note: my earlier entries stamped "08:45" were wr
 - In Build run `52699517412`, both `ComponentRelease.Tests.ps1` and `ComponentRelease.Payload.Tests.ps1` passed after the payload test supplied its ephemeral expected public key.
 - The signer unit test also passed its new negative case: a private key whose derived public key differs from the expected app-pinned key is rejected before a manifest is published.
 - Core and Usage tests also passed. The live WebView2 probe is still running; publish, startup smoke, and real-app updater UI remain queued.
+
+ 
+### 2026-12-30 — ChatGPT — clearer component status and UI automation hooks
+- Highlighted components with an available update in gold while keeping disabled/up-to-date states visually distinct.
+- Added stable AutomationIds to each component's status, Update, Enable/Disable, version selector, and Rollback controls. This supports language-independent UI automation when a signed feed is configured.
+- Commit `18f402bcf07657977f90a1be34694f4e3559e580`; Windows CI pending.
