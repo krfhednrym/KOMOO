@@ -793,13 +793,13 @@ try
         && ComponentUpdateManager.GetComponentState(P("component-store"), "shortcuts").ActiveVersion == priorVersion,
         "component update restores the previous active pointer when its runtime handler rejects activation");
 
-    runtimeHandler.FailWhenEnabled = false;
+    transactionHandler.FailWhenEnabled = false;
     await ComponentUpdateManager.SetComponentEnabledAsync(P("component-store"), "shortcuts", false);
     var disabledCall = transactionHandler.LastEnabled == false && transactionHandler.LastDirectory is null;
     await ComponentUpdateManager.SetComponentEnabledAsync(P("component-store"), "shortcuts", true);
-    Check(disabledCall && runtimeHandler.LastEnabled == true
-        && runtimeHandler.LastContentDirectory is not null
-        && Directory.Exists(runtimeHandler.LastContentDirectory),
+    Check(disabledCall && transactionHandler.LastEnabled == true
+        && transactionHandler.LastDirectory is not null
+        && Directory.Exists(transactionHandler.LastDirectory),
         "component disable/re-enable invokes the live runtime handler with safe active content state");
 }
 finally
