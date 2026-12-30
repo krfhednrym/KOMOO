@@ -4,6 +4,7 @@ param(
     [Parameter(Mandatory)][string]$RollbackFeedDirectory,
     [string]$FromVersion = '0.1.1',
     [string]$ToVersion = '0.1.2',
+    [string]$FinalVersion = '0.1.3',
     [string]$MarkerFile = 'komoo-delta-probe.txt'
 )
 $ErrorActionPreference = 'Stop'
@@ -118,7 +119,7 @@ function Confirm-Update($processId) {
     } 'the update confirmation dialog' 90
     $script:confirmYes.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
 }
-function Apply-FeedUpdate([string]$source, [bool]$allowDowngrade, [string]$targetVersion, [string]$expectedMarker) {
+function Apply-FeedUpdate([string]$source, [bool]$allowDowngrade, [string]$targetVersion, [string]$expectedMarker, [bool]$requireDelta = $false) {
     $env:KOMOO_TEST_UPDATE_SOURCE = $source
     $env:KOMOO_TEST_ALLOW_DOWNGRADE = if ($allowDowngrade) { 'true' } else { 'false' }
 
@@ -157,7 +158,9 @@ function Apply-FeedUpdate([string]$source, [bool]$allowDowngrade, [string]$targe
             if ($planLine[0] -notmatch 'downgrade=True' -or $planLine[0] -notmatch 'deltaCount=0') {
                 throw "Rollback feed did not produce a full-package downgrade plan. Observed: $($planLine[0])"
             }
-        } elseif ($planLine[0] -notmatch 'downgrade=False' -or $planLine[0] -notmatch 'deltaCount=1') {
+        } elseif ($planLine[0] -notmatch 'downgrade=False') {
+            throw "Expected a forward update plan, got: $($planLine[0])"
+        } elseif ($requireDelta -and $planLine[0] -notmatch 'deltaCount=1') {
             Write-Host 'Update diagnostic trace:'
             $log -split '\r?\n' | Where-Object { $_ -match 'TEST ONLY|TEST SOURCE DOWNLOAD|Check started|Update plan' } | ForEach-Object { Write-Host $_ }
             Write-Host 'Installed package-cache inventory:'
@@ -171,7 +174,7 @@ function Apply-FeedUpdate([string]$source, [bool]$allowDowngrade, [string]$targe
             $feedManifest = if (Test-Path -LiteralPath (Join-Path $source 'releases.win.json')) {
                 Get-Content -LiteralPath (Join-Path $source 'releases.win.json') -Raw
             } else { 'releases.win.json is missing' }
-            throw "The v1-to-v2 update did not select exactly one delta. Plan=[$($planLine[0])]; FeedFiles=[$feedFiles]; FeedManifest=[$feedManifest]"
+            throw "The post-bootstrap v2-to-v3 update did not select exactly one delta. Plan=[$($planLine[0])]; FeedFiles=[$feedFiles]; FeedManifest=[$feedManifest]"
         }
 
         $oldProcessId = $app.Id
@@ -195,14 +198,21 @@ function Apply-FeedUpdate([string]$source, [bool]$allowDowngrade, [string]$targe
                 throw "Expected marker '$expectedMarker' after update, got '$markerText'."
             }
             $log = Get-Content -LiteralPath $diagnosticsPath -Raw
-            if (-not $allowDowngrade) {
+            if (-not $allowDowngrade -and $requireDelta) {
                 if ($log -notmatch "TEST SOURCE DOWNLOAD: .*-$targetVersion-delta\.nupkg") {
-                    throw 'The installed app did not request the expected delta asset.'
+                    throw 'The installed app did not request the required post-bootstrap delta asset.'
                 }
                 if ($log -match "TEST SOURCE DOWNLOAD: .*-$targetVersion-full\.nupkg") {
-                    throw 'The installed app fell back to the full package instead of applying the available delta.'
+                    throw 'The installed app fell back to the full package instead of applying the available post-bootstrap delta.'
                 }
-                Write-Host "PASS installed app downloaded the delta, applied it, restarted, and reached $targetVersion."
+                Write-Host "PASS installed app downloaded the post-bootstrap delta, applied it, restarted, and reached $targetVersion."
+            } elseif (-not $allowDowngrade) {
+                $deltaRequested = $log -match "TEST SOURCE DOWNLOAD: .*-$targetVersion-delta\.nupkg"
+                $fullRequested = $log -match "TEST SOURCE DOWNLOAD: .*-$targetVersion-full\.nupkg"
+                if ($deltaRequested -eq $fullRequested) {
+                    throw "The initial MSI bootstrap must request exactly one package asset (delta or full); delta=$deltaRequested full=$fullRequested."
+                }
+                Write-Host "PASS initial MSI bootstrap updated to $targetVersion using $(if ($deltaRequested) { 'delta' } else { 'full package' })."
             } else {
                 if ($log -notmatch "TEST SOURCE DOWNLOAD: .*-$targetVersion-full\.nupkg") {
                     throw 'The rollback/downgrade path did not download the expected full package.'
@@ -225,5 +235,6 @@ if (-not (Test-Path -LiteralPath $RollbackFeedDirectory -PathType Container)) { 
 
 Remove-Item -LiteralPath $diagnosticsPath -Force -ErrorAction SilentlyContinue
 Apply-FeedUpdate $FeedDirectory $false $ToVersion 'v2'
+Apply-FeedUpdate $FeedDirectory $false $FinalVersion 'v3' $true
 Apply-FeedUpdate $RollbackFeedDirectory $true $FromVersion 'v1'
-Write-Host 'PASS live installed-app update/apply/restart and manual downgrade recovery test.'
+Write-Host 'PASS live installed-app MSI bootstrap, subsequent delta apply/restart, and manual downgrade recovery test.'
