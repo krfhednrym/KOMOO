@@ -230,4 +230,46 @@ Wait-For {
 } 'Kick chat window closes cleanly'
 
 
+# Verify the bundled aria2 runtime and persistent Download Manager UI.
+$aria2 = Join-Path (Split-Path -Parent $Exe) 'tools\aria2c.exe'
+if (-not (Test-Path -LiteralPath $aria2 -PathType Leaf)) { throw "Bundled aria2 runtime missing: $aria2" }
+$aria2Version = & $aria2 --version 2>&1 | Select-Object -First 1
+if ($LASTEXITCODE -ne 0 -or $aria2Version -notmatch 'aria2 version 1\.37\.0') {
+    throw "Bundled aria2 runtime version check failed: $aria2Version"
+}
+Write-Host 'PASS bundled aria2 1.37.0 runtime starts'
+$downloadButtons = Find-ByAutomationId $app 'KOMOO.DownloadManagerButton'
+if ($downloadButtons.Count -ne 1 -or -not $downloadButtons[0].Current.IsEnabled) {
+    throw "Expected one enabled Download Manager toolbar button; found $($downloadButtons.Count)."
+}
+Click $downloadButtons[0]
+$downloadWindow = $null
+Wait-For {
+    $windows = @(TopWindowsForProcess $app.Id | Where-Object {
+        $_.Current.Name -in @('Download Manager', 'مدير التنزيلات')
+    })
+    if ($windows.Count -eq 1) { $script:downloadWindow = $windows[0]; return $true }
+    return $false
+} 'Download Manager window opens from toolbar'
+$downloadWindow = $script:downloadWindow
+foreach ($id in @('KOMOO.DownloadUrl', 'KOMOO.DownloadFileName', 'KOMOO.DownloadFolder', 'KOMOO.AddDownload', 'KOMOO.DownloadQueue', 'KOMOO.DownloadStatus')) {
+    $elements = Find-InWindowByAutomationId $downloadWindow $id
+    if ($elements.Count -lt 1) { throw "Download Manager is missing UI element '$id'." }
+    Write-Host "PASS Download Manager contains $id"
+}
+$urlInput = (Find-InWindowByAutomationId $downloadWindow 'KOMOO.DownloadUrl')[0]
+$urlInput.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue('ftp://example.com/file.bin')
+Click (Find-InWindowByAutomationId $downloadWindow 'KOMOO.AddDownload')[0]
+Wait-For {
+    $status = Find-InWindowByAutomationId $downloadWindow 'KOMOO.DownloadStatus'
+    $status.Count -eq 1 -and $status[0].Current.Name -match 'HTTP|HTTPS'
+} 'Download Manager rejects unsupported protocols without starting a transfer'
+$downloadWindow.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).Close()
+Wait-For {
+    @(TopWindowsForProcess $app.Id | Where-Object {
+        $_.Current.Name -in @('Download Manager', 'مدير التنزيلات')
+    }).Count -eq 0
+} 'Download Manager closes cleanly'
+
+
 Stop-Process $app
