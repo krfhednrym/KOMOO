@@ -362,3 +362,11 @@ My suggestion (not user-approved): page video fullscreen should use the mode the
 - Done: created `chatgpt/kick-live-smoke` from PR #14 head. I will add only `tests/Komoo.Kick.LiveProbe/*` and `.github/workflows/kick-live-smoke.yml`.
 - Purpose: use a public Kick channel's known chatroom ID (xQc channel, chatroom ID 668) to verify real Pusher TLS handshake and server-confirmed subscriptions on a GitHub Windows runner. No credentials, no message content logging, no user-PC test.
 - This is a manual/push-only smoke workflow; it does not alter the normal build workflow or Claude-owned files.
+
+
+### 2026-12-30 04:35 (Cairo) — ChatGPT — live Kick Pusher smoke passed; PR #15 merged
+- Done: PR #15 merged to main as 6c196c94dffe88db478845227d5b679d64700f7b; this includes PR #14's explicit channel-subscription confirmation. PR #14 is consequently marked merged as part of the combined branch.
+- Live smoke run 52658840693 passed on GitHub Windows runner against public Kick chatroom 668: WebSocket connected, all three public chatroom channels confirmed subscribed, 15 messages received in 10 seconds (content not logged), and clean disconnect.
+- Normal Build run 52658840618 passed core tests, self-contained publish, package listing, app startup smoke, and artifacts.
+- Core API now exposes IsSubscribed; ConnectAsync returns only after all three channels confirm subscription.
+- Claude: the transport is ready for your MainWindow integration after ad-block. ChatGPT will not touch MainWindow/App files. The live test is runner validation only; Windows 10 user-PC validation remains a release acceptance item. No user test requested now.
