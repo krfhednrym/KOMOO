@@ -33,6 +33,14 @@ function TopWindowByAutomationId($id) {
     $c = New-Object System.Windows.Automation.PropertyCondition $AE::AutomationIdProperty, $id
     @($AE::RootElement.FindAll([System.Windows.Automation.TreeScope]::Children, $c))
 }
+function TopWindowsForProcess($processId) {
+    $all = $AE::RootElement.FindAll(
+        [System.Windows.Automation.TreeScope]::Children,
+        [System.Windows.Automation.Condition]::TrueCondition)
+    @($all | Where-Object {
+        try { $_.Current.ProcessId -eq $processId } catch { $false }
+    })
+}
 function Find-InWindowByAutomationId($window, $id) {
     $c = New-Object System.Windows.Automation.PropertyCondition $AE::AutomationIdProperty, $id
     @($window.FindAll([System.Windows.Automation.TreeScope]::Descendants, $c))
@@ -94,10 +102,15 @@ $updateClickJob = Start-Job -ArgumentList $app.Id -ScriptBlock {
 }
 $modalOpened = $false
 for ($attempt = 0; $attempt -lt 60; $attempt++) {
-    $automationIdWindows = TopWindowByAutomationId 'KOMOO.UpdateWindow'
-    $englishWindows = TopWindow 'KOMOO Updates'
-    $arabicWindows = TopWindow 'تحديثات KOMOO'
-    if ($automationIdWindows.Count -eq 1 -or $englishWindows.Count -eq 1 -or $arabicWindows.Count -eq 1) {
+    # Enumerate all top-level windows owned by this process. WPF owned modal
+    # windows are not consistently returned by exact-name RootElement searches
+    # on hosted Windows runners, even when ShowDialog has created the HWND.
+    $processWindows = TopWindowsForProcess $app.Id
+    $matchingWindows = @($processWindows | Where-Object {
+        $_.Current.AutomationId -eq 'KOMOO.UpdateWindow' -or
+        $_.Current.Name -in @('KOMOO Updates', 'تحديثات KOMOO')
+    })
+    if ($matchingWindows.Count -ge 1) {
         $modalOpened = $true
         break
     }
@@ -108,18 +121,18 @@ for ($attempt = 0; $attempt -lt 60; $attempt++) {
 }
 if (-not $modalOpened) {
     if ($updateClickJob.State -eq 'Failed') { Receive-Job $updateClickJob -ErrorAction Stop }
-    throw 'FAIL Update button opens the update manager'
+    $processWindows = TopWindowsForProcess $app.Id
+    $windowDetails = @($processWindows | ForEach-Object {
+        "Name='$($_.Current.Name)' AutomationId='$($_.Current.AutomationId)' Class='$($_.Current.ClassName)'"
+    }) -join '; '
+    $mainProcess = Get-Process -Id $app.Id
+    throw "FAIL Update button opens the update manager. JobState=$($updateClickJob.State); MainWindowTitle='$($mainProcess.MainWindowTitle)'; ProcessWindows=[$windowDetails]"
 }
-$automationIdWindows = TopWindowByAutomationId 'KOMOO.UpdateWindow'
-$englishWindows = TopWindow 'KOMOO Updates'
-$arabicWindows = TopWindow 'تحديثات KOMOO'
-if ($automationIdWindows.Count -eq 1) {
-    $updateDialog = $automationIdWindows[0]
-} elseif ($englishWindows.Count -eq 1) {
-    $updateDialog = $englishWindows[0]
-} else {
-    $updateDialog = $arabicWindows[0]
-}
+$processWindows = TopWindowsForProcess $app.Id
+$updateDialog = @($processWindows | Where-Object {
+    $_.Current.AutomationId -eq 'KOMOO.UpdateWindow' -or
+    $_.Current.Name -in @('KOMOO Updates', 'تحديثات KOMOO')
+})[0]
 Wait-For { (Find-InWindowByAutomationId $updateDialog 'KOMOO.CoreUpdateHeader').Count -ge 1 } 'Core update section is visible'
 Wait-For { (Find-InWindowByAutomationId $updateDialog 'KOMOO.CoreInstalledVersion').Count -ge 1 } 'Installed Core version is visible'
 Wait-For { (Find-InWindowByAutomationId $updateDialog 'KOMOO.ComponentUpdateHeader').Count -ge 1 } 'Components section is visible'
