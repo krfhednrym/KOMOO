@@ -482,3 +482,11 @@ This file is the project's durable source of truth for test evidence and feedbac
 - Scenario: Core tests and PowerShell signer test.
 - Result: Core tests PASS; signer test failed to parse because an obsolete duplicated fragment remained after the valid final `Write-Host` statement. The earlier path-expression grouping fix was valid; the failure was trailing duplicate text appended after the script body.
 - Follow-up / status: truncated the signer script to its complete valid 118-line body and rechecked that the file ends at the single final status line (119 lines including terminal newline). Fix commit `e5885474962318252229fb4c36092bfc25f71b8f`; run 52693130578 pending.
+
+ 
+### 2026-12-30 — Transactional live component runtime lifecycle — PENDING CI
+- Tester / reviewer: Windows GitHub Actions Build.
+- Environment / conditions: latest runtime registry/Core/UI/test head `462c2ad46e8b45a1e66f777e8a1e710732477a05`; run 52693446584.
+- Scenarios: runtime handler enable/disable; failed runtime activation restores previous component active pointer; async disable/re-enable invokes runtime handler with active directory; per-component runtime calls serialized; signer and payload builder scripts; full WPF publish/startup smoke.
+- Result: PENDING. Earlier run 52693130578 failed due duplicate test variable names and mismatched runtime handler fixture names from parallel edits; these were reconciled before the latest run.
+- Follow-up / status: await full Windows Build. Do not claim live runtime disable for uBOL until Claude's WebView2 adapter registers `IComponentRuntimeHandler` and its own profile-level tests pass.
