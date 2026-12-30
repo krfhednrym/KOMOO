@@ -912,3 +912,9 @@ PR #17 initial Windows CI attempt — compile failure
 - Change: Kick reward-dialog monitoring is now enabled only in the selected browser tab; toolbar preference changes are propagated to every open WebView.
 - Added static test in `tests/app-test.ps1` to reject an implementation that leaves reward monitoring enabled in background tabs.
 - Status: awaiting exact-head Windows Build and Real app test. Not live-tested against Kick; no user-PC acceptance claimed.
+
+
+## 2026-12-30 — aria2 source archive packaging test (PR #32)
+- Build and Real app workflows now fetch official aria2 1.37.0 source tarball and verify SHA-256 `8e7021c6d5e8f8240c9cc19482e0c8589540836747744724d86bf8af5a21f0e8`.
+- Real app test asserts the source archive exists beside the packaged aria2 executable and independently verifies its checksum.
+- Status: pending exact-head Windows CI; source/license obligations for any statically bundled third-party libraries still require release review.
