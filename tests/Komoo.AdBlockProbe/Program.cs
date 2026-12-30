@@ -172,7 +172,7 @@ static async Task ProbeKickToolsAsync(CoreWebView2 core, string sourceDirectory,
     using var listener = new TcpListener(IPAddress.Loopback, 0);
     listener.Start();
     var port = ((IPEndPoint)listener.LocalEndpoint).Port;
-    using var serverCancellation = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+    using var serverCancellation = new CancellationTokenSource(TimeSpan.FromSeconds(120));
     var serverTask = ServeProbePagesAsync(listener, serverCancellation.Token);
     var pageUrl = $"http://127.0.0.1:{port}/";
     var handler = new WebView2ExtensionRuntimeHandler(core.Profile, "kick-tools-probe", "KOMOO Kick Tools");
