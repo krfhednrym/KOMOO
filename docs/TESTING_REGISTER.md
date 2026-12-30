@@ -1021,3 +1021,11 @@ PR #17 initial Windows CI attempt — compile failure
 - Result: added; CI pending.
 - Evidence / source: commits `a9daabef40cf958eb6040afe2a32f60f80ec8df0` and `846193db84b857794bc392378b1e6f7fd49e1b2c`. Build #761 (`52719223569`) and Real App #175 (`52719223589`) queued.
 - Follow-up / status: exact-head test must prove both app install root and existing profile data root are on D: on the hosted runner; user-PC D: acceptance remains separate.
+
+
+### 2026-12-30 — Replace managed-mode assertions in general app-test with focused UI probe
+- Tester / reviewer: test architecture cleanup after multiple Start-Job/launcher process issues.
+- Scenario: keep `tests/app-test.ps1` as the proven portable navigation/UI suite; move managed-mode detection into `tests/managed-install-ui.ps1`, which launches the Velopack root stub, resolves the actual `current\\KOMOO.exe` WPF process, opens the updater window, verifies Core update is enabled and the migration action is hidden, then closes the app.
+- Result: implemented; exact-head CI pending.
+- Evidence / source: commits `80beb27f291b72eac42ef42bed010c2926cb50c5` (restore the stable portable app-test), `87af85772f54b9a44db7f8d6a68bc74723bae611` (new focused managed UI probe), and `6d8a554311dd8cdc77e695b99ec045226f33302a` (migration script calls the new probe).
+- Follow-up / status: older Start-Job mode serialization failures remain recorded as historical test-harness findings; current source no longer relies on that managed-mode Start-Job path. Verify the focused probe on the exact new branch head.
