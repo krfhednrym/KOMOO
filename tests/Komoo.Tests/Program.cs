@@ -469,6 +469,9 @@ Check(installedComponentState.ActiveVersion == "1.1.0" && installedComponentStat
 
 // After rolling back, a previously installed, content-hash-verified version can be
 // reactivated without downloading its ZIP again.
+var beforeReuseState = ComponentUpdateManager.GetComponentState(P("component-store"), "shortcuts");
+Console.WriteLine($"BEFORE REUSE active={beforeReuseState.ActiveVersion} versions={string.Join(",", beforeReuseState.InstalledVersions)}");
+Check(beforeReuseState.ActiveVersion == "1.0.0", "rollback target is active before retained-version reuse");
 var reuseHandler = new QueueHttpMessageHandler(
     new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new ByteArrayContent(newerComponentManifest) },
     new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new ByteArrayContent(componentPackageBytes) });
