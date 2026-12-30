@@ -32,7 +32,7 @@ public sealed class MainWindow : Window
     private Guid _activeTabId;
     private readonly TextBox _address = new() { FlowDirection = FlowDirection.LeftToRight };
     private readonly Button _back = new() { Content = "◀" }, _forward = new() { Content = "▶" },
-        _reload = new() { Content = "⟳" }, _home = new(), _go = new() { Content = "➜" }, _bookmarks = new() { Content = "★" }, _history = new() { Content = "◷" },
+        _reload = new() { Content = "⟳" }, _home = new(), _go = new() { Content = "➜" }, _bookmarks = new() { Content = "★" }, _history = new() { Content = "◷" }, _shortcuts = new() { Content = "＋★" },
         _fullscreenTaskbar = new() { Content = "▣" }, _fullscreenImmersive = new() { Content = "⛶" },
         _update = new(), _data = new(), _language = new(), _cancelMove = new(), _memorySaver = new();
     private readonly string _dataFolder;
@@ -65,7 +65,7 @@ public sealed class MainWindow : Window
         Background = (Brush)Application.Current.FindResource("Back");
 
         var bar = new DockPanel { Margin = new Thickness(6) };
-        foreach (var button in new[] { _back, _forward, _reload, _home, _go, _bookmarks, _history, _memorySaver, _fullscreenTaskbar, _fullscreenImmersive })
+        foreach (var button in new[] { _back, _forward, _reload, _home, _go, _bookmarks, _history, _shortcuts, _memorySaver, _fullscreenTaskbar, _fullscreenImmersive })
         {
             DockPanel.SetDock(button, Dock.Left);
             bar.Children.Add(button);
@@ -96,7 +96,8 @@ public sealed class MainWindow : Window
         _forward.Click += (_, _) => { if (ActiveWeb?.CoreWebView2 is not null) ActiveWeb.GoForward(); };
         _reload.Click += (_, _) => ActiveWeb?.CoreWebView2?.Reload();
         _home.Click += (_, _) => NavigateHome();
-        _bookmarks.Click += (_, _) => ShowBookmarksMenu();
+        _bookmarks.Click += (_, _) => ShowBookmarksManager();
+        _shortcuts.Click += (_, _) => ShowShortcutManager();
         _history.Click += (_, _) => ShowHistoryDialog();
         _memorySaver.Click += (_, _) =>
         {
@@ -210,6 +211,7 @@ public sealed class MainWindow : Window
             ? Visibility.Collapsed : Visibility.Visible;
         _bookmarks.ToolTip = T("bookmarks");
         _history.ToolTip = T("history");
+        _shortcuts.ToolTip = _settings.Language == "ar" ? "إدارة اختصارات الرئيسية" : "Manage home shortcuts";
         _memorySaver.Content = _settings.MemorySaverEnabled ? "M✓" : "M×";
         _memorySaver.ToolTip = _settings.MemorySaverEnabled ? T("memorySaverOn") : T("memorySaverOff");
         RenderTabs();
@@ -233,7 +235,7 @@ public sealed class MainWindow : Window
         if (web is null) return;
         _showingHome = true;
         _address.Text = "";
-        web.NavigateToString(HomePage.Build(_settings.Language));
+        web.NavigateToString(HomePage.Build(_settings.Language, _settings.HomeShortcuts));
         _browserSession?.UpdateTab(_activeTabId, "about:blank", T("home"));
         RenderTabs();
     }
@@ -600,59 +602,68 @@ public sealed class MainWindow : Window
 
         var dialog = new Window
         {
-            Owner = this,
-            Title = T("history"),
-            Width = 680,
-            Height = 520,
-            MinWidth = 480,
-            MinHeight = 320,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner,
-            WindowStyle = WindowStyle.ToolWindow,
-            Background = this.Background,
+            Owner = this, Title = T("history"), Width = 720, Height = 540,
+            MinWidth = 500, MinHeight = 340, WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            WindowStyle = WindowStyle.ToolWindow, Background = this.Background,
             FlowDirection = _settings.Language == "ar" ? FlowDirection.RightToLeft : FlowDirection.LeftToRight
         };
         var root = new DockPanel { Margin = new Thickness(10) };
-        var search = new TextBox
-        {
-            Margin = new Thickness(0, 0, 0, 8),
-            Padding = new Thickness(8, 5, 8, 5),
-            ToolTip = T("searchHistory")
-        };
+        var top = new StackPanel();
+        var search = new TextBox { Margin = new Thickness(0, 0, 0, 8), Padding = new Thickness(8, 5, 8, 5), ToolTip = T("searchHistory") };
+        var actions = new WrapPanel();
+        var delete = new Button { Content = _settings.Language == "ar" ? "حذف المحدد" : "Delete selected", Margin = new Thickness(3), Padding = new Thickness(8, 5, 8, 5) };
+        var clear = new Button { Content = _settings.Language == "ar" ? "مسح السجل بالكامل" : "Clear all history", Margin = new Thickness(3), Padding = new Thickness(8, 5, 8, 5) };
+        actions.Children.Add(delete); actions.Children.Add(clear);
+        top.Children.Add(search); top.Children.Add(actions);
         var list = new ListBox();
-        DockPanel.SetDock(search, Dock.Top);
-        root.Children.Add(search);
-        root.Children.Add(list);
-        dialog.Content = root;
+        DockPanel.SetDock(top, Dock.Top); root.Children.Add(top); root.Children.Add(list); dialog.Content = root;
 
         void Refresh()
         {
             list.Items.Clear();
-            foreach (var entry in session.SearchHistory(search.Text, 250))
-            {
-                var item = new ListBoxItem
-                {
-                    Tag = entry,
-                    Content = entry.Title + Environment.NewLine + entry.Url
-                        + Environment.NewLine + entry.VisitedUtc.ToLocalTime().ToString("g"),
-                    Padding = new Thickness(6),
-                    Margin = new Thickness(1)
-                };
-                list.Items.Add(item);
-            }
+            foreach (var entry in session.SearchHistory(search.Text, 500))
+                list.Items.Add(new ListBoxItem { Tag = entry,
+                    Content = entry.Title + Environment.NewLine + entry.Url + Environment.NewLine + entry.VisitedUtc.ToLocalTime().ToString("g"),
+                    Padding = new Thickness(6), Margin = new Thickness(1) });
         }
-
+        delete.Click += (_, _) =>
+        {
+            if (list.SelectedItem is not ListBoxItem { Tag: HistoryEntry entry }) return;
+            session.RemoveHistoryEntry(entry.Id); Refresh();
+        };
+        clear.Click += (_, _) =>
+        {
+            if (MessageBox.Show(dialog, _settings.Language == "ar" ? "هل تريد مسح سجل التصفح بالكامل؟" : "Clear the entire browsing history?",
+                "KOMOO", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
+            session.ClearHistory(); Refresh();
+        };
         search.TextChanged += (_, _) => Refresh();
         list.MouseDoubleClick += (_, _) =>
         {
             if (list.SelectedItem is ListBoxItem { Tag: HistoryEntry entry })
-            {
-                ActiveWeb?.CoreWebView2?.Navigate(entry.Url);
-                dialog.Close();
-            }
+            { ActiveWeb?.CoreWebView2?.Navigate(entry.Url); dialog.Close(); }
         };
-        Refresh();
-        dialog.Loaded += (_, _) => search.Focus();
-        dialog.ShowDialog();
+        Refresh(); dialog.Loaded += (_, _) => search.Focus(); dialog.ShowDialog();
+    }
+
+    private void ShowBookmarksManager()
+    {
+        var session = _browserSession;
+        if (session is null) return;
+        var core = ActiveWeb?.CoreWebView2;
+        var url = core?.Source ?? "";
+        var title = string.IsNullOrWhiteSpace(core?.DocumentTitle) ? url : core!.DocumentTitle;
+        var manager = new BookmarkManagerWindow(this, session, _settings.Language,
+            target => ActiveWeb?.CoreWebView2?.Navigate(target), url, title);
+        manager.ShowDialog();
+    }
+
+    private void ShowShortcutManager()
+    {
+        var manager = new ShortcutManagerWindow(this, _settings.HomeShortcuts, _settings.Language);
+        manager.ShowDialog();
+        _store.Save(_settings);
+        if (_showingHome) NavigateHome();
     }
 
     private void ShowBookmarksMenu()
