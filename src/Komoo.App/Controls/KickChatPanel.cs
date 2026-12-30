@@ -59,6 +59,7 @@ public sealed class KickChatPanel : UserControl, IAsyncDisposable
 
     public void SetLanguage(string language)
     {
+        if (_disposed) return;
         _language = language == "ar" ? "ar" : "en";
         FlowDirection = _language == "ar" ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
         _channelLabel.Text = Text("channel");
@@ -97,13 +98,13 @@ public sealed class KickChatPanel : UserControl, IAsyncDisposable
         }
         catch (Exception exception)
         {
-            SetStatus($"{Text("error")}: {exception.Message}");
+            if (!_disposed) SetStatus($"{Text("error")}: {exception.Message}");
             throw;
         }
         finally
         {
             _busy = false;
-            UpdateConnectButton();
+            if (!_disposed) UpdateConnectButton();
         }
     }
 
@@ -128,6 +129,7 @@ public sealed class KickChatPanel : UserControl, IAsyncDisposable
 
     public void ClearMessages()
     {
+        if (_disposed) return;
         _messageRows.Clear();
         _messageOrder.Clear();
         _messages.Children.Clear();
@@ -334,12 +336,16 @@ public sealed class KickChatPanel : UserControl, IAsyncDisposable
 
     private void UpdateConnectButton()
     {
+        if (_disposed) return;
         _connectButton.Content = _chat.IsConnected ? Text("disconnect") : Text("connect");
         _connectButton.IsEnabled = !_busy && !_disposed;
         _clearButton.IsEnabled = !_disposed;
     }
 
-    private void SetStatus(string value) => _status.Text = value;
+    private void SetStatus(string value)
+    {
+        if (!_disposed) _status.Text = value;
+    }
 
     private string Text(string key) => (_language, key) switch
     {
