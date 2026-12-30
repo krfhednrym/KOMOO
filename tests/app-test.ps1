@@ -298,17 +298,17 @@ if ($kickMonitorButtons.Count -ne 1 -or -not $kickMonitorButtons[0].Current.IsEn
 Write-Host 'PASS Kick Monitor toggle is available in the browser toolbar'
 $kickToolsDirectory = Join-Path (Split-Path -Parent $Exe) 'tools\kick-tools'
 $kickToolsManifestPath = Join-Path $kickToolsDirectory 'manifest.json'
-if (-not (Test-Path -LiteralPath $kickToolsManifestPath)
-    -or -not (Test-Path -LiteralPath (Join-Path $kickToolsDirectory 'UPSTREAM-LICENSE.txt'))
-    -or -not (Test-Path -LiteralPath (Join-Path $kickToolsDirectory 'KOMOO-MODIFICATIONS.txt'))) {
+if (-not (Test-Path -LiteralPath $kickToolsManifestPath) -or
+    -not (Test-Path -LiteralPath (Join-Path $kickToolsDirectory 'UPSTREAM-LICENSE.txt')) -or
+    -not (Test-Path -LiteralPath (Join-Path $kickToolsDirectory 'KOMOO-MODIFICATIONS.txt'))) {
     throw 'Bundled KOMOO Kick Tools package or Apache license/modification notices are missing.'
 }
 $kickToolsManifest = Get-Content -LiteralPath $kickToolsManifestPath -Raw | ConvertFrom-Json
-if ($kickToolsManifest.name -ne 'KOMOO Kick Tools' -or $kickToolsManifest.background
-    -or $kickToolsManifest.action -or $kickToolsManifest.options_page
-    -or $kickToolsManifest.optional_permissions -or $kickToolsManifest.optional_host_permissions
-    -or $kickToolsManifest.permissions.Count -ne 1 -or $kickToolsManifest.permissions[0] -ne 'storage'
-    -or $kickToolsManifest.host_permissions -contains '<all_urls>') {
+if ($kickToolsManifest.name -ne 'KOMOO Kick Tools' -or $kickToolsManifest.background -or
+    $kickToolsManifest.action -or $kickToolsManifest.options_page -or
+    $kickToolsManifest.optional_permissions -or $kickToolsManifest.optional_host_permissions -or
+    $kickToolsManifest.permissions.Count -ne 1 -or $kickToolsManifest.permissions[0] -ne 'storage' -or
+    $kickToolsManifest.host_permissions -contains '<all_urls>') {
     throw 'KOMOO Kick Tools manifest is not restricted to the sanitized, in-page extension surface.'
 }
 $kickToolsButtons = Find-ByAutomationId $app 'KOMOO.KickToolsButton'
