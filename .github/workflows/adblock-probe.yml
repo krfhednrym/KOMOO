@@ -1,0 +1,25 @@
+name: Adblock probe
+on:
+  push:
+    branches: ['claude/adblock-**']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: '10.0.x' }
+      - name: Download uBlock Origin Lite (GPL-3.0, official release)
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          gh release view -R uBlockOrigin/uBOL-home --json tagName,assets --jq '.tagName, .assets[].name'
+          gh release download -R uBlockOrigin/uBOL-home --pattern '*chromium*.zip' -D dl
+          Expand-Archive (Get-ChildItem dl/*.zip | Select-Object -First 1) -DestinationPath ubol
+      - run: dotnet run --project tests/Komoo.AdBlockProbe -- ubol
