@@ -315,9 +315,9 @@ public sealed class ComponentUpdatesWindow : Window
     {
         try
         {
-            await ComponentUpdateManager.SetComponentEnabledAsync(_componentsRoot, componentId, enabled);
-            var handled = ComponentRuntimeRegistry.IsRegistered(componentId);
-            _status.Text = !handled
+            await ComponentUpdateManager.SetComponentEnabledAsync(
+                _componentsRoot, componentId, enabled);
+            _status.Text = !ComponentRuntimeRegistry.IsRegistered(componentId)
                 ? Text("State saved; no live runtime adapter is registered, so the change applies when the component next loads or the app restarts: ",
                     "تم حفظ الحالة؛ لا يوجد محوّل تشغيل مباشر، لذلك سيُطبّق التغيير عند تحميل المكوّن مجددًا أو إعادة تشغيل البرنامج: ") + componentId
                 : enabled
@@ -339,11 +339,10 @@ public sealed class ComponentUpdatesWindow : Window
         {
             await ComponentUpdateManager.RollbackComponentAsync(
                 _componentsRoot, componentId, targetVersion, _appVersion);
-            var handled = ComponentRuntimeRegistry.IsRegistered(componentId);
-            _status.Text = handled
-                ? Text("Rolled back and applied in the running app: ", "تم الرجوع للإصدار السابق وتفعيله مباشرة: ") + targetVersion
-                : Text("Rollback saved; runtime reload will occur when the component next loads or the app restarts: ",
-                    "تم حفظ الرجوع؛ سيُعاد تحميل المكوّن عند استخدامه مجددًا أو إعادة تشغيل البرنامج: ") + targetVersion;
+            _status.Text = !ComponentRuntimeRegistry.IsRegistered(componentId)
+                ? Text("Rollback saved; runtime reload will occur when the component next loads or the app restarts: ",
+                    "تم حفظ الرجوع؛ سيُعاد تحميل المكوّن عند استخدامه مجددًا أو إعادة التشغيل: ") + targetVersion
+                : Text("Rolled back and applied in the running app: ", "تم الرجوع للإصدار السابق وتفعيله مباشرة: ") + targetVersion;
         }
         catch (Exception e)
         {
@@ -364,19 +363,24 @@ public sealed class ComponentUpdatesWindow : Window
             var manager = new ComponentUpdateManager(Http);
             var results = await manager.ApplyComponentAsync(
                 _manifestUri!, signature, _publicKeyPem!, _appVersion, _componentsRoot, componentId);
-            var bytes = results.Sum(result => result.DownloadedBytes);
-            outcome = results.Count == 0
-                ? Text("No component payload was needed; the installed version is already current.", "لم تكن هناك حاجة لتنزيل حزمة؛ الإصدار المثبت محدّث بالفعل.")
-                : Text("Updated ", "تم تحديث ") + componentId + Text("; downloaded ", "؛ حجم التنزيل ")
+            if (results.Count > 0)
+            {
+                var bytes = results.Sum(result => result.DownloadedBytes);
+                outcome = Text("Updated ", "تم تحديث ") + componentId + Text("; downloaded ", "؛ حجم التنزيل ")
                     + bytes.ToString("N0") + Text(" bytes.", " بايت.")
                     + (ComponentRuntimeRegistry.IsRegistered(componentId)
                         ? ""
                         : Text(" Runtime will reload on next use/restart.", " سيُعاد تحميل التشغيل عند الاستخدام التالي أو إعادة التشغيل."));
+            }
+            else
+            {
+                outcome = Text("No component payload was needed; the installed version is already current.", "لم تكن هناك حاجة لتنزيل حزمة؛ الإصدار المثبت محدّث بالفعل.");
+            }
         }
         catch (Exception e)
         {
-            outcome = Text("Update failed; the previous active version was preserved: ",
-                "فشل التحديث وتم الاحتفاظ بالإصدار النشط السابق: ") + e.Message;
+            outcome = Text("Update failed; the previous component version/runtime state was restored: ",
+                "فشل التحديث وتمت استعادة إصدار المكوّن وحالة التشغيل السابقة: ") + e.Message;
         }
         finally
         {
