@@ -966,3 +966,11 @@ PR #17 initial Windows CI attempt — compile failure
 - The run successfully published the app, packaged and verified aria2 source, installed/enabled KOMOO Kick Tools in WebView2, disabled/re-enabled it through the `K+` toolbar, opened/closed the Network Usage Monitor, and passed Download Manager queue persistence/UI checks.
 - Kick playback Node behavior tests, active-tab reward-monitor guard, VOD Undo, and updater UI checks also passed.
 - This validates the app package/runtime toggle on code-equivalent source, but does not prove the Kick Tools content script executes on a page. The separate Build workflow's loopback content-script probe is still running; do not claim the full extension probe passed until its run completes.
+
+
+## 2026-12-30 — current Kick Tools code-equivalent Windows CI PASS
+- CI branch `claude/ci-kick-tools-fix-9365` ran commit `10031372af3c09dd70b6b40f0e0f8fad68814e8a`, which is PR #32 head `9365bf2ca073b041f400e529554ca25b6c5b696b` plus a test-only comment in `tests/app-test.ps1`.
+- Build run `52744739177` — **PASS**. Core tests and Usage tests passed; component manifest/package signing probes passed; uBlock runtime probe passed; KOMOO Kick Tools package builder passed at **391,987 bytes**; WebView2 loopback probe passed content-script + module injection, disable, and re-enable; `dotnet publish`, aria2/source packaging, smoke test, and real-app navigation/updater UI passed.
+- Real App run `52744739184` — **PASS**. Verified bundled Apache-licensed Kick Tools package is sanitized and enabled, `K+` toolbar disable/re-enable, Usage Monitor UI/clear-history action, Download Manager valid/invalid URL handling, pause/resume/remove, queue persistence after manager close/reopen, Kick playback tests, reward-monitor active-tab guard, VOD Undo, and updater UI.
+- The earlier Download Engine run `52740423032` also passed on head `7d99189`; no DownloadQueue/Aria2Downloader core changes were made after that run. Current Real App tests also revalidated the queue UI/persistence.
+- Result: the new Kick Tools extension integration is now validated in the Windows WebView2 runtime on code-equivalent current PR #32 source. Live Kick account/page validation remains outstanding. No merge, release, or user-PC installation.
