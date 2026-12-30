@@ -244,3 +244,11 @@ Checkpoint — 2026-12-29 (Cairo, late evening)
 - Runtime registry hooks are wired transactionally into component install/disable/enable/rollback. Components without a live adapter report that saved state takes effect on next load/restart; no false live-disable claim.
 - Initial release payloads: `shortcuts` and bilingual `homepage`, both v1.0.0. Stable component prerelease feed is separate from Velopack's latest stable app release.
 - Still blocked on production signing: add `KOMOO_COMPONENT_SIGNING_PRIVATE_KEY_PEM` Actions secret and pin matching public PEM in `ComponentUpdateConfiguration.cs`. Then publish the component feed and run real installed-old-app network-byte acceptance. CI fixture passed but is not a substitute for that real installation test.
+
+ 
+## 2026-12-30 — Modular updater clean-base review checkpoint
+- PR #20 `chatgpt/modular-updater-main-sync` carries the same 31-file updater tree on current main; compare shows 0 behind / 1 ahead and GitHub reports mergeable.
+- PR #17 was closed as superseded; its review history is preserved.
+- Latest Windows Build run 52699517412: Core, Usage, signer/key-correspondence, and repository payload tests passed. Live WebView2 lifecycle probe is in progress; app publish/smoke/UI checks remain queued.
+- New hardening: per-component update serialization, WebView2 dispatcher-context preservation under contention, and signer private/public key correspondence validation.
+- Production component feed remains fail-closed until the matching public key is pinned and the private PEM is added as Actions secret. Real installed-old-app network-byte acceptance is still required. Do not ask for user testing yet.
