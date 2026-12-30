@@ -535,6 +535,74 @@ using (var incompatibleHttp = new HttpClient(incompatibleHandler))
         "component updater rejects incompatible app versions before package download");
 }
 
+ 
+// Duplicate component IDs are rejected before any package request.
+var duplicateManifest = System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(new
+{
+    schemaVersion = 1,
+    appId = "KOMOO",
+    minimumAppVersion = "0.1.0",
+    maximumAppVersion = (string?)null,
+    components = new[]
+    {
+        new { id = "shortcuts", version = "1.0.0", minimumAppVersion = "0.1.0",
+            maximumAppVersion = (string?)null, packageUrl = "https://updates.example/a.zip",
+            packageSize = componentPackageBytes.LongLength, sha256 = componentPackageHash },
+        new { id = "SHORTCUTS", version = "1.0.1", minimumAppVersion = "0.1.0",
+            maximumAppVersion = (string?)null, packageUrl = "https://updates.example/b.zip",
+            packageSize = componentPackageBytes.LongLength, sha256 = componentPackageHash }
+    }
+});
+var duplicateSignature = Convert.ToBase64String(
+    componentSigningKey.SignData(duplicateManifest, System.Security.Cryptography.HashAlgorithmName.SHA256));
+var duplicateHandler = new QueueHttpMessageHandler(
+    new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new ByteArrayContent(duplicateManifest) });
+var duplicateRejected = false;
+using (var duplicateHttp = new HttpClient(duplicateHandler))
+{
+    try
+    {
+        await new ComponentUpdateManager(duplicateHttp).ApplyAsync(
+            new Uri("https://updates.example/manifest.json"), duplicateSignature,
+            componentSigningKey.ExportSubjectPublicKeyInfoPem(), "0.1.1", P("duplicate-component-store"));
+    }
+    catch (InvalidDataException) { duplicateRejected = true; }
+}
+Check(duplicateRejected && duplicateHandler.Requests == 1,
+    "component updater rejects duplicate IDs case-insensitively before package download");
+
+// Inverted compatibility ranges and malformed active pointers fail closed.
+var invertedManifest = System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(new
+{
+    schemaVersion = 1, appId = "KOMOO", minimumAppVersion = "0.2.0",
+    maximumAppVersion = "0.1.0", components = Array.Empty<object>()
+});
+var invertedSignature = Convert.ToBase64String(
+    componentSigningKey.SignData(invertedManifest, System.Security.Cryptography.HashAlgorithmName.SHA256));
+var invertedRejected = false;
+using (var invertedHttp = new HttpClient(new QueueHttpMessageHandler(
+    new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new ByteArrayContent(invertedManifest) })))
+{
+    try
+    {
+        await new ComponentUpdateManager(invertedHttp).ApplyAsync(
+            new Uri("https://updates.example/manifest.json"), invertedSignature,
+            componentSigningKey.ExportSubjectPublicKeyInfoPem(), "0.1.1", P("inverted-range-store"));
+    }
+    catch (InvalidDataException) { invertedRejected = true; }
+}
+var malformedPointerRoot = P("malformed-pointer-store/shortcuts");
+Directory.CreateDirectory(malformedPointerRoot);
+File.WriteAllText(Path.Combine(malformedPointerRoot, "active.json"), "{not-json");
+var malformedPointerRejected = false;
+try
+{
+    _ = ComponentUpdateManager.GetActiveComponentDirectory(P("malformed-pointer-store"), "shortcuts");
+}
+catch (InvalidDataException) { malformedPointerRejected = true; }
+Check(invertedRejected && malformedPointerRejected,
+    "component updater rejects inverted app compatibility ranges and malformed active pointers safely");
+
 Directory.Delete(root, true);
 Console.WriteLine(failed == 0 ? "ALL PASSED" : $"{failed} FAILED");
 return failed;
