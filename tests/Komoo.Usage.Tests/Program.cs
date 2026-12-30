@@ -85,6 +85,15 @@ tracker.RequestStarted(tabA, "cached", "https://kick.com/cached");
 tracker.RequestServedFromCache(tabA, "cached");
 Check(!tracker.LoadingFinished(tabA, "cached", 999, day) && networkLedger.Total(1, day) == 579,
     "cached response is excluded");
+tracker.RequestStarted(tabA, "redirect-id", "https://old.example/start");
+tracker.ResponseReceived(tabA, "redirect-id", "https://old.example/start", false, false);
+Check(tracker.LoadingFinished(tabA, "redirect-id", 111, day), "redirect response is counted");
+tracker.RequestStarted(tabA, "redirect-id", "https://new.example/final");
+Check(tracker.LoadingFinished(tabA, "redirect-id", 222, day), "final response sharing the CDP request ID is also counted");
+Check(networkLedger.Sites(1, day).Any(site => site == ("old.example", 111L))
+    && networkLedger.Sites(1, day).Any(site => site == ("new.example", 222L))
+    && networkLedger.Total(1, day) == 912,
+    "redirect hops retain separate host totals despite CDP request ID reuse");
 tracker.RequestStarted(tabA, "failed", "https://kick.com/fail");
 Check(tracker.LoadingFailed(tabA, "failed") && tracker.PendingCount == 0,
     "failed requests release pending state");
