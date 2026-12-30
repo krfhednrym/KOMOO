@@ -137,12 +137,13 @@ for ($attempt = 0; $attempt -lt 60; $attempt++) {
 }
 if (-not $modalOpened) {
     if ($updateClickJob.State -eq 'Failed') { Receive-Job $updateClickJob -ErrorAction Stop }
+    $clickOutput = (Receive-Job $updateClickJob | Out-String).Trim()
     $processWindows = TopWindowsForProcess $app.Id
     $windowDetails = @($processWindows | ForEach-Object {
         "Name='$($_.Current.Name)' AutomationId='$($_.Current.AutomationId)' Class='$($_.Current.ClassName)'"
     }) -join '; '
     $mainProcess = Get-Process -Id $app.Id
-    throw "FAIL Update button opens the update manager. JobState=$($updateClickJob.State); MainWindowTitle='$($mainProcess.MainWindowTitle)'; ProcessWindows=[$windowDetails]"
+    throw "FAIL Update button opens the update manager. JobState=$($updateClickJob.State); ClickOutput=[$clickOutput]; MainWindowTitle='$($mainProcess.MainWindowTitle)'; ProcessWindows=[$windowDetails]"
 }
 $processWindows = TopWindowsForProcess $app.Id
 $updateDialog = @($processWindows | Where-Object {
