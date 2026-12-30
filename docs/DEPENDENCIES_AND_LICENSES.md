@@ -37,3 +37,17 @@ See docs/KICK_INTEGRATION_RESEARCH.md for sources, limits, and recommendation. F
 ## TubeSize code adapted
 `src/Komoo.Core/Usage/HlsEstimator.cs` adapts variant selection/estimation from TubeSize `hlsParser.ts` (3cf8e20).
 MIT License, Copyright (c) 2026 Mohamed Sayed. Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions: The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software. THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+
+## Actual integrated dependencies and obligations — reconciled 2026-12-30
+| Component | Version / source | License | Status / obligation |
+|---|---|---|---|
+| Microsoft.Web.WebView2 | 1.0.4443.33 NuGet | Microsoft license | Actual current browser runtime; not a Brave fork |
+| Velopack / vpk | 1.2.161 NuGet/tool | MIT | Actual Core updater/packaging path in PR #23/#26; verify MSI/delta/update behavior before release |
+| aria2 | 1.37.0 Windows x64 binary | GPL-2.0-or-later | Actual segmented downloader engine in main; ship license/source offer and preserve notices |
+| PusherClient | 2.2.1 NuGet | MIT | Actual read-only Kick chat transport; retain upstream MIT notice |
+| TubeSize HLS parser adaptation | Source commit 3cf8e20 | MIT | Actual HLS estimator adaptation in Usage core; preserve attribution/license text |
+| uBlock Origin Lite | 2026.1228.1533 source package | GPL-3.0 | CI probe/component candidate only; do not ship as a production component until signed feed/key and license/source obligations are satisfied |
+| .NET / WPF | .NET 10 | MIT / .NET project license terms | Actual app host |
+
+Not adopted / proposal only: libmpv, LibVLCSharp, yt-dlp, FFmpeg, RIFE, Anime4K/FSRCNNX, Whisper, Qwen, browser engines other than current WebView2. Recheck licenses and version-specific obligations before adoption.
