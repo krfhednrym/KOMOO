@@ -829,3 +829,11 @@ PR #17 initial Windows CI attempt — compile failure
 - Added a regression that alters a retained, previously installed component file, attempts rollback to that version, verifies rollback rejects the content-hash mismatch and preserves the current active pointer, then restores the original bytes so the retained-version reuse test can continue.
 - In latest Build run `52704636027`, Core tests, Usage tests, manifest signing tests, component payload/signing tests, and live WebView2 lifecycle probe have passed; publish and remaining integration steps are still running.
 - Latest Real app run `52704636022` passed the full browser/tab/restart/updater modal UI test.
+
+
+### 2026-12-30 — Signing key generator hardening — PENDING CI
+- Implementation commit: `f70b32f89bd4e5b01f98262db4a37021672210f0`.
+- Review found two key-generation hazards: Windows paths are case-insensitive but collision detection used case-sensitive equality; and if private-key ACL restriction failed, the generated private file remained on disk.
+- Fix: compare normalized key paths with OrdinalIgnoreCase, create both files with CreateNew to prevent overwrites/path races, apply the private-key ACL before writing the public file, and remove partial key files on any failure.
+- Regression tests added in `59ba203271ff38a669db10ad6a9a1ad7ca4fadc9`: generate and verify a matching ECDSA pair; reject a case-only path collision without leaving files.
+- CI: Build `52704942962`, Real app `52704942969`; pending.
