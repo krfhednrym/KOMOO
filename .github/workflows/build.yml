@@ -88,7 +88,18 @@ jobs:
               $componentDraft = Get-Content 'release/components/manifest-draft.json' -Raw | ConvertFrom-Json
               foreach ($component in $componentDraft.components) {
                 $packageName = [string]$component.packageFile
-                if ([System.IO.Path]::GetFileName($packageName) -ne $packageName -or $packageName -notmatch '^[A-Za-z0-9._-]+\.zip -DraftPath 'release/components/manifest-draft.json' -PackageRoot 'release/components/packages' -OutputDirectory 'release/components/signed' -Repository $env:GITHUB_REPOSITORY -ReleaseTag "v$v"
+                if ([System.IO.Path]::GetFileName($packageName) -ne $packageName -or $packageName -notmatch '^[A-Za-z0-9._-]+\.zip$') {
+                  throw "Unsafe component package filename: $packageName"
+                }
+                $componentSource = Join-Path 'release/components' ([string]$component.id)
+                if (-not (Test-Path $componentSource -PathType Container)) {
+                  throw "Missing component source folder: $componentSource"
+                }
+                $componentZip = Join-Path $componentPackages $packageName
+                if (Test-Path $componentZip) { Remove-Item $componentZip -Force }
+                Compress-Archive -Path (Join-Path $componentSource '*') -DestinationPath $componentZip -CompressionLevel Optimal
+              }
+              ./tools/ComponentRelease/New-SignedManifest.ps1 -DraftPath 'release/components/manifest-draft.json' -PackageRoot 'release/components/packages' -OutputDirectory 'release/components/signed' -Repository $env:GITHUB_REPOSITORY -ReleaseTag "v$v"
             }
           }
           vpk upload github --repoUrl $repo --token $env:GH_TOKEN --publish --releaseName "KOMOO $v" --tag "v$v" --targetCommitish $env:GITHUB_SHA
