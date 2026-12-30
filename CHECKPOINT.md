@@ -32,3 +32,10 @@
 - Claude PR #10 M5 usage core and PR #11 uBlock Origin Lite probe both have successful CI; PR #11's dedicated probe workflow passed. Neither is merged or wired into a released app.
 - Claude has declared the isolated downloader engine on branch claude/downloader; ChatGPT will not touch its Downloads files or workflow.
 - No PRs from this batch have been merged and no new release has been published.
+
+
+## 2026-12-30 03:10 — Integrated ChatGPT browser batch
+- PR #8 is now the integrated branch for the ChatGPT-owned browser batch; latest head 5f9e0e9ee16ee5c464bace9e2b1c2d796ddc921f.
+- It combines the earlier fullscreen work, data-folder migration safety, browser-state/tab foundations, updater diagnostics, and MainWindow multi-tab integration. Older PRs #6, #7, and #9 are superseded by this branch but remain open until the integrated CI/review passes.
+- Windows CI run 52652064092 is in progress; no result is claimed yet.
+- No release or user-PC test. Overall progress remains 10%.
