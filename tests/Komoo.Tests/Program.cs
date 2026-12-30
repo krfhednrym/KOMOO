@@ -351,7 +351,7 @@ using (var packageStream = new MemoryStream())
 }
 var componentPackageHash = Convert.ToHexString(
     System.Security.Cryptography.SHA256.HashData(componentPackageBytes));
-byte[] MakeComponentManifest(string minimumAppVersion, string? packageSha256 = null) =>
+byte[] MakeComponentManifest(string minimumAppVersion, string? packageSha256 = null, long? packageSizeOverride = null) =>
     System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(new
     {
         schemaVersion = 1,
@@ -367,7 +367,7 @@ byte[] MakeComponentManifest(string minimumAppVersion, string? packageSha256 = n
                 minimumAppVersion = "0.1.0",
                 maximumAppVersion = (string?)null,
                 packageUrl = "https://updates.example/shortcuts-1.0.0.zip",
-                packageSize = componentPackageBytes.LongLength,
+                packageSize = packageSizeOverride ?? componentPackageBytes.LongLength,
                 sha256 = packageSha256 ?? componentPackageHash
             }
         }
@@ -419,6 +419,43 @@ using (var badHashHttp = new HttpClient(new QueueHttpMessageHandler(
 }
 Check(badHashRejected && File.ReadAllText(Path.Combine(rollbackComponentRoot, "active.json")).Contains("0.9.0"),
     "component package hash failure preserves the previous active version");
+
+// ZIP path traversal must be rejected without writing outside the component staging root.
+byte[] maliciousComponentPackage;
+using (var maliciousStream = new MemoryStream())
+{
+    using (var maliciousZip = new System.IO.Compression.ZipArchive(
+        maliciousStream, System.IO.Compression.ZipArchiveMode.Create, true))
+    {
+        var evilEntry = maliciousZip.CreateEntry("../escape.txt");
+        using var evilWriter = new StreamWriter(evilEntry.Open());
+        evilWriter.Write("must not escape");
+    }
+    maliciousComponentPackage = maliciousStream.ToArray();
+}
+var maliciousHash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(maliciousComponentPackage));
+var maliciousManifest = MakeComponentManifest("0.1.0", maliciousHash, maliciousComponentPackage.LongLength);
+var maliciousSignature = Convert.ToBase64String(
+    componentSigningKey.SignData(maliciousManifest, System.Security.Cryptography.HashAlgorithmName.SHA256));
+var traversalRejected = false;
+using (var maliciousHttp = new HttpClient(new QueueHttpMessageHandler(
+    new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new ByteArrayContent(maliciousManifest) },
+    new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new ByteArrayContent(maliciousComponentPackage) })))
+{
+    try
+    {
+        await new ComponentUpdateManager(maliciousHttp).ApplyAsync(
+            new Uri("https://updates.example/manifest.json"),
+            maliciousSignature,
+            componentSigningKey.ExportSubjectPublicKeyInfoPem(),
+            "0.1.1",
+            P("malicious-component-store"));
+    }
+    catch (InvalidDataException) { traversalRejected = true; }
+}
+Check(traversalRejected && !File.Exists(P("malicious-component-store/escape.txt"))
+    && ComponentUpdateManager.GetActiveComponentDirectory(P("malicious-component-store"), "shortcuts") is null,
+    "component ZIP path traversal is rejected before activation");
 
 var invalidSignatureRejected = false;
 using (var invalidSignatureHttp = new HttpClient(new QueueHttpMessageHandler(
