@@ -77,13 +77,22 @@ public sealed class DownloadManagerWindow : Window
         DockPanel.SetDock(form, Dock.Top);
         root.Children.Add(form);
 
+        var queueHeader = new TextBlock
+        {
+            Text = Text("queue"),
+            FontWeight = FontWeights.SemiBold,
+            Margin = new Thickness(0, 10, 0, 4)
+        };
+        System.Windows.Automation.AutomationProperties.SetAutomationId(queueHeader, "KOMOO.DownloadQueue");
+        DockPanel.SetDock(queueHeader, Dock.Top);
+        root.Children.Add(queueHeader);
+
         var scroll = new ScrollViewer
         {
             Content = _items,
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
             HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled
         };
-        System.Windows.Automation.AutomationProperties.SetAutomationId(scroll, "KOMOO.DownloadQueue");
         root.Children.Add(scroll);
         Content = root;
 
@@ -225,6 +234,7 @@ public sealed class DownloadManagerWindow : Window
         ("ar", "browse") => "استعراض",
         ("ar", "chooseFolder") => "اختر مجلد التنزيلات",
         ("ar", "add") => "إضافة تنزيل",
+        ("ar", "queue") => "قائمة التنزيلات",
         ("ar", "ready") => "جاهز للتنزيل",
         ("ar", "engineMissing") => "محرك aria2 غير موجود في هذه النسخة.",
         ("ar", "invalidUrl") => "أدخل رابط HTTP أو HTTPS صحيحًا.",
@@ -255,6 +265,7 @@ public sealed class DownloadManagerWindow : Window
         ("en", "browse") => "Browse",
         ("en", "chooseFolder") => "Choose download folder",
         ("en", "add") => "Add download",
+        ("en", "queue") => "Download queue",
         ("en", "ready") => "Ready to download",
         ("en", "engineMissing") => "aria2 engine is missing from this build.",
         ("en", "invalidUrl") => "Enter a valid HTTP or HTTPS URL.",
