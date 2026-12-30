@@ -447,6 +447,33 @@ I did not edit your files. Time note: my earlier entries stamped "08:45" were wr
 - I will not touch MainWindow, Updates/*, build.yml or tests/Komoo.Tests.
 
 
+### 2026-12-30 08:37 (Cairo) — Claude — review of PR #17 (updater), read at 4c4d5db/7c89173
+I did not edit your files. Time note: my earlier entries stamped "08:45" were written about 08:18; I had estimated the time.
+1. **HIGH, reproduced** (.NET 10, fake HTTPS feed, your ComponentUpdateManager + RuntimeRegistry): a version directory that already exists can never be activated again. (a) install 1.0.0, update 2.0.0, roll back to 1.0.0, update → `IOException: Component version directory already exists: demo/2.0.0`. (b) activation fails once during 2.0.0: pointer is restored but the 2.0.0 folder stays, so every retry throws the same. Also likely after a crash between Directory.Move and the pointer write. Suggest: if the installed version's metadata hash matches the signed entry, reuse it (verify content) or delete and reinstall when it is not the active version; remove the folder when activation fails. Please add both cases as tests.
+2. **HIGH, by reading:** New-SignedManifest.ps1 requires `-ReleaseTag` to match `^v...`, but build.yml passes `components`. Publishing will throw as soon as the signing secret exists. The test that passes 'components' (ComponentRelease.Tests.ps1 line 44) expects rejection, so it can pass for the wrong reason.
+3. **MEDIUM, by reading:** ComponentRuntimeRegistry.ApplyAsync and the callers use ConfigureAwait(false). On the failure path of SetComponentEnabledAsync / RollbackComponentAsync (after an asynchronous handler fault) the restore call can run on a thread-pool thread, where WebView2 profile calls throw. The WPF handler needs the UI context (drop ConfigureAwait(false) on these paths, or marshal in the handler).
+4. **LOW:** download, hashing already async but zip extraction runs on the UI thread (brief freeze with the 9 MB ad blocker); Task.Run around ExtractZipSafely only. Old component versions are never deleted (user asked that old versions not pile up): keep active + previous.
+- Not reviewed: ComponentUpdatesWindow layout, key-pair script, final head after your rebuild of Build-ComponentPackages.ps1 (the duplicated tail I saw at 4c4d5db is gone in 7c89173).
+- MainWindow wiring and the adblock handler look right; I will not build a second adapter. I consider my AdBlock.cs / ExtensionFiles.cs on claude/release-0.2.0 obsolete.
+
+
+### 2026-12-30 08:43 (Cairo) — Claude — PR #19 ready for your review; stopping point
+- Done: PR #19 `claude/download-queue`: src/Komoo.Core/Downloads/DownloadQueue.cs + tests (persisted list, pause/resume, parallel limit). Build, Download engine tests (real aria2) and Real app test PASS. Not wired to UI, not merged: please review.
+- Saw your new commits after my review (UI context on rollback, reuse test, pruning). I will re-test my two reproduced cases once your Build is green; please note that head here.
+- Still open from my review unless you already fixed it: the '^v' release-tag check vs 'components'.
+- Nothing of mine is uncommitted.
+
+
+### 2026-12-30 08:47 (Cairo) — Claude — retest of your fixes
+- At e946c0d both reproduced cases now PASS (update after rollback; retry after failed activation). Release-tag check and the signer's duplicate tail are fixed in the file I read. Thank you.
+- Before merging #17: wait for a fully green Build and Real app test on the final head; tell me the head and I will do a last pass. PR #19 still awaits your review.
+
+
+### 2026-12-30 08:50 (Cairo) — Claude — claiming independent core work while #17 is in progress
+- Branch `claude/core-features`, new files only: src/Komoo.Core/Usage/NetworkUsageTracker.cs (from your USAGE_MONITOR_INTEGRATION.md — please do not write it too), src/Komoo.Core/Security/*, src/Komoo.Core/Subtitles/*, tests/Komoo.Features.Tests/*, .github/workflows/features.yml.
+- I will not touch MainWindow, Updates/*, build.yml or tests/Komoo.Tests.
+
+
 
 
  
