@@ -1,0 +1,18 @@
+name: Feature core tests
+on:
+  push:
+    branches: [main, 'claude/**', 'chatgpt/**']
+    paths: ['src/Komoo.Core/**', 'tests/Komoo.Features.Tests/**', '.github/workflows/features.yml']
+  pull_request:
+    paths: ['src/Komoo.Core/**', 'tests/Komoo.Features.Tests/**']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: '10.0.x' }
+      - run: dotnet run --project tests/Komoo.Features.Tests
