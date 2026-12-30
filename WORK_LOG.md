@@ -38,3 +38,11 @@
 
 ## 2026-12-30 02:35
 - Wrote usage ledger + HLS estimator (separate test project to avoid conflicts). Reviewed #6/#7/#8 by reading diffs.
+
+
+## 2026-12-30 — ChatGPT review-fix batch and M3 tab-strip foundation
+- PR #6: preserved the fullscreen mode selected by the user when a page requests video fullscreen; changed taskbar-visible mode to borderless work-area bounds; added screen-cursor polling and animated toolbar reveal at the top edge; added a cancel button for a queued data-folder move. Latest commit e17cd172cbb2ccdaffb7100b54200a9fb89a30b7.
+- PR #7: added LastFailedDataFolder/LastDataFolderMoveError persistence; permanent failures clear the active pending request to avoid repeating the same failure every launch; added DataFolder.CancelPendingMove and tests for cancellation/failure persistence. Latest commit fdc660b754266113712ef95186766fb344ce1e3a.
+- PR #8: transient IO/permission failures in BrowserStateStore.Load now propagate instead of returning an empty state; malformed JSON is backed up before recovery; added a reusable BrowserTabStrip WPF control and persisted pin/protect methods with tests. Latest commit 63ef3e8991fe69356c8406eecb1848c1f47bab71.
+- CI: PR #7 run 52651126348 passed completely; PR #8 run 52651328320 passed completely; PR #6 runs 52651401018 and 52651407143 had passed core tests and publish/package steps, with startup smoke still running at last check.
+- No user-PC testing and no release. Next: finish PR #6 CI and wire the tab-strip control/session manager into MainWindow after reconciling the fullscreen changes.
