@@ -24,7 +24,7 @@ foreach ($component in $draft.components) {
     if ($packageName -ne $expectedName) { throw "Component '$id' package must be named '$expectedName'." }
     $source = [System.IO.Path]::GetFullPath((Join-Path $sourceRootFull $id))
     $sourcePrefix = $sourceRootFull.TrimEnd([System.IO.Path]::DirectorySeparatorChar) + [System.IO.Path]::DirectorySeparatorChar
-    if (-not $source.StartsWith($sourcePrefix, [System.StringComparison]::OrdinalIgnoreCase) -or -not (Test-Path -LiteralPath $source -PathType Container)) {
+    if (-not ($source.StartsWith($sourcePrefix, [System.StringComparison]::OrdinalIgnoreCase)) -or -not (Test-Path -LiteralPath $source -PathType Container)) {
         throw "Missing or unsafe source folder for component '$id'."
     }
     $sourceItems = @(Get-ChildItem -LiteralPath $source -Force -Recurse)
