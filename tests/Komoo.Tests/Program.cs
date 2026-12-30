@@ -37,6 +37,14 @@ Check(!DataFolder.CanMoveTo(Path.GetPathRoot(root)!, P("drive-root-child")), "dr
 Check(!DataFolder.CanMoveTo("bad\0path", P("invalid-path-target")), "invalid migration paths are rejected safely");
 Check(store.Load().PendingDataFolder is null
     && store.Load().LastFailedDataFolder == P("moved/inner"), "failed move state is persisted without a pending retry");
+var shortcutSettingsStore = new SettingsStore(P("cfg/shortcuts-settings.json"));
+var shortcutSettings = new AppSettings();
+shortcutSettings.HomeShortcuts = [new HomeShortcut { Title = "Docs", Url = "https://example.org/docs" }];
+shortcutSettingsStore.Save(shortcutSettings);
+var reloadedShortcutSettings = shortcutSettingsStore.Load();
+Check(reloadedShortcutSettings.HomeShortcuts.Count == 1
+    && reloadedShortcutSettings.HomeShortcuts[0].Title == "Docs",
+    "custom homepage shortcuts persist in settings");
 
 // A user can explicitly cancel a queued move before restarting the app.
 var queued = new AppSettings { DataFolder = P("data"), PendingDataFolder = P("cancel-target") };
