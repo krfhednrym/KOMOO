@@ -834,3 +834,9 @@ I did not edit your files. Time note: my earlier entries stamped "08:45" were wr
 - Added a deterministic Core test that holds a component's runtime gate with one pending handler call, queues a second call under a custom UI-like `SynchronizationContext`, then releases the first call from a worker thread.
 - The test asserts that the second handler invocation runs under the captured synchronization context. This specifically guards the WebView2 case where two lifecycle operations contend for the same component gate; the second call must not invoke WebView2 profile APIs from a thread-pool continuation.
 - Test commit: `f9e8e46411db6cb1f5a21fe739dfaa005875dcb5`. Windows CI is pending.
+
+ 
+### 2026-12-30 — ChatGPT — per-component update serialization
+- Added an in-process semaphore keyed by normalized component-store root + component ID around each component's full install/activation transaction. Concurrent attempts against the same component can no longer race while creating/removing the same version directory or switching the active pointer; different components remain independently updatable.
+- Added a deterministic concurrency test: hold the first package download, start a second update for the same component, release the first, then assert only one package download occurs and the final active version is correct.
+- Commits: `01b1a31b79d3d4153783acdfe9b224b88e4b3778`, `a2615b2b429a865e1ffce0d45f477059ad453466`, `3708f72cd8f20103fe873e4038c685f00f33f32e`. CI pending.
