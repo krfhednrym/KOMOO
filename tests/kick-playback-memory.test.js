@@ -15,6 +15,7 @@ class FakeStorage {
 class FakeElement {
   constructor(label = '') {
     this.innerText = label;
+    this.textContent = label;
     this.attributes = { 'aria-label': label };
     this.clicked = 0;
   }
@@ -39,8 +40,10 @@ const webviewListeners = new Map();
 const postedMessages = [];
 let timerCallback = null;
 const rewardButton = new FakeElement('Claim Reward');
-const video = { readyState: 1, currentTime: 0, duration: 300, volume: 1, playbackRate: 1, seekable: { length: 1, end() { return 300; } }, addEventListener() {} };
+const video = { isConnected: true, readyState: 1, currentTime: 0, duration: 300, volume: 1, playbackRate: 1, seekable: { length: 1, end() { return 300; } }, addEventListener() {} };
 const location = { hostname: 'kick.com', pathname: '/channel-a' };
+const domElements = new Map();
+const body = { append(element) { if (element.id) domElements.set(element.id, element); } };
 const window = {
   localStorage, sessionStorage, location,
   addEventListener() {},
@@ -52,7 +55,10 @@ const window = {
 window.top = window;
 const document = {
   visibilityState: 'visible',
+  body, documentElement: body,
   addEventListener(name, callback) { documentListeners.set(name, callback); },
+  getElementById(id) { return domElements.get(id) || null; },
+  createElement(tag) { return new FakeDomElement(tag, domElements); },
   querySelector(selector) { return selector === 'video' && location.pathname.includes('/videos/') ? video : null; },
   querySelectorAll(selector) {
     if (selector === 'button,[role="button"]') return [rewardButton];
