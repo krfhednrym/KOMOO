@@ -115,7 +115,9 @@ internal sealed class KickPlaybackMemory
         try
         {
             var loaded = JsonSerializer.Deserialize<State>(File.ReadAllText(_path), _json);
-            return loaded ?? new State();
+            if (loaded is null || loaded.Channels is null || loaded.Vods is null)
+                throw new JsonException("Kick playback-memory file has an invalid shape.");
+            return loaded;
         }
         catch (JsonException)
         {
@@ -245,7 +247,12 @@ internal sealed class KickPlaybackMemory
       };
 
       const observer = new MutationObserver(announce);
-      observer.observe(document.documentElement, { childList: true, subtree: true });
+      const observeDocument = () => {
+        if (document.documentElement)
+          observer.observe(document.documentElement, { childList: true, subtree: true });
+      };
+      if (document.documentElement) observeDocument();
+      else document.addEventListener('DOMContentLoaded', observeDocument, { once: true });
       const timer = setInterval(() => {
         announce();
         const now = Date.now();
