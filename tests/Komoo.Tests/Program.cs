@@ -420,8 +420,9 @@ using (var newerComponentHttp = new HttpClient(new QueueHttpMessageHandler(
 var installedComponentState = ComponentUpdateManager.GetComponentState(P("component-store"), "shortcuts");
 ComponentUpdateManager.SetComponentEnabled(P("component-store"), "shortcuts", false);
 var disabledShortcuts = ComponentContentStore.LoadShortcuts(P("component-store"), fallbackShortcuts);
-Check(ReferenceEquals(disabledShortcuts, fallbackShortcuts),
-    "disabled shortcut component is not exposed to the runtime content consumer");
+Check(ReferenceEquals(disabledShortcuts, fallbackShortcuts)
+    && ComponentUpdateManager.GetActiveComponentDirectory(P("component-store"), "shortcuts") is null,
+    "disabled component is unavailable through both content and active-directory runtime APIs");
 var disabledComponentState = ComponentUpdateManager.GetComponentState(P("component-store"), "shortcuts");
 ComponentUpdateManager.SetComponentEnabled(P("component-store"), "shortcuts", true);
 var reenabledComponentState = ComponentUpdateManager.GetComponentState(P("component-store"), "shortcuts");
