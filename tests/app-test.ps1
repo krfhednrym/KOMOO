@@ -1,6 +1,6 @@
 # Drives the published app on a Windows runner through UI Automation, which also exposes the
 # visible WebView2 page. The app itself is not modified.
-param([Parameter(Mandatory)][string]$Exe)
+param([Parameter(Mandatory)][string]$Exe, [switch]$ManagedInstall)
 $ErrorActionPreference = 'Stop'
 $diagnosticsPath = Join-Path $env:LOCALAPPDATA 'KOMOO\logs\update-diagnostics.log'
 Remove-Item $diagnosticsPath -Force -ErrorAction SilentlyContinue
@@ -162,7 +162,6 @@ public static class KomooWindowDiscovery {
         'KOMOO.ComponentUpdateHeader',
         'KOMOO.CheckCoreUpdate',
         'KOMOO.InstallCoreUpdate',
-        'KOMOO.InstallManagedBuild',
         'KOMOO.CheckComponents'
     )
     foreach ($id in $requiredIds) {
@@ -173,15 +172,23 @@ public static class KomooWindowDiscovery {
     }
     $migrationCondition = New-Object System.Windows.Automation.PropertyCondition $automationElement::AutomationIdProperty, 'KOMOO.InstallManagedBuild'
     $migrationElements = $dialog.FindAll([System.Windows.Automation.TreeScope]::Descendants, $migrationCondition)
-    if ($migrationElements.Count -ne 1 -or -not $migrationElements[0].Current.IsEnabled) {
-        throw 'Portable build must expose one enabled one-time managed-installer action.'
-    }
     $coreCheckCondition = New-Object System.Windows.Automation.PropertyCondition $automationElement::AutomationIdProperty, 'KOMOO.CheckCoreUpdate'
     $coreCheckElements = $dialog.FindAll([System.Windows.Automation.TreeScope]::Descendants, $coreCheckCondition)
-    if ($coreCheckElements.Count -ne 1 -or $coreCheckElements[0].Current.IsEnabled) {
-        throw 'Portable build must not offer the Velopack in-app update check before migration.'
+    if ($coreCheckElements.Count -ne 1) { throw 'Core update check control is missing.' }
+    if ($ManagedInstall) {
+        if ($migrationElements.Count -ne 0) { throw 'Managed install must hide the one-time migration action.' }
+        if (-not $coreCheckElements[0].Current.IsEnabled) { throw 'Managed install must enable the Velopack core update check.' }
+        Write-Output 'PASS managed install is recognized and enables the in-app core updater'
     }
-    Write-Output 'PASS portable build exposes migration action and disables managed updater controls'
+    else {
+        if ($migrationElements.Count -ne 1 -or -not $migrationElements[0].Current.IsEnabled) {
+            throw 'Portable build must expose one enabled one-time managed-installer action.'
+        }
+        if ($coreCheckElements[0].Current.IsEnabled) {
+            throw 'Portable build must not offer the Velopack in-app update check before migration.'
+        }
+        Write-Output 'PASS portable build exposes migration action and disables managed updater controls'
+    }
     $statusCondition = New-Object System.Windows.Automation.PropertyCondition $automationElement::AutomationIdProperty, 'KOMOO.UpdateStatus'
     $statusElements = $dialog.FindAll([System.Windows.Automation.TreeScope]::Descendants, $statusCondition)
     if ($statusElements.Count -lt 1 -or [string]::IsNullOrWhiteSpace($statusElements[0].Current.Name)) {
