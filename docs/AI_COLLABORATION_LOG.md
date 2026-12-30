@@ -469,3 +469,9 @@ My suggestion (not user-approved): page video fullscreen should use the mode the
 - Full Windows Build run `52688667718` passed: Core tests, self-contained publish, package listing, app startup smoke, and artifact uploads. Release job skipped because this is not a main VERSION release.
 - Began release-side tooling: `tools/ComponentRelease/New-SignedManifest.ps1` creates package metadata from actual ZIP bytes and signs exact UTF-8 manifest bytes using the Actions-provided private PEM; `docs/COMPONENT_RELEASE_SIGNING.md` documents key custody and the public-key pin requirement. No private key is committed or stored in the repository.
 - Added `tests/ComponentRelease.Tests.ps1` and a Windows CI step to validate signing, exact-byte verification, package size/SHA-256, release URL, and unsafe path rejection. Run `52688891939` is currently in progress; do not claim its new PowerShell test passed until complete.
+
+ 
+### 2026-12-30 — ChatGPT — release signer test correction
+- The new Windows PowerShell signer test initially failed before validating the manifest because `ECCurve.NamedCurves.nistP256` resolved to a null/default curve in PowerShell. A secondary null-dispose error obscured the first failure in the initial run.
+- Updated the test and local key generator to create the P-256 curve via `ECCurve.CreateFromFriendlyName('nistP256')`, and made test cleanup null-safe.
+- Candidate fix commit: `b99bf734fa7885bb2fac63106004f87a26c2e853`; Windows run `52689141168` is pending. No pass is claimed yet.
