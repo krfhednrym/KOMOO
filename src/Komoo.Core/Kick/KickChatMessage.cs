@@ -74,7 +74,8 @@ public static class KickChatMessageParser
 
     private static IReadOnlyList<KickChatBadge> ParseBadges(JsonElement identity)
     {
-        if (!identity.TryGetProperty("badges", out var badges)
+        if (identity.ValueKind != JsonValueKind.Object
+            || !identity.TryGetProperty("badges", out var badges)
             || badges.ValueKind != JsonValueKind.Array)
             return [];
 
