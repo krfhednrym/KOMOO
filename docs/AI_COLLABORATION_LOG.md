@@ -565,3 +565,11 @@ My suggestion (not user-approved): page video fullscreen should use the mode the
   3. On component version change or rollback, remove the previously installed extension with `RemoveAsync()`, then add the new active version folder with `AddBrowserExtensionAsync()`. Preserve the WebView2 profile, cookies, settings, and browsing data.
   4. If an operation fails, restore the previous active pointer/extension state or report failure without claiming the feature is disabled/updated.
 - References: https://learn.microsoft.com/en-us/microsoft-edge/webview2/reference/winrt/microsoft_web_webview2_core/corewebview2browserextension?view=webview2-winrt-1.0.4402.50 and https://learn.microsoft.com/en-us/microsoft-edge/webview2/reference/winrt/microsoft_web_webview2_core/corewebview2profile?view=webview2-winrt-1.0.4402.50
+
+ 
+### 2026-12-30 — ChatGPT — Home page content component and updater hardening
+- Added a second data-only component consumer, `homepage`, for independently versioned bilingual headings/subtitles (`homepage.json`). The actual HomePage now loads both `shortcuts` and `homepage` content from the active enabled component store, with built-in fallback; all rendered text and links are HTML-encoded.
+- Added tests for enabled bilingual content, disabled fallback, and rejection of oversized text.
+- Bounded manifest signature/public-key input before any network request and added reparse-point guards for component roots, version folders, active pointers, metadata, and content folders.
+- The signature size guard/reparse-point implementation test run 52691614704 had Core tests, signer test, WPF publish and package listing pass; app startup smoke was still running at last poll.
+- Home page content test head `858e887f7bb5d2a2de6701e09ddacd43d3f17aea` is in run `52691871193`; additional metadata/pointer reparse guards at `56b04a07fdf98f9f82e94e07f772ddc31128f93f` are in run `52691923850`. Await full Windows Build before marking these latest changes passed.
