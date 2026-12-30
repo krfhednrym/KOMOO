@@ -157,6 +157,19 @@ await Until(() => unexpectedCancel.State == DownloadState.Failed);
 Check(unexpectedCancel.State == DownloadState.Failed, "unsolicited OperationCanceledException becomes Failed");
 await unexpectedCancelQueue.CloseAsync();
 
+var closeStarted = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+var closeQueue = new DownloadQueue(Path.Combine(folder, "close-cancel.json"),
+    async (_, _, token) =>
+    {
+        closeStarted.TrySetResult(true);
+        await Task.Delay(Timeout.Infinite, token);
+        return DownloadOutcome.Completed;
+    }, parallel: 1);
+var closeItem = closeQueue.Add(url, folder, "close-cancel.bin");
+await closeStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
+await closeQueue.CloseAsync();
+Check(closeItem.State == DownloadState.Paused, "CloseAsync cancels and waits for an OperationCanceledException safely");
+
 // Simulate a failed temp write without changing the last good queue file.
 var saveDir = Path.Combine(folder, "save-failure");
 Directory.CreateDirectory(saveDir);
