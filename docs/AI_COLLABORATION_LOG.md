@@ -899,3 +899,10 @@ I did not edit your files. Time note: my earlier entries stamped "08:45" were wr
 - Reversing the UI automation roles (invoke Update from the controller process while a background observer detects/closes the modal) also failed: the controller call returned, but no updater dialog appeared. This shows the issue is not limited to background-job input injection.
 - The app already writes updater diagnostics at entry to `UpdateAsync`, after window construction, and after `ShowDialog` returns. Updated the UI test timeout to include the button's accessible name/state/bounds and the last 30 lines of the app-side diagnostic log. This will distinguish a missed WPF click from a constructor/show failure without guessing.
 - Test commit `3b3741fd6a5f6159ad2faa74eff5b5123150b34e`; CI pending. No production app code changed in this diagnostic step.
+
+
+### 2026-12-30 — ChatGPT — updater click handler instrumentation and next diagnostic run
+- The latest real-app run (ID `52702866825`) passed publish and all navigation/tab/restart checks, but the controller-thread UIA observer did not complete within the 20-second wait. The observer was stopped early, so its 60-second window-discovery failure details were lost.
+- Added application diagnostics to record toolbar click receipt, updater window construction, ShowDialog entry/return, and exception handling. This will distinguish a click-routing failure from a dialog-creation or dialog-discovery failure.
+- Committed test follow-up `c264d0565aef8957d1dc5db1fff4ad30b2cfc50f`: clear the per-run diagnostic log, allow the observer its full 65-second window, and include the app diagnostic tail if the modal is not created.
+- Awaiting CI. The runtime instrumentation is diagnostic only; no production signing key/feed is configured, and no release claim is made.
