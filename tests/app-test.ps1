@@ -3,6 +3,10 @@
 param([Parameter(Mandatory)][string]$Exe)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+# Runner-only registry policy; the environment variable was not applied by the installed runtime.
+$policy = 'HKCU:\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments'
+New-Item $policy -Force | Out-Null
+Set-ItemProperty $policy -Name 'KOMOO.exe' -Value '--remote-debugging-port=9333'
 $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--remote-debugging-port=9333'
 
 function Pages {
@@ -17,6 +21,11 @@ function Wait-For([scriptblock]$test, $what) {
     $k = Get-Process KOMOO -ErrorAction SilentlyContinue
     Write-Host "KOMOO title: '$($k.MainWindowTitle)' responding: $($k.Responding)"
     Get-CimInstance Win32_Process -Filter "name='msedgewebview2.exe'" | Where-Object CommandLine -notmatch '--type=' | ForEach-Object { Write-Host "browser args: $($_.CommandLine)" }
+    Write-Host "debug port in browser args: $([bool](Get-CimInstance Win32_Process -Filter "name='msedgewebview2.exe'" | Where-Object CommandLine -match 'remote-debugging-port'))"
+    if ($k) {
+        $names = [System.Windows.Automation.AutomationElement]::FromHandle($k.MainWindowHandle).FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition) | ForEach-Object { $_.Current.Name } | Where-Object { $_ }
+        Write-Host "UI names: $($names -join ' | ')"
+    }
     throw "FAIL $what"
 }
 function Buttons($app, $name) {
