@@ -60,3 +60,13 @@ The script calculates each package's exact byte length and SHA-256, constructs i
 ## Not yet production-enabled
 
 The script is release tooling only. Before the app can consume it, KOMOO still needs a production-pinned public key, a published stable manifest/signature endpoint, a trusted runtime configuration, and an installed-older-build acceptance test proving that only the selected component ZIP is downloaded. Do not enable a production updater with a placeholder key or unsigned fallback.
+
+## First-party component payload layouts
+
+Component ZIPs are extracted into an immutable version folder. The package's expected data file must be at the root of the ZIP's extracted content:
+
+- `shortcuts`: `shortcuts.json` with an `items` array of at most 30 `{ "title": "...", "url": "https://..." }` entries. Titles are bounded and URLs must be absolute HTTP(S). The Home page HTML-encodes both fields.
+- `homepage`: `homepage.json` with `headingEn`, `subtitleEn`, `headingAr`, and `subtitleAr`. Text lengths are bounded and control characters are rejected; the Home page HTML-encodes the content before rendering.
+- `adblock`: the unpacked WebView2 extension root; `manifest.json` must be directly at the extracted content root. Runtime activation is handled by the WebView2 adapter, not by arbitrary DLL loading.
+
+A disabled or malformed data-only component falls back to built-in Home page content. A component's installed version folders are retained for compatible rollback; updates must never overwrite a version directory in place.
