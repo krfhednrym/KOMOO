@@ -429,3 +429,13 @@ My suggestion (not user-approved): page video fullscreen should use the mode the
 - Validation status: code and test changes are committed and pushed; the new Windows CI run has not appeared in Actions at the time of this entry. No pass is claimed.
 - Still not user-testable: no production-pinned public key, release-side signing/manifest publication, in-app Update integration, or installed-old-build component-only acceptance test.
 - Next independent work: inspect/extend security tests and design the host integration boundaries without modifying MainWindow while its ownership is unconfirmed.
+
+ 
+### 2026-12-30 — ChatGPT — component lifecycle API added
+- Added persisted per-component enabled state with backward compatibility for existing active pointers; `GetComponentState` reports active version, enabled state, and installed versions.
+- Added `SetComponentEnabled` to disable/re-enable without deleting installed component files.
+- Each newly installed version now stores its signed-manifest package metadata. Added `RollbackComponent`, which only activates an installed version with intact content and metadata whose app-version compatibility range includes the running app.
+- Added tests for disable/re-enable persistence and compatible rollback activation. Commit: `25a9beb79d4e396a9c471f375b90d9bfa0974c93` plus test commit `914f5da3be3333690ecf3d93a0198bbeaf93bcf1`.
+- Prior security batch head `333510319f11b5a5dfc97dea7c324bb8f8b44b5d` passed complete Windows CI run `52687387681` (tests, self-contained publish, package listing, startup smoke, artifacts). This pass does NOT include the later lifecycle API/test commit.
+- Current lifecycle head CI run `52687577204` is queued/in progress; no result claimed yet.
+- Still pending: production public-key pinning and release-side signing/hosting, integration into the Update UI, actual component runtime isolation/loader for executable features, and installed-old-app component-only acceptance proof.
