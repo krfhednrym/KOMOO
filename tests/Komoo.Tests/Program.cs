@@ -149,6 +149,8 @@ idleTab.IsProtected = true;
 Check(!MemorySaverPolicy.ShouldSuspend(idleTab, Guid.NewGuid(), now, TimeSpan.FromMinutes(10), noActivity),
     "memory saver respects protected tabs");
 idleTab.IsProtected = false;
+Check(!MemorySaverPolicy.ShouldSuspend(new BrowserTabState { LastActiveUtc = idleTab.LastActiveUtc, IsSuspended = true },
+    Guid.NewGuid(), now, TimeSpan.FromMinutes(10), noActivity), "memory saver does not re-suspend an already suspended tab");
 Check(!MemorySaverPolicy.ShouldSuspend(idleTab, Guid.NewGuid(), now, TimeSpan.FromMinutes(10),
     new TabRuntimeActivity { IsPlayingMedia = true }), "memory saver protects media playback");
 Check(!MemorySaverPolicy.ShouldSuspend(idleTab, Guid.NewGuid(), now, TimeSpan.FromMinutes(10),
