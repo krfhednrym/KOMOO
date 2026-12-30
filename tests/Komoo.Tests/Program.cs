@@ -27,12 +27,19 @@ Check(File.Exists(P("data/browser/a.txt")), "old data is not deleted");
 s.PendingDataFolder = P("moved/inner");
 store.Save(s); // Persist the user's request before the next launch/retry.
 r = DataFolder.Resolve(store, s, P("data"), P("fallback"));
-Check(r.MoveFailed && r.Folder == P("moved") && s.PendingDataFolder == P("moved/inner"), "nested move is refused and remains pending");
+Check(r.MoveFailed && r.Folder == P("moved") && s.PendingDataFolder is null
+    && s.LastFailedDataFolder == P("moved/inner"), "nested move is refused and marked failed without retrying every launch");
 Check(!DataFolder.CanMoveTo(Path.GetPathRoot(root)!, P("drive-root-child")), "drive-root containment is detected");
 Check(!DataFolder.CanMoveTo("bad\0path", P("invalid-path-target")), "invalid migration paths are rejected safely");
-Check(store.Load().PendingDataFolder == P("moved/inner"), "failed move request is persisted for retry");
-s.PendingDataFolder = null;
-store.Save(s);
+Check(store.Load().PendingDataFolder is null
+    && store.Load().LastFailedDataFolder == P("moved/inner"), "failed move state is persisted without a pending retry");
+
+// A user can explicitly cancel a queued move before restarting the app.
+var queued = new AppSettings { DataFolder = P("data"), PendingDataFolder = P("cancel-target") };
+store.Save(queued);
+Check(DataFolder.CancelPendingMove(store, queued) && queued.PendingDataFolder is null
+    && store.Load().PendingDataFolder is null, "queued data-folder move can be canceled and persisted");
+Check(!DataFolder.CancelPendingMove(store, queued), "canceling with no queued move is harmless");
 
 // Simulate a crash after promotion but before the new path was saved.
 Directory.CreateDirectory(P("recovery-source"));
@@ -60,9 +67,10 @@ var mismatch = new AppSettings
 };
 r = DataFolder.Resolve(store, mismatch, P("unused"), P("fallback"));
 Check(r.MoveFailed && r.Folder == P("mismatch-source")
-    && mismatch.PendingDataFolder == P("mismatch-target")
+    && mismatch.PendingDataFolder is null
+    && mismatch.LastFailedDataFolder == P("mismatch-target")
     && File.ReadAllText(P("mismatch-target/state.db")) == "different",
-    "mismatched destination is preserved and retry remains pending");
+    "mismatched destination is preserved and not retried automatically");
 
 File.WriteAllText(P("blocker"), "");
 s.DataFolder = P("blocker/x");
