@@ -339,3 +339,19 @@ This file is the project's durable source of truth for test evidence and feedbac
 - Result: FAIL. First attempt surfaced a null-key cleanup error; follow-up identified the actual cause: PowerShell/.NET did not resolve `ECCurve.NamedCurves.nistP256` as expected, yielding a default/null curve. Updated test and local key-generation helper to use `ECCurve.CreateFromFriendlyName('nistP256')`.
 - Evidence / source: Windows job 163060459474 and 163061069454 logs.
 - Follow-up / status: candidate fix is at commit `b99bf734fa7885bb2fac63106004f87a26c2e853`; Windows run 52689141168 is queued/in progress. Do not mark signer test passed until this run completes.
+
+ 
+### 2026-12-30 — Component release manifest signing tool — PASS
+- Tester / reviewer: GitHub Actions Windows runner.
+- Environment / conditions: candidate commit `b99bf734fa7885bb2fac63106004f87a26c2e853`; run 52689141168.
+- Scenario: create ephemeral P-256 signing key, package shortcut content, generate signed manifest, verify signature over exact emitted bytes, compare package byte count and SHA-256, check immutable release asset URL, reject unsafe package path.
+- Result: PASS. The complete Windows Build also passed Core tests, app publish, package listing, startup smoke, and artifact uploads.
+- Evidence / source: GitHub Actions run 52689141168.
+- Follow-up / status: release script has no production private key configured; actual release signing remains disabled until maintainer adds the documented Actions secret and app pins the matching public key.
+ 
+### 2026-12-30 — Component check / selected component update APIs — PENDING CI
+- Tester / reviewer: automated tests authored; Windows CI run 52689412329 queued.
+- Environment / conditions: branch `chatgpt/modular-updater-core`; test head `428e757a5773f6fc706f749976e89358f55d85d9`.
+- Scenarios added: verify signed manifest and enumerate available components without downloading packages; apply only the selected component and assert no other component is downloaded or activated.
+- Result: PENDING. Await full Windows Build before marking pass.
+- Follow-up / status: these APIs are the host integration surface for the independent component update UI.
