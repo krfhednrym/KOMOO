@@ -15,13 +15,23 @@ class FakeStorage {
 class FakeElement {
   constructor(label = '') {
     this.innerText = label;
+    this.textContent = label;
     this.attributes = { 'aria-label': label };
     this.clicked = 0;
+    this.style = { cssText: '' };
+    this.children = [];
+    this.listeners = new Map();
+    this.isConnected = true;
   }
   getAttribute(name) { return this.attributes[name] ?? null; }
   hasAttribute(name) { return Object.hasOwn(this.attributes, name) && this.attributes[name] !== null; }
+  setAttribute(name, value) { this.attributes[name] = String(value); }
   closest(selector) { return selector === '[role="menuitemradio"]' ? this : null; }
-  click() { this.clicked++; }
+  attachShadow() { this.shadow = new FakeElement(); return this.shadow; }
+  append(element) { this.children.push(element); }
+  addEventListener(name, callback) { this.listeners.set(name, callback); }
+  remove() { this.isConnected = false; }
+  click() { this.clicked++; this.listeners.get('click')?.({}); }
 }
 
 const localStorage = new FakeStorage();
@@ -42,9 +52,14 @@ const window = {
   } }
 };
 window.top = window;
+const body = new FakeElement();
 const document = {
   visibilityState: 'visible',
+  body,
+  documentElement: body,
   addEventListener(name, callback) { documentListeners.set(name, callback); },
+  getElementById(id) { return body.children.find(element => element.id === id && element.isConnected) || null; },
+  createElement() { return new FakeElement(); },
   querySelector(selector) { return selector === 'video' && location.pathname.includes('/videos/') ? video : null; },
   querySelectorAll(selector) {
     if (selector === 'button,[role="button"]') return [rewardButton];
@@ -58,7 +73,7 @@ const history = {
 const sandbox = {
   window, document, location, history, localStorage, sessionStorage, Storage: FakeStorage, HTMLElement: FakeElement,
   setInterval(callback) { timerCallback = callback; return 1; },
-  clearInterval() {}, queueMicrotask(callback) { callback(); },
+  clearInterval() {}, setTimeout() { return 1; }, queueMicrotask(callback) { callback(); },
   console, Date, JSON, Math, Number, String, RegExp, Array, Object, Set
 };
 vm.runInNewContext(script, sandbox, { timeout: 1000 });
@@ -120,6 +135,12 @@ webviewMessage({ data: {
 assert.equal(video.currentTime, 90);
 assert.equal(video.volume, 0.8);
 assert.equal(video.playbackRate, 1.25);
+const undoHost = body.children.find(element => element.id === '__komooKickResumeUndo');
+assert.ok(undoHost, 'automatic VOD resume displays an Undo control');
+const undoButton = undoHost.shadow.children[0];
+assert.match(undoButton.textContent, /Undo/);
+undoButton.click();
+assert.equal(video.currentTime, 0, 'Undo restores the pre-resume playhead');
 document.visibilityState = 'hidden';
 documentListeners.get('visibilitychange')();
 const savedState = postedMessages.filter(message => message.type === 'state').at(-1);
