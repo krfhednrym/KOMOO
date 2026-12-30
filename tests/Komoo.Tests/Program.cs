@@ -463,6 +463,21 @@ var multiComponentManifest = System.Text.Json.JsonSerializer.SerializeToUtf8Byte
 });
 var multiComponentSignature = Convert.ToBase64String(
     componentSigningKey.SignData(multiComponentManifest, System.Security.Cryptography.HashAlgorithmName.SHA256));
+var oversizedSignatureHandler = new QueueHttpMessageHandler();
+var oversizedSignatureRejected = false;
+using (var oversizedSignatureHttp = new HttpClient(oversizedSignatureHandler))
+{
+    try
+    {
+        await new ComponentUpdateManager(oversizedSignatureHttp).CheckAsync(
+            new Uri("https://updates.example/manifest.json"), new string('A', 20 * 1024),
+            componentSigningKey.ExportSubjectPublicKeyInfoPem(), "0.1.1", P("oversized-signature-store"));
+    }
+    catch (InvalidDataException) { oversizedSignatureRejected = true; }
+}
+Check(oversizedSignatureRejected && oversizedSignatureHandler.Requests == 0,
+    "oversized manifest signature is rejected before any network request");
+
 var checkHandler = new QueueHttpMessageHandler(
     new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new ByteArrayContent(multiComponentManifest) });
 IReadOnlyList<ComponentUpdateAvailability> availability;
