@@ -13,6 +13,10 @@ public sealed class AppSettings
     public string? LastFailedDataFolder { get; set; }
     /// <summary>Short reason for the most recent failed data-folder migration.</summary>
     public string? LastDataFolderMoveError { get; set; }
+    /// <summary>Automatically suspend eligible inactive browser tabs.</summary>
+    public bool MemorySaverEnabled { get; set; } = true;
+    /// <summary>Minutes of inactivity before an eligible background tab is suspended.</summary>
+    public int MemorySaverIdleMinutes { get; set; } = 15;
 }
 
 public sealed class SettingsStore(string path)
