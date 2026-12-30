@@ -7,7 +7,7 @@
 | Windows shell, AR/EN, data folder | Main | General browsing and YouTube tested on v0.1.x; not full acceptance |
 | Browser tabs/session, bookmarks/history, Memory Saver, fullscreen, Home shortcuts | Main (#8); current refinements in PR #23 | CI pass on #23; user acceptance of integrated candidate pending |
 | Brave/Chromium browser foundation | Issue #24 research only | P0 architecture gap; no Brave source/build/integration |
-| Core updater + portable MSI handoff | Core updater in #23; handoff in #26 | MSI/profile/delta CI newly added; actual installed-app update/apply/restart/rollback still not proven |
+| Core updater + portable MSI handoff | Core updater in #23; guided handoff in #26; CI-only local-source live-update harness | MSI install/profile/D: paths/delta integrity PASS Build #761; actual installed-app delta/apply/restart/downgrade test is in CI retest after an updater-window locator failure; failed-package recovery still open |
 | Signed modular component updater | PR #23 | CI pass; production feed disabled until keys + signed feed are provisioned |
 | uBOL ad-blocking | Probe #11 + runtime lifecycle test in #23 | Narrow technical proof only; not a production ad-block guarantee |
 | Kick read-only chat transport | Main (#13–15) | Live Windows runner smoke PASS; user PC not tested |
@@ -15,7 +15,7 @@
 | Kick video/player/VOD | Limited browser playback only | Major feature set not implemented |
 | UsageLedger + HLS estimate | Main (#10) | Unit tests pass; no per-tab network tracker/UI or measured traffic validation |
 | aria2 segmented downloader | Main (#12) | Engine tests pass; UI not wired |
-| Saved download queue | PR #19 | CI pass; open/unmerged; core only, no UI |
+| Saved download queue | PR #19 + stacked review-fix PR #27 | Download engine/Build/Real App CI ALL PASS; both PRs open/unmerged; core only, no UI |
 | Subtitles / translation | Not implemented | Planned |
 | Passwords / privacy / security UI | Not implemented | Planned |
 | Video upscaling / interpolation | Not implemented | Planned; GPU benchmarking pending |
