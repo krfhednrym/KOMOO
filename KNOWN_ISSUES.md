@@ -21,8 +21,10 @@
 
 | Ad blocking is not in main; proven only in probe (#11) and the unmerged claude/release-0.2.0 build (2 of 5 test ad scripts blocked in the probe) | open: ship as signed component |
 | Legacy standalone Kick Chat transport/panel | removed from PR #32 candidate along with PusherClient dependency; native Kick chat remains inside the normal Kick website |
-| Usage ledger is in main but not reachable from the UI | open: connect and test in a later batch |
+| Usage Monitor exact-head Windows validation | PR #35 wires CDP network accounting and a bilingual UI; Build/Real App CI is still pending, not released or user-tested |
 | Download engine existed without UI in main | PR #32 adds Download Manager UI and pinned aria2 runtime; exact-head CI pending, not released |
 | Partial downloads are bound to the exact URL; a re-signed URL (new token) returns DifferentSource | open: offer restart/re-link in UI |
 
-| Kick Augmenter reference features | PR #32 adds per-channel volume, per-VOD position/playback-rate, and a once-per-UTC-day native Daily Reward dialog auto-open (never auto-claims); per-channel quality selection memory is not yet implemented; weekly/event/drop popup handling remains open |
+| Kick Augmenter reference features | PR #32 adds per-channel volume and quality memory, per-VOD position/playback-rate with Undo, and a once-per-UTC-day native Daily Reward dialog auto-open (never auto-claims); weekly/event/drop popup handling remains open; exact-head CI/live validation pending |
+
+| Usage Monitor measurement boundary | CDP reports WebView2 browser traffic only; aria2 downloads and other Windows apps are excluded; HLS estimate is not yet shown in the panel |
