@@ -847,6 +847,35 @@ finally
     ComponentRuntimeRegistry.Unregister("shortcuts", transactionHandler);
 }
 
+// Concurrent update attempts for the same component must serialize before touching its version directory.
+var concurrentManifest = MakeComponentManifest("0.1.0", componentVersion: "1.2.0", releaseNotes: "Concurrent update test");
+var concurrentSignature = Convert.ToBase64String(
+    componentSigningKey.SignData(concurrentManifest, System.Security.Cryptography.HashAlgorithmName.SHA256));
+var blockingPackageHandler = new BlockingPackageHttpMessageHandler(concurrentManifest, componentPackageBytes);
+var secondAttemptHandler = new QueueHttpMessageHandler(
+    new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new ByteArrayContent(concurrentManifest) },
+    new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new ByteArrayContent(componentPackageBytes) });
+using (var firstConcurrentHttp = new HttpClient(blockingPackageHandler))
+using (var secondConcurrentHttp = new HttpClient(secondAttemptHandler))
+{
+    var firstAttempt = new ComponentUpdateManager(firstConcurrentHttp).ApplyAsync(
+        new Uri("https://updates.example/manifest.json"), concurrentSignature,
+        componentSigningKey.ExportSubjectPublicKeyInfoPem(), "0.1.1", P("concurrent-store"));
+    await blockingPackageHandler.PackageRequested.Task.WaitAsync(TimeSpan.FromSeconds(10));
+    var secondAttempt = new ComponentUpdateManager(secondConcurrentHttp).ApplyAsync(
+        new Uri("https://updates.example/manifest.json"), concurrentSignature,
+        componentSigningKey.ExportSubjectPublicKeyInfoPem(), "0.1.1", P("concurrent-store"));
+    await Task.Delay(100);
+    blockingPackageHandler.ReleasePackage();
+    var outcomes = await Task.WhenAll(firstAttempt, secondAttempt);
+    var concurrentState = ComponentUpdateManager.GetComponentState(P("concurrent-store"), "shortcuts");
+    Check(outcomes.Sum(x => x.Count) == 1
+        && blockingPackageHandler.Requests == 2
+        && secondAttemptHandler.Requests == 1
+        && concurrentState.ActiveVersion == "1.2.0",
+        "concurrent same-component updates serialize and only one package is downloaded");
+}
+
 // A contended per-component gate must return to the caller's UI synchronization context
 // before invoking a WebView2 runtime handler.
 var syncContext = new InlineTestSynchronizationContext();
@@ -977,4 +1006,32 @@ sealed class ContendedContextRuntimeHandler(
     }
 
     public void ReleaseFirstApply() => _firstApply.TrySetResult();
+}
+
+
+sealed class BlockingPackageHttpMessageHandler(byte[] manifest, byte[] package) : HttpMessageHandler
+{
+    private int _requests;
+    private readonly TaskCompletionSource<bool> _release =
+        new(TaskCreationOptions.RunContinuationsAsynchronously);
+    public TaskCompletionSource<bool> PackageRequested { get; } =
+        new(TaskCreationOptions.RunContinuationsAsynchronously);
+    public int Requests => Volatile.Read(ref _requests);
+
+    public void ReleasePackage() => _release.TrySetResult(true);
+
+    protected override async Task<HttpResponseMessage> SendAsync(
+        HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+        var requestNumber = Interlocked.Increment(ref _requests);
+        if (requestNumber == 1)
+            return new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new ByteArrayContent(manifest) };
+        if (requestNumber == 2)
+        {
+            PackageRequested.TrySetResult(true);
+            await _release.Task.WaitAsync(cancellationToken);
+            return new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new ByteArrayContent(package) };
+        }
+        throw new InvalidOperationException("Unexpected concurrent component package request.");
+    }
 }
