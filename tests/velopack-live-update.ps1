@@ -170,12 +170,12 @@ function Confirm-Update($processId) {
             foreach ($name in @('Yes', 'نعم')) {
                 $condition = New-Object System.Windows.Automation.PropertyCondition $AE::NameProperty, $name
                 $buttons = $dialog.FindAll([System.Windows.Automation.TreeScope]::Descendants, $condition)
-                if ($buttons.Count -gt 0) { $script:confirmYes = $buttons[0]; return $true }
+                if ($buttons.Count -gt 0) { $script:confirmYes = $buttons[0]; $script:confirmDialog = $dialog; return $true }
             }
         }
         return $false
     } 'the update confirmation dialog' 90
-    Invoke-AccessibleElement $script:confirmYes 'update confirmation' $dialog
+    Invoke-AccessibleElement $script:confirmYes 'update confirmation' $script:confirmDialog
 }
 function Apply-FeedUpdate([string]$source, [bool]$allowDowngrade, [string]$targetVersion, [string]$expectedMarker, [bool]$requireDelta = $false) {
     $env:KOMOO_TEST_UPDATE_SOURCE = $source
