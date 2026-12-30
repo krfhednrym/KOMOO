@@ -126,7 +126,7 @@ public sealed class UsageMonitorWindow : Window
         ("ar", "today") => "اليوم",
         ("ar", "week") => "آخر 7 أيام",
         ("ar", "month") => "آخر 30 يومًا",
-        ("ar", "lifetime") => "الإجمالي منذ التثبيت",
+        ("ar", "lifetime") => "إجمالي البيانات المسجل",
         ("ar", "topSites") => "أكثر المواقع استهلاكًا (30 يومًا)",
         ("ar", "noSites") => "لا توجد بيانات بعد.",
         ("en", "title") => "Network Usage Monitor",
@@ -137,7 +137,7 @@ public sealed class UsageMonitorWindow : Window
         ("en", "today") => "Today",
         ("en", "week") => "Last 7 days",
         ("en", "month") => "Last 30 days",
-        ("en", "lifetime") => "Lifetime total",
+        ("en", "lifetime") => "Recorded total",
         ("en", "topSites") => "Top sites (last 30 days)",
         ("en", "noSites") => "No usage data yet.",
         _ => key
