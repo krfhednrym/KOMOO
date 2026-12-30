@@ -24,3 +24,10 @@ This file is the project's durable source of truth for test evidence and feedbac
 - Evidence / source:
 - Findings / defects:
 - Follow-up / status:
+
+## Non-blocking work rule (mandatory)
+
+10. A pending test must never become a reason to stop project progress. While CI, automated tests, AI/model review, or the user's hands-on test is running or awaiting a result, continue the next independent task in the approved plan.
+11. Keep pending work isolated: do not overwrite or assume success for an unverified change. Use a separate branch/PR or another independent task when needed. If the next task depends on the pending result, choose a different independent task instead of waiting idle.
+12. When a result arrives—from the user, CI, ChatGPT, Claude, or another AI/model—review and record it promptly, fix or incorporate feedback, and update the plan. A pending user test is not a reason to pause unrelated development.
+13. Never claim a pending feature passed. Record the exact commit/build and keep implemented, built, CI-tested, and user-verified states distinct.
