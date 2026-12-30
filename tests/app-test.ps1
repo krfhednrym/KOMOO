@@ -525,8 +525,10 @@ Wait-For {
     $items.Count -eq ($downloadCountBefore + 1) -and
         @($items | Where-Object { $_.Current.Name -eq $fileName }).Count -eq 1
 } 'Download Manager adds the loopback HTTP transfer through the UI'
+$expectedDownloadLength = [Text.Encoding]::UTF8.GetByteCount($loopbackContent)
 Wait-For {
-    Test-Path -LiteralPath $downloadPath -PathType Leaf
+    (Test-Path -LiteralPath $downloadPath -PathType Leaf) -and
+        (Get-Item -LiteralPath $downloadPath -ErrorAction SilentlyContinue).Length -eq $expectedDownloadLength
 } 'Download Manager completes the real HTTP transfer'
 if (-not (Test-Path -LiteralPath $downloadPath -PathType Leaf)) {
     throw "Download Manager reported completion but the file is missing: $downloadPath"
