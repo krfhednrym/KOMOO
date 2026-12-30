@@ -311,7 +311,9 @@ if ($kickToolsManifest.name -ne 'KOMOO Kick Tools' -or $kickToolsManifest.backgr
     $kickToolsManifest.host_permissions.Count -ne 2 -or
     $kickToolsManifest.host_permissions -notcontains 'https://kick.com/*' -or
     $kickToolsManifest.host_permissions -notcontains 'https://*.kick.com/*' -or
-    $kickToolsManifest.host_permissions -contains '<all_urls>') {
+    $kickToolsManifest.host_permissions -contains '<all_urls>' -or
+    $kickToolsManifest.content_scripts[0].matches.Count -ne 2 -or
+    $kickToolsManifest.web_accessible_resources[0].matches.Count -ne 2) {
     throw 'KOMOO Kick Tools manifest is not restricted to the sanitized, in-page extension surface.'
 }
 $kickToolFeatures = @('chat.js', 'chatlayout.js', 'danmaku.js', 'activeusers.js', 'volume.js')
