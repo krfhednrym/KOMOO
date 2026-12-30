@@ -232,6 +232,7 @@ public sealed class MainWindow : Window
         }
         _settings.PendingDataFolder = dialog.FolderName;
         _store.Save(_settings);
+        _cancelMove.Visibility = Visibility.Visible;
         MessageBox.Show(this, T("restartToMove"), "KOMOO");
     }
 
