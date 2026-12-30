@@ -30,6 +30,11 @@ if ($LASTEXITCODE -ne 0) { throw 'Kick playback-memory JavaScript syntax validat
 & $node.Source (Join-Path $PSScriptRoot 'kick-playback-memory.test.js') $kickScriptPath
 if ($LASTEXITCODE -ne 0) { throw 'Kick playback-memory behavior tests failed.' }
 Write-Host 'PASS Kick playback-memory script is syntactically valid and local-only'
+if ($kickScript -notmatch 'showResumeUndo' -or $kickScript -notmatch 'Undo automatic VOD resume'
+    -or $kickScript -notmatch 'video\.currentTime = previousTime') {
+    throw 'Automatic VOD resume must expose a working Undo action.'
+}
+Write-Host 'PASS Kick VOD auto-resume includes a user-visible Undo action'
 if ($kickScript -notmatch 'claim reward' -or $kickScript -notmatch "localStorage\.getItem\('__komooKickRewardOpenedDay'\)"
     -or $kickScript -notmatch 'toISOString\(\)\.slice\(0, 10\)') {
     throw 'Kick Monitor must detect the native Claim Reward entry point and enforce a shared, persistent once-per-UTC-day limit.'
