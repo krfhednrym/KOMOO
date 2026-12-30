@@ -25,4 +25,4 @@
 | Download engine existed without UI in main | PR #32 adds Download Manager UI and pinned aria2 runtime; exact-head CI pending, not released |
 | Partial downloads are bound to the exact URL; a re-signed URL (new token) returns DifferentSource | open: offer restart/re-link in UI |
 
-| Kick Augmenter reference features | PR #32 adds per-channel volume, per-VOD position/playback-rate, and a once-per-UTC-day native Daily Reward dialog auto-open (never auto-claims); per-channel quality selection memory is not yet implemented; weekly/event/drop popup handling remains open |
+| Kick Augmenter reference features | PR #32 adds per-channel volume, per-VOD position/playback-rate, and a once-per-UTC-day native Daily Reward dialog auto-open (never auto-claims); per-channel quality memory has a first-party candidate implementation and Node behavior tests, but awaits exact-head CI and live Kick validation; weekly/event/drop popup handling remains open |
