@@ -260,3 +260,13 @@ This file is the project's durable source of truth for test evidence and feedbac
 - Evidence / source: GitHub Actions run 52660585034.
 - Findings / defects: no CI failures. The panel is compiled but not instantiated in MainWindow yet.
 - Follow-up / status: MainWindow integration remains with Claude; no user-PC test requested.
+
+
+### 2026-12-30 — PR #17 initial Windows CI attempt — compile failure
+- Tester / reviewer: GitHub Actions Windows runner.
+- Environment / conditions: Windows-latest, .NET SDK 10.0.405; PR #17 merge ref; run 52670199320; source head at run time 679e543744b004667f1d03af9f0674b1655510ad.
+- Scenario: compile and execute the Core/test harness after introducing the component updater.
+- Result: FAIL. tests/Komoo.Tests/Program.cs could not resolve ComponentUpdateManager because the new Komoo.Core.Updates namespace was not imported.
+- Evidence / source: Build job 162999357342 log; failure occurred in the test project before app publish/smoke.
+- Findings / defects: namespace import omission; no runtime behavior was exercised.
+- Follow-up / status: fixed in commit a1eac4545ac8cb5273cadb9527a3c6ab28d4435f by importing Komoo.Core.Updates. Retest runs 52670330577 (push) and associated PR checks are pending. Preserve this failure record.
