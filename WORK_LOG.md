@@ -35,3 +35,6 @@
 - User reports Kick playback at 720p with approximately 1 GB RAM, GPU around 27–40%, CPU around 10%; these are user-observed approximate readings, not benchmark measurements.
 - Video fullscreen currently leaves KOMOO's top toolbar and the Windows taskbar visible. Track two explicit modes: immersive full-display and fullscreen video with taskbar retained.
 - User observed approximately 65 MB downloaded by the in-app updater. v0.1.1 release assets include a 67,899,816-byte full package and a 146,775-byte delta package. The observed download matches the full package; delta selection/fallback remains to be investigated.
+
+## 2026-12-30 02:35
+- Wrote usage ledger + HLS estimator (separate test project to avoid conflicts). Reviewed #6/#7/#8 by reading diffs.

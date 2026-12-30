@@ -19,3 +19,6 @@
 - PR #9 M2 updater diagnostics: records Velopack's proposed delta chain, package sizes, elapsed time, and prepared update in `%LocalAppData%\\KOMOO\\logs\\update-diagnostics.log`; CI pending. It does not force deltas or prove which bytes were downloaded. User's prior ~65 MB observation remains unexplained pending an installed-release test and logs.
 - No new release has been published from these PRs. Do not ask the user to test until the agreed integrated batch is merged and a new release is available.
 - Overall progress percentage remains at the prior checkpoint pending completion of a full milestone; no percentage increase claimed.
+
+## 2026-12-30 02:35 — Claude
+- PR #10 (M5 core) open, CI pass; integration check of #6-#9 passes; nothing merged or released. Next: see AI_COLLABORATION_LOG.md.

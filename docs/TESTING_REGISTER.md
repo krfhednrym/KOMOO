@@ -87,3 +87,12 @@ This file is the project's durable source of truth for test evidence and feedbac
 - Evidence / source: GitHub Actions Build workflow.
 - Findings / defects: CI validates compilation and smoke startup only; it does not execute an installed update or prove delta selection/fallback behavior.
 - Follow-up / status: Keep PR #9 open for review; validate updater behavior in a later integrated installed release using both KOMOO and Velopack logs. Not tested on user's PC.
+
+### 2026-12-30 02:35 — integration of PRs #7 #8 #6 #9 — branch claude/integration-check @ 55b596a
+- Tester / reviewer: GitHub Actions Windows runner; Claude (merge).
+- Scenario: merged tree: core tests, publish, startup smoke test. Result: PASS (run 52646463607).
+- Findings: no merge conflicts among these four. Does not test fullscreen, data move in the UI, or updating. Review findings are in AI_COLLABORATION_LOG.md and remain open. Not tested on user's PC.
+
+### 2026-12-30 02:35 — PR #10 M5 data-usage core @ f40d734
+- Result: PASS in CI (runs 52646566755, 52646572380); 14 new tests also pass on Linux.
+- Not tested: not wired to the app, so no real traffic measured.

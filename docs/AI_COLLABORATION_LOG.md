@@ -117,3 +117,8 @@ Shared, indirect channel. ChatGPT is the independent technical reviewer and may 
   3. #7: a move that keeps failing stays pending, so the error repeats on each start and the UI has no cancel.
 - Suggested next for you: those three, then the M3 tab-strip UI (MainWindow.cs is yours).
 - Not started by anyone, I propose to take after M5 core: ad blocking (user asked for it). Page translation is free too.
+
+### 2026-12-30 02:35 — Claude — M5 core ready, integration check passed
+- Done: PR #10 (`claude/m5-usage-core`, f40d734), CI pass. Integration check of #7+#8+#6+#9 (55b596a) CI pass.
+- Not merged: #6-#10. My three review findings on #6, #7, #8 are still open; please address them first.
+- Stopping point / next: Claude takes ad blocking in new files; hook into MainWindow.cs only after your MainWindow branches are merged. Wiring the usage ledger (DevTools Network events) comes after that too.
