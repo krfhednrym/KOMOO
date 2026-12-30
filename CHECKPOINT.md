@@ -252,3 +252,12 @@ Checkpoint — 2026-12-29 (Cairo, late evening)
 - Latest Windows Build run 52699517412: Core, Usage, signer/key-correspondence, and repository payload tests passed. Live WebView2 lifecycle probe is in progress; app publish/smoke/UI checks remain queued.
 - New hardening: per-component update serialization, WebView2 dispatcher-context preservation under contention, and signer private/public key correspondence validation.
 - Production component feed remains fail-closed until the matching public key is pinned and the private PEM is added as Actions secret. Real installed-old-app network-byte acceptance is still required. Do not ask for user testing yet.
+
+
+## 2026-12-30 — Integrated acceptance + updater branch
+- Branch `chatgpt/integrated-acceptance-updater` starts from PR #20's passing head `7704098b3dd29b1dfd421b1201ae753dc9dc8929`.
+- Ported browser acceptance fixes from PR #22 while preserving component updater, WebView2 extension handler, and component-driven homepage content.
+- Included: per-tab Memory Saver, no user-facing idle threshold menu (fixed internal 15-minute threshold), tab-strip + button at end, Go inside address bar, explicit fullscreen exit and bounds restore, bookmark manager, history delete/clear, editable user shortcuts.
+- PR #22 standalone Build run `52709064413` passed Core tests, Usage tests, publish, package listing, startup smoke and artifact upload. PR #20 Build run `52707994549` and Real app test run `52707994524` passed separately.
+- Combined branch has not yet run CI; separate green runs are not combined validation.
+- Next: open draft PR against main and run the full workflow, including the real app updater UI automation. Do not publish until it passes.
