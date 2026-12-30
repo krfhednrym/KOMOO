@@ -250,3 +250,13 @@ This file is the project's durable source of truth for test evidence and feedbac
 - Evidence / source: GitHub Actions run 52660294392.
 - Findings / defects: published artifact 66,058,765 bytes vs 66,049,206 transport-only build (+9,559 bytes). The panel itself was compiled but not instantiated in MainWindow, so visual behavior is not yet tested.
 - Follow-up / status: merged; Claude owns MainWindow integration. No user-PC test requested.
+
+
+### 2026-12-30 — main after KickChatPanel merge — PASS
+- Tester / reviewer: GitHub Actions Windows runner.
+- Environment / conditions: PR #16 merge commit a131ac2d48dc84e48d6e80cf7475b737c0769899; push run 52660585034.
+- Scenario: full main Build workflow after merging KickChatPanel; Core tests, self-contained win-x64 publish, package listing, startup smoke, and artifact uploads.
+- Result: PASS. All workflow steps succeeded.
+- Evidence / source: GitHub Actions run 52660585034.
+- Findings / defects: no CI failures. The panel is compiled but not instantiated in MainWindow yet.
+- Follow-up / status: MainWindow integration remains with Claude; no user-PC test requested.
