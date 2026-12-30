@@ -97,3 +97,10 @@
 - Live smoke run 52658840693 passed against public Kick chatroom 668: Pusher connected, all three channels subscribed, 15 messages received in 10 seconds (content not logged), clean disconnect.
 - Normal Windows Build run 52658840618 passed tests, publish, package listing, startup smoke, and artifacts.
 - This validates the transport on a GitHub Windows runner, not on the user's Windows 10 PC. Chat UI integration remains pending; no user test requested.
+
+
+## 2026-12-30 — reusable Kick chat panel merged
+- PR #16 merged as a131ac2d48dc84e48d6e80cf7475b737c0769899.
+- Added `src/Komoo.App/Controls/KickChatPanel.cs`: bilingual, read-only WPF panel wrapping KickChatroomResolver/KickChatService; manual Chatroom ID fallback; sender colors/badges; emote-name text; deleted-message removal; bounded 300 visible + 500 pending messages; 40-message/100ms UI batching; dark theme resources; async disposal.
+- Windows Build run 52660294392 passed. Artifact size 66,058,765 bytes, +9,559 bytes versus the transport-only build.
+- The control is compiled but not instantiated in MainWindow yet; Claude owns MainWindow integration. No visual test or user-PC test yet.
