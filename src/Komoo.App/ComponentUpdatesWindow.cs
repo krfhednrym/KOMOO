@@ -81,7 +81,12 @@ public sealed class ComponentUpdatesWindow : Window
         });
         _coreUpdate.Content = _language == "ar" ? "فحص تحديث البرنامج" : "Check core update";
         _coreUpdate.HorizontalAlignment = HorizontalAlignment.Left;
-        _coreUpdate.Click += async (_, _) => await _updateCore();
+        _coreUpdate.Click += async (_, _) =>
+        {
+            _coreUpdate.IsEnabled = false;
+            try { await _updateCore(); }
+            finally { _coreUpdate.IsEnabled = true; }
+        };
         coreStack.Children.Add(_coreUpdate);
         corePanel.Child = coreStack;
         header.Children.Add(corePanel);
@@ -210,11 +215,7 @@ public sealed class ComponentUpdatesWindow : Window
             Margin = new Thickness(0, 0, 8, 0),
             Padding = new Thickness(10, 4, 10, 4)
         };
-        toggle.Click += (_, _) =>
-        {
-            ComponentUpdateManager.SetComponentEnabled(_componentsRoot, item.Package.Id, !item.Enabled);
-            _ = RefreshAsync();
-        };
+        toggle.Click += async (_, _) => await ToggleComponentAsync(item.Package.Id, !item.Enabled);
         actions.Children.Add(toggle);
 
         if (item.VersionHistory.Count > 0)
@@ -236,12 +237,20 @@ public sealed class ComponentUpdatesWindow : Window
             history.SelectionChanged += (_, _) =>
                 rollback.IsEnabled = history.SelectedItem is string selected
                     && selected != item.InstalledVersion;
-            rollback.Click += (_, _) =>
+            rollback.Click += async (_, _) =>
             {
                 if (history.SelectedItem is not string selected) return;
-                ComponentUpdateManager.RollbackComponent(
-                    _componentsRoot, item.Package.Id, selected, _appVersion);
-                _ = RefreshAsync();
+                try
+                {
+                    ComponentUpdateManager.RollbackComponent(
+                        _componentsRoot, item.Package.Id, selected, _appVersion);
+                    _status.Text = Text("Activated version ", "تم تفعيل الإصدار ") + selected + ".";
+                }
+                catch (Exception e)
+                {
+                    _status.Text = Text("Rollback failed: ", "فشل الرجوع للإصدار السابق: ") + e.Message;
+                }
+                await RefreshAsync();
             };
             actions.Children.Add(rollback);
         }
@@ -268,6 +277,22 @@ public sealed class ComponentUpdatesWindow : Window
             Margin = new Thickness(0, 0, 0, 10),
             Child = panel
         });
+    }
+
+    private async Task ToggleComponentAsync(string componentId, bool enabled)
+    {
+        try
+        {
+            ComponentUpdateManager.SetComponentEnabled(_componentsRoot, componentId, enabled);
+            _status.Text = enabled
+                ? Text("Component enabled: ", "تم تفعيل المكوّن: ") + componentId
+                : Text("Component disabled; installed files and data were preserved: ", "تم تعطيل المكوّن مع الاحتفاظ بملفاته وبياناته: ") + componentId;
+        }
+        catch (Exception e)
+        {
+            _status.Text = Text("Component state change failed: ", "فشل تغيير حالة المكوّن: ") + e.Message;
+        }
+        await RefreshAsync();
     }
 
     private async Task ApplyComponentAsync(string componentId)
@@ -301,6 +326,8 @@ public sealed class ComponentUpdatesWindow : Window
             throw new InvalidDataException("Component signature URL must use HTTPS.");
         using var response = await Http.GetAsync(uri, HttpCompletionOption.ResponseHeadersRead);
         response.EnsureSuccessStatusCode();
+        if (response.RequestMessage?.RequestUri is Uri finalUri && finalUri.Scheme != Uri.UriSchemeHttps)
+            throw new InvalidDataException("Component signature redirect must remain on HTTPS.");
         if (response.Content.Headers.ContentLength is long length && length > 16 * 1024)
             throw new InvalidDataException("Component signature exceeds the allowed size.");
         await using var input = await response.Content.ReadAsStreamAsync();
