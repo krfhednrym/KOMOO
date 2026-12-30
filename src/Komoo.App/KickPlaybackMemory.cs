@@ -179,7 +179,9 @@ internal sealed class KickPlaybackMemory
         const channel = (parts[0] || '').toLowerCase();
         const match = location.pathname.match(/\/(?:video|videos)\/([a-zA-Z0-9_-]{1,128})(?:\/|$)/i);
         const vodId = match ? match[1] : null;
-        return { channel, vodId };
+        const reserved = new Set(['categories', 'browse', 'following', 'search', 'clips', 'videos', 'video', 'dashboard', 'settings', 'subscriptions', 'events', 'rewards', 'drops']);
+        const isChannelPage = parts.length === 1 && !reserved.has(channel);
+        return (vodId || isChannelPage) ? { channel, vodId } : { channel: '', vodId: null };
       };
       let announced = '';
       let restored = '';
