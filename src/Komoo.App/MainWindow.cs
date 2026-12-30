@@ -110,38 +110,6 @@ public sealed class MainWindow : Window
                 ResumeSuspendedTabs();
             }
         };
-        var memoryThresholdMenu = new ContextMenu
-        {
-            FlowDirection = _settings.Language == "ar" ? FlowDirection.RightToLeft : FlowDirection.LeftToRight
-        };
-        var thresholdItems = new Dictionary<int, MenuItem>();
-        foreach (var minutes in new[] { 5, 10, 15, 30, 60 })
-        {
-            var item = new MenuItem
-            {
-                Header = _settings.Language == "ar" ? $"{minutes} دقيقة" : $"{minutes} min",
-                IsCheckable = true
-            };
-            item.Click += (_, _) =>
-            {
-                _settings.MemorySaverIdleMinutes = minutes;
-                _store.Save(_settings);
-                ApplyLanguage();
-            };
-            thresholdItems.Add(minutes, item);
-            memoryThresholdMenu.Items.Add(item);
-        }
-        memoryThresholdMenu.Opened += (_, _) =>
-        {
-            foreach (var pair in thresholdItems)
-            {
-                pair.Value.Header = _settings.Language == "ar" ? $"{pair.Key} دقيقة" : $"{pair.Key} min";
-                pair.Value.IsChecked = pair.Key == _settings.MemorySaverIdleMinutes;
-            }
-            memoryThresholdMenu.FlowDirection = _settings.Language == "ar"
-                ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
-        };
-        _memorySaver.ContextMenu = memoryThresholdMenu;
         _tabStrip.NewTabRequested += () => _ = OpenTabAsync();
         _tabStrip.TabSelectionRequested += id => _ = SelectTabAsync(id);
         _tabStrip.TabCloseRequested += id => _ = CloseTabAsync(id);
@@ -152,6 +120,17 @@ public sealed class MainWindow : Window
         _tabStrip.ProtectionToggleRequested += (id, protect) =>
         {
             if (_browserSession?.SetProtected(id, protect) == true) RenderTabs();
+        };
+        _tabStrip.MemorySaverToggleRequested += (id, enabled) =>
+        {
+            if (_browserSession?.SetMemorySaverEnabled(id, enabled) != true) return;
+            if (!enabled && _browserSession.State.Tabs.FirstOrDefault(tab => tab.Id == id)?.IsSuspended == true
+                && _webViews.TryGetValue(id, out var web))
+            {
+                try { web.CoreWebView2?.Resume(); } catch (Exception) { }
+                _browserSession.SetSuspended(id, false);
+            }
+            RenderTabs();
         };
         _fullscreenTaskbar.Click += (_, _) => SetFullscreenMode(
             _fullscreenMode == FullscreenMode.AppOnly ? FullscreenMode.Normal : FullscreenMode.AppOnly);
@@ -232,9 +211,7 @@ public sealed class MainWindow : Window
         _bookmarks.ToolTip = T("bookmarks");
         _history.ToolTip = T("history");
         _memorySaver.Content = _settings.MemorySaverEnabled ? "M✓" : "M×";
-        _memorySaver.ToolTip = _settings.MemorySaverEnabled
-            ? T("memorySaverOn").Replace("{minutes}", Math.Clamp(_settings.MemorySaverIdleMinutes, 5, 60).ToString())
-            : T("memorySaverOff");
+        _memorySaver.ToolTip = _settings.MemorySaverEnabled ? T("memorySaverOn") : T("memorySaverOff");
         RenderTabs();
         _language.Content = T("language");
     }
@@ -500,7 +477,7 @@ public sealed class MainWindow : Window
         try
         {
             var now = DateTime.UtcNow;
-            var threshold = TimeSpan.FromMinutes(Math.Clamp(_settings.MemorySaverIdleMinutes, 5, 60));
+            var threshold = TimeSpan.FromMinutes(15);
             foreach (var tab in _browserSession.State.Tabs.ToArray())
             {
                 try
