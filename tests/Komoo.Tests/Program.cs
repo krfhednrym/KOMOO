@@ -113,6 +113,12 @@ var recoveredBrowser = browserStore.Load();
 Check(recoveredBrowser.Tabs.Count == 1 && File.Exists(P("browser/state.json.broken")),
     "corrupt browser state is backed up and safely reset");
 
+File.WriteAllText(P("browser/schema.json"), "{\"Tabs\":null,\"Bookmarks\":null,\"History\":null}");
+var schemaStore = new BrowserStateStore(P("browser/schema.json"));
+var schemaRecovery = schemaStore.Load();
+Check(schemaRecovery.Tabs.Count == 1 && File.Exists(P("browser/schema.json.broken")),
+    "valid JSON with an invalid browser-state schema is backed up before recovery");
+
  // A read failure must not be converted into an empty state that a later Save could
  // write over the user's existing data. A directory at the state-file path simulates
  // an inaccessible/unreadable state entry across Windows and Unix runners.
