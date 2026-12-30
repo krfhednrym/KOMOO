@@ -1113,3 +1113,14 @@ PR #17 initial Windows CI attempt — compile failure
 - Result: Real App #228 PASS. Build #834 passed Core/Usage tests, manifest/package signing, live uBOL probe, production publish, both test-symbol v1/v2 publishes, package listing, startup smoke, and real-app UI automation; migration/live-update step 15 is currently running.
 - Evidence / source: Real App #228 job completed; Build #834 job `163172309346` step 15 in progress.
 - Follow-up / status: wait for Build #834 to report whether the installed app actually requested the delta asset, applied/restarted to v2, and downgraded/restarted to v1.
+
+
+### 2026-12-30 — PR #27 download queue review fixes CI PASS
+- Tester / environment: GitHub Actions Windows-latest; PR #27 merge test commit `a6df6380e3a3ec81d98607d61e0b547346bd66c7`.
+- Scenario: download-engine tests, general Build workflow, and Real App portable UI automation for the stacked PR #27 over PR #19.
+- Result: ALL PASS.
+  - Download engine #8 run `52724097607`, job `163176889310`: all prior downloader tests plus new cancellation/Pause/CloseAsync, unexpected OCE, persistence failure, last-good-file preservation, and save retry tests passed.
+  - Build #850 run `52724097603`, job `163176889749`: Core/Usage tests, publish, package listing, startup smoke and artifacts passed.
+  - Real App #238 run `52724097615`, job `163176889457`: publish and portable app-test passed.
+- Evidence / source: Download engine log ends with `ALL PASSED`; all three workflow jobs completed with conclusion `success`.
+- Follow-up / status: PR #27 remains Draft and stacked on PR #19. The original PR #19 branch was not modified. Review the combined diff before accepting; the queue remains core-only and is not yet wired into the downloader UI.
