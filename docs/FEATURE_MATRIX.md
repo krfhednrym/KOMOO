@@ -84,3 +84,9 @@ Source availability and license of Mo'Kick, Kick Augmenter and Kick Monitor: **n
 - PR #15 merged as 6c196c94dffe88db478845227d5b679d64700f7b; includes explicit Pusher subscription confirmation.
 - Live smoke run 52658840693 passed against public chatroom 668: all three channels subscribed, 15 messages observed in 10 seconds, no message content logged, clean disconnect.
 - GitHub Windows runner only; Windows 10 user-PC validation and UI integration remain pending.
+
+
+## M4 chat panel component — merged, awaiting MainWindow host
+- PR #16 merged as a131ac2d48dc84e48d6e80cf7475b737c0769899.
+- Reusable bilingual read-only WPF panel is in `src/Komoo.App/Controls/KickChatPanel.cs`; bounded/batched UI updates and theme integration included.
+- Build run 52660294392 passed; +9,559 bytes to artifact. Not yet placed in MainWindow or visually tested; Claude owns host integration.
