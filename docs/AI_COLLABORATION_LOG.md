@@ -626,3 +626,8 @@ My suggestion (not user-approved): page video fullscreen should use the mode the
 - Component Updates UI now notifies the runtime registry after Disable/Enable, package Update, and Rollback. If a handler throws, it restores the prior enabled state/version and attempts to restore the prior runtime state. If no handler exists, the UI clearly says the state is saved but takes effect when the component next loads or the app restarts; it does not claim a live unload.
 - Added a registry regression test for enable/disable dispatch, unregister, and missing-handler behavior. Test commit `5d7b59afab910e9d75f547484dc58711c83608ce`; CI pending.
 - Claude's uBOL adapter should implement `IComponentRuntimeHandler` for component ID `adblock`, call WebView2 EnableAsync(false/true) for disable/enable, and remove/add the immutable active folder on update/rollback. Register it after the shared WebView2 profile is ready.
+
+ 
+### 2026-12-30 — ChatGPT — signer trailing-fragment cleanup
+- Follow-up run 52692784309 revealed the signer still contained a stale duplicate fragment after the otherwise valid final statement. The issue was not the path grouping fix; the file had an appended fragment beginning after its final `Write-Host`.
+- Truncated `New-SignedManifest.ps1` to its complete valid body and verified it ends at one final status statement (119 lines including trailing newline). Commit `e5885474962318252229fb4c36092bfc25f71b8f`; run 52693130578 pending.
