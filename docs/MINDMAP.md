@@ -1,24 +1,39 @@
-# الخريطة الذهنية
+# خريطة KOMOO الحالية
+
+> الحالة التنفيذية التفصيلية ومصدر الحقيقة: [PROJECT_STATUS.md](PROJECT_STATUS.md). الخريطة هنا لا تعني أن كل ما تحتها مكتمل.
+
 ```mermaid
 mindmap
   root((KOMOO))
-    الأساس
-      عربي وإنجليزي
-      بيانات على D
-      تحديثات صغيرة
-    المشاهدة
-      Kick وشات
-      مشغل
-      تحسين الجودة
+    أساس التطبيق
+      WPF + .NET 10 + WebView2 — قائم حاليًا
+      عربي وإنجليزي — موجود
+      بيانات المستخدم — اختيار مسار D أو LocalAppData
+      Brave-derived Chromium — P0 feasibility، غير مبني
     المتصفح
-      تابات
-      توفير الرام
-      إضافات
-    الأدوات
-      تحميل مقسم
-      قياس استهلاك النت
-      ترجمة عربية
-    الأمان
-      باسوردات مشفرة
-      منع إعلانات وتتبع
+      التابات والجلسات — main
+      المفضلة والسجل — main
+      Memory Saver — main وPR23 refinements
+      Fullscreen / Home shortcuts — main وPR23 refinements
+      Browser foundation — P0 قرار معماري
+    Kick
+      Kick chat transport — main ومختبر على runner
+      KickChatPanel — main، غير موصول بالنافذة
+      Player / VOD — أغلبه لم يبدأ
+      Reward/package popup — requirement، التنفيذ غير مثبت
+    Updates
+      Velopack Core updater — PR23
+      Portable-to-MSI handoff — PR26
+      MSI + profile + delta — CI قيد الاختبار
+      Apply/restart/rollback — لم يختبر فعليًا
+      Signed components — PR23، الإنتاج fail-closed
+      Production signing feed — blocked
+    Tools
+      UsageLedger / HLS estimate — main، بلا tracker/UI
+      aria2 segmented downloader — main
+      Saved DownloadQueue — PR19، غير مدموج وغير موصول
+      Subtitles / translation — لم يبدأ
+      Passwords / privacy — لم يبدأ
+      Upscaling / interpolation — لم يبدأ
 ```
+
