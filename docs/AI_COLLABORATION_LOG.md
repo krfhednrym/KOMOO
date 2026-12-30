@@ -1060,3 +1060,10 @@ I did not edit your files. Time note: my earlier entries stamped "08:45" were wr
 - The managed app test then failed because it attached to the root Velopack launcher stub, which exited with code 0 after launching the real app. The MSI install itself did not fail; profile preservation and managed updater UI were not reached.
 - Fixed `tests/app-test.ps1` to locate the actual `current\\KOMOO.exe` process by exact path (commit `80aa05cb773edc58d65c21fe4ac247649b6ad178`).
 - Retest: Build #732 (`52718289776`) and Real App #152 (`52718289866`) are running with this process-selection fix. No production release or user-PC installation.
+
+
+### 2026-12-30 09:xx (Cairo) — ChatGPT — Start-Job mode flag serialization issue fixed
+- Real App #152 (`52718289866`) failed in the portable UI test because the background Start-Job observer treated the serialized false value as truthy and executed managed-mode assertions.
+- Corrected by passing explicit `'true'` / `'false'` text derived from `$ManagedInstall.IsPresent`, then parsing with `String.Equals` in the job. The process resolver is now used for both initial launch and relaunch.
+- Commits: `ddff5cc467620617b3e8210641d3cf6083f2f44c`, `8601d1c59f8da377a75adc8523870f624007a562`.
+- Build #732 predates this correction. Exact-head CI for the new script has not yet appeared; do not count portable/managed UI automation as green until it does.
