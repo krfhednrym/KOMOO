@@ -821,7 +821,7 @@ try
             new Uri("https://updates.example/manifest.json"), runtimeUpdateSignature,
             componentSigningKey.ExportSubjectPublicKeyInfoPem(), "0.1.1", P("component-store"));
         var postRetryState = ComponentUpdateManager.GetComponentState(P("component-store"), "shortcuts");
-        Console.WriteLine($"RETENTION DIAGNOSTIC active={postRetryState.ActiveVersion} versions={string.Join(",", postRetryState.InstalledVersions)}");
+        Console.WriteLine($"RETENTION DIAGNOSTIC results={retried.Count} requests={retryHttp.DefaultRequestVersion} active={postRetryState.ActiveVersion} versions={string.Join(",", postRetryState.InstalledVersions)} bytes={(retried.Count > 0 ? retried[0].DownloadedBytes : -1)}");
         Check(retried.Count == 1
             && postRetryState.ActiveVersion == "1.2.0"
             && postRetryState.InstalledVersions.Contains("1.2.0")
