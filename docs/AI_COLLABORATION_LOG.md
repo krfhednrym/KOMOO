@@ -710,3 +710,10 @@ My suggestion (not user-approved): page video fullscreen should use the mode the
 - The first updater-modal UI test failed after all Home/tab/restart checks passed because it looked up the toolbar button by visible text; the actual button's accessible name is language-dependent and the initial lookup returned no element.
 - Added stable WPF AutomationIds to the toolbar Update button and the update window's Core/Components headers, check/install buttons, and status text. Reworked the real-app test to locate controls by AutomationId, making it independent of English/Arabic UI text.
 - Latest test commit `55de06b48b8dc2f7a4f693783ab265a388fe2a54`; Build run `52695888198` and Real app test run `52695888283` are in progress.
+
+ 
+### 2026-12-30 — ChatGPT — pinned uBOL component package and Build CI pass
+- The component draft now includes uBlock Origin Lite (uBOL) version `2026.1228.1533` as component ID `adblock`, using the official pinned Chromium ZIP URL, SHA-256 `df2da56b58a3322df722771caad81fdf334a482f44254f9f010956d978a7daf0`, and expected size 9,453,568 bytes. GPL-3.0 license and source/asset provenance are included in `release/components/adblock/LICENSE` and `NOTICE.txt`.
+- `Build-ComponentPackages.ps1` now downloads only the exact approved uBOL release URL, verifies exact byte size and SHA-256, rejects unsafe ZIP paths/symlinks/oversized expansion, validates the extension manifest version/name, adds the license/notice, and builds the versioned component ZIP.
+- Windows Build run `52696029564` passed fully, including Core updater tests, Usage tests, manifest signing, repository payload builder (including the pinned uBOL archive), WPF publish, package listing, startup smoke, and artifacts. Component/Core release jobs correctly skipped on the feature branch.
+- Real app UI test run `52696033809` is still running the AutomationId-based updater modal assertions.
