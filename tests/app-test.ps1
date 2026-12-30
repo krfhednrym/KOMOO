@@ -7,6 +7,24 @@ Remove-Item $diagnosticsPath -Force -ErrorAction SilentlyContinue
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
 $AE = [System.Windows.Automation.AutomationElement]
 
+# Validate the first-party Kick playback-memory injection without visiting Kick or using credentials.
+$kickMemorySource = Get-Content -LiteralPath (Join-Path $PSScriptRoot '..\src\Komoo.App\KickPlaybackMemory.cs') -Raw
+$kickScriptMatch = [regex]::Match($kickMemorySource, '(?s)private const string DocumentCreatedScript = """\r?\n(?<script>.*?)\r?\n\s*""";')
+if (-not $kickScriptMatch.Success) { throw 'Kick playback-memory JavaScript raw string was not found.' }
+$kickScript = $kickScriptMatch.Groups['script'].Value
+if ($kickScript -notmatch 'chrome\.webview\.postMessage' -or $kickScript -notmatch 'host !== ''kick.com''' -or $kickScript -notmatch 'pagehide') {
+    throw 'Kick playback-memory script is missing its WebView2 bridge, Kick-only origin guard, or final-state save.'
+}
+if ($kickScript -match 'document\.cookie|localStorage|fetch\s*\(') {
+    throw 'Kick playback-memory script must not read cookies, use page localStorage, or make network requests.'
+}
+$node = Get-Command node -ErrorAction Stop
+$kickScriptPath = Join-Path $env:RUNNER_TEMP 'komoo-kick-playback-memory.js'
+Set-Content -LiteralPath $kickScriptPath -Value $kickScript -NoNewline -Encoding utf8
+& $node.Source --check $kickScriptPath
+if ($LASTEXITCODE -ne 0) { throw 'Kick playback-memory JavaScript syntax validation failed.' }
+Write-Host 'PASS Kick playback-memory script is syntactically valid and local-only'
+
 function Find($app, $property, $value) {
     $app.Refresh()
     if ($app.HasExited) { throw "KOMOO exited with code $($app.ExitCode)" }
