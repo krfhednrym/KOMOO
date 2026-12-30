@@ -6,6 +6,6 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="KickLib" Version="1.16.1" />
+    <PackageReference Include="PusherClient" Version="2.2.1" />
   </ItemGroup>
 </Project>
