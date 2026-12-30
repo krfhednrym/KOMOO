@@ -45,3 +45,11 @@
 - Integrated head 44b4e1e4560f8e1d8e1a89006d41080237852ed2 passed Windows CI run 52652222422: core tests, Windows publish, package listing, app startup smoke, and artifact uploads all passed.
 - GitHub reports PR #8 clean/mergeable. It supersedes the separate ChatGPT PRs #6, #7, and #9.
 - Still not merged and not tested on the user's PC. No release yet; overall project progress remains 10%.
+
+
+## 2026-12-30 — PR #8 Memory Saver and history integration in progress
+- Latest branch head: 3b9912dd8516b392af98394b3d5b6063335980ab.
+- Memory Saver now uses native CoreWebView2.TrySuspendAsync for hidden eligible tabs, preserving page state during the current app session and resuming when selected. It is best-effort; actual memory reduction is not measured yet.
+- Threshold menu: 5/10/15/30/60 minutes; default 15; toggle on/off. Protects active audio/video, downloads, pinned/protected tabs, and Kick pages.
+- Searchable history dialog is integrated.
+- Windows CI run 52654567786 is queued/in progress; no result claimed. No user-PC test, no release; overall project progress remains 10%.
