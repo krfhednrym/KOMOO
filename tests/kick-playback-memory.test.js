@@ -41,7 +41,7 @@ const webviewListeners = new Map();
 const postedMessages = [];
 let timerCallback = null;
 const rewardButton = new FakeElement('Claim Reward');
-const video = { readyState: 1, currentTime: 0, duration: 300, volume: 1, playbackRate: 1, seekable: { length: 1, end() { return 300; } }, addEventListener() {} };
+const video = { isConnected: true, readyState: 1, currentTime: 0, duration: 300, volume: 1, playbackRate: 1, seekable: { length: 1, end() { return 300; } }, addEventListener() {} };
 const location = { hostname: 'kick.com', pathname: '/channel-a' };
 const window = {
   localStorage, sessionStorage, location,
