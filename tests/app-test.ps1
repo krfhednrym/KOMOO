@@ -266,10 +266,14 @@ Wait-For {
     return $false
 } 'Download Manager window opens from toolbar'
 $downloadWindow = $script:downloadWindow
-foreach ($id in @('KOMOO.DownloadUrl', 'KOMOO.DownloadFileName', 'KOMOO.DownloadFolder', 'KOMOO.AddDownload', 'KOMOO.DownloadQueue', 'KOMOO.DownloadStatus')) {
+foreach ($id in @('KOMOO.DownloadUrl', 'KOMOO.DownloadFileName', 'KOMOO.DownloadConnections', 'KOMOO.DownloadFolder', 'KOMOO.AddDownload', 'KOMOO.DownloadQueue', 'KOMOO.DownloadStatus')) {
     $elements = Find-InWindowByAutomationId $downloadWindow $id
     if ($elements.Count -lt 1) { throw "Download Manager is missing UI element '$id'." }
     Write-Host "PASS Download Manager contains $id"
+}
+$connectionsInput = (Find-InWindowByAutomationId $downloadWindow 'KOMOO.DownloadConnections')[0]
+if ($connectionsInput.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).Current.Value -ne '8') {
+    throw 'Download Manager should default to 8 aria2 connections for segmented transfers.'
 }
 $urlInput = (Find-InWindowByAutomationId $downloadWindow 'KOMOO.DownloadUrl')[0]
 $urlInput.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue('ftp://example.com/file.bin')
