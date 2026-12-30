@@ -1169,6 +1169,8 @@ public sealed class MainWindow : Window
         if (mode == FullscreenMode.Normal)
         {
             _fullscreenExit.Visibility = Visibility.Collapsed;
+            Grid.SetRow(_fullscreenExit, 0);
+            Grid.SetRowSpan(_fullscreenExit, 2);
             _fullscreenHoverTimer.Stop();
             _toolbarRevealRequested = false;
             _toolbar!.Visibility = Visibility.Visible;
@@ -1238,6 +1240,8 @@ public sealed class MainWindow : Window
         if (mode != FullscreenMode.Normal)
         {
             _fullscreenExit.Visibility = Visibility.Visible;
+            Grid.SetRow(_fullscreenExit, 0);
+            Grid.SetRowSpan(_fullscreenExit, 2);
             _toolbarRevealRequested = false;
             _toolbar!.Visibility = Visibility.Collapsed;
             ((TranslateTransform)_toolbar.RenderTransform).Y = -Math.Max(1, _toolbar.ActualHeight);
@@ -1281,6 +1285,10 @@ public sealed class MainWindow : Window
         if (_toolbar is null || _toolbarRevealRequested) return;
         _toolbarRevealRequested = true;
         _toolbar.Visibility = Visibility.Visible;
+        // Keep the exit affordance in the content row while the toolbar is revealed,
+        // so it cannot cover the right-aligned language/data/update controls.
+        Grid.SetRow(_fullscreenExit, 1);
+        Grid.SetRowSpan(_fullscreenExit, 1);
         var transform = (TranslateTransform)_toolbar.RenderTransform;
         var from = transform.Y;
         var to = 0d;
@@ -1305,7 +1313,11 @@ public sealed class MainWindow : Window
         animation.Completed += (_, _) =>
         {
             if (!_toolbarRevealRequested && _fullscreenMode != FullscreenMode.Normal)
+            {
                 _toolbar.Visibility = Visibility.Collapsed;
+                Grid.SetRow(_fullscreenExit, 0);
+                Grid.SetRowSpan(_fullscreenExit, 2);
+            }
         };
         transform.BeginAnimation(TranslateTransform.YProperty, animation);
     }
