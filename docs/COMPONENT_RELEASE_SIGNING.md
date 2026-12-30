@@ -47,6 +47,7 @@ Run on Windows PowerShell with the private PEM provided through the Actions secr
 
 ```powershell
 $env:KOMOO_COMPONENT_SIGNING_PRIVATE_KEY_PEM = '<load from secret store; do not paste into shell history>'
+$env:KOMOO_COMPONENT_EXPECTED_PUBLIC_KEY_PEM = Get-Content .\public\komoo-component-public.pem -Raw
 .\tools\ComponentRelease\New-SignedManifest.ps1 `
   -DraftPath .\release\components\manifest-draft.json `
   -PackageRoot .\release\components\packages `
