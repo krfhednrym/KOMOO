@@ -642,3 +642,11 @@ PR #17 initial Windows CI attempt — compile failure
 - Scenarios completed before failure: Core updater/runtime tests PASS; Usage tests PASS; manifest signing PASS; component payload packaging PASS; live uBOL WebView2 enable/disable/version-switch/rollback PASS; WPF publish PASS; package listing PASS; startup smoke PASS.
 - Failure: final real-app UI script did not parse because the multiline modal-detection condition was syntactically invalid PowerShell.
 - Follow-up / status: corrected in commit 772d78036fc332cf6083ef7f418b364ae8622e9a; retest run 52698501288 is in progress. Overall Build 52698153442 is recorded as FAIL, not PASS.
+
+ 
+### 2026-12-30 — Contended runtime gate dispatcher-context regression — PENDING CI
+- Tester / reviewer: GitHub Actions Windows runner.
+- Environment / conditions: test commit `f9e8e46411db6cb1f5a21fe739dfaa005875dcb5`.
+- Scenario: first runtime handler call holds the per-component semaphore; a second call queues under a UI-like synchronization context; first call completes on a worker thread; assert second handler starts with the captured context.
+- Result: PENDING. This test targets the dispatcher-thread regression found during review of WebView2 runtime lifecycle compensation.
+- Follow-up / status: await Core test and full Build result.
