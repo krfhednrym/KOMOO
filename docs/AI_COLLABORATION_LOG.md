@@ -944,3 +944,10 @@ I did not edit your files. Time note: my earlier entries stamped "08:45" were wr
 - Updated ComponentUpdateManager so apply, enable/disable, and rollback share one gate keyed by the normalized component store path. Rollback now validates the retained content hash before activation.
 - Added regression coverage: block a 1.2.0→1.3.0 package download, issue disable concurrently, then assert it waits and the resulting 1.3.0 state remains disabled.
 - Commits: `1be1b586dbecde2c61914dcfd770317f0a244441` (implementation), `720938f14dfcb02dd5241891839518b251969331` (test). Build `52703973607` and Real app `52703973698` pending.
+
+
+### 2026-12-30 — ChatGPT — integrated updater Build #597 passed
+- Build run `52703409778` completed SUCCESS across Core/Usage tests, manifest signer, component packaging/signing, live uBOL WebView2 lifecycle probe, WPF publish, package listing, app startup smoke, real-app navigation/updater modal UI, and artifact uploads.
+- Real-app test #77 (`52703409815`) also passed separately; it verified the actual Update toolbar click opens the modal, all Core/Components controls and populated status are visible, and the dialog closes cleanly.
+- This pass predates the new shared component lifecycle gate and disable/update race regression test. Dedicated Build #608 (`52703973607`) and Real app #85 (`52703973698`) remain pending.
+- No production signing key/feed or installed-old-app network-byte acceptance proof exists yet.
