@@ -1,0 +1,56 @@
+# Component release signing
+
+KOMOO component packages are separate from Velopack application releases. The component updater verifies the detached ECDSA-SHA256 signature over the exact bytes of `manifest.json`; `manifest.sig` contains the Base64 signature.
+
+## Signing key handling
+
+1. Generate one P-256 ECDSA key pair on a trusted administrator workstation.
+2. Store the **private PEM** only as the repository Actions secret `KOMOO_COMPONENT_SIGNING_PRIVATE_KEY_PEM`. Never commit it, put it in a package, or write it to build logs/artifacts.
+3. Pin the matching **public SubjectPublicKeyInfo PEM** in the application as a reviewed constant/resource before enabling production component updates. The application must not accept a public key supplied by the downloaded manifest.
+4. Back up the private key securely offline. Rotation requires shipping the next trusted public key through a reviewed application-core update before signing with it.
+
+The repository automation cannot create repository secrets through the current GitHub integration. A maintainer must add the secret explicitly in repository Settings → Secrets and variables → Actions.
+
+## Manifest draft format
+
+The release draft is JSON with `schemaVersion`, `appId`, `minimumAppVersion`, optional `maximumAppVersion`, and a `components` array. Each component contains `id`, `version`, `minimumAppVersion`, optional `maximumAppVersion`, and `packageFile` (a ZIP filename located directly under the supplied package root).
+
+Example:
+
+```json
+{
+  "schemaVersion": 1,
+  "appId": "KOMOO",
+  "minimumAppVersion": "0.1.0",
+  "maximumAppVersion": null,
+  "components": [
+    {
+      "id": "shortcuts",
+      "version": "1.0.0",
+      "minimumAppVersion": "0.1.0",
+      "maximumAppVersion": null,
+      "packageFile": "shortcuts-1.0.0.zip"
+    }
+  ]
+}
+```
+
+## Build a signed manifest
+
+Run on Windows PowerShell with the private PEM provided through the Actions secret/environment variable:
+
+```powershell
+$env:KOMOO_COMPONENT_SIGNING_PRIVATE_KEY_PEM = '<load from secret store; do not paste into shell history>'
+.	ools\ComponentRelease\New-SignedManifest.ps1 `
+  -DraftPath .\release\components\manifest-draft.json `
+  -PackageRoot .\release\components\packages `
+  -OutputDirectory .\release\components\signed `
+  -Repository 'owner/KOMOO' `
+  -ReleaseTag 'v0.1.0'
+```
+
+The script calculates each package's exact byte length and SHA-256, constructs immutable GitHub release-asset URLs, signs the exact UTF-8 manifest bytes, and writes only `manifest.json` and `manifest.sig`. It refuses missing secrets, duplicate/invalid IDs, unsafe filenames, missing packages, and packages larger than the updater's 128 MiB limit.
+
+## Not yet production-enabled
+
+The script is release tooling only. Before the app can consume it, KOMOO still needs a production-pinned public key, a published stable manifest/signature endpoint, a trusted runtime configuration, and an installed-older-build acceptance test proving that only the selected component ZIP is downloaded. Do not enable a production updater with a placeholder key or unsigned fallback.
