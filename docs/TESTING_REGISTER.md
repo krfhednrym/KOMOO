@@ -600,3 +600,12 @@ PR #17 initial Windows CI attempt — compile failure
 - Scenario: live extension probe loads several external script hosts to observe block/unblock behavior.
 - Change: each injected script now resolves on load/error or an 8-second timeout; DevTools evaluation has a 15-second timeout. This prevents a blocked/black-holed network request from stalling the six-minute probe watchdog.
 - Result: PENDING. Await a new Build run after the bounded-wait change.
+
+ 
+### 2026-12-30 — Live uBOL WebView2 lifecycle probe — PASS
+- Tester / reviewer: GitHub Actions Windows runner, real WebView2 profile.
+- Environment / conditions: run 52697347470; official pinned uBOL package version `2026.1228.1533`; temporary WebView2 user-data profile.
+- Scenarios: external script loads before extension; extension activation blocks at least one candidate; disable restores script loading; re-enable blocks again; switch to new immutable extension folder/version; rollback to previous folder/version and verify behavior.
+- Result: PASS. The real WebView2 probe completed successfully.
+- Evidence / source: GitHub Actions run 52697347470.
+- Follow-up / status: this validates live WebView2 adapter behavior; it does not yet prove the signed production feed's installed-old-app network acceptance path. Remaining run steps: package listing, startup smoke, and updater modal UI automation.
