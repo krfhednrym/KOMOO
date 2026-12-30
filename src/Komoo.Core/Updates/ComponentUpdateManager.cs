@@ -93,6 +93,7 @@ public sealed class ComponentUpdateManager(HttpClient httpClient)
         ArgumentException.ThrowIfNullOrWhiteSpace(signatureBase64);
         ArgumentException.ThrowIfNullOrWhiteSpace(publicKeyPem);
         ArgumentException.ThrowIfNullOrWhiteSpace(componentsRoot);
+        ValidateTrustMaterial(signatureBase64, publicKeyPem);
         if (manifestUri.Scheme != Uri.UriSchemeHttps)
             throw new InvalidDataException("The component manifest must use HTTPS.");
 
@@ -129,6 +130,7 @@ public sealed class ComponentUpdateManager(HttpClient httpClient)
         ArgumentException.ThrowIfNullOrWhiteSpace(publicKeyPem);
         ArgumentException.ThrowIfNullOrWhiteSpace(currentAppVersion);
         ArgumentException.ThrowIfNullOrWhiteSpace(componentsRoot);
+        ValidateTrustMaterial(signatureBase64, publicKeyPem);
 
         if (manifestUri.Scheme != Uri.UriSchemeHttps)
             throw new InvalidDataException("The component manifest must use HTTPS.");
@@ -289,6 +291,14 @@ public sealed class ComponentUpdateManager(HttpClient httpClient)
             Convert.FromHexString(actualHash), Convert.FromHexString(expectedSha256)))
             throw new InvalidDataException("Component package size or SHA-256 verification failed.");
         return total;
+    }
+
+    private static void ValidateTrustMaterial(string signatureBase64, string publicKeyPem)
+    {
+        if (string.IsNullOrWhiteSpace(signatureBase64) || signatureBase64.Length > 16 * 1024)
+            throw new InvalidDataException("Manifest signature is empty or exceeds the allowed size.");
+        if (string.IsNullOrWhiteSpace(publicKeyPem) || publicKeyPem.Length > 16 * 1024)
+            throw new InvalidDataException("Manifest public key is empty or exceeds the allowed size.");
     }
 
     private static void VerifySignature(byte[] manifestBytes, string signatureBase64, string publicKeyPem)
