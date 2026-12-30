@@ -658,3 +658,11 @@ PR #17 initial Windows CI attempt — compile failure
 - Scenario: block the first update after its manifest request while its package download is pending; start a second update for the same store/component; release the first; assert only one package ZIP is downloaded and the active version is correct.
 - Result: PENDING. Per-component in-process serialization was added to prevent version-directory and active-pointer races. Different component IDs use independent gates.
 - Follow-up / status: await Core test and full Windows Build.
+
+ 
+### 2026-12-30 — Runtime-context + concurrent-update regression tests — CORE PASS
+- Tester / reviewer: GitHub Actions Windows runner.
+- Environment / conditions: run 52698842966, commit 3708f72cd8f20103fe873e4038c685f00f33f32e.
+- Scenarios: (1) contended runtime gate preserves UI-like SynchronizationContext for the second WebView2 handler invocation; (2) concurrent same-component update attempts serialize and only one component ZIP is downloaded.
+- Result: PASS. The complete `tests/Komoo.Tests` step passed.
+- Follow-up / status: full Build 52698842966 was still running component payload tests and later integration checks. Canonical path-key cleanup is covered by newer full Build run 52698910185.
