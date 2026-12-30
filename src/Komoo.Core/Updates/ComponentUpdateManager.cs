@@ -151,6 +151,8 @@ public sealed class ComponentUpdateManager(HttpClient httpClient)
     {
         using var response = await httpClient.GetAsync(uri, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
         response.EnsureSuccessStatusCode();
+        if (response.RequestMessage?.RequestUri is Uri finalUri && finalUri.Scheme != Uri.UriSchemeHttps)
+            throw new InvalidDataException("The component manifest redirect must remain on HTTPS.");
         if (response.Content.Headers.ContentLength is long length && length > MaximumManifestBytes)
             throw new InvalidDataException("The component manifest exceeds the allowed size.");
 
@@ -181,6 +183,8 @@ public sealed class ComponentUpdateManager(HttpClient httpClient)
 
         using var response = await httpClient.GetAsync(uri, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
         response.EnsureSuccessStatusCode();
+        if (response.RequestMessage?.RequestUri is Uri finalUri && finalUri.Scheme != Uri.UriSchemeHttps)
+            throw new InvalidDataException("The component package redirect must remain on HTTPS.");
         if (response.Content.Headers.ContentLength is long contentLength && contentLength != expectedSize)
             throw new InvalidDataException("Component package Content-Length does not match the manifest.");
 
@@ -232,6 +236,9 @@ public sealed class ComponentUpdateManager(HttpClient httpClient)
             || (manifest.MaximumAppVersion is not null
                 && !Version.TryParse(manifest.MaximumAppVersion, out _)))
             throw new InvalidDataException("Manifest application compatibility version is invalid.");
+        if (manifest.MaximumAppVersion is not null
+            && Version.Parse(manifest.MaximumAppVersion) < minimum)
+            throw new InvalidDataException("Manifest application compatibility range is inverted.");
         if (appVersion < minimum || (manifest.MaximumAppVersion is not null
             && appVersion > Version.Parse(manifest.MaximumAppVersion)))
             throw new InvalidDataException("Component manifest is not compatible with this KOMOO version.");
@@ -253,6 +260,9 @@ public sealed class ComponentUpdateManager(HttpClient httpClient)
                 || (item.MaximumAppVersion is not null
                     && !Version.TryParse(item.MaximumAppVersion, out _)))
                 throw new InvalidDataException($"Component '{item.Id}' has invalid version metadata.");
+            if (item.MaximumAppVersion is not null
+                && Version.Parse(item.MaximumAppVersion) < componentMinimum)
+                throw new InvalidDataException($"Component '{item.Id}' has an inverted app compatibility range.");
             if (!Version.TryParse(currentAppVersion, out var current)
                 || current < componentMinimum
                 || (item.MaximumAppVersion is not null && current > Version.Parse(item.MaximumAppVersion)))
@@ -289,9 +299,18 @@ public sealed class ComponentUpdateManager(HttpClient httpClient)
     private static string? ReadActiveVersion(string pointerPath)
     {
         if (!File.Exists(pointerPath)) return null;
-        var pointer = JsonSerializer.Deserialize<ActiveComponentVersion>(
-            File.ReadAllText(pointerPath), JsonOptions);
-        return pointer?.Version;
+        try
+        {
+            var pointer = JsonSerializer.Deserialize<ActiveComponentVersion>(
+                File.ReadAllText(pointerPath), JsonOptions);
+            if (pointer is null || string.IsNullOrWhiteSpace(pointer.Version))
+                throw new InvalidDataException("Active component pointer is empty or malformed.");
+            return pointer.Version;
+        }
+        catch (JsonException e)
+        {
+            throw new InvalidDataException("Active component pointer is malformed.", e);
+        }
     }
 
     private static string SafeChild(string parent, string child)
