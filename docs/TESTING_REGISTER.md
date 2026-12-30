@@ -1395,3 +1395,12 @@ PR #17 initial Windows CI attempt — compile failure
 - Result: PASS — Real App run `52839088423` passed on exact code/test head `57d6915`; Real App run `52839423344` also passed on later docs-only head `87120d5`. Build run `52839088719` remains in progress on `57d6915`; Build run `52839423343` was pending at last check.
 - Findings / defects: the old WPF overlay was occluded by the WebView2 native child HWND. Moving the button into the toolbar DockPanel solved the hit-testing failure; the actual click and exit path now pass in real-app automation.
 - Follow-up / status: mark the fullscreen fix Real-App-verified, but not fully exact-head green until Build completes. User-PC acceptance remains outstanding.
+
+
+### 2026-12-31 — PR #38 queue recovery and component ZIP hardening — exact-head validation pending
+- Review scope: compared the DownloadQueue repair and component archive extraction guards against the existing PR #37 base and prior test register. Duplicate/empty DownloadItem ID normalization was not present in the queue loader; existing tests covered restart persistence but not duplicate IDs or Guid.Empty. A regression test already covered ZIP path traversal, but no direct symbolic-link rejection test was present.
+- Queue change: after loading persisted entries, regenerate empty/duplicate IDs before any resume operation and normalize stale Running/Queued states to Paused. Added a second-restart assertion proving repaired IDs were saved by CloseAsync and remain unique.
+- Archive change: replace additive expanded-size checks with subtraction-based bounds to avoid overflow-prone accounting.
+- Archive regression: added a ZIP symbolic-link entry test that requires rejection before component activation. Existing path-traversal test remains unchanged and continues to cover the previously implemented traversal guard.
+- Result: source changes committed on PR #38 head facf5f1b5e52697b44f9959f33dcf7e042a40890. Build run 52852857507, Download Engine run 52852857614, and Real App run 52852857558 are pending. Earlier runs on intermediate heads were cancelled by newer commits and are not counted as validation.
+- Follow-up: do not mark this group green until all three workflows pass on the exact head. PR #38 remains stacked on PR #37 and is not merged into main.
