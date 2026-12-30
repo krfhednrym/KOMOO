@@ -115,6 +115,101 @@ function Click($element) { $element.GetCurrentPattern([System.Windows.Automation
 function Renderers { @(Get-CimInstance Win32_Process -Filter "name='msedgewebview2.exe'" | Where-Object CommandLine -match '--type=renderer').Count }
 $x = [string][char]0x00D7
 
+# Deterministic loopback HTTP server for a real Download Manager UI transfer.
+if (-not ('KomooCi.LoopbackHttpServer' -as [type])) {
+    Add-Type -TypeDefinition @'
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Net;
+using System.Net.Sockets;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.RegularExpressions;
+using System.Threading.Tasks;
+
+namespace KomooCi {
+public sealed class LoopbackHttpServer : IDisposable {
+    private readonly TcpListener listener;
+    private readonly byte[] payload;
+    private readonly Task acceptTask;
+    private volatile bool stopping;
+    public string Url { get; }
+    public string Sha256 => Convert.ToHexString(SHA256.HashData(payload)).ToLowerInvariant();
+
+    public LoopbackHttpServer(string content) {
+        payload = Encoding.UTF8.GetBytes(content);
+        listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        int port = ((IPEndPoint)listener.LocalEndpoint).Port;
+        Url = $"http://127.0.0.1:{port}/komoo-ui-smoke.bin";
+        acceptTask = Task.Run(AcceptLoop);
+    }
+
+    private async Task AcceptLoop() {
+        while (!stopping) {
+            TcpClient client;
+            try { client = await listener.AcceptTcpClientAsync(); }
+            catch (Exception e) when (stopping && (e is SocketException || e is ObjectDisposedException)) { break; }
+            _ = Task.Run(() => Serve(client));
+        }
+    }
+
+    private async Task Serve(TcpClient client) {
+        using (client) {
+            try {
+                var stream = client.GetStream();
+                using var reader = new StreamReader(stream, Encoding.ASCII, false, 1024, true);
+                string request = await reader.ReadLineAsync();
+                if (request == null) return;
+                string method = request.Split(' ')[0];
+                var headers = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                string line;
+                while (!string.IsNullOrEmpty(line = await reader.ReadLineAsync())) {
+                    int colon = line.IndexOf(':');
+                    if (colon > 0) headers[line.Substring(0, colon).Trim()] = line.Substring(colon + 1).Trim();
+                }
+
+                int start = 0, end = payload.Length - 1, status = 200;
+                if (headers.TryGetValue("Range", out string range)) {
+                    var match = Regex.Match(range, @"bytes=(\d+)-(\d*)");
+                    if (match.Success) {
+                        start = Math.Clamp(int.Parse(match.Groups[1].Value), 0, payload.Length);
+                        end = match.Groups[2].Success && match.Groups[2].Value.Length > 0
+                            ? Math.Clamp(int.Parse(match.Groups[2].Value), start, payload.Length - 1)
+                            : payload.Length - 1;
+                        status = 206;
+                    }
+                }
+                int length = Math.Max(0, end - start + 1);
+                var response = new StringBuilder();
+                response.Append(status == 206 ? "HTTP/1.1 206 Partial Content\r\n" : "HTTP/1.1 200 OK\r\n");
+                response.Append("Content-Type: application/octet-stream\r\n");
+                response.Append("Accept-Ranges: bytes\r\n");
+                response.Append("Content-Length: ").Append(length).Append("\r\n");
+                if (status == 206) response.Append("Content-Range: bytes ").Append(start).Append('-').Append(end).Append('/').Append(payload.Length).Append("\r\n");
+                response.Append("Connection: close\r\n\r\n");
+                byte[] headerBytes = Encoding.ASCII.GetBytes(response.ToString());
+                await stream.WriteAsync(headerBytes, 0, headerBytes.Length);
+                if (!string.Equals(method, "HEAD", StringComparison.OrdinalIgnoreCase) && length > 0)
+                    await stream.WriteAsync(payload, start, length);
+            }
+            catch (IOException) { }
+            catch (ObjectDisposedException) { }
+        }
+    }
+
+    public void Dispose() {
+        stopping = true;
+        listener.Stop();
+        try { acceptTask.Wait(TimeSpan.FromSeconds(2)); } catch (AggregateException) { }
+    }
+}
+}
+'@
+}
+
+
 $app = Start-Process $Exe -PassThru
 Wait-For { PageShown $app } 'first tab shows the home page'
 Start-Sleep 5
@@ -366,20 +461,45 @@ Wait-For {
     $status.Count -eq 1 -and $status[0].Current.Name -match 'HTTP|HTTPS'
 } 'Download Manager rejects unsupported protocols without starting a transfer'
 
-# Add a local loopback URL (the transfer may fail, but the entry must persist safely).
-$urlInput.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue('http://127.0.0.1:9/komoo-ui-smoke.bin')
+# Complete a real HTTP transfer through the visible UI using a deterministic loopback server.
+$loopbackContent = 'KOMOO-Download-Manager-UI-Acceptance-' * 4096
+$loopbackServer = [KomooCi.LoopbackHttpServer]::new($loopbackContent)
+$urlInput.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue($loopbackServer.Url)
+$fileNameInput = (Find-InWindowByAutomationId $downloadWindow 'KOMOO.DownloadFileName')[0]
+$fileNameInput.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue('komoo-ui-smoke.bin')
+$downloadFolderInput = (Find-InWindowByAutomationId $downloadWindow 'KOMOO.DownloadFolder')[0]
+$downloadFolder = $downloadFolderInput.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).Current.Value
+$downloadPath = Join-Path $downloadFolder 'komoo-ui-smoke.bin'
+Remove-Item -LiteralPath $downloadPath -Force -ErrorAction SilentlyContinue
 Click (Find-InWindowByAutomationId $downloadWindow 'KOMOO.AddDownload')[0]
 Wait-For {
-    (Find-InWindowByAutomationId $downloadWindow 'KOMOO.DownloadItem').Count -eq 1
-} 'Download Manager adds a valid HTTP URL to the persistent queue'
+    $items = Find-InWindowByAutomationId $downloadWindow 'KOMOO.DownloadItem'
+    $items.Count -eq 1 -and $items[0].Current.Name -eq 'komoo-ui-smoke.bin'
+} 'Download Manager adds the loopback HTTP transfer through the UI'
 Wait-For {
-    (Find-InWindowByAutomationId $downloadWindow 'KOMOO.DownloadPauseResume').Count -eq 1 -and
+    $progress = Find-InWindowByAutomationId $downloadWindow 'KOMOO.DownloadProgress'
+    if ($progress.Count -ne 1) { return $false }
+    try {
+        $value = $progress[0].GetCurrentPattern([System.Windows.Automation.RangeValuePattern]::Pattern).Current.Value
+        return $value -ge 100
+    } catch { return $false }
+} 'Download Manager completes the real HTTP transfer'
+if (-not (Test-Path -LiteralPath $downloadPath -PathType Leaf)) {
+    throw "Download Manager reported completion but the file is missing: $downloadPath"
+}
+$downloadHash = (Get-FileHash -LiteralPath $downloadPath -Algorithm SHA256).Hash.ToLowerInvariant()
+if ($downloadHash -ne $loopbackServer.Sha256) {
+    throw "Download Manager UI transfer SHA-256 mismatch: $downloadHash"
+}
+Write-Host 'PASS Download Manager UI transfer matches the local HTTP source SHA-256'
+$loopbackServer.Dispose()
+Wait-For {
     (Find-InWindowByAutomationId $downloadWindow 'KOMOO.DownloadRemove').Count -eq 1
-} 'Download Manager exposes pause/resume and remove actions for the queued item'
+} 'Download Manager exposes removal for the completed item'
 $downloadWindow.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).Close()
 Wait-For {
     (Find-TopWindowsByAutomationId $app.Id 'KOMOO.DownloadManagerWindow').Count -eq 0
-} 'Download Manager closes cleanly and pauses its queue'
+} 'Download Manager closes cleanly after a completed transfer'
 
 $downloadButtons = Find-ByAutomationId $app 'KOMOO.DownloadManagerButton'
 Click $downloadButtons[0]
@@ -390,12 +510,14 @@ Wait-For {
 } 'Download Manager reopens after closing'
 $downloadWindow = $script:downloadWindow
 Wait-For {
-    (Find-InWindowByAutomationId $downloadWindow 'KOMOO.DownloadItem').Count -eq 1
-} 'Download queue entry survives closing and reopening the manager'
+    $items = Find-InWindowByAutomationId $downloadWindow 'KOMOO.DownloadItem'
+    $items.Count -eq 1 -and $items[0].Current.Name -eq 'komoo-ui-smoke.bin' -and
+    (Find-InWindowByAutomationId $downloadWindow 'KOMOO.DownloadProgress').Count -eq 1
+} 'Completed download and its progress survive closing and reopening the manager'
 $downloadWindow.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).Close()
 Wait-For {
     (Find-TopWindowsByAutomationId $app.Id 'KOMOO.DownloadManagerWindow').Count -eq 0
-} 'Download Manager closes after persistence verification'
+} 'Download Manager closes after completed-transfer persistence verification'
 
 
 Stop-Process $app
