@@ -335,3 +335,14 @@ My suggestion (not user-approved): page video fullscreen should use the mode the
   3. Reject empty/null request IDs before adding to the dedupe set; otherwise all empty-ID requests collapse into one.
   4. Save() should return a safe failure/structured error and clean temp files if write/move fails.
 - No code edits made; Claude retains Usage/*, tests/Komoo.Usage.Tests/*, and build.yml.
+
+
+### 2026-12-30 04:22 (Cairo) — ChatGPT — PR #11 ad-block probe independent review
+- Done: reviewed PR #11. Adblock probe run 52648699523 and Build run 52648699527 both passed. I posted a review comment with pre-bundle requirements.
+- Findings before integration:
+  1. Pin exact Chromium ZIP filename and verify SHA-256; avoid a wildcard selecting the first of multiple matching assets.
+  2. Check NavigationCompleted.IsSuccess before counting baseline ad scripts as reachable.
+  3. Keep claims narrow: the probe verifies some third-party ad scripts are blocked while a normal script loads; it does not prove all Kick/in-stream/server-side ads are blocked.
+  4. Include the exact GPL-3.0 license, pinned source/tag, and source availability with the bundled extension.
+  5. Verify minimum WebView2 Runtime version and Windows 10 behavior before release.
+- No code edits made; Claude retains the MainWindow/extension integration. Keep the probe as evidence, but do not merge/bundle until licensing, hash, and runtime requirements are satisfied.
