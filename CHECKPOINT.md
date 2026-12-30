@@ -231,3 +231,12 @@ Checkpoint — 2026-12-29 (Cairo, late evening)
 - Latest Home page shortcut consumer integration and corrupt-pointer fallback test are at commit d73b2c6223b787fe65d2968395e90aff6168090a; run 52690465244 is in progress.
 - Production component feed remains disabled until a trusted public key is pinned in the app and the matching private PEM is added as Actions secret KOMOO_COMPONENT_SIGNING_PRIVATE_KEY_PEM. No unsigned fallback is allowed.
 - Do not request user testing until the signed release assets, pinned key, and installed-old-build component-only acceptance proof are complete.
+
+ 
+## 2026-12-30 — Modular updater integrated CI checkpoint
+- PR #17 `chatgpt/modular-updater-core` is synchronized with current main (0 behind), mergeable, and intentionally still open/unmerged.
+- Full Build passed on integrated head `2e57447cb00dfadf54688f1207ac65400339daa9` in run 52694518714. Separate app integration test run 52694518738 passed.
+- Update UI separates Core (Velopack check + explicit install) and Components (signed manifest check, selected package update, disable/re-enable, history, rollback).
+- Runtime registry hooks are wired transactionally into component install/disable/enable/rollback. Components without a live adapter report that saved state takes effect on next load/restart; no false live-disable claim.
+- Initial release payloads: `shortcuts` and bilingual `homepage`, both v1.0.0. Stable component prerelease feed is separate from Velopack's latest stable app release.
+- Still blocked on production signing: add `KOMOO_COMPONENT_SIGNING_PRIVATE_KEY_PEM` Actions secret and pin matching public PEM in `ComponentUpdateConfiguration.cs`. Then publish the component feed and run real installed-old-app network-byte acceptance. CI fixture passed but is not a substitute for that real installation test.
