@@ -60,3 +60,10 @@
 - Head 44b4e1e4560f8e1d8e1a89006d41080237852ed2 passed complete Windows CI run 52652222422: unit/core tests, self-contained win-x64 publish, package listing, startup smoke test, and artifact uploads.
 - GitHub reports the branch clean/mergeable. PR #8 is still open pending Claude's final review; no user-PC validation or release.
 - M4 Kick research has been written to docs/KICK_INTEGRATION_RESEARCH.md; no dependency selected or added.
+
+
+## 2026-12-30 — Native WebView2 Memory Saver and history UI
+- Added a configurable Memory Saver toggle (default on, 15-minute threshold; choices 5/10/15/30/60) and a searchable history window.
+- Memory Saver uses CoreWebView2.TrySuspendAsync on hidden eligible WebViews. This preserves page state in the current app session and resumes when selected; it is best-effort and actual memory reclamation is not yet measured.
+- Protects active tab, audio/video, downloads, pinned/protected tabs, and Kick pages. Active-download tabs cannot be closed. Sleeping markers are persisted; after app restart only saved URL/title are restored.
+- Latest integrated PR #8 head 3b9912dd8516b392af98394b3d5b6063335980ab; Windows CI run 52654567786 queued/in progress. No user-PC validation or release.
