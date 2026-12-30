@@ -396,6 +396,25 @@ using (var componentHttp = new HttpClient(new QueueHttpMessageHandler(
         "signed component update verifies payload and atomically activates independent component version");
 }
 
+var homeContentRoot = P("homepage-content-store");
+var homeContentDirectory = Path.Combine(homeContentRoot, "homepage", "1.0.0", "content");
+Directory.CreateDirectory(homeContentDirectory);
+File.WriteAllText(Path.Combine(homeContentRoot, "homepage", "active.json"), """{"version":"1.0.0","enabled":true}""");
+File.WriteAllText(Path.Combine(homeContentDirectory, "homepage.json"),
+    """{"headingEn":"Updated KOMOO","subtitleEn":"Updated English text","headingAr":"كومو محدث","subtitleAr":"نص عربي محدث"}""");
+var defaultHomeContent = new HomePageContent("Default EN", "Default subtitle", "افتراضي", "وصف افتراضي");
+var loadedHomeContent = ComponentContentStore.LoadHomePageContent(homeContentRoot, defaultHomeContent);
+File.WriteAllText(Path.Combine(homeContentRoot, "homepage", "active.json"), """{"version":"1.0.0","enabled":false}""");
+var disabledHomeContent = ComponentContentStore.LoadHomePageContent(homeContentRoot, defaultHomeContent);
+File.WriteAllText(Path.Combine(homeContentRoot, "homepage", "active.json"), """{"version":"1.0.0","enabled":true}""");
+File.WriteAllText(Path.Combine(homeContentDirectory, "homepage.json"),
+    """{"headingEn":"<script>","subtitleEn":"Updated English text","headingAr":"كومو محدث","subtitleAr":"نص عربي محدث"}""");
+var invalidHomeContent = ComponentContentStore.LoadHomePageContent(homeContentRoot, defaultHomeContent);
+Check(loadedHomeContent.HeadingEn == "Updated KOMOO" && loadedHomeContent.HeadingAr == "كومو محدث"
+    && ReferenceEquals(disabledHomeContent, defaultHomeContent)
+    && ReferenceEquals(invalidHomeContent, defaultHomeContent),
+    "Home page text component loads bilingual content only while enabled and rejects invalid control text");
+
 var fallbackShortcuts = new[] { new ComponentShortcut("Default", "https://example.org") };
 var loadedShortcuts = ComponentContentStore.LoadShortcuts(P("component-store"), fallbackShortcuts);
 Check(loadedShortcuts.Count == 1 && loadedShortcuts[0].Title == "Example"
