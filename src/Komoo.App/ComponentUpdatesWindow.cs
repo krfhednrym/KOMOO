@@ -277,18 +277,8 @@ public sealed class ComponentUpdatesWindow : Window
                     && selected != item.InstalledVersion;
             rollback.Click += async (_, _) =>
             {
-                if (history.SelectedItem is not string selected) return;
-                try
-                {
-                    ComponentUpdateManager.RollbackComponent(
-                        _componentsRoot, item.Package.Id, selected, _appVersion);
-                    _status.Text = Text("Activated version ", "تم تفعيل الإصدار ") + selected + ".";
-                }
-                catch (Exception e)
-                {
-                    _status.Text = Text("Rollback failed: ", "فشل الرجوع للإصدار السابق: ") + e.Message;
-                }
-                await RefreshAsync();
+                if (history.SelectedItem is string selected)
+                    await RollbackComponentAsync(item.Package.Id, selected);
             };
             actions.Children.Add(rollback);
         }
@@ -319,16 +309,81 @@ public sealed class ComponentUpdatesWindow : Window
 
     private async Task ToggleComponentAsync(string componentId, bool enabled)
     {
+        var before = ComponentUpdateManager.GetComponentState(_componentsRoot, componentId);
+        var previousDirectory = ComponentUpdateManager.GetActiveComponentDirectory(_componentsRoot, componentId);
         try
         {
             ComponentUpdateManager.SetComponentEnabled(_componentsRoot, componentId, enabled);
-            _status.Text = enabled
-                ? Text("Component enabled: ", "تم تفعيل المكوّن: ") + componentId
-                : Text("Component disabled; installed files and data were preserved: ", "تم تعطيل المكوّن مع الاحتفاظ بملفاته وبياناته: ") + componentId;
+            var activeDirectory = enabled
+                ? ComponentUpdateManager.GetActiveComponentDirectory(_componentsRoot, componentId)
+                : null;
+            var handled = await ComponentRuntimeRegistry.ApplyAsync(componentId, enabled, activeDirectory);
+            _status.Text = !handled
+                ? Text("State saved; no live runtime adapter is registered, so the change applies when the component next loads or the app restarts: ",
+                    "تم حفظ الحالة؛ لا يوجد محوّل تشغيل مباشر، لذلك سيُطبّق التغيير عند تحميل المكوّن مجددًا أو إعادة تشغيل البرنامج: ") + componentId
+                : enabled
+                    ? Text("Component enabled in the running app: ", "تم تفعيل المكوّن مباشرة: ") + componentId
+                    : Text("Component disabled in the running app; installed files and data were preserved: ",
+                        "تم تعطيل المكوّن مباشرة مع الاحتفاظ بملفاته وبياناته: ") + componentId;
         }
         catch (Exception e)
         {
-            _status.Text = Text("Component state change failed: ", "فشل تغيير حالة المكوّن: ") + e.Message;
+            try
+            {
+                ComponentUpdateManager.SetComponentEnabled(_componentsRoot, componentId, before.Enabled);
+                await ComponentRuntimeRegistry.ApplyAsync(componentId, before.Enabled,
+                    before.Enabled ? previousDirectory : null);
+            }
+            catch (Exception rollbackError)
+            {
+                _status.Text = Text("State change failed and runtime restoration also failed: ",
+                    "فشل تغيير الحالة وفشلت استعادة حالة التشغيل أيضًا: ") + rollbackError.Message;
+                await RefreshAsync();
+                return;
+            }
+            _status.Text = Text("Component state change failed; the previous state was restored: ",
+                "فشل تغيير حالة المكوّن وتمت استعادة الحالة السابقة: ") + e.Message;
+        }
+        await RefreshAsync();
+    }
+
+    private async Task RollbackComponentAsync(string componentId, string targetVersion)
+    {
+        var before = ComponentUpdateManager.GetComponentState(_componentsRoot, componentId);
+        var previousDirectory = ComponentUpdateManager.GetActiveComponentDirectory(_componentsRoot, componentId);
+        if (before.ActiveVersion is null) return;
+        try
+        {
+            ComponentUpdateManager.RollbackComponent(
+                _componentsRoot, componentId, targetVersion, _appVersion);
+            var after = ComponentUpdateManager.GetComponentState(_componentsRoot, componentId);
+            var activeDirectory = after.Enabled
+                ? ComponentUpdateManager.GetActiveComponentDirectory(_componentsRoot, componentId)
+                : null;
+            var handled = await ComponentRuntimeRegistry.ApplyAsync(componentId, after.Enabled, activeDirectory);
+            _status.Text = handled
+                ? Text("Rolled back and applied in the running app: ", "تم الرجوع للإصدار السابق وتفعيله مباشرة: ") + targetVersion
+                : Text("Rollback saved; runtime reload will occur when the component next loads or the app restarts: ",
+                    "تم حفظ الرجوع؛ سيُعاد تحميل المكوّن عند استخدامه مجددًا أو إعادة تشغيل البرنامج: ") + targetVersion;
+        }
+        catch (Exception e)
+        {
+            try
+            {
+                ComponentUpdateManager.RollbackComponent(
+                    _componentsRoot, componentId, before.ActiveVersion, _appVersion);
+                await ComponentRuntimeRegistry.ApplyAsync(componentId, before.Enabled,
+                    before.Enabled ? previousDirectory : null);
+            }
+            catch (Exception rollbackError)
+            {
+                _status.Text = Text("Rollback failed and the previous runtime could not be restored: ",
+                    "فشل الرجوع وتعذرت استعادة حالة التشغيل السابقة: ") + rollbackError.Message;
+                await RefreshAsync();
+                return;
+            }
+            _status.Text = Text("Rollback failed; the previous version was restored: ",
+                "فشل الرجوع وتمت استعادة الإصدار السابق: ") + e.Message;
         }
         await RefreshAsync();
     }
@@ -336,6 +391,8 @@ public sealed class ComponentUpdatesWindow : Window
     private async Task ApplyComponentAsync(string componentId)
     {
         string? outcome = null;
+        var before = ComponentUpdateManager.GetComponentState(_componentsRoot, componentId);
+        var previousDirectory = ComponentUpdateManager.GetActiveComponentDirectory(_componentsRoot, componentId);
         try
         {
             _status.Text = Text("Updating ", "جارٍ تحديث ") + componentId + "…";
@@ -344,15 +401,40 @@ public sealed class ComponentUpdatesWindow : Window
             var manager = new ComponentUpdateManager(Http);
             var results = await manager.ApplyComponentAsync(
                 _manifestUri!, signature, _publicKeyPem!, _appVersion, _componentsRoot, componentId);
-            var bytes = results.Sum(result => result.DownloadedBytes);
-            outcome = results.Count == 0
-                ? Text("No component payload was needed; the installed version is already current.", "لم تكن هناك حاجة لتنزيل حزمة؛ الإصدار المثبت محدّث بالفعل.")
-                : Text("Updated ", "تم تحديث ") + componentId + Text("; downloaded ", "؛ حجم التنزيل ")
-                    + bytes.ToString("N0") + Text(" bytes.", " بايت.");
+            if (results.Count > 0)
+            {
+                var after = ComponentUpdateManager.GetComponentState(_componentsRoot, componentId);
+                var activeDirectory = after.Enabled
+                    ? ComponentUpdateManager.GetActiveComponentDirectory(_componentsRoot, componentId)
+                    : null;
+                var handled = await ComponentRuntimeRegistry.ApplyAsync(componentId, after.Enabled, activeDirectory);
+                var bytes = results.Sum(result => result.DownloadedBytes);
+                outcome = Text("Updated ", "تم تحديث ") + componentId + Text("; downloaded ", "؛ حجم التنزيل ")
+                    + bytes.ToString("N0") + Text(" bytes.", " بايت.")
+                    + (handled ? "" : Text(" Runtime will reload on next use/restart.", " سيُعاد تحميل التشغيل عند الاستخدام التالي أو إعادة التشغيل."));
+            }
+            else
+            {
+                outcome = Text("No component payload was needed; the installed version is already current.", "لم تكن هناك حاجة لتنزيل حزمة؛ الإصدار المثبت محدّث بالفعل.");
+            }
         }
         catch (Exception e)
         {
-            outcome = Text("Update failed: ", "فشل التحديث: ") + e.Message;
+            try
+            {
+                var current = ComponentUpdateManager.GetComponentState(_componentsRoot, componentId);
+                if (before.ActiveVersion is not null && current.ActiveVersion != before.ActiveVersion)
+                    ComponentUpdateManager.RollbackComponent(_componentsRoot, componentId, before.ActiveVersion, _appVersion);
+                else if (before.ActiveVersion is null && current.ActiveVersion is not null)
+                    ComponentUpdateManager.SetComponentEnabled(_componentsRoot, componentId, false);
+                await ComponentRuntimeRegistry.ApplyAsync(componentId, before.Enabled,
+                    before.Enabled ? previousDirectory : null);
+            }
+            catch (Exception rollbackError)
+            {
+                outcome = Text("Update failed and recovery also failed: ", "فشل التحديث وفشلت الاستعادة أيضًا: ") + rollbackError.Message;
+            }
+            outcome ??= Text("Update failed; previous component state was restored: ", "فشل التحديث وتمت استعادة حالة المكوّن السابقة: ") + e.Message;
         }
         finally
         {
