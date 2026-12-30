@@ -90,3 +90,10 @@
 
 
 - Main push build run 52657987678 passed after PR #13 merge (core tests, self-contained publish, package listing, startup smoke, artifacts). Release job was correctly skipped because VERSION did not change; no new release was published.
+
+
+## 2026-12-30 — Live Kick Pusher verified on GitHub Windows runner
+- PR #15 merged as 6c196c94dffe88db478845227d5b679d64700f7b; it includes PR #14's confirmed-subscription change. PR #14 is marked merged as part of this branch.
+- Live smoke run 52658840693 passed against public Kick chatroom 668: Pusher connected, all three channels subscribed, 15 messages received in 10 seconds (content not logged), clean disconnect.
+- Normal Windows Build run 52658840618 passed tests, publish, package listing, startup smoke, and artifacts.
+- This validates the transport on a GitHub Windows runner, not on the user's Windows 10 PC. Chat UI integration remains pending; no user test requested.
