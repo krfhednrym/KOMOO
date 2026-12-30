@@ -54,7 +54,7 @@ function Wait-ManagedApp {
 }
 function Start-ManagedApp {
     [void](Start-Process -FilePath $rootExe -PassThru)
-    return Wait-ManagedApp
+    return (Wait-ManagedApp)
 }
 function Close-ManagedApp($app) {
     if (-not $app) { return }
