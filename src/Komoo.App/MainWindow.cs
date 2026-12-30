@@ -535,7 +535,7 @@ public sealed class MainWindow : Window
     {
         try
         {
-            var path = Path.Combine(_dataFolder, "components", "kick-tools", "active-directory.txt");
+            var path = Path.Combine(_dataFolder, "kick-tools", "active-directory.txt");
             return File.Exists(path) ? File.ReadAllText(path).Trim() : null;
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
