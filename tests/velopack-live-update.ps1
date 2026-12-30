@@ -35,9 +35,7 @@ function Wait-Until([scriptblock]$condition, [string]$description, [int]$timeout
     }
     throw "Timed out waiting for $description."
 }
-function Start-ManagedApp {
-    $launcher = Start-Process -FilePath $rootExe -PassThru
-    $resolved = $null
+function Wait-ManagedApp {
     Wait-Until {
         $candidate = Get-CimInstance Win32_Process -Filter "Name='KOMOO.exe'" |
             Where-Object { $_.ExecutablePath -and [IO.Path]::GetFullPath($_.ExecutablePath) -ieq $realExe } |
@@ -51,9 +49,12 @@ function Start-ManagedApp {
         }
         return $false
     } 'managed KOMOO main window' 60
-    $resolved = $script:liveApp
-    if (-not $resolved) { throw 'Could not resolve the managed KOMOO process.' }
-    return $resolved
+    if (-not $script:liveApp) { throw 'Could not resolve the managed KOMOO process.' }
+    return $script:liveApp
+}
+function Start-ManagedApp {
+    [void](Start-Process -FilePath $rootExe -PassThru)
+    return Wait-ManagedApp
 }
 function Close-ManagedApp($app) {
     if (-not $app) { return }
@@ -141,7 +142,7 @@ function Apply-FeedUpdate([string]$source, [bool]$allowDowngrade, [string]$targe
             return (-not $old) -or $old.HasExited
         } 'old app process to exit for Velopack apply/restart' 60
 
-        $newApp = Start-ManagedApp
+        $newApp = Wait-ManagedApp
         try {
             $versionText = Get-Content -LiteralPath $sqVersion -Raw
             if ($versionText -notmatch [regex]::Escape($targetVersion)) {
