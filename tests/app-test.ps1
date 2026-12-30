@@ -113,11 +113,18 @@ Wait-For {
     return $false
 } 'Download Manager window opens from toolbar'
 $downloadWindow = $script:downloadWindow
-foreach ($id in @('KOMOO.DownloadUrl', 'KOMOO.DownloadFileName', 'KOMOO.DownloadFolder', 'KOMOO.AddDownload', 'KOMOO.DownloadQueue')) {
+foreach ($id in @('KOMOO.DownloadUrl', 'KOMOO.DownloadFileName', 'KOMOO.DownloadFolder', 'KOMOO.AddDownload', 'KOMOO.DownloadQueue', 'KOMOO.DownloadStatus')) {
     $elements = Find-InWindowByAutomationId $downloadWindow $id
     if ($elements.Count -lt 1) { throw "Download Manager is missing UI element '$id'." }
     Write-Host "PASS Download Manager contains $id"
 }
+$urlInput = (Find-InWindowByAutomationId $downloadWindow 'KOMOO.DownloadUrl')[0]
+$urlInput.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue('ftp://example.com/file.bin')
+Click (Find-InWindowByAutomationId $downloadWindow 'KOMOO.AddDownload')[0]
+Wait-For {
+    $status = Find-InWindowByAutomationId $downloadWindow 'KOMOO.DownloadStatus'
+    $status.Count -eq 1 -and $status[0].Current.Name -match 'HTTP|HTTPS'
+} 'Download Manager rejects unsupported protocols without starting a transfer'
 $downloadWindow.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).Close()
 Wait-For {
     @(TopWindowsForProcess $app.Id | Where-Object {
