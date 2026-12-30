@@ -39,9 +39,10 @@ foreach ($component in $draft.components) {
     if ($null -ne $component.sourceUrl) {
         # Remote component sources must be immutable, explicitly pinned HTTPS GitHub release assets.
         $uri = [Uri]([string]$component.sourceUrl)
-        if (($uri.Scheme -ne 'https') -or
-            ($uri.Host -ne 'github.com') -or
-            ($uri.AbsolutePath -notmatch '^/uBlockOrigin/uBOL-home/releases/download/[0-9.]+/uBOLite_[0-9.]+\.chromium\.zip
+        $escapedVersion = [regex]::Escape($version)
+        $pathPattern = "^/uBlockOrigin/uBOL-home/releases/download/$escapedVersion/uBOLite_$escapedVersion\.chromium\.zip$"
+        $approvedUrl = ($uri.Scheme -eq 'https') -and ($uri.Host -eq 'github.com') -and ($uri.AbsolutePath -match $pathPattern)
+        if (-not $approvedUrl) {
             throw "Remote source URL is not an approved, version-pinned uBOL Chromium release for '$id'."
         }
         $expectedHash = [string]$component.sourceSha256
