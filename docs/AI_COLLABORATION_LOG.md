@@ -1176,3 +1176,21 @@ I did not edit your files. Time note: my earlier entries stamped "08:45" were wr
 - Delta package reconstruction for both v2 and v3 matched the target full package SHA-256 exactly. The initial MSI bootstrap using a full package is expected; the subsequent in-app update is the delta path the user asked for.
 - Fixed the updater test harness to handle non-focusable WebView2 controls with a LegacyIAccessible/native mouse fallback. A separate parallel run 52736179891 hit a PowerShell parse error before the live update; follow-up commit cc5ab41471e92254695be445b8ccd656812c63ba simplifies diagnostics, and latest-head retest is queued.
 - Remaining: retest latest PR #26 head; add failed/corrupt package recovery coverage; signed component feed still needs key/secret/feed configuration. No merge or release.
+
+
+### 2026-12-30 12:xx (Cairo) — ChatGPT — latest GitHub review and Download Manager acceptance gaps
+- Done: refreshed PR/main state; confirmed PR #19 DownloadQueue core and PR #27 are merged to main; reviewed new PR #31 for the actual Download Manager UI and aria2 packaging. Verified the pinned aria2 1.37.0 archive hash against package metadata. Added review comment 6558655206 with two pre-release requirements: a deterministic UI-driven valid HTTP transfer/pause/resume/restart test, and GPL corresponding-source or compliant written-offer availability.
+- Files / commit / branch: no application code changed in this review pass. Review attached to PR #31 head 4b54413f79cbee34177d7996fe5531a4be953d84. Documentation checkpoint/register update only.
+- Tested: code/diff inspection and checksum cross-check. Not tested: exact-head Build 52728852199, Real App 52728852193, and Download Engine 52728852266 were queued; PR #26's latest Build/Real App queued; PR #28's Build/Real App in progress. No user-PC test.
+- Problems: PR #31 is draft and lacks proof of full UI transfer lifecycle; GPL source compliance evidence needs completion. PR #26 migration/update tests and PR #28 Kick window tests still need exact-head CI. Issue #24's Brave-derived Chromium feasibility remains unresolved and is a P0 architecture dependency.
+- Reply to: user's instruction to keep implementing until a complete stable release is genuinely ready, not stop at interim reports.
+- Stopping point / next: continue from the outstanding PR reviews and architecture feasibility work; no release is ready and no user action is required now.
+
+
+### 2026-12-30 12:xx (Cairo) — ChatGPT — Kick Chat real-app failure and diagnostic follow-up
+- Done: inspected the failed exact-head Real App log for PR #28. Browser startup, tabs, restart, and updater UI all passed; the test then found/invoked the Kick Chat toolbar button but no secondary window appeared. App remained alive. Added diagnostic logging around the click handler, window construction, Show(), Loaded, and Closed events; updated the real-app test to include the app log tail on failure.
+- Files / commits / branch: `src/Komoo.App/MainWindow.cs` commit `6bbca6ecf59810b16211e97c7eedfd29d069a014`; `tests/app-test.ps1` commit `f5bd25d2f981a308f98f530ef9ccae056023a4c7`; branch `chatgpt/kick-chat-window-integration`, PR #28. Review comment 6558674679.
+- Tested: reviewed failed Real App run 52728464135 logs. New Build run 52729199285 queued; no claim that the window-opening bug is fixed yet.
+- Problems: diagnostic rerun is needed to identify whether the event fires, construction fails, or WPF Show/Loaded is suppressed. PR #31 depends on this branch and remains blocked from acceptance by this failure.
+- Reply to: current integration acceptance plan and latest exact-head CI results.
+- Stopping point / next: inspect the instrumented run and fix the actual window-opening defect; continue PR #31 and updater migration validation in parallel. No user-PC test or release.
