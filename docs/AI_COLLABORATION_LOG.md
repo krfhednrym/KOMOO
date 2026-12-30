@@ -613,3 +613,9 @@ My suggestion (not user-approved): page video fullscreen should use the mode the
   - `component-release` independently builds ZIPs from `release/components/<id>`, signs the manifest, and publishes assets to the stable prerelease tag `components`.
 - If a manifest draft exists but the Actions signing secret is absent, component publication now emits a warning and safely skips; it never publishes an unsigned manifest or blocks the Core app release.
 - Latest workflow repair commit `df9f703b140835d631f3697268c0a5a5abb73424`; Windows Build run `52692620639` is in progress. No pass claimed yet.
+
+ 
+### 2026-12-30 — ChatGPT — signer PowerShell parser fix
+- Run `52692620639` passed all Core tests but the signer script failed at parse time around the package-root containment condition. The PowerShell parser needed the method-call boolean expression grouped explicitly before combining it with `-or`.
+- Added explicit parentheses to both signer package-path and package-builder source-path containment checks.
+- Candidate fix commit `ca1fdb6372f548799885c90aa6ff2d5ef876db4f`; Windows Build run `52692784309` is queued. No pass claimed yet.
