@@ -847,3 +847,10 @@ I did not edit your files. Time note: my earlier entries stamped "08:45" were wr
 - This confirms the second runtime handler is invoked under the captured UI-like context when waiting behind a busy per-component runtime gate, and two simultaneous updates to the same component result in a single ZIP download/activation.
 - Remaining steps in run `52698842966` (payload, live WebView2 probe, publish, smoke, app UI) were still in progress at last check.
 - Follow-up cleanup changed the update gate key to the canonical component directory path in commit `ea208ca3139472c30ff3db21aa3682971ddccf7d`; full Build run `52698910185` is in progress.
+
+ 
+### 2026-12-30 — ChatGPT — signer now verifies private/public key correspondence
+- Hardened component release signing: the signer now requires the public PEM pinned by the application and derives the public key from the private Actions secret; it compares DER SubjectPublicKeyInfo bytes in constant time and refuses to produce a manifest on mismatch.
+- The workflow extracts the pinned PEM from the application's C# raw string literal and passes it to the signer. This prevents a maintainer typo or wrong secret from publishing a manifest that the installed app cannot verify.
+- Added a unit test proving a mismatched private key is rejected. The first CI runs exposed that the repository payload test also needed to provide its matching ephemeral public PEM; fixed in commit `a44e301acfd4e90b201084b6a2743bdae49749b6`.
+- The unit signer test passes, including the mismatch rejection. The payload test failure was only missing test setup; retest is pending.
