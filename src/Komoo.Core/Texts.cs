@@ -20,6 +20,7 @@ public static class Texts
         ["moveCanceled"] = ("تم إلغاء نقل البيانات.", "The data-folder move was canceled."),
         ["bookmarks"] = ("المفضلة", "Bookmarks"),
         ["addBookmark"] = ("إضافة الصفحة للمفضلة", "Add current page to bookmarks"),
+        ["removeBookmark"] = ("إزالة من المفضلة", "Remove bookmark"),
         ["alreadyBookmarked"] = ("الصفحة موجودة بالفعل في المفضلة.", "This page is already bookmarked."),
         ["noBookmarks"] = ("لا توجد صفحات محفوظة.", "No bookmarks saved."),
         ["browserStateReadFailed"] = ("تعذرت قراءة جلسة المتصفح. سيتم استخدام ملف استعادة منفصل مع الحفاظ على الملف الأصلي.", "Could not read the browser session. A separate recovery file will be used; the original is preserved."),
