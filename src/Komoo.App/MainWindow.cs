@@ -106,6 +106,37 @@ public sealed class MainWindow : Window
             if (_settings.MemorySaverEnabled) _memorySaverTimer.Start();
             else _memorySaverTimer.Stop();
         };
+        var memoryThresholdMenu = new ContextMenu
+        {
+            FlowDirection = _settings.Language == "ar" ? FlowDirection.RightToLeft : FlowDirection.LeftToRight
+        };
+        var thresholdItems = new List<MenuItem>();
+        foreach (var minutes in new[] { 5, 10, 15, 30, 60 })
+        {
+            var item = new MenuItem
+            {
+                Header = _settings.Language == "ar" ? $"{minutes} دقيقة" : $"{minutes} min",
+                IsCheckable = true
+            };
+            item.Click += (_, _) =>
+            {
+                _settings.MemorySaverIdleMinutes = minutes;
+                _store.Save(_settings);
+                ApplyLanguage();
+            };
+            thresholdItems.Add(item);
+            memoryThresholdMenu.Items.Add(item);
+        }
+        memoryThresholdMenu.Opened += (_, _) =>
+        {
+            foreach (var item in thresholdItems)
+                item.IsChecked = string.Equals(item.Header?.ToString(),
+                    _settings.Language == "ar" ? $"{_settings.MemorySaverIdleMinutes} دقيقة" : $"{_settings.MemorySaverIdleMinutes} min",
+                    StringComparison.Ordinal);
+            memoryThresholdMenu.FlowDirection = _settings.Language == "ar"
+                ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
+        };
+        _memorySaver.ContextMenu = memoryThresholdMenu;
         _tabStrip.NewTabRequested += () => _ = OpenTabAsync();
         _tabStrip.TabSelectionRequested += id => _ = SelectTabAsync(id);
         _tabStrip.TabCloseRequested += id => _ = CloseTabAsync(id);
