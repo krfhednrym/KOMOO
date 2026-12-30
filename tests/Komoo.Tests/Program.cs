@@ -344,7 +344,7 @@ using (var packageStream = new MemoryStream())
     {
         var entry = zip.CreateEntry("shortcuts.json");
         using var writer = new StreamWriter(entry.Open());
-        writer.Write("{\\"items\\":[{\\"title\\":\\"Example\\",\\"url\\":\\"https://example.com\\"}]}");
+        writer.Write("""{"items":[{"title":"Example","url":"https://example.com"}]}""");
     }
     componentPackageBytes = packageStream.ToArray();
 }
