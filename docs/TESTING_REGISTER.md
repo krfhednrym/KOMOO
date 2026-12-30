@@ -944,3 +944,10 @@ PR #17 initial Windows CI attempt — compile failure
 - Added Node VM behavior tests for channel isolation, restoring a previous channel's quality, preserving the value when Kick clears/removes its key, Auto handoff, and ignoring synthetic clicks.
 - VOD resume now has a 10-second Undo affordance; existing static acceptance guard checks that it restores the previous playhead.
 - Status: source and tests added; exact-head Windows CI and live Kick validation still pending. Do not call the feature complete until both pass.
+
+
+## 2026-12-30 — Network Usage Monitor WebView2 integration (PR #32)
+- Core tests cover same CDP request ID in separate tabs, response-host normalization, cache exclusion, failed request cleanup, and tab-close cleanup.
+- WPF adapter subscribes to five CDP Network events per CoreWebView2 and stores only host/byte totals. No full URLs, query strings, headers, cookies, or request bodies are persisted.
+- Real-app UI test opens the Usage Monitor and verifies its clear-history control.
+- Status: exact-head Build / Usage tests / Real App pending. Controlled local HTTP payload and redirect/cache acceptance remains open.
