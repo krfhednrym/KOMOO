@@ -770,3 +770,11 @@ PR #17 initial Windows CI attempt — compile failure
 - App publish and navigation/tab/restart checks passed. Updater modal assertion failed because the observer background job referenced `$diagnosticsPath` without receiving it as an argument; PowerShell raised `Test-Path: Value cannot be null` while constructing the intended diagnostic failure. This is a test-harness defect, not evidence of an app runtime failure.
 - Corrected in `aa5e02e58b32d52b74afb4d2d8f0a5a7cea34208`: pass the path explicitly, enumerate process-owned top-level windows through Win32 `EnumWindows`, and always close a discovered modal in `finally`.
 - Validation: Build run `52703409778` and Real app run `52703409815` pending at the time of this entry.
+
+
+### 2026-12-30 — Real-app updater modal UI — PASS
+- Run: Real app test #77, run ID `52703409815`, merge checkout for PR #20 head `aa5e02e58b32d52b74afb4d2d8f0a5a7cea34208`.
+- Passed: publish; home page; initial single tab; second-tab creation; renderer count increase; closing the second tab and renderer cleanup; app shutdown/restart/page reload; opening the updater modal from the actual toolbar Update button; all required Core/Components AutomationIds; populated component-feed status; and modal close/return.
+- Required controls verified: `KOMOO.CoreUpdateHeader`, `KOMOO.CoreInstalledVersion`, `KOMOO.ComponentUpdateHeader`, `KOMOO.CheckCoreUpdate`, `KOMOO.InstallCoreUpdate`, `KOMOO.CheckComponents`, and `KOMOO.UpdateStatus`.
+- Result: PASS. This verifies the updater modal shell and visible status UI in CI; it does not validate a signed production feed or real component download/install from production.
+- Paired Build run `52703409778`: Core/Usage tests, manifest signing tests, component package/signing tests passed; live WebView2 probe still running at time of entry.
