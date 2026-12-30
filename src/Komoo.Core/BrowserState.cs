@@ -48,21 +48,39 @@ public sealed class BrowserStateStore(string path)
 
     public BrowserState Load()
     {
-        if (!File.Exists(path)) return new BrowserState();
+        // File.Exists can hide access errors by returning false. Inspect attributes so
+        // transient IO/permission failures are not mistaken for a missing state file.
+        try
+        {
+            _ = File.GetAttributes(path);
+        }
+        catch (FileNotFoundException)
+        {
+            return new BrowserState();
+        }
+        catch (DirectoryNotFoundException)
+        {
+            return new BrowserState();
+        }
 
         try
         {
             var state = JsonSerializer.Deserialize<BrowserState>(File.ReadAllText(path));
             return Normalize(state ?? new BrowserState());
         }
-        catch (Exception e) when (e is JsonException or IOException or UnauthorizedAccessException)
+        catch (JsonException)
         {
-            try
+            // Only malformed JSON is recoverable as an empty state. IO and permission
+            // failures deliberately propagate so a later Save cannot overwrite good data.
+            var backup = path + ".broken";
+            if (!File.Exists(backup))
             {
-                var backup = path + ".broken";
-                if (!File.Exists(backup)) File.Copy(path, backup);
+                try { File.Copy(path, backup); }
+                catch (Exception backupError) when (backupError is IOException or UnauthorizedAccessException)
+                {
+                    throw new IOException("Browser state is corrupt and could not be backed up; refusing to replace it.", backupError);
+                }
             }
-            catch (Exception backupError) when (backupError is IOException or UnauthorizedAccessException) { }
             return new BrowserState();
         }
     }
