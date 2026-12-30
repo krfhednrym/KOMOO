@@ -550,3 +550,11 @@ PR #17 initial Windows CI attempt — compile failure
 - Scenarios: existing Home/tab/restart checks plus opening the toolbar Update action, verifying separate Core and Components sections, check/install actions, fail-closed feed-not-configured message, and closing the modal.
 - Result: PENDING. The published app build is running; the UI Automation step has not started yet.
 - Follow-up / status: no signed production feed is required for this test; it only verifies the UI surfaces and safe unconfigured state.
+
+ 
+### 2026-12-30 — Language-independent updater modal UI test — PENDING CI
+- Tester / reviewer: GitHub Actions Windows UI Automation runner.
+- Environment / conditions: commit `55de06b48b8dc2f7a4f693783ab265a388fe2a54`; Real app test run 52695888283.
+- Scenarios: after existing Home/tab/restart tests, find toolbar Update and the modal via stable AutomationIds; assert Core/Components headers, Core check/install buttons, Component check button, and visible component status; close modal.
+- Result: PENDING. Previous run 52695532954 failed only at the new toolbar button lookup after all existing Home/tab/restart checks passed; the test has been changed to use stable AutomationIds instead of visible localized text.
+- Follow-up / status: await run 52695888283; no production feed or signing key is required.
