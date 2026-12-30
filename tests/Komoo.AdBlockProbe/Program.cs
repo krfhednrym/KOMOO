@@ -1,3 +1,8 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Threading;
+using System.Threading.Tasks;
 using System.IO;
 // Integration probe for the real KOMOO WebView2 extension runtime adapter.
 // Usage: dotnet run --project tests/Komoo.AdBlockProbe -- <unpacked uBOL folder>
