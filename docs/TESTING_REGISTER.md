@@ -152,3 +152,13 @@ This file is the project's durable source of truth for test evidence and feedbac
 - Evidence / source: GitHub Actions run 52654567786.
 - Findings / defects: no final result yet; previous integrated head 44b4e1e4560f8e1d8e1a89006d41080237852ed2 passed complete CI, but does not include this latest memory saver/history integration.
 - Follow-up / status: wait for CI, then final review; no user-PC test or release.
+
+
+### 2026-12-30 — PR #8 Memory Saver integration — compile failure and fix
+- Tester / reviewer: GitHub Actions Windows runner.
+- Environment / conditions: head 3b9912dd8516b392af98394b3d5b6063335980ab; run 52654567786.
+- Scenario: core tests and WPF app publish after native TrySuspendAsync integration.
+- Result: core tests PASS; app publish FAIL (CS0103: activity snapshot variable was not in scope in SuspendTabAsync). Smoke/package steps skipped.
+- Evidence / source: GitHub Actions job 162947765005 logs.
+- Findings / defects: SuspendTabAsync referenced the activity snapshot without receiving it as a parameter.
+- Follow-up / status: fixed in head e540903faba9c5c8bbf318964cb07ddac13260fe by passing TabRuntimeActivity; rerun 52654716973 is queued. Await full publish/smoke result.
