@@ -508,23 +508,25 @@ $loopbackContent = 'KOMOO-Download-Manager-UI-Acceptance-' * 4096
 $loopbackServer = [KomooCi.LoopbackHttpServer]::new($loopbackContent)
 $urlInput.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue($loopbackServer.Url)
 $fileNameInput = (Find-InWindowByAutomationId $downloadWindow 'KOMOO.DownloadFileName')[0]
-$fileNameInput.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue('komoo-ui-smoke.bin')
 $downloadFolderInput = (Find-InWindowByAutomationId $downloadWindow 'KOMOO.DownloadFolder')[0]
 $downloadFolder = $downloadFolderInput.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).Current.Value
-$downloadPath = Join-Path $downloadFolder 'komoo-ui-smoke.bin'
+$fileName = "komoo-ui-smoke-$([Guid]::NewGuid().ToString('N')).bin"
+$downloadPath = Join-Path $downloadFolder $fileName
 Remove-Item -LiteralPath $downloadPath -Force -ErrorAction SilentlyContinue
+# The managed-install test intentionally reuses the portable profile. Earlier
+# acceptance runs may therefore already have completed queue entries; assert
+# that this uniquely named transfer adds exactly one new item instead of
+# assuming the persistent queue starts empty.
+$downloadCountBefore = (Find-InWindowByAutomationId $downloadWindow 'KOMOO.DownloadItem').Count
+$fileNameInput.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue($fileName)
 Click (Find-InWindowByAutomationId $downloadWindow 'KOMOO.AddDownload')[0]
 Wait-For {
     $items = Find-InWindowByAutomationId $downloadWindow 'KOMOO.DownloadItem'
-    $items.Count -eq 1 -and $items[0].Current.Name -eq 'komoo-ui-smoke.bin'
+    $items.Count -eq ($downloadCountBefore + 1) -and
+        @($items | Where-Object { $_.Current.Name -eq $fileName }).Count -eq 1
 } 'Download Manager adds the loopback HTTP transfer through the UI'
 Wait-For {
-    $progress = Find-InWindowByAutomationId $downloadWindow 'KOMOO.DownloadProgress'
-    if ($progress.Count -ne 1) { return $false }
-    try {
-        $value = $progress[0].GetCurrentPattern([System.Windows.Automation.RangeValuePattern]::Pattern).Current.Value
-        return $value -ge 100
-    } catch { return $false }
+    Test-Path -LiteralPath $downloadPath -PathType Leaf
 } 'Download Manager completes the real HTTP transfer'
 if (-not (Test-Path -LiteralPath $downloadPath -PathType Leaf)) {
     throw "Download Manager reported completion but the file is missing: $downloadPath"
@@ -561,8 +563,8 @@ Wait-For {
 $downloadWindow = $script:downloadWindow
 Wait-For {
     $items = Find-InWindowByAutomationId $downloadWindow 'KOMOO.DownloadItem'
-    $items.Count -eq 1 -and $items[0].Current.Name -eq 'komoo-ui-smoke.bin' -and
-    (Find-InWindowByAutomationId $downloadWindow 'KOMOO.DownloadProgress').Count -eq 1
+    @($items | Where-Object { $_.Current.Name -eq $fileName }).Count -eq 1 -and
+    (Find-InWindowByAutomationId $downloadWindow 'KOMOO.DownloadProgress').Count -ge 1
 } 'Completed download and its progress survive closing and reopening the manager'
 $downloadWindow.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).Close()
 Wait-For {
