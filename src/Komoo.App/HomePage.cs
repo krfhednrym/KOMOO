@@ -1,20 +1,28 @@
 using System.Net;
+using Komoo.Core;
 using Komoo.Core.Updates;
 
 namespace Komoo.App;
 
 internal static class HomePage
 {
-    public static string Build(string language, string? componentsRoot = null)
+    public static string Build(string language, string? componentsRoot = null, IReadOnlyList<HomeShortcut>? userShortcuts = null)
     {
         var arabic = language == "ar";
-        ComponentShortcut[] defaults =
-        [
-            new("YouTube", "https://www.youtube.com/"),
-            new("Kick", "https://kick.com/"),
-            new("Google", "https://www.google.com/"),
-            new("GitHub", "https://github.com/")
-        ];
+        var configuredShortcuts = userShortcuts is { Count: > 0 }
+            ? userShortcuts.Where(item => Uri.TryCreate(item.Url, UriKind.Absolute, out var uri)
+                && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps))
+                .Take(100).Select(item => new ComponentShortcut(item.Title, item.Url)).ToArray()
+            : [];
+        ComponentShortcut[] defaults = configuredShortcuts.Length > 0
+            ? configuredShortcuts
+            :
+            [
+                new("YouTube", "https://www.youtube.com/"),
+                new("Kick", "https://kick.com/"),
+                new("Google", "https://www.google.com/"),
+                new("GitHub", "https://github.com/")
+            ];
         var shortcuts = componentsRoot is null
             ? defaults
             : ComponentContentStore.LoadShortcuts(componentsRoot, defaults);
