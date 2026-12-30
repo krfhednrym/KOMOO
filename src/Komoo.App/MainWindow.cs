@@ -37,7 +37,7 @@ public sealed class MainWindow : Window
     private readonly Button _back = new() { Content = "◀" }, _forward = new() { Content = "▶" },
         _reload = new() { Content = "⟳" }, _home = new(), _go = new() { Content = "➜" }, _bookmarks = new() { Content = "★" }, _history = new() { Content = "◷" }, _shortcuts = new() { Content = "＋★" },
         _fullscreenTaskbar = new() { Content = "▣" }, _fullscreenImmersive = new() { Content = "⛶" },
-        _update = new(), _data = new(), _language = new(), _cancelMove = new(), _memorySaver = new(), _downloads = new();
+        _update = new(), _data = new(), _language = new(), _cancelMove = new(), _memorySaver = new(), _downloads = new(), _kickMonitor = new() { Content = "🎁" };
     private readonly string _dataFolder;
     private readonly bool _usingFallback, _moveFailed;
     private bool _showingHome;
@@ -74,7 +74,7 @@ public sealed class MainWindow : Window
         Background = (Brush)Application.Current.FindResource("Back");
 
         var bar = new DockPanel { Margin = new Thickness(6) };
-        foreach (var button in new[] { _back, _forward, _reload, _home, _bookmarks, _history, _shortcuts, _downloads, _memorySaver, _fullscreenTaskbar, _fullscreenImmersive })
+        foreach (var button in new[] { _back, _forward, _reload, _home, _bookmarks, _history, _shortcuts, _downloads, _kickMonitor, _memorySaver, _fullscreenTaskbar, _fullscreenImmersive })
         {
             DockPanel.SetDock(button, Dock.Left);
             bar.Children.Add(button);
@@ -127,6 +127,14 @@ public sealed class MainWindow : Window
         _shortcuts.Click += (_, _) => ShowShortcutManager();
         _history.Click += (_, _) => ShowHistoryDialog();
         _downloads.Click += (_, _) => ShowDownloadManager();
+        _kickMonitor.Click += (_, _) =>
+        {
+            _settings.KickMonitorEnabled = !_settings.KickMonitorEnabled;
+            _store.Save(_settings);
+            ApplyLanguage();
+            if (ActiveWeb?.CoreWebView2 is { } core)
+                _kickPlaybackMemory.SetMonitorEnabled(core, _settings.KickMonitorEnabled);
+        };
         _memorySaver.Click += (_, _) =>
         {
             _settings.MemorySaverEnabled = !_settings.MemorySaverEnabled;
@@ -275,6 +283,11 @@ public sealed class MainWindow : Window
         _downloads.Content = "⇩";
         _downloads.ToolTip = _settings.Language == "ar" ? "مدير التنزيلات" : "Download manager";
         System.Windows.Automation.AutomationProperties.SetAutomationId(_downloads, "KOMOO.DownloadManagerButton");
+        _kickMonitor.Content = "🎁";
+        _kickMonitor.ToolTip = _settings.KickMonitorEnabled
+            ? (_settings.Language == "ar" ? "مراقب مكافآت Kick: يعمل" : "Kick Monitor: on")
+            : (_settings.Language == "ar" ? "مراقب مكافآت Kick: متوقف" : "Kick Monitor: off");
+        System.Windows.Automation.AutomationProperties.SetAutomationId(_kickMonitor, "KOMOO.KickMonitorButton");
         _memorySaver.Content = _settings.MemorySaverEnabled ? "M✓" : "M×";
         _memorySaver.ToolTip = _settings.MemorySaverEnabled ? T("memorySaverOn") : T("memorySaverOff");
         RenderTabs();
@@ -458,6 +471,7 @@ public sealed class MainWindow : Window
         core.NavigationCompleted += (_, e) =>
         {
             if (!e.IsSuccess) return;
+            _kickPlaybackMemory.SetMonitorEnabled(core, _settings.KickMonitorEnabled);
             var url = core.Source;
             var title = string.IsNullOrWhiteSpace(core.DocumentTitle) ? url : core.DocumentTitle;
             if (string.Equals(url, "about:blank", StringComparison.OrdinalIgnoreCase))
