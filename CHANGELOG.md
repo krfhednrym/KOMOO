@@ -1,6 +1,16 @@
 # Changelog
-## Unreleased
-- Planning documents.
+
+## Unreleased — integrated candidate (PR #23 + PR #26; not merged or published)
+- Modular component updater engine/UI with per-component update, disable/re-enable, history and rollback.
+- Browser acceptance refinements: global/per-tab Memory Saver, tab placement, address-bar Go, fullscreen exit/restore, bookmark/history management, persistent Home shortcut editing.
+- Portable ZIP → managed MSI handoff; Build #750 passes MSI install to D:, profile preservation, managed UI detection and synthetic delta package reconstruction. Actual installed-app delta download/apply/restart/rollback remains untested.
+- x64 Velopack package runtime pinned in release workflow.
+- This candidate is not yet released; production component feed remains fail-closed and actual installed-app delta apply/restart/rollback acceptance remains pending.
+
+## 0.1.1 (2026-12-29)
+- Published public release with portable and Velopack setup package assets.
+- General browsing, YouTube, Arabic/English, Home and configurable data folder available.
+- User reported fullscreen restore/bounds and large update-download behavior requiring follow-up.
 
 ## 0.1.0 (2026-12-29)
-- First shell: Kick page, address bar, AR/EN, data folder choice, update button.
+- Initial Windows shell, Kick landing page, address/search, AR/EN, data-folder selection and update button.

@@ -1,6 +1,6 @@
 # Drives the published app on a Windows runner through UI Automation, which also exposes the
 # visible WebView2 page. The app itself is not modified.
-param([Parameter(Mandatory)][string]$Exe)
+param([Parameter(Mandatory)][string]$Exe, [switch]$ManagedInstall)
 $ErrorActionPreference = 'Stop'
 $diagnosticsPath = Join-Path $env:LOCALAPPDATA 'KOMOO\logs\update-diagnostics.log'
 Remove-Item $diagnosticsPath -Force -ErrorAction SilentlyContinue
@@ -113,6 +113,23 @@ function Wait-For([scriptblock]$test, $what) {
 }
 function Click($element) { $element.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke() }
 function Renderers { @(Get-CimInstance Win32_Process -Filter "name='msedgewebview2.exe'" | Where-Object CommandLine -match '--type=renderer').Count }
+function Start-KOMOO([string]$path, [bool]$managed) {
+    $launcher = Start-Process $path -PassThru
+    if (-not $managed) { return $launcher }
+
+    # Velopack's root-level EXE is a launcher stub. UI Automation must attach to
+    # the real process under current, not the root stub process.
+    $installRoot = Split-Path -Parent $path
+    $realExe = [IO.Path]::GetFullPath((Join-Path $installRoot 'current\KOMOO.exe'))
+    foreach ($attempt in 1..30) {
+        $candidate = Get-CimInstance Win32_Process -Filter "Name='KOMOO.exe'" |
+            Where-Object { $_.ExecutablePath -and [IO.Path]::GetFullPath($_.ExecutablePath) -ieq $realExe } |
+            Select-Object -First 1
+        if ($candidate) { return Get-Process -Id $candidate.ProcessId }
+        Start-Sleep 1
+    }
+    throw "Velopack launcher did not start the managed executable at '$realExe'. Launcher PID=$($launcher.Id), exited=$($launcher.HasExited)"
+}
 $x = [string][char]0x00D7
 
 # Deterministic loopback HTTP server for a real Download Manager UI transfer.
@@ -210,7 +227,7 @@ public sealed class LoopbackHttpServer : IDisposable {
 }
 
 
-$app = Start-Process $Exe -PassThru
+$app = Start-KOMOO -path $Exe -managed $ManagedInstall.IsPresent
 Wait-For { PageShown $app } 'first tab shows the home page'
 Start-Sleep 5
 Wait-For { (Buttons $app $x).Count -eq 1 } 'starts with one tab'
@@ -229,7 +246,7 @@ $app.CloseMainWindow() | Out-Null
 if (-not $app.WaitForExit(20000)) { throw 'FAIL app did not close' }
 Write-Host 'PASS app closes'
 Start-Sleep 5
-$app = Start-Process $Exe -PassThru
+$app = Start-KOMOO -path $Exe -managed $ManagedInstall.IsPresent
 Wait-For { PageShown $app } 'page loads again after restart'
 
 # Verify the in-app updater surface without requiring a production signing key or network feed.
@@ -239,8 +256,10 @@ Wait-For { PageShown $app } 'page loads again after restart'
 # button on this controller thread. UIA Invoke works for the other toolbar buttons
 # from this process; input injection from a background PowerShell job is not routed
 # to the hosted WPF desktop reliably.
-$updateWatchJob = Start-Job -ArgumentList $app.Id -ScriptBlock {
-    param($targetProcessId)
+$managedModeText = if ($ManagedInstall.IsPresent) { 'true' } else { 'false' }
+$updateWatchJob = Start-Job -ArgumentList @($app.Id, $managedModeText) -ScriptBlock {
+    param($targetProcessId, $managedModeText)
+    $isManagedInstall = [string]::Equals([string]$managedModeText, 'true', [StringComparison]::OrdinalIgnoreCase)
     Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
     Add-Type -TypeDefinition @'
 using System;
@@ -311,6 +330,25 @@ public static class KomooWindowDiscovery {
         if ($found.Count -lt 1) { throw "Updater dialog is missing required UI element '$id'." }
         Write-Output "PASS updater contains $id"
     }
+    $migrationCondition = New-Object System.Windows.Automation.PropertyCondition $automationElement::AutomationIdProperty, 'KOMOO.InstallManagedBuild'
+    $migrationElements = $dialog.FindAll([System.Windows.Automation.TreeScope]::Descendants, $migrationCondition)
+    $coreCheckCondition = New-Object System.Windows.Automation.PropertyCondition $automationElement::AutomationIdProperty, 'KOMOO.CheckCoreUpdate'
+    $coreCheckElements = $dialog.FindAll([System.Windows.Automation.TreeScope]::Descendants, $coreCheckCondition)
+    if ($coreCheckElements.Count -ne 1) { throw 'Core update check control is missing.' }
+    if ($isManagedInstall) {
+        if ($migrationElements.Count -ne 0) { throw 'Managed install must hide the one-time migration action.' }
+        if (-not $coreCheckElements[0].Current.IsEnabled) { throw 'Managed install must enable the Velopack core update check.' }
+        Write-Output 'PASS managed install is recognized and enables the in-app core updater'
+    }
+    else {
+        if ($migrationElements.Count -ne 1 -or -not $migrationElements[0].Current.IsEnabled) {
+            throw 'Portable build must expose one enabled one-time managed-installer action.'
+        }
+        if ($coreCheckElements[0].Current.IsEnabled) {
+            throw 'Portable build must not offer the Velopack in-app update check before migration.'
+        }
+        Write-Output 'PASS portable build exposes migration action and disables managed updater controls'
+    }
     $statusCondition = New-Object System.Windows.Automation.PropertyCondition $automationElement::AutomationIdProperty, 'KOMOO.UpdateStatus'
     $statusElements = $dialog.FindAll([System.Windows.Automation.TreeScope]::Descendants, $statusCondition)
     if ($statusElements.Count -lt 1 -or [string]::IsNullOrWhiteSpace($statusElements[0].Current.Name)) {
@@ -344,7 +382,11 @@ Remove-Job $updateWatchJob -Force
 
 
 # Verify the bundled aria2 runtime and persistent Download Manager UI.
-$aria2 = Join-Path (Split-Path -Parent $Exe) 'tools\aria2c.exe'
+# A portable publish keeps tools beside the launcher; a Velopack install keeps
+# them beside the real executable under current\\. Resolve both layouts explicitly.
+$runtimeRoot = Split-Path -Parent $Exe
+if ($ManagedInstall) { $runtimeRoot = Join-Path $runtimeRoot 'current' }
+$aria2 = Join-Path $runtimeRoot 'tools\aria2c.exe'
 if (-not (Test-Path -LiteralPath $aria2 -PathType Leaf)) { throw "Bundled aria2 runtime missing: $aria2" }
 $aria2Output = & $aria2 --version 2>&1
 $aria2ExitCode = $LASTEXITCODE
@@ -353,7 +395,7 @@ if ($aria2ExitCode -ne 0 -or $aria2Version.Trim() -ne 'aria2 version 1.37.0') {
     throw "Bundled aria2 runtime version check failed (exit $aria2ExitCode): $aria2Version"
 }
 Write-Host 'PASS bundled aria2 1.37.0 runtime starts'
-$aria2Source = Join-Path (Split-Path -Parent $Exe) 'tools\aria2-1.37.0-source.tar.gz'
+$aria2Source = Join-Path $runtimeRoot 'tools\aria2-1.37.0-source.tar.gz'
 if (-not (Test-Path -LiteralPath $aria2Source -PathType Leaf)) {
     throw 'Corresponding aria2 1.37.0 source archive is missing from the distribution.'
 }
@@ -391,7 +433,7 @@ if ($kickMonitorButtons.Count -ne 1 -or -not $kickMonitorButtons[0].Current.IsEn
     throw "Expected one enabled Kick Monitor toggle; found $($kickMonitorButtons.Count)."
 }
 Write-Host 'PASS Kick Monitor toggle is available in the browser toolbar'
-$kickToolsDirectory = Join-Path (Split-Path -Parent $Exe) 'tools\kick-tools'
+$kickToolsDirectory = Join-Path $runtimeRoot 'tools\kick-tools'
 $kickToolsManifestPath = Join-Path $kickToolsDirectory 'manifest.json'
 if (-not (Test-Path -LiteralPath $kickToolsManifestPath) -or
     -not (Test-Path -LiteralPath (Join-Path $kickToolsDirectory 'UPSTREAM-LICENSE.txt')) -or
@@ -466,23 +508,27 @@ $loopbackContent = 'KOMOO-Download-Manager-UI-Acceptance-' * 4096
 $loopbackServer = [KomooCi.LoopbackHttpServer]::new($loopbackContent)
 $urlInput.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue($loopbackServer.Url)
 $fileNameInput = (Find-InWindowByAutomationId $downloadWindow 'KOMOO.DownloadFileName')[0]
-$fileNameInput.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue('komoo-ui-smoke.bin')
 $downloadFolderInput = (Find-InWindowByAutomationId $downloadWindow 'KOMOO.DownloadFolder')[0]
 $downloadFolder = $downloadFolderInput.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).Current.Value
-$downloadPath = Join-Path $downloadFolder 'komoo-ui-smoke.bin'
+$fileName = "komoo-ui-smoke-$([Guid]::NewGuid().ToString('N')).bin"
+$downloadPath = Join-Path $downloadFolder $fileName
 Remove-Item -LiteralPath $downloadPath -Force -ErrorAction SilentlyContinue
+# The managed-install test intentionally reuses the portable profile. Earlier
+# acceptance runs may therefore already have completed queue entries; assert
+# that this uniquely named transfer adds exactly one new item instead of
+# assuming the persistent queue starts empty.
+$downloadCountBefore = (Find-InWindowByAutomationId $downloadWindow 'KOMOO.DownloadItem').Count
+$fileNameInput.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue($fileName)
 Click (Find-InWindowByAutomationId $downloadWindow 'KOMOO.AddDownload')[0]
 Wait-For {
     $items = Find-InWindowByAutomationId $downloadWindow 'KOMOO.DownloadItem'
-    $items.Count -eq 1 -and $items[0].Current.Name -eq 'komoo-ui-smoke.bin'
+    $items.Count -eq ($downloadCountBefore + 1) -and
+        @($items | Where-Object { $_.Current.Name -eq $fileName }).Count -eq 1
 } 'Download Manager adds the loopback HTTP transfer through the UI'
+$expectedDownloadLength = [Text.Encoding]::UTF8.GetByteCount($loopbackContent)
 Wait-For {
-    $progress = Find-InWindowByAutomationId $downloadWindow 'KOMOO.DownloadProgress'
-    if ($progress.Count -ne 1) { return $false }
-    try {
-        $value = $progress[0].GetCurrentPattern([System.Windows.Automation.RangeValuePattern]::Pattern).Current.Value
-        return $value -ge 100
-    } catch { return $false }
+    (Test-Path -LiteralPath $downloadPath -PathType Leaf) -and
+        (Get-Item -LiteralPath $downloadPath -ErrorAction SilentlyContinue).Length -eq $expectedDownloadLength
 } 'Download Manager completes the real HTTP transfer'
 if (-not (Test-Path -LiteralPath $downloadPath -PathType Leaf)) {
     throw "Download Manager reported completion but the file is missing: $downloadPath"
@@ -519,8 +565,8 @@ Wait-For {
 $downloadWindow = $script:downloadWindow
 Wait-For {
     $items = Find-InWindowByAutomationId $downloadWindow 'KOMOO.DownloadItem'
-    $items.Count -eq 1 -and $items[0].Current.Name -eq 'komoo-ui-smoke.bin' -and
-    (Find-InWindowByAutomationId $downloadWindow 'KOMOO.DownloadProgress').Count -eq 1
+    @($items | Where-Object { $_.Current.Name -eq $fileName }).Count -eq 1 -and
+    (Find-InWindowByAutomationId $downloadWindow 'KOMOO.DownloadProgress').Count -ge 1
 } 'Completed download and its progress survive closing and reopening the manager'
 $downloadWindow.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).Close()
 Wait-For {
@@ -533,3 +579,7 @@ Stop-Process $app
 # Trigger integrated candidate real-app acceptance on Windows.
 
 # CI acceptance run for merged PR23 + PR32 + managed-updater candidate.
+
+# Run integrated PR23+PR26+PR32 Windows UI acceptance on the merged candidate.
+
+# Final exact-head CI trigger for the merged three-PR candidate.

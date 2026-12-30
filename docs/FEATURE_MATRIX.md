@@ -1,40 +1,32 @@
 # Feature status — reconciled 2026-12-30
 
-This is the current snapshot. Older dated notes below are historical records and may describe earlier PRs or incomplete states; use `CHECKPOINT.md`, `docs/PROJECT_STATUS.md`, `NEXT_STEPS.md`, and `docs/TESTING_REGISTER.md` for live status.
+This is the current snapshot. Historical notes below are retained for traceability; use `docs/PROJECT_STATUS.md` and `docs/TESTING_REGISTER.md` for exact branch/CI evidence.
 
 ## Current release
-- Public release: **v0.1.1**. No v0.2.0 release has been published.
-- The user asked for one complete official release, not repeated CI/test downloads. Do not give the user a workflow artifact.
-- Current browser host is WPF + WebView2 (Chromium/Edge), **not Brave**. Brave-derived foundation remains an explicit architecture requirement/release gate.
+- Latest public stable release on `main`: **v0.1.1**.
+- No new release has been published, merged, or installed on the user's PC.
+- Do not ask for intermediate builds; wait for the complete integrated KOMOO milestone and managed update path.
 
-## Current feature matrix
-
-| Feature | Current implementation | Validation / status |
+## Integrated candidate scope
+| Feature | Current implementation | Validation / remaining |
 |---|---|---|
-| Shell, Arabic/English, data folder | Existing WPF shell; data folder configurable and D: preferred; tabs/session restore, history, bookmarks, memory saver, fullscreen and home UX are in the integrated candidate | Main v0.1.1 shell was user-tested at v0.1.0/v0.1.1 for basic opening/navigation. Integrated candidate still needs exact-head CI and one final user acceptance cycle |
-| Core app updates | Velopack full/delta update path and portable-to-managed MSI migration in PR #26 | MSI on D:, profile preservation and delta package integrity passed. Live installed-app download/apply/restart/downgrade test is still running through UIA harness fixes; no live pass yet |
-| Component updater | Signed manifest engine, package validation, per-component update, disable/re-enable and local version rollback; local installed-component inventory now works even when signed feed is not configured | Build #52731074479 PASS for local inventory core/UI compile and tests. New component downloads remain fail-closed until public key + GitHub Actions private-key secret are configured |
-| Ad/tracker blocking | Component ID `adblock`, shown as “Ad & tracker blocker (uBlock Origin Lite)” with bilingual explanation | WebView2 uBOL lifecycle probe passed. This is not universal server-side or in-stream ad removal |
-| Kick chat | Existing read-only Pusher/chat core; PR #31 adds a bilingual resizable window and current-channel prefill | Previous UI run failed to discover the window; lifecycle logging and UIA diagnostics added. Combined Build/UI test pending |
-| Downloads | aria2 1.37.0 segmented engine + persistent DownloadQueue core; PR #31 adds bilingual Download Manager UI, queue pause/resume/remove, save folder and 1–16 connections (default 8) | Core queue tests passed on main; Download Engine #52728852266 passed on an earlier combined head. Latest combined Build #52732142555 queued |
-| Extension management | Existing component framework is the basis; general Chrome/Google extension import/compatibility management is not complete | Not ready to claim complete |
-| Player, Kick video/VOD, subtitles, translation, upscaling/FPS | Planned modules; Kick chat is not Kick video playback | Not implemented/validated as a complete user feature |
-| Password manager, privacy/fingerprint controls, eye comfort | Roadmap items | Not implemented/validated as complete features |
+| Browser shell | WPF + WebView2; tabs/session, bookmarks/history, memory saver, fullscreen and Home UX | Not a Brave fork. Brave-derived browser foundation remains P0 Issue #24 and a release gate unless user explicitly accepts a WebView2 interim product. |
+| Core updater / migration | Velopack Core update path; guided portable ZIP → managed MSI handoff | PR #26 exact-head Windows acceptance passed: MSI install, profile and D: data preservation, full bootstrap, real v2→v3 delta apply/restart, manual downgrade/restart. Corrupt-package recovery is not tested. Integrated PR23+PR26+PR32 retest remains required. |
+| Component updater | Signed manifest/package validation; independent component status, enable/disable and rollback | Windows build/UI acceptance passes. Production downloads remain fail-closed until public key, Actions private-key secret and signed feed are configured. |
+| Ad/tracker blocking | uBlock Origin Lite component lifecycle | WebView2 runtime enable/disable/update/rollback probe passes; not a guarantee of universal ad or in-stream ad removal. |
+| Kick Tools / playback memory | Trimmed Apache-2.0 uKick derivative; per-channel quality/volume; per-VOD restore with Undo; once-daily reward dialog open without auto-claim | Package/runtime and real-app UI tests pass. Live Kick page/account validation and weekly/event/Drops handling remain open. |
+| Download Manager | Persistent queue, aria2 1.37.0, segmented engine, pause/resume/remove, progress and actionable errors | Engine tests pass. Real-app UI loopback transfer completed and SHA-256 matched; full-app restart persistence test is being validated. |
+| Network Usage Monitor | Per-tab WebView2 CDP tracker; host-only byte ledger; cache/service-worker exclusion; bilingual UI | Core and UI tests pass. Controlled local HTTP payload/redirect/cache validation of usage-byte accounting remains open. |
+| General extension management | Component framework exists; Chrome extension import/compatibility UX is incomplete | Not ready to claim complete. |
+| Subtitles, translation, password manager, privacy/fingerprint UI, video upscaling/FPS | Planned modules; separate core work exists for subtitles/password vault but is not wired into app UI | Not complete as user-facing features. |
 
-## Active PR map
-- **#23** — integrated browser/component-updater candidate, Draft, based on main.
-- **#26** — managed MSI migration and live update acceptance, Draft, stacked on #23. Latest live updater retest: Build #52731348938.
-- **#31** — combined Kick Chat + Download Manager + aria2 runtime, Draft, stacked on #23. Latest exact combined Build: #52732142555 queued.
-- **#19/#27** — persistent DownloadQueue and hardening, merged to main.
-- **#28/#29/#30** — closed as superseded; do not repeat their work.
-
-## Explicit release gates
-1. Pass the live installed-app update/apply/restart/delta/downgrade test.
-2. Pass exact-head combined Kick + Download Manager + component inventory tests.
-3. Merge #31 into #23's branch and re-run #26 against the final integrated tree.
-4. Resolve the Brave-foundation requirement: complete Brave-derived feasibility/migration or get the user's explicit approval for a clearly labeled WebView2 interim release. Do not call WebView2 a Brave fork.
-5. Configure the production component signing key securely; do not commit private PEM or publish unsigned manifests.
-6. Only after gates pass, bump VERSION to 0.2.0 and publish one official GitHub Release with MSI, Portable ZIP and Velopack assets.
+## User acceptance / release gates
+1. Complete the integrated Windows CI run after combining PR #23 + #26 + #32.
+2. Validate managed updater failure/corrupt-package recovery and production signing/feed controls.
+3. Resolve the Brave foundation requirement (Issue #24) or obtain explicit approval for a clearly labelled WebView2 interim release.
+4. Complete live Kick and controlled Usage Monitor byte-accounting validation.
+5. Perform one stable user acceptance cycle only after the original app and its managed update path are integrated; no repeated ZIP test builds.
+6. Publish one official release only after the gates pass.
 
 ---
 

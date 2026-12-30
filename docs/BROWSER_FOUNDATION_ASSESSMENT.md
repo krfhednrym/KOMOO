@@ -3,6 +3,16 @@
 ## Why this review exists
 The user's acceptance feedback makes the intended browser foundation a P0 product requirement: KOMOO was expected to reuse an existing open-source Chromium/Brave browser foundation and customize it, rather than recreate browser chrome and management features around an embedded browser control.
 
+## Pinned Brave baseline (source-only; not yet built)
+
+The selected stable baseline is **Brave v1.101.68**, released 2026-12-22, based on **Chromium 159.0.8154.113**. The signed annotated tags were verified through GitHub's tag metadata:
+
+- `brave/brave-browser` tag `v1.101.68` → commit `0c1f04c0229aec50ac924dd84273bc1508b05f83` (annotated tag object `d746ba47a501350d39def4cf4bbf2c68b85591f3`; signature verified).
+- `brave/brave-core` tag `v1.101.68` → commit `7f787fb072e48b9d49afea29a657e411b96e5d10` (annotated tag object `61548356e126cdf74c7267fa03bd7c07d47ee6a4`; signature verified).
+- The browser tag's `package.json` pins the `brave-core` project to the same `v1.101.68` tag.
+
+This makes the source baseline reproducibly identifiable; it does **not** establish that a local checkout, Chromium sync, or Windows build has succeeded. The next proof is a dedicated high-memory/high-disk Windows runner build, with measured resource use and an unmodified baseline artifact.
+
 ## What the current repository actually is
 - The current host is a C#/.NET WPF application.
 - Its browser surface is Microsoft Edge WebView2.
@@ -43,9 +53,6 @@ Before committing to a full migration, create a small feasibility spike on a ded
 - Brave Windows development environment: https://github.com/brave/brave-browser/wiki/Windows-Development-Environment
 - Chromium Windows build requirements: https://chromium.googlesource.com/chromium/src/+/main/docs/windows_build_instructions.md
 - CEF branch/build model: https://github.com/chromiumembedded/cef/blob/master/docs/branches_and_building.md
-
-## User requirement / release gate
-The user reiterated that the expected foundation is an existing open-source Brave/Chromium browser application, not a browser UI recreated around WebView2. Treat this as an explicit product requirement, not a cosmetic preference. The current WebView2 branch may be used for engineering/acceptance work, but must not be described as a Brave-based final browser. Before publishing it as the final product, either complete the Brave-derived feasibility/migration or obtain the user's explicit approval for a clearly identified WebView2 interim release.
 
 ## Status
 Research and recommendation only. No Brave source was downloaded, built, or integrated in this change. The browser architecture migration is not claimed complete.

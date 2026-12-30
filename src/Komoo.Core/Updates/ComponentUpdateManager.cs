@@ -459,36 +459,6 @@ public sealed class ComponentUpdateManager(HttpClient httpClient)
     public sealed record ComponentVersionInfo(
         string Version, string MinimumAppVersion, string? MaximumAppVersion, string? ReleaseNotes);
 
-    public sealed record InstalledComponentInfo(
-        string Id, string Version, bool Enabled,
-        IReadOnlyList<ComponentVersionInfo> VersionHistory, string? ReleaseNotes);
-
-    public static IReadOnlyList<InstalledComponentInfo> GetInstalledComponents(string componentsRoot)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(componentsRoot);
-        var root = Path.GetFullPath(componentsRoot);
-        EnsureNotReparsePoint(root);
-        if (!Directory.Exists(root)) return [];
-
-        var installed = new List<InstalledComponentInfo>();
-        foreach (var componentDirectory in Directory.GetDirectories(root))
-        {
-            EnsureNotReparsePoint(componentDirectory);
-            var componentId = Path.GetFileName(componentDirectory);
-            if (string.IsNullOrWhiteSpace(componentId)) continue;
-            try { ValidateComponentId(componentId); }
-            catch (ArgumentException) { continue; }
-
-            var state = GetComponentState(root, componentId);
-            if (state.ActiveVersion is null) continue;
-            var history = GetComponentVersionHistory(root, componentId);
-            var activeMetadata = history.FirstOrDefault(item => item.Version == state.ActiveVersion);
-            installed.Add(new InstalledComponentInfo(
-                componentId, state.ActiveVersion, state.Enabled, history, activeMetadata?.ReleaseNotes));
-        }
-        return installed.OrderBy(item => item.Id, StringComparer.OrdinalIgnoreCase).ToArray();
-    }
-
     public static IReadOnlyList<ComponentVersionInfo> GetComponentVersionHistory(
         string componentsRoot, string componentId)
     {

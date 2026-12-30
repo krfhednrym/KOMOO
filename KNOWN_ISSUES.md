@@ -1,28 +1,18 @@
-# Known issues and risks
-| Issue | State |
-|---|---|
-| Address field has no visible Go/arrow button; selecting/replacing the full URL is inconvenient | implementation proposed in PR #3; pending CI/review; Enter navigation works |
-| Home control navigates to Kick; user wants a useful start page with shortcuts and search | implementation proposed in PR #3; fixed default shortcuts for now; pending CI/review |
-| Page translation is absent in v0.1.0 | not implemented; planned feature, not a test failure |
-| User-created D: data folder: exact path and selection/migration route not confirmed | open: confirm and verify safely |
-| Cloud session cannot run/test a Windows GUI; user must test each release | open |
-| Kick's private web APIs may change or reject non-browser requests (not tested) | open: test in M3 |
-| User's laptop had VIDEO_TDR_FAILURE blue screens (Nov 2026); confirm fixed before GPU features | ask user |
-| WebView2 supports only a subset of extension APIs; TubeSize may not run | plan: native port |
-| Windows 10 support horizons (WebView2 updates to Oct 2028 per Microsoft) | watch |
-| First update (delta) not exercised until a second release | open |
-| Setup.exe installs under C: by default; use the Portable zip on D: | documented |
-| Builds are unsigned: Windows SmartScreen may warn | expected |
-| Actions v4 warn about Node 20 deprecation | open, harmless now |
-| Top navigation button says Kick but opens Home | fix proposed in PR #4; awaiting CI |
-| Kick video fullscreen leaves KOMOO toolbar and Windows taskbar visible | open: implement two explicit fullscreen modes |
-| In-app updater downloaded ~65 MB although a 146,775-byte v0.1.1 delta asset exists | open: inspect Velopack delta selection/fallback; user-observed size is approximate |
-| Fullscreen: two switchable modes (with / without taskbar), app toolbar hidden in both, slides down when mouse hits top edge (user requirement) | open: #6 lacks the reveal; video fullscreen overrides the immersive mode |
+# Known issues — reconciled 2026-12-30
 
-| Ad blocking is not in main; proven only in probe (#11) and the unmerged claude/release-0.2.0 build (2 of 5 test ad scripts blocked in the probe) | open: ship as signed component |
-| Legacy standalone Kick Chat transport/panel | removed from PR #32 candidate along with PusherClient dependency; native Kick chat remains inside the normal Kick website |
-| Network Usage Monitor | PR #32 connects the UsageLedger to every WebView2 tab and adds a bilingual UI; exact-head CI is running and controlled local HTTP payload/redirect/cache acceptance remains open |
-| Download engine existed without UI in main | PR #32 adds Download Manager UI and pinned aria2 runtime; exact-head CI pending, not released |
-| Partial downloads are bound to the exact URL; a re-signed URL (new token) returns DifferentSource | open: offer restart/re-link in UI |
+For exact implementation state and CI evidence, see `docs/PROJECT_STATUS.md` and `docs/TESTING_REGISTER.md`.
 
-| Kick Augmenter reference features | PR #32 now bundles a trimmed Apache-2.0 uKick derivative as KOMOO Kick Tools for in-page chat filtering/quick-block, layout, danmaku, active-user, volume/theme and screenshot features; KOMOO playback memory adds per-channel quality/volume and per-VOD position/rate with Undo; Daily Reward dialog auto-opens once per UTC day without auto-claim. Package/runtime tests are added but the current head still needs Windows CI and live Kick validation; weekly/event/Drops popup handling remains open |
+| Issue / gap | Current state | Next action |
+|---|---|---|
+| Browser foundation mismatch | P0 open, Issue #24. KOMOO is WPF + WebView2, not a Brave-derived browser application. | Complete pinned Brave feasibility/build/integration spike on a suitable runner, or obtain explicit approval for a WebView2 interim release. |
+| Managed updater failure recovery | MSI migration, profile/D: preservation, delta apply/restart and manual downgrade/restart passed on PR #26 exact head. Corrupt/failed package recovery remains untested. | Add failure/corrupt package recovery and rerun after PR #23 + #26 + #32 integration. |
+| Production component feed | Component updater is deliberately fail-closed without production signing configuration. | Pin public key, configure matching Actions private-key secret, publish and verify a signed test feed. Never commit private keys. |
+| Live Kick validation | Kick Tools package and Windows runtime lifecycle pass; no live Kick page/account acceptance yet. | Validate actual Kick UI with user-controlled account/session; weekly/event/Drops popup handling remains open. Never auto-claim or purchase. |
+| Usage Monitor byte accuracy | Per-tab CDP tracker and UI are integrated; usage-byte controlled HTTP payload/redirect/cache validation remains open. | Verify exact payload accounting, cache/service-worker exclusion, redirects, parallel tabs and failures; do not equate browser encoded bytes with ISP billing. |
+| Download Manager full lifecycle | Engine tests pass and real-app UI transfer SHA-256 check passes; final full-app restart persistence test is still in CI. | Require the completed restart test before release. |
+| General Chrome extension management | Component framework exists, but import/compatibility UX for arbitrary Chrome extensions is incomplete. | Implement only after Brave/WebView2 foundation decision; show compatibility limitations. |
+| Password manager and subtitles | Core files exist in PR #34 but are not connected to the application UI; PR review identified collection-mutability and WebVTT NOTE/STYLE parsing issues. | Fix review findings, add regression tests, then integrate UI and security review. |
+| Video player/upscaling/FPS and translation | Not implemented as complete user-facing features. | Keep on roadmap; do not count disconnected classes as completed features. |
+| User-PC acceptance | No integrated stable release has been installed/accepted on the user's PC. | Do not ask for interim builds; request one acceptance cycle only after release gates pass. |
+| Fullscreen and D: installation | User reported fullscreen/taskbar and C:/D: preferences on older builds; recent candidate contains fixes and configurable data folder but is not yet user-verified. | Keep both as final acceptance checks. |
+

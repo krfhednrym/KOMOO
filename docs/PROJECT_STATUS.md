@@ -1,69 +1,74 @@
 # KOMOO — Current Project Status
 
-Last reconciled: 2026-12-30  
+Last reconciled: 2026-12-30
 This is the single current-state source of truth. `CHECKPOINT.md` is chronological history; `docs/TESTING_REGISTER.md` contains test evidence. If an older note conflicts with this file, this file wins.
 
 ## Release status
 
 - Latest published stable release on `main`: **v0.1.1** (2026-12-29).
-- No newer release has been published, merged, or installed on the user's PC.
-- Do not ask the user to test an intermediate build. User acceptance is deferred until the integrated original KOMOO app and managed update path are stable.
+- No newer release has been merged, published, or installed on the user's PC.
+- Do not ask the user to test intermediate builds. The next user test request must be for a stable integrated KOMOO release with a proven managed update path.
 
-## Active work
+## Active pull requests
 
 | PR | Purpose | Current state |
 |---|---|---|
-| [#23](https://github.com/krfhednrym/KOMOO/pull/23) | Integrated browser/update candidate | Open, Draft, unmerged; base `main`; head `1b94c22`. |
-| [#26](https://github.com/krfhednrym/KOMOO/pull/26) | One-time portable ZIP → managed MSI migration and updater validation | Open, Draft, unmerged; stacked on PR #23; head `dc8d752`. The three-version MSI/delta/rollback workflow passed on earlier code SHA `cc5...`; latest head changes after that were documentation-only. |
-| [#32](https://github.com/krfhednrym/KOMOO/pull/32) | Download Manager + Network Usage Monitor + Kick Tools; remove standalone Kick Chat | Open, Draft, unmerged; stacked on PR #23; code-bearing head `9365bf2`; subsequent branch commits are documentation-only. |
+| [#23](https://github.com/krfhednrym/KOMOO/pull/23) | Browser and modular updater candidate | Open, Draft, unmerged; base `main`; current base branch head `ed7f944`. |
+| [#26](https://github.com/krfhednrym/KOMOO/pull/26) | One-time portable ZIP → managed MSI migration and updater acceptance | Open, Draft, unmerged; stacked on PR #23; documentation head `79ba2e2`, code head `1a4b520`. |
+| [#32](https://github.com/krfhednrym/KOMOO/pull/32) | Download Manager, Network Usage Monitor, Kick Tools; remove standalone Kick Chat | Open, Draft, unmerged; original head `6b8c918`, stacked on PR #23. A two-parent integration candidate has been built to combine it with the current PR #23 tree; do not call the original PR head mergeable until its branch is updated and GitHub confirms it. |
+| [#34](https://github.com/krfhednrym/KOMOO/pull/34) | Encrypted password vault and subtitle core files | Open, not wired to app UI. Review findings posted for immutable vault entry exposure and WebVTT NOTE/STYLE block parsing. |
 
-## PR #32 — current feature contents
+## Verified managed updater evidence — PR #26
 
-### Kick scope (corrected)
-- No standalone Kick Chat window, toolbar chat app, duplicate message transport, Pusher client, or separate browser process. Kick's native website and native chat remain inside KOMOO.
-- The exact Kick Augmenter Chrome Store package is not redistributed because its reusable source license is not established and its privacy disclosure includes sensitive authentication/activity/site data.
-- PR #32 now packages **KOMOO Kick Tools**, a trimmed derivative of Apache-2.0-licensed uKick 4.0.0.0, pinned to `1f8549494986ee0d1f548dda85ad6c0e45c004cb`.
-- The package builder `tools/KickExtension/Build-KickTools.ps1` preserves upstream source, README, manifest and license; restricts content injection/host access to HTTPS Kick domains; removes background service worker, popup/options pages, native messaging, alarms and broad optional host permissions; disables uKick TV redirection and auto-quality; and increases DOM observer debounce to 100ms.
-- Retained in-page features: chat filtering/quick-block controls, chat layout, danmaku, active-user display, volume/theme helpers and screenshot controls. A persisted `K+` toolbar toggle independently enables/disables the extension.
-- KOMOO's first-party Kick playback bridge owns per-channel quality/volume memory, per-VOD position/playback-rate restore with 10-second Undo, and a once-per-UTC-day native Daily Reward dialog auto-open. It never clicks the in-dialog Claim button; monitoring is active-tab only.
-- The extension's active package path is persisted under the KOMOO data folder so enable/disable state survives app restarts.
+Exact code head `1a4b52063911225b09c0df087c2bc66497892b33` passed Windows CI:
+- Build run `52741823114` — PASS.
+- Real App run `52741823033` — PASS.
+- Managed-install UI detected the installed MSI and exposed Core/Components updater controls.
+- AppData settings and the configured `D:\\KOMOO-Data` marker were preserved.
+- Initial v1→v2 bootstrap used the full package as expected without a cached delta base.
+- Real installed v2→v3 update applied a 141,141-byte delta instead of a 68,726,277-byte full package, restarted, and reached v3.
+- Manual v3→v1 downgrade and restart passed.
+- Corrupt/failed-package recovery remains **NOT TESTED**; production user-facing rollback controls remain separate work.
 
-### Downloads
-- Persistent Download Manager is connected to the toolbar and the existing queue/aria2 engine.
-- UI includes pause/resume, remove, per-item progress bars, segmented connection counts, and specific failure reasons.
-- aria2 1.37.0 is pinned, its Windows x64 archive is SHA-256 verified, and corresponding upstream source plus GPL notice are packaged.
-- Download engine tests and real-app queue persistence/UI tests passed on code head `7d99189`.
+The evidence was recorded in `docs/TESTING_REGISTER.md`. No user-PC install or release is claimed.
 
-### Network Usage Monitor
-- Per-tab WebView2 CDP Network tracking records encoded transfer bytes by response host only.
-- Cache/service-worker responses are excluded; redirect hops with reused CDP request IDs get distinct ledger IDs; failed requests and closed-tab pending state are cleaned up.
-- Bilingual UI shows session, today, 7-day, 30-day, recorded total and top hosts; clear-history requires confirmation.
-- Data is stored under the configured KOMOO data folder, with throttled writes and shutdown save.
-- Core Usage tests and real-app Usage Monitor UI/clear-history tests passed on code head `7d99189`. Controlled local HTTP payload/redirect/cache acceptance remains open.
+## PR #23 + PR #32 integration candidate
 
-## Exact-head validation status
+A merge commit was constructed with the current PR #23 head as first parent and PR #32 head as second parent, preserving PR #23's current component-updater files while incorporating PR #32's browser/Kick/download/usage changes. The merge tree was reviewed for all overlapping paths; documentation and the shared test program were merged without conflict markers.
 
-- The previous full PR #32 CI pass was on code head `7d9918967e238f34a9a75d7bd50370add5dde8c0` (Build `52740423049`, Real App `52740423120`, Download Engine `52740423032` — all PASS).
-- The current code-bearing PR #32 head `9365bf2` was then validated on CI branch commit `10031372` (same source tree plus a test-only comment):
-  - Build run `52744739177` — **PASS**, including the uBlock runtime probe, KOMOO Kick Tools package build (391,987 bytes), loopback WebView2 content-script/module injection + disable/re-enable, publish, aria2/source packaging, smoke test and real-app navigation/updater UI.
-  - Real App run `52744739184` — **PASS**, including Kick Tools install and `K+` disable/re-enable, Usage Monitor UI, Download Manager queue persistence, Kick playback tests and updater UI.
-  - Download Engine run `52740423032` remains PASS on earlier head `7d99189`; no download engine core changes occurred afterward, and current Real App revalidated queue UI/persistence.
-- The loopback WebView2 runtime probe now proves that the trimmed Kick Tools content script and its web-accessible modules execute, stop when disabled, and resume when re-enabled. The current code-equivalent Build and Real App runs both passed; only live Kick page/account validation remains for the Kick feature.
-- PR #32 is stacked on a `chatgpt/**` base branch; the repository's main-targeted workflow filters do not automatically run for this stacked base. A temporary validation PR was attempted and closed without merging; no run was produced. A read-only Copilot review/CI request has been posted. Continue implementation and review independently; do not claim the new extension is validated yet.
-- PR #33's fixes (Kick state-preservation, exception variable scope, PowerShell continuation, and isolated already-open reward-dialog test) were applied to PR #32 and PR #33 was closed as superseded.
+Integrated merge commit: `f0e7d97aeba44d4bc5970ce3478db0dea3fbf4b3`.
+
+Windows CI on that exact merge commit:
+- Build run `52750536786` — PASS, including Core tests, Usage tests, component signing/package tests, uBOL lifecycle probe, publish and smoke checks.
+- Real App run `52750536790` — PASS, including browser tabs/restart, updater UI, Kick Tools install/disable/re-enable, Usage Monitor UI, Download Manager queue persistence and Kick playback behavior.
+- Download Engine run `52750536815` — PASS.
+
+An additional real-app test was added to download a deterministic loopback HTTP payload through the visible Download Manager UI and compare SHA-256. The transfer itself passed, including the exact payload hash, but the first run then failed on a stale UI Automation handle while reopening the manager. The test was changed to close and restart the full app before checking completed-queue persistence. The full restart regression is still being re-run; do not mark it passed until the newest run succeeds.
+
+## Current combined candidate
+
+Branch `claude/komoo-pr23-pr26-pr32-candidate` is being assembled as the next integration layer: PR #26 managed MSI migration changes merged onto the PR #23 + PR #32 candidate. It is not yet a validated release candidate. The combined Build, Real App, and Download Engine acceptance suite must pass on its exact head before the PR branches are advanced.
+
+## PR #32 feature scope
+
+- Standalone Kick Chat/PusherClient plumbing is removed; Kick remains the normal website with its native chat.
+- KOMOO Kick Tools is a trimmed derivative of Apache-2.0 uKick 4.0.0.0, pinned to `1f8549494986ee0d1f548dda85ad6c0e45c004cb`; package builder restricts it to HTTPS Kick, removes background/native messaging and broad optional permissions, and preserves source/license notices.
+- First-party Kick playback memory handles per-channel quality/volume, per-VOD position/rate restore with Undo, and opens the native Daily Reward dialog at most once per UTC day; it does not auto-claim and is active-tab only.
+- Download Manager is connected to persistent queue/aria2 1.37.0 and exposes progress, pause/resume/remove, segmented connections and failure reasons.
+- Network Usage Monitor uses per-tab WebView2 CDP encoded transfer bytes, records host only, excludes cache/service-worker responses and exposes session/day/week/month/lifetime totals and top hosts.
 
 ## Remaining release blockers
 
-1. Perform live Kick page/account validation of the now Windows-validated Kick Tools package and first-party playback/reward behavior.
-2. Weekly/event/Drops popup handling remains open; add it only after the corresponding Kick UI is verified.
-3. Complete controlled local HTTP usage-byte acceptance.
-4. Integrate PR #26 managed migration/delta/rollback work with the final PR #23 + PR #32 candidate and re-run the complete acceptance sequence.
-5. Complete final updater/security review. Production component updates remain fail-closed until the public signing key is pinned, matching Actions private-key secret is configured, and a signed production feed exists.
-6. Review all third-party source/build obligations before public release.
+1. Pass exact-head Windows CI for the combined PR #23 + #26 + #32 candidate, including managed MSI migration and the full-app download queue persistence test.
+2. Test corrupt/failed updater package recovery; retain fail-closed component updates until production signing keys and a signed feed are provisioned.
+3. Complete live Kick page/account validation; weekly/event/Drops handling remains open.
+4. Complete controlled local HTTP Usage Monitor accounting tests for payloads, redirects, cache/service-worker exclusions, failures and parallel tabs.
+5. Resolve the explicit Brave-derived browser foundation requirement (Issue #24). The current app is WPF + WebView2, not a Brave fork. Do not call it Brave-based; do not ship as final without completing the feasibility/migration or obtaining explicit approval for a clearly labeled WebView2 interim release.
+6. Review third-party source/license obligations and perform one final user acceptance cycle only after a stable integrated release exists.
 
 ## Work policy
 
-- Continue independent implementation while tests are queued/running; do not sit idle.
-- Re-check current PR head SHAs before attributing any run result. An older SHA is not evidence for later code.
-- Do not merge, publish, or install without the user's explicit approval.
-- Do not ask the user to test a partial build. The next user test request must point to a stable integrated release of the original KOMOO app and its proven update path.
+- Continue independent implementation while tests are running; do not sit idle.
+- Re-check exact head SHAs before attributing workflow results.
+- Do not merge to `main`, publish, or install without the user's explicit approval.
+- Do not create repeated small test downloads or ask the user to test partial builds.
