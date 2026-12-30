@@ -1,6 +1,7 @@
 param(
     [Parameter(Mandatory)][string]$InstallRoot,
     [Parameter(Mandatory)][string]$FeedDirectory,
+    [Parameter(Mandatory)][string]$FinalFeedDirectory,
     [Parameter(Mandatory)][string]$RollbackFeedDirectory,
     [string]$FromVersion = '0.1.1',
     [string]$ToVersion = '0.1.2',
@@ -230,11 +231,12 @@ function Apply-FeedUpdate([string]$source, [bool]$allowDowngrade, [string]$targe
 }
 
 if (-not (Test-Path -LiteralPath $rootExe -PathType Leaf)) { throw "Managed root launcher missing: $rootExe" }
-if (-not (Test-Path -LiteralPath $FeedDirectory -PathType Container)) { throw "Update feed missing: $FeedDirectory" }
+if (-not (Test-Path -LiteralPath $FeedDirectory -PathType Container)) { throw "Bootstrap update feed missing: $FeedDirectory" }
+if (-not (Test-Path -LiteralPath $FinalFeedDirectory -PathType Container)) { throw "Post-bootstrap update feed missing: $FinalFeedDirectory" }
 if (-not (Test-Path -LiteralPath $RollbackFeedDirectory -PathType Container)) { throw "Rollback feed missing: $RollbackFeedDirectory" }
 
 Remove-Item -LiteralPath $diagnosticsPath -Force -ErrorAction SilentlyContinue
 Apply-FeedUpdate $FeedDirectory $false $ToVersion 'v2'
-Apply-FeedUpdate $FeedDirectory $false $FinalVersion 'v3' $true
+Apply-FeedUpdate $FinalFeedDirectory $false $FinalVersion 'v3' $true
 Apply-FeedUpdate $RollbackFeedDirectory $true $FromVersion 'v1'
 Write-Host 'PASS live installed-app MSI bootstrap, subsequent delta apply/restart, and manual downgrade recovery test.'
