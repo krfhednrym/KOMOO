@@ -967,3 +967,12 @@ PR #17 initial Windows CI attempt — compile failure
 - Result: harness defect found and corrected before accepting Build #714. The outer script's `$ManagedInstall` switch was not automatically visible inside `Start-Job`'s isolated script block, so the observer would incorrectly execute the portable assertions for an MSI-installed app.
 - Evidence / source: commit `738e552c667e6a00c74c04f389f2587d40f2d872` passes `[bool]$ManagedInstall` as an explicit job argument and checks `$isManagedInstall` inside the observer.
 - Follow-up / status: Build #714 still runs the earlier script revision; record its exact result, then use the next exact-head CI run to validate this correction. No MSI/user installation or release.
+
+
+### 2026-12-30 — Managed MSI UIA process attachment hardening
+- Tester / reviewer: static review of the managed-install automation path.
+- Environment / conditions: Velopack MSI installs a root-level execution stub and the actual app binary under `current\\KOMOO.exe`.
+- Scenario: ensure UI Automation attaches to the actual WPF process launched by the root stub, not to a short-lived launcher process.
+- Result: harness hardening added; CI pending. `tests/app-test.ps1` now resolves the real process by exact executable path under the install's `current` directory when `-ManagedInstall` is set, and uses that process for page/tab/updater automation.
+- Evidence / source: commit `80aa05cb773edc58d65c21fe4ac247649b6ad178`.
+- Follow-up / status: wait for exact-head CI. Build #714 uses the pre-fix harness; Build #725 includes explicit mode propagation but predates the real-process attachment hardening. Do not claim managed install UI PASS until a run containing this commit passes.
