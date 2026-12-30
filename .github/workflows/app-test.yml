@@ -6,6 +6,9 @@ on:
   pull_request:
     paths: ['src/**', 'tests/app-test.ps1', '.github/workflows/app-test.yml']
   workflow_dispatch:
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
