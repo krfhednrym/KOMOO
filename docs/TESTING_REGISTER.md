@@ -330,3 +330,12 @@ This file is the project's durable source of truth for test evidence and feedbac
 - Result: PASS. Full Windows Build succeeded: Core tests, app publish, package listing, startup smoke, and artifacts.
 - Evidence / source: GitHub Actions run 52688667718.
 - Follow-up / status: release signing script and its PowerShell CI test were added after this run and await run 52688891939.
+
+ 
+### 2026-12-30 — Component release signer PowerShell test — FAIL, FIXED CANDIDATE PENDING
+- Tester / reviewer: GitHub Actions Windows runner.
+- Environment / conditions: Windows-latest; initial run 52688891939 and follow-up run 52689029088.
+- Scenario: create ephemeral P-256 key, package a small shortcut payload, generate manifest/signature, verify signature and package metadata, reject unsafe package path.
+- Result: FAIL. First attempt surfaced a null-key cleanup error; follow-up identified the actual cause: PowerShell/.NET did not resolve `ECCurve.NamedCurves.nistP256` as expected, yielding a default/null curve. Updated test and local key-generation helper to use `ECCurve.CreateFromFriendlyName('nistP256')`.
+- Evidence / source: Windows job 163060459474 and 163061069454 logs.
+- Follow-up / status: candidate fix is at commit `b99bf734fa7885bb2fac63106004f87a26c2e853`; Windows run 52689141168 is queued/in progress. Do not mark signer test passed until this run completes.
