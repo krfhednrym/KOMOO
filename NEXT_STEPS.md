@@ -177,3 +177,10 @@ The project uses non-blocking progress: never wait idle for a pending test. Cont
 4. Maintainer must generate the production P-256 key pair, add private PEM as `KOMOO_COMPONENT_SIGNING_PRIVATE_KEY_PEM`, and pin the matching public PEM as a C# raw string literal in `ComponentUpdateConfiguration.cs`.
 5. Publish the signed component feed, then perform real older-installed-app component-only byte measurement and verify core executable/settings/browser profile are unchanged.
 6. Only after those checks, produce one integrated Release Candidate for the user's single end-to-end test.
+
+
+## 2026-12-30 — Combined acceptance batch
+- ChatGPT has integrated the acceptance fixes into PR #20's modular-updater branch at `chatgpt/integrated-acceptance-updater`.
+- Do not merge PR #20 or PR #22 separately; the combined branch is intended to preserve updater functionality and acceptance fixes together.
+- Next: open one draft PR against main and validate the integrated Windows workflow (core tests, component signing/packaging, live WebView2 extension lifecycle probe, WPF publish, startup smoke, real-app navigation and updater modal automation).
+- Component production signing remains fail-closed until the maintainer pins the production public key and configures the private-key Actions secret; no production component feed is claimed.
