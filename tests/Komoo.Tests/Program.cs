@@ -169,6 +169,11 @@ Check(session.SetPinned(secondTab.Id, true) && session.State.Tabs.Single(t => t.
     "pin state is persisted for a tab");
 Check(session.SetProtected(secondTab.Id, true) && session.State.Tabs.Single(t => t.Id == secondTab.Id).IsProtected,
     "protection state is persisted for a tab");
+
+var restoredFlags = new BrowserSessionManager(sessionStore);
+Check(restoredFlags.State.Tabs.Single(t => t.Id == secondTab.Id).IsPinned
+    && restoredFlags.State.Tabs.Single(t => t.Id == secondTab.Id).IsProtected,
+    "pinned and protected flags survive a browser session restart");
 Check(!session.UpdateTab(secondTab.Id, "javascript:alert(1)", "Unsafe"),
     "tab navigation rejects executable schemes");
 Check(session.SelectTab(firstTab.Id) && session.State.ActiveTabIndex == 0,
