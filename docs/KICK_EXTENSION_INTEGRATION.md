@@ -1,59 +1,71 @@
-# Kick browser-extension integration
+# Kick Augmenter feature integration
 
-## Product requirement
+Updated: 2026-12-30
 
-Kick remains an ordinary website opened inside KOMOO. Do **not** add a separate Kick Chat toolbar button, WPF chat window, or a second chat implementation. The required experience is an existing browser extension running on the Kick page itself.
+## Correct product requirement
 
-## Candidate identified: WesUtil
+The intended reference is **Kick Augmenter**, not WesUtil and not a standalone Kick Chat application/window.
 
-The closest match found is **WesUtil — Kick.com chat & stream enhancer**.
+Kick stays an ordinary website inside KOMOO. Do not add:
+- A separate Kick Chat toolbar button or WPF window.
+- A second chat implementation that duplicates Kick's native chat.
+- A large separate Electron/Node app or another browser process.
 
-Published feature set includes:
-- A custom chat panel that replaces Kick's native chat UI.
-- Kick, 7TV, and BTTV emotes, autocomplete, mentions, highlights, and badges.
-- Moderation controls and message history.
-- Chat replay synchronized with Kick VODs and clips.
-- Inline clip/video/social-link previews and player controls.
-- Following-page/layout improvements and optional Twitch chat mirroring.
+The user wants selected useful Kick Augmenter capabilities integrated into KOMOO's existing browser/player, using existing open-source code only when its license and provenance permit reuse. The Chrome Web Store extension itself is a feature reference, not an instruction to bundle its proprietary package wholesale.
 
-Published package sizes are approximately 1.6 MiB on the Chrome Web Store and 1.7 MB on Mozilla Add-ons. The add-on is published under Mozilla Public License 2.0. The Firefox listing and Chrome listing are independently published packages; do not assume their binaries or manifests are interchangeable.
+## Reference and scope
 
-References:
-- Chrome Web Store: https://chromewebstore.google.com/detail/wesutil/igdnndpfofcemcoellnefdflnmcchmle
-- Mozilla Add-ons: https://addons.mozilla.org/en-US/firefox/addon/wesutil/
-- Developer privacy policy: https://gist.github.com/wesfeye/e13d7aea0891faaf68620c972fbbb7ee
+Official Chrome Web Store listing:
+https://chromewebstore.google.com/detail/kick-augmenter/hdhpmccblalleagomabbfnpkbcpojfpd
 
-## Compatibility constraints
+At the current listing snapshot, Kick Augmenter is version 0.0.39, approximately 1.78 MiB, updated 2026-12-23. Its feature catalogue includes:
+- Remember volume and quality, including per-channel preferences.
+- Resume VOD playback from the last position.
+- Stream player controls, theater mode, rewind, quality/FPS/telemetry indicators.
+- VOD and clip download actions and clip search.
+- Chat pause/scrollback, keyword alerts, quick messages, user notes, roster and chat layout controls.
+- Daily reward progress and optional auto-claim, plus stream-start notifications and followed-channel watch time.
 
-The current KOMOO host uses WebView2. Its extension API supports loading an **unpacked local extension directory** through `CoreWebView2Profile.AddBrowserExtensionAsync`; it does not install extensions directly from the Chrome/Edge add-on store. WebView2's extension API is a subset of Chromium extension APIs, and extension UI entry points such as toolbar popups may have no browser chrome surface.
+The store's privacy disclosure says the extension handles personally identifiable information, authentication information, location, user activity, and website content. It also describes an optional account-linking flow that sends a Kick session to the developer's server. These disclosures require a privacy/security review before any package could be considered for distribution. Do not copy session cookies, embed extension secrets, or send Kick credentials or page content to KOMOO services.
 
-WesUtil's key behavior is page-injected chat/player enhancement, so the primary acceptance criterion is that its content scripts and background/service-worker logic operate correctly on Kick pages. Its exact Chrome package, manifest version, service-worker behavior, required permissions, and API usage must be inspected before packaging. The existence of a generic WebView2 extension loader is not proof of compatibility.
+## Prioritized KOMOO implementation
 
-## Security and privacy review
+### Priority 1 — Kick Monitor
+1. Add an optional, user-controlled monitor for Kick daily reward / gift / drop UI. Detect the relevant popup or reward state and bring it into view when available. Any auto-claim behavior must be explicitly opt-in, visibly configurable, and must never spend money, subscribe, purchase, or perform moderation.
+2. Remember VOD playback position locally per VOD and resume on revisit, with an Undo / dismiss affordance.
+3. Remember quality and volume per channel locally, with sensible fallback if the saved quality is unavailable.
+4. Keep settings and history in the existing KOMOO data folder; no cloud account or third-party telemetry.
 
-- Request only the Kick and video-CDN host permissions required by the extension; keep optional Twitch permissions disabled.
-- Inspect all manifest permissions and the source before packaging. In particular, review access to authentication information and page content.
-- The published privacy materials describe optional Twitch/Spotify features and anonymous usage statistics. If the package allows it, default anonymous usage statistics off in the KOMOO-distributed configuration and document any setting that cannot be controlled.
-- Never log or transmit Kick session cookies, chat messages, or page content to KOMOO services.
-- Preserve the MPL-2.0 license, notices, and the corresponding source for the exact shipped version.
-- Pin the exact version and SHA-256. Updates must be delivered as a separately versioned, signed component with rollback.
+### Priority 2 — player conveniences
+- Theater-mode preference, playback speed, rewind/seek shortcuts, and basic player-state recovery only where WebView2/Kick exposes stable controls.
+- Add quality/FPS/stream statistics only if measured reliably and without a heavy polling loop.
+- Clip/VOD download actions must route through KOMOO's own downloader, preserve the site's access controls, and not bypass DRM or authentication restrictions.
 
-## Required implementation and acceptance tests
+### Priority 3 — selected chat usability only
+- Avoid recreating Kick chat. Consider only small, non-duplicative conveniences such as local keyword highlights/alerts, chat pause/scrollback, and compact font/width preferences if they can be added without breaking native chat.
+- Do not implement a second message transport, moderation client, chat history service, or separate chat window as part of this scope.
 
-1. Obtain the official Chromium/Chrome package, not an unrelated repack or a Firefox-only XPI.
-2. Inspect its manifest and source; produce a permission/API compatibility report against the WebView2 runtime version shipped by KOMOO.
-3. Load the unpacked package from the signed `kick-enhancer` component using the existing component runtime registry.
-4. Confirm the custom chat panel appears inside a Kick channel page and that the original separate-window UI does not exist.
-5. Verify 7TV/BTTV/Kick emotes, message rendering, autocomplete, replies, and moderation UI without performing destructive moderation actions.
-6. Verify VOD and clip chat replay remains synchronized after pause, seek, and playback-speed changes.
-7. Verify clip/video previews and player controls.
-8. Restart KOMOO and confirm the extension remains enabled; test disable, update, and rollback without losing its settings.
-9. Run a privacy check: no developer telemetry by default where configurable, no credential leakage, and no chat/page content sent to KOMOO.
-10. Run exact-head Windows Build and Real App tests before considering the feature complete.
+## Reuse and licensing rules
 
-## Current status
+- Do not copy or redistribute Kick Augmenter code/assets unless an explicit license or written permission covering that exact source is verified.
+- Use the listing as a functional reference only until the exact package/source and license are verified.
+- Prefer independent implementation against documented browser/player behavior or verified open-source libraries with compatible licenses.
+- Do not adopt a third-party package just because its feature list is similar.
+- Pin any approved third-party dependency to an exact version and SHA-256, include notices/source obligations, and ship it as a signed independently rollbackable component only after a compatibility and privacy review.
 
-- Standalone Kick Chat window: removed from the active candidate branch.
-- Download Manager: retained in the active candidate branch and under CI.
-- WesUtil: identified as the likely existing add-on; package acquisition and exact WebView2 compatibility validation remain outstanding. It is **not** yet installed or claimed to work in KOMOO.
-- Do not ship a partial hand-built chat substitute if the extension cannot run. In that case, resolve the browser-host architecture (full Chromium/Brave) rather than misrepresenting the feature as complete.
+## Host compatibility
+
+KOMOO currently uses WebView2. Its documented extension API can load an unpacked extension from a local folder via `CoreWebView2Profile.AddBrowserExtensionAsync`; that alone does not prove an arbitrary extension is compatible. If a future requirement truly needs a Chrome extension, inspect its exact Chromium package, manifest version, permissions, service worker, APIs and runtime behavior against the shipped WebView2 runtime before integration.
+
+For the selected Kick Monitor features, prefer a small first-party KOMOO module over bundling an entire browser extension. It must work in the existing browser tab and must not add a separate browser or chat process.
+
+## Acceptance criteria
+
+- No standalone Kick Chat button/window is present.
+- Kick opens as the normal site in the KOMOO browser.
+- Reward/gift/drop monitor is optional and only acts on the visible, user-authorized reward flow.
+- VOD resume, quality and volume preferences persist locally and are isolated per VOD/channel.
+- The monitor does not send authentication information, cookies, chat messages, or page content to KOMOO servers.
+- No heavy background polling or material idle-RAM increase.
+- Windows 10 / low-memory target behavior is measured.
+- Build, real-app UI tests, and browser runtime tests pass on the exact commit.
