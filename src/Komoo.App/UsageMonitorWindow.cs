@@ -151,6 +151,7 @@ public sealed class UsageMonitorWindow : Window
                 row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
                 row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
                 var host = new TextBlock { Text = site.Site, Foreground = Foreground, TextTrimming = TextTrimming.CharacterEllipsis };
+                AutomationProperties.SetAutomationId(host, "KOMOO.UsageSiteHost");
                 var bytes = new TextBlock { Text = FormatBytes(site.Bytes), Foreground = (Brush)Application.Current.FindResource("Accent"), Margin = new Thickness(12, 0, 0, 0) };
                 Grid.SetColumn(bytes, 1);
                 row.Children.Add(host);
