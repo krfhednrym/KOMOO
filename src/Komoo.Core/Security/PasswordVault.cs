@@ -69,26 +69,39 @@ public sealed class PasswordVault : IDisposable
         var salt = file.AsSpan(Magic.Length, SaltSize).ToArray();
         var key = Derive(master, salt);
         var plain = new byte[file.Length - header - NonceSize - TagSize];
+        var keyTransferred = false;
         try
         {
             using var aes = new AesGcm(key, TagSize);
             aes.Decrypt(file.AsSpan(header, NonceSize), file.AsSpan(header + NonceSize + TagSize),
                 file.AsSpan(header + NonceSize, TagSize), plain, file.AsSpan(0, header));
-            var entries = JsonSerializer.Deserialize<List<Credential>>(plain) ?? [];
-            return new PasswordVault(path, salt, key, entries);
+            var entries = JsonSerializer.Deserialize<List<Credential>>(plain)
+                ?? throw new InvalidDataException("The vault entry list is missing.");
+            ValidateEntries(entries);
+            var vault = new PasswordVault(path, salt, key, entries);
+            keyTransferred = true;
+            return vault;
         }
-        catch (Exception e) when (e is CryptographicException or JsonException)
+        catch (Exception e) when (e is CryptographicException or JsonException or InvalidDataException)
         {
-            CryptographicOperations.ZeroMemory(key);
             throw new VaultLockedException("Wrong master password, or the vault is damaged.", e);
         }
-        finally { CryptographicOperations.ZeroMemory(plain); }
+        finally
+        {
+            CryptographicOperations.ZeroMemory(plain);
+            if (!keyTransferred) CryptographicOperations.ZeroMemory(key);
+            CryptographicOperations.ZeroMemory(file);
+        }
     }
 
     public Credential Add(Uri page, string username, string password, string notes = "")
     {
         Open();
+        ArgumentNullException.ThrowIfNull(page);
         var origin = OriginOf(page) ?? throw new ArgumentException("Only web pages can have saved passwords.");
+        ArgumentNullException.ThrowIfNull(username);
+        ArgumentNullException.ThrowIfNull(password);
+        ArgumentNullException.ThrowIfNull(notes);
         if (password.Length == 0) throw new ArgumentException("The password is empty.");
         var entry = new Credential(Guid.NewGuid(), origin, username, password, notes, DateTime.UtcNow);
         Commit([.. _entries.Where(e => e.Origin != origin || e.Username != username), entry]);
@@ -118,6 +131,7 @@ public sealed class PasswordVault : IDisposable
     public IReadOnlyList<Credential> Search(string text)
     {
         Open();
+        ArgumentNullException.ThrowIfNull(text);
         return _entries.Where(e => e.Origin.Contains(text, StringComparison.OrdinalIgnoreCase)
             || e.Username.Contains(text, StringComparison.OrdinalIgnoreCase)).ToArray();
     }
@@ -132,6 +146,26 @@ public sealed class PasswordVault : IDisposable
         CryptographicOperations.ZeroMemory(_key);
         _entries.Clear();
         _locked = true;
+    }
+
+    private static void ValidateEntries(List<Credential> entries)
+    {
+        const int maximumEntries = 100_000;
+        if (entries.Count > maximumEntries)
+            throw new InvalidDataException("The vault contains too many entries.");
+
+        var ids = new HashSet<Guid>();
+        foreach (var entry in entries)
+        {
+            if (entry is null || entry.Id == Guid.Empty
+                || string.IsNullOrWhiteSpace(entry.Origin)
+                || entry.Username is null || entry.Password is null || entry.Password.Length == 0
+                || entry.Notes is null || entry.UpdatedUtc.Kind != DateTimeKind.Utc
+                || !ids.Add(entry.Id)
+                || !Uri.TryCreate(entry.Origin, UriKind.Absolute, out var uri)
+                || !string.Equals(OriginOf(uri), entry.Origin, StringComparison.Ordinal))
+                throw new InvalidDataException("The vault contains an invalid credential entry.");
+        }
     }
 
     private void Open() => ObjectDisposedException.ThrowIf(_locked, this);
