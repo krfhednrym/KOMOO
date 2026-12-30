@@ -197,7 +197,20 @@ public sealed class MainWindow : Window
             _cancelMove.Visibility = Visibility.Collapsed;
             MessageBox.Show(this, T("moveCanceled"), "KOMOO");
         };
-        _update.Click += async (_, _) => await UpdateAsync();
+        _update.Click += async (_, _) =>
+        {
+            WriteUpdateDiagnostic("Toolbar Update click received.");
+            try
+            {
+                await UpdateAsync();
+                WriteUpdateDiagnostic("Toolbar Update dialog closed.");
+            }
+            catch (Exception e)
+            {
+                WriteUpdateDiagnostic($"Toolbar Update handler failed: {e}");
+                MessageBox.Show(this, e.Message, "KOMOO");
+            }
+        };
 
         ApplyLanguage();
         SourceInitialized += (_, _) => UseDarkTitleBar();
