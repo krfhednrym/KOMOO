@@ -222,8 +222,8 @@ internal sealed class KickPlaybackMemory
       const storageGetItem = Storage.prototype.getItem;
       const storageSetItem = Storage.prototype.setItem;
       const storageRemoveItem = Storage.prototype.removeItem;
-      const localStorageRef = window.localStorage;
-      const sessionStorageRef = window.sessionStorage;
+      let localStorageRef = null, sessionStorageRef = null;
+      try { localStorageRef = window.localStorage; sessionStorageRef = window.sessionStorage; } catch (e) {}
       let qualityChannel = '';
       let activeQualityPreference = null;
 
@@ -232,7 +232,7 @@ internal sealed class KickPlaybackMemory
         if (channel === qualityChannel) return;
         qualityChannel = channel;
         activeQualityPreference = null;
-        if (!channel) return;
+        if (!channel || !localStorageRef || !sessionStorageRef) return;
         try {
           const saved = storageGetItem.call(localStorageRef, qualityPreferencePrefix + channel);
           if (saved === 'auto' || /^\d{3,4}$/.test(saved || '')) activeQualityPreference = saved;
@@ -257,7 +257,7 @@ internal sealed class KickPlaybackMemory
       };
 
       document.addEventListener('click', event => {
-        if (!event.isTrusted) return;
+        if (!event.isTrusted || !localStorageRef || !sessionStorageRef) return;
         const item = event.target && event.target.closest && event.target.closest('[role="menuitemradio"]');
         if (!item) return;
         const channel = context().channel;
@@ -275,19 +275,22 @@ internal sealed class KickPlaybackMemory
         } catch (e) {}
       }, true);
 
-      const originalPushState = history.pushState;
-      const originalReplaceState = history.replaceState;
-      history.pushState = function () {
-        const result = originalPushState.apply(this, arguments);
-        queueMicrotask(applyChannelQualityPreference);
-        return result;
-      };
-      history.replaceState = function () {
-        const result = originalReplaceState.apply(this, arguments);
-        queueMicrotask(applyChannelQualityPreference);
-        return result;
-      };
-      window.addEventListener('popstate', applyChannelQualityPreference);
+      try {
+        const originalPushState = history.pushState;
+        const originalReplaceState = history.replaceState;
+        history.pushState = function () {
+          const result = originalPushState.apply(this, arguments);
+          queueMicrotask(applyChannelQualityPreference);
+          return result;
+        };
+        history.replaceState = function () {
+          const result = originalReplaceState.apply(this, arguments);
+          queueMicrotask(applyChannelQualityPreference);
+          return result;
+        };
+        window.addEventListener('popstate', applyChannelQualityPreference);
+  
+      } catch (e) {}
       applyChannelQualityPreference();
 
       let announced = '';
