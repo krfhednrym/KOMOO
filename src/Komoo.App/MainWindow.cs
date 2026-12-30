@@ -305,7 +305,11 @@ public sealed class MainWindow : Window
         if (tab is null || !_browserSession.SelectTab(tabId)) return;
 
         _activeTabId = tabId;
-        if (tab.IsSuspended) _browserSession.SetSuspended(tabId, false);
+        if (tab.IsSuspended)
+        {
+            try { _browserSession.SetSuspended(tabId, false); }
+            catch (Exception e) { WriteUpdateDiagnostic($"Could not clear sleeping marker for tab {tabId}: {e.Message}"); }
+        }
         foreach (var view in _webViews.Values) view.Visibility = Visibility.Collapsed;
 
         if (!_webViews.TryGetValue(tabId, out var web))
