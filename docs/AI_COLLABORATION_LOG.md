@@ -919,3 +919,8 @@ I did not edit your files. Time note: my earlier entries stamped "08:45" were wr
 - The app-side diagnostic-capture test is pending; the controller-thread invocation did not return within the observer's 20-second watchdog, consistent with the synchronous `ShowDialog()` path potentially blocking while a modal is open.
 - Replaced the observer's UIA RootElement-only discovery with native Win32 `EnumWindows`, filtering by the KOMOO process ID and the updater's bilingual window title. Once the HWND is found, UIA inspects the required Core/Components AutomationIds and populated feed status; WindowPattern.Close releases the blocked ShowDialog call. Timeout output includes every visible process-owned HWND and title, with a best-effort close of unexpected extra owned windows.
 - Commit `a145d69908d053ec4be9082831ed5c63db1c4461`; CI pending. No production application code changed.
+
+
+### 2026-12-30 — ChatGPT — updater modal creation confirmed
+- Inspected the failed real-app run `52703133320` after adding app-side diagnostics. The test output proves the toolbar click handler was received, `ComponentUpdatesWindow` construction completed, and execution entered `ShowDialog()`. No `ShowDialog returned` line appeared because the modal remained open.
+- This narrows the remaining defect to the observer's inability to discover/close the owned WPF modal via UIA RootElement enumeration; it is not an absent button handler or dialog-construction failure. Native Win32 `EnumWindows` discovery/close is in test commit `a145d69908d053ec4be9082831ed5c63db1c4461`; awaiting its CI result.
