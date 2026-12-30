@@ -931,3 +931,9 @@ PR #17 initial Windows CI attempt — compile failure
 - Added no replacement chat UI or transport; native Kick chat remains in the WebView2 Kick page.
 - Corrected stale feature claim: per-channel quality memory is not implemented in current source and must not be counted as complete.
 - Awaiting exact-head Windows Build and remaining CI checks.
+
+
+## 2026-12-30 — Download Manager failure reason visibility
+- Added Arabic/English outcome labels for `FileExists`, `DifferentSource`, `DiskFull`, `CannotResume`, `NotFound`, `Busy`, and `EngineMissing`.
+- Failed rows show the specific outcome after the state label. Completed and paused rows do not show redundant outcome text.
+- Static acceptance guard checks the UI source exposes progress bars, connection count, and representative actionable failures. Exact-head CI pending.
