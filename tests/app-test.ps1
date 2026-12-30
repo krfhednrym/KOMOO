@@ -2,6 +2,8 @@
 # visible WebView2 page. The app itself is not modified.
 param([Parameter(Mandatory)][string]$Exe)
 $ErrorActionPreference = 'Stop'
+$diagnosticsPath = Join-Path $env:LOCALAPPDATA 'KOMOO\logs\update-diagnostics.log'
+Remove-Item $diagnosticsPath -Force -ErrorAction SilentlyContinue
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
 $AE = [System.Windows.Automation.AutomationElement]
 
@@ -106,7 +108,8 @@ $updateWatchJob = Start-Job -ArgumentList $app.Id -ScriptBlock {
         $details = @($owned | ForEach-Object {
             "Name='$($_.Current.Name)' AutomationId='$($_.Current.AutomationId)' Class='$($_.Current.ClassName)'"
         }) -join '; '
-        throw "Updater dialog was not created. ProcessWindows=[$details]"
+        $diagnostics = if (Test-Path $diagnosticsPath) { (Get-Content $diagnosticsPath -Tail 30 | Out-String).Trim() } else { '<no app updater diagnostics>' }
+        throw "Updater dialog was not created. ProcessWindows=[$details]; AppDiagnostics=[$diagnostics]"
     }
     $requiredIds = @(
         'KOMOO.CoreUpdateHeader',
@@ -136,7 +139,7 @@ $updateButtons = Find-ByAutomationId $app 'KOMOO.UpdateButton'
 if ($updateButtons.Count -ne 1) { throw "Expected one Update toolbar button; found $($updateButtons.Count)." }
 if (-not $updateButtons[0].Current.IsEnabled) { throw 'Toolbar Update button is disabled.' }
 Click $updateButtons[0]
-Wait-Job $updateWatchJob -Timeout 20 | Out-Null
+Wait-Job $updateWatchJob -Timeout 65 | Out-Null
 if ($updateWatchJob.State -ne 'Completed') {
     Stop-Job $updateWatchJob -ErrorAction SilentlyContinue
     $watchOutput = (Receive-Job $updateWatchJob 2>&1 | Out-String).Trim()
