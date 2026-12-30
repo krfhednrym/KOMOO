@@ -355,3 +355,19 @@ This file is the project's durable source of truth for test evidence and feedbac
 - Scenarios added: verify signed manifest and enumerate available components without downloading packages; apply only the selected component and assert no other component is downloaded or activated.
 - Result: PENDING. Await full Windows Build before marking pass.
 - Follow-up / status: these APIs are the host integration surface for the independent component update UI.
+
+ 
+### 2026-12-30 — Signed manifest check and independent component apply — PASS
+- Tester / reviewer: GitHub Actions Windows runner.
+- Environment / conditions: test head `428e757a5773f6fc706f749976e89358f55d85d9`; run 52689412329.
+- Scenarios: signed manifest check lists available components/release notes without downloading package payloads; selected-component apply downloads exactly one ZIP and leaves other components inactive.
+- Result: PASS. Full Windows Build passed Core tests, signer tests, WPF publish, package listing, startup smoke, and artifact uploads.
+- Evidence / source: GitHub Actions run 52689412329.
+- Follow-up / status: host UI integration is in progress and requires a separate build/smoke validation; production public key/feed remains unconfigured.
+ 
+### 2026-12-30 — Component Updates WPF host integration — PENDING CI
+- Tester / reviewer: automated Windows Build; runs 52689686795 and 52689742672.
+- Environment / conditions: branch `chatgpt/modular-updater-core`; initial integration commit `9c670f86da2a52061e54c951b1e1d0e245322e11`, follow-up hardening commit `d53bba0cd5e31207f0c3bc22e7dd478b134c566a`.
+- Scenarios: WPF app compiles with integrated Update window; Core Update remains a distinct Velopack action; component UI fails closed without pinned key/feed; signed component list exposes update, disable/re-enable, history, rollback, and selected package download.
+- Result: PENDING. Await full Windows Build and startup smoke before marking pass.
+- Follow-up / status: no production key has been pinned and no release manifest has been published; do not request user testing yet.
