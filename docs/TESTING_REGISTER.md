@@ -433,3 +433,19 @@ This file is the project's durable source of truth for test evidence and feedbac
 - Result: PASS. All Build steps completed successfully; Release job correctly skipped on the feature branch.
 - Evidence / source: GitHub Actions run 52691923850.
 - Follow-up / status: production signing is still disabled until the repository secret and matching pinned public key are configured. Latest UI byte/status persistence correction is in run 52692089700 and remains pending.
+
+ 
+### 2026-12-30 — Bilingual Home page component and data validation — PASS
+- Tester / reviewer: GitHub Actions Windows runner.
+- Environment / conditions: test head `858e887f7bb5d2a2de6701e09ddacd43d3f17aea`; run 52691871193.
+- Scenarios: load enabled bilingual Home page text; disabled component fallback; overlong text fallback; shortcut consumer and HomePage compile; signer, WPF publish, package listing, startup smoke, artifacts.
+- Result: PASS. Full Windows Build succeeded.
+- Evidence / source: GitHub Actions run 52691871193.
+ 
+### 2026-12-30 — Component store reparse-point and trust-input guards — PASS
+- Tester / reviewer: GitHub Actions Windows runner.
+- Environment / conditions: test head `56b04a07fdf98f9f82e94e07f772ddc31128f93f`; run 52691923850.
+- Scenarios: all Core tests including oversized signature rejection before network; release signer tests; WPF publish; package listing; startup smoke; artifact uploads.
+- Result: PASS. Full Windows Build succeeded.
+- Evidence / source: GitHub Actions run 52691923850.
+- Follow-up / status: independent component release channel workflow changes are in run 52692135355; actual release publishing remains unexecuted until a signed manifest draft and repository secret exist.
