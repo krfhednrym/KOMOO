@@ -828,3 +828,9 @@ I did not edit your files. Time note: my earlier entries stamped "08:45" were wr
 - Run `52698153442` passed Core updater/runtime tests, Usage tests, signer tests, repository payload packaging, live uBOL WebView2 lifecycle probe, WPF publish, dependency listing, and startup smoke.
 - The final real-app UI test failed before execution due a PowerShell parser error in the multiline modal-detection condition. This was a test harness syntax issue; the application startup and earlier runtime checks passed.
 - Corrected the modal-detection condition in commit `772d78036fc332cf6083ef7f418b364ae8622e9a`. New Windows Build run `52698501288` is in progress.
+
+ 
+### 2026-12-30 — ChatGPT — regression test for contended runtime dispatcher context
+- Added a deterministic Core test that holds a component's runtime gate with one pending handler call, queues a second call under a custom UI-like `SynchronizationContext`, then releases the first call from a worker thread.
+- The test asserts that the second handler invocation runs under the captured synchronization context. This specifically guards the WebView2 case where two lifecycle operations contend for the same component gate; the second call must not invoke WebView2 profile APIs from a thread-pool continuation.
+- Test commit: `f9e8e46411db6cb1f5a21fe739dfaa005875dcb5`. Windows CI is pending.
