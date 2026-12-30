@@ -311,6 +311,12 @@ if ($kickToolsManifest.name -ne 'KOMOO Kick Tools' -or $kickToolsManifest.backgr
     $kickToolsManifest.host_permissions -contains '<all_urls>') {
     throw 'KOMOO Kick Tools manifest is not restricted to the sanitized, in-page extension surface.'
 }
+$kickToolFeatures = @('chat.js', 'chatlayout.js', 'danmaku.js', 'activeusers.js', 'volume.js')
+foreach ($feature in $kickToolFeatures) {
+    if (-not (Test-Path -LiteralPath (Join-Path $kickToolsDirectory "modules\features\$feature"))) {
+        throw "KOMOO Kick Tools is missing its in-page feature module: $feature"
+    }
+}
 $kickToolsButtons = Find-ByAutomationId $app 'KOMOO.KickToolsButton'
 if ($kickToolsButtons.Count -ne 1 -or $kickToolsButtons[0].Current.HelpText -notin @('Enabled', 'مفعّل')) {
     throw 'Expected the bundled KOMOO Kick Tools extension to be installed and enabled in the WebView2 profile.'
