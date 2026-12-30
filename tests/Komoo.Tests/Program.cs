@@ -351,7 +351,7 @@ using (var packageStream = new MemoryStream())
 }
 var componentPackageHash = Convert.ToHexString(
     System.Security.Cryptography.SHA256.HashData(componentPackageBytes));
-byte[] MakeComponentManifest(string minimumAppVersion, string? packageSha256 = null, long? packageSizeOverride = null, string componentVersion = "1.0.0") =>
+byte[] MakeComponentManifest(string minimumAppVersion, string? packageSha256 = null, long? packageSizeOverride = null, string componentVersion = "1.0.0", string? releaseNotes = null) =>
     System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(new
     {
         schemaVersion = 1,
@@ -366,13 +366,14 @@ byte[] MakeComponentManifest(string minimumAppVersion, string? packageSha256 = n
                 version = componentVersion,
                 minimumAppVersion = "0.1.0",
                 maximumAppVersion = (string?)null,
+                releaseNotes,
                 packageUrl = "https://updates.example/shortcuts-1.0.0.zip",
                 packageSize = packageSizeOverride ?? componentPackageBytes.LongLength,
                 sha256 = packageSha256 ?? componentPackageHash
             }
         }
     });
-var componentManifestBytes = MakeComponentManifest("0.1.0");
+var componentManifestBytes = MakeComponentManifest("0.1.0", releaseNotes: "Initial shortcuts");
 var componentManifestSignature = Convert.ToBase64String(
     componentSigningKey.SignData(componentManifestBytes, System.Security.Cryptography.HashAlgorithmName.SHA256));
 using (var componentHttp = new HttpClient(new QueueHttpMessageHandler(
@@ -402,7 +403,7 @@ Check(loadedShortcuts.Count == 1 && loadedShortcuts[0].Title == "Example"
     "enabled shortcut component loads validated JSON content instead of the built-in fallback");
 
 // Install a newer version, then prove rollback selects the retained, compatible prior version.
-var newerComponentManifest = MakeComponentManifest("0.1.0", componentVersion: "1.1.0");
+var newerComponentManifest = MakeComponentManifest("0.1.0", componentVersion: "1.1.0", releaseNotes: "Improved shortcut links");
 var newerComponentSignature = Convert.ToBase64String(
     componentSigningKey.SignData(newerComponentManifest, System.Security.Cryptography.HashAlgorithmName.SHA256));
 using (var newerComponentHttp = new HttpClient(new QueueHttpMessageHandler(
@@ -415,6 +416,12 @@ using (var newerComponentHttp = new HttpClient(new QueueHttpMessageHandler(
     Check(newerResults.Count == 1
         && ComponentUpdateManager.GetComponentState(P("component-store"), "shortcuts").ActiveVersion == "1.1.0",
         "component updater installs a newer version while retaining the previous version");
+    var shortcutHistory = ComponentUpdateManager.GetComponentVersionHistory(P("component-store"), "shortcuts");
+    Check(shortcutHistory.Count == 2 && shortcutHistory[0].Version == "1.1.0"
+        && shortcutHistory[0].ReleaseNotes == "Improved shortcut links"
+        && shortcutHistory[1].Version == "1.0.0"
+        && shortcutHistory[1].ReleaseNotes == "Initial shortcuts",
+        "component version history exposes retained versions and signed release notes in newest-first order");
 }
 
 var installedComponentState = ComponentUpdateManager.GetComponentState(P("component-store"), "shortcuts");
