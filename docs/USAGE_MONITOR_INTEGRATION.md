@@ -1,8 +1,15 @@
 # M5 usage monitor integration plan — 2026-12-30
 
-## Status
+## Status — implementation in PR #35
 
-Claude's PR #10 adds the core UsageLedger and HLS quality estimator, but the core is not yet wired into the browser. This document defines the safe integration path for the current multi-WebView2 MainWindow. Do not claim per-site usage is live until the tracker is attached to every tab and verified against a controlled local HTTP server.
+The UsageLedger and HLS estimator originated in PR #10. PR #35 now wires actual browser network-byte accounting into the multi-WebView2 MainWindow:
+- Core NetworkUsageTracker correlates CDP requests by tab and records normalized host + bytes only.
+- App NetworkUsageMonitor attaches and retains the five Network-domain event receivers for every tab before navigation, enables Network once per CoreWebView2, serializes event processing on the WPF dispatcher, and saves on a four-second debounce plus shutdown.
+- UsageMonitorWindow exposes session, today, 7-day, 30-day, lifetime totals, top hosts, and confirmed clear.
+- The real-app test uses a local HTTP server with a unique 32 KiB payload and verifies non-zero session bytes plus the 127.0.0.1 host row.
+- Core tracker tests cover per-tab IDs, duplicate suppression, cache/service-worker exclusion, failed requests, redirect final-host attribution, tab cleanup, and clearing in-flight requests.
+
+Status remains **CI pending**. Do not claim Windows build or live app acceptance until the exact branch head passes the Windows Build/Real App workflows.
 
 ## WebView2 telemetry surface
 
@@ -33,20 +40,19 @@ Call UsageLedger.Save on a 3–5 second debounce and on orderly app shutdown, no
 
 ## UI and user expectations
 
-- One compact usage button opens a panel with session total, today, 7-day and 30-day totals, top hosts, and a separate HLS estimate line.
-- The panel must identify cache-excluded actual network bytes versus estimates. Avoid false precision: browser-level encodedDataLength is not guaranteed to match router/ISP accounting byte-for-byte.
-- Provide a user-confirmed clear/reset action; it must also reset UsageLedger's request-ID dedupe state.
-- Use a configurable retention cap and a small rotating diagnostic log that never stores full URLs or tokens.
+- One compact usage button opens a bilingual panel with session total, today, 7-day and 30-day totals, lifetime total, and top hosts.
+- The panel identifies actual browser-level transferred bytes and explicitly states that this is not Windows-wide or ISP/router usage.
+- HLS estimates remain separate and are not currently shown in this panel or added to actual-byte totals.
+- Provide a user-confirmed clear/reset action; the implementation clears both UsageLedger and all in-flight tracker requests.
+- aria2 downloads run in a separate process and are not included in WebView2 CDP totals. A future aria2 adapter must avoid double-counting.
+- Do not store full URLs, query strings, headers, cookies, tokens, or page content. Diagnostics contain event names/errors only.
+- Browser-level encodedDataLength is not guaranteed to match router/ISP accounting byte-for-byte.
 
-## Required tests before integration/release
+## Tests and remaining acceptance
 
-- Local HTTP server: known payload sizes, redirects, cache hit, service-worker response, failed request, zero-byte response, and parallel requests across two tabs.
-- Verify two tabs with the same CDP requestId do not collide because IDs are namespaced by tab.
-- Verify repeated loadingFinished notifications are deduplicated and a cache-served request adds zero network bytes.
-- Verify a tab closed while requests are outstanding releases tracker state.
-- Verify Clear resets persisted totals and in-memory dedupe IDs.
-- Compare a known payload transfer with the reported total and document expected header/framing/cache differences.
-- Test on Windows 10 and the target 8 GB laptop; measure CPU, memory, and file-write frequency with several tabs.
+- Implemented core tests: two tabs with overlapping CDP IDs do not collide; repeated IDs are deduplicated; disk-cache and service-worker responses add zero; failed requests are discarded; redirects are attributed to the final response host; tab close clears only that tab's pending requests; ClearAll discards all pending requests.
+- Implemented real-app test: local HTTP server returns a unique 32 KiB payload; the app navigates via its actual address bar; Usage Monitor must show non-zero session bytes and a 127.0.0.1 host entry.
+- Still required after CI: Windows 10 acceptance on the target 8 GB laptop; measure CPU, memory, and write frequency with several tabs; validate exact CDP byte semantics for redirects/cache against a known payload. These checks must not be replaced by an unverified claim.
 
 ## API references
 
