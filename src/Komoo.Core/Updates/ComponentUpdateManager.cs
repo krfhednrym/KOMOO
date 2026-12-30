@@ -22,6 +22,7 @@ public sealed class ComponentUpdatePackage
     public string Version { get; init; } = "";
     public string MinimumAppVersion { get; init; } = "";
     public string? MaximumAppVersion { get; init; }
+    public string? ReleaseNotes { get; init; }
     public string PackageUrl { get; init; } = "";
     public long PackageSize { get; init; }
     public string Sha256 { get; init; } = "";
@@ -271,6 +272,9 @@ public sealed class ComponentUpdateManager(HttpClient httpClient)
                 || current < componentMinimum
                 || (item.MaximumAppVersion is not null && current > Version.Parse(item.MaximumAppVersion)))
                 throw new InvalidDataException($"Component '{item.Id}' is incompatible with this KOMOO version.");
+            if ((item.ReleaseNotes?.Length ?? 0) > 4000
+                || item.ReleaseNotes?.Any(char.IsControl) == true)
+                throw new InvalidDataException($"Component '{item.Id}' release notes are invalid or too long.");
             if (item.PackageSize is <= 0 or > MaximumPackageBytes
                 || string.IsNullOrWhiteSpace(item.Sha256)
                 || !Regex.IsMatch(item.Sha256, "^[A-Fa-f0-9]{64}$")
@@ -283,6 +287,42 @@ public sealed class ComponentUpdateManager(HttpClient httpClient)
 
     public sealed record ComponentInstalledState(
         string ComponentId, string? ActiveVersion, bool Enabled, IReadOnlyList<string> InstalledVersions);
+
+    public sealed record ComponentVersionInfo(
+        string Version, string MinimumAppVersion, string? MaximumAppVersion, string? ReleaseNotes);
+
+    public static IReadOnlyList<ComponentVersionInfo> GetComponentVersionHistory(
+        string componentsRoot, string componentId)
+    {
+        ValidateComponentId(componentId);
+        var componentRoot = SafeChild(Path.GetFullPath(componentsRoot), componentId);
+        if (!Directory.Exists(componentRoot)) return [];
+        var history = new List<ComponentVersionInfo>();
+        foreach (var versionDirectory in Directory.GetDirectories(componentRoot))
+        {
+            var version = Path.GetFileName(versionDirectory);
+            if (!Version.TryParse(version, out _)) continue;
+            var metadataPath = Path.Combine(versionDirectory, "component.json");
+            if (!File.Exists(metadataPath)) continue;
+            ComponentUpdatePackage? metadata;
+            try
+            {
+                metadata = JsonSerializer.Deserialize<ComponentUpdatePackage>(
+                    File.ReadAllText(metadataPath), JsonOptions);
+            }
+            catch (JsonException e)
+            {
+                throw new InvalidDataException($"Installed component metadata for '{componentId}/{version}' is malformed.", e);
+            }
+            if (metadata is null || metadata.Id != componentId || metadata.Version != version
+                || !Version.TryParse(metadata.MinimumAppVersion, out _)
+                || (metadata.MaximumAppVersion is not null && !Version.TryParse(metadata.MaximumAppVersion, out _)))
+                throw new InvalidDataException($"Installed component metadata for '{componentId}/{version}' is invalid.");
+            history.Add(new ComponentVersionInfo(
+                version, metadata.MinimumAppVersion, metadata.MaximumAppVersion, metadata.ReleaseNotes));
+        }
+        return history.OrderByDescending(item => Version.Parse(item.Version)).ToArray();
+    }
 
     public static ComponentInstalledState GetComponentState(string componentsRoot, string componentId)
     {
