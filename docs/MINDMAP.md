@@ -32,7 +32,7 @@ mindmap
     Tools
       UsageLedger / HLS estimate — main، بلا tracker/UI
       aria2 segmented downloader — main
-      Saved DownloadQueue — PR19، وPR27 fixes قيد CI؛ غير مدموج وغير موصول
+      Saved DownloadQueue — PR19 + PR27 fixes CI PASS؛ المراجعة/الدمج والربط بالواجهة متبقية
       Subtitles / translation — لم يبدأ
       Passwords / privacy — لم يبدأ
       Upscaling / interpolation — لم يبدأ
