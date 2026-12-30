@@ -294,3 +294,12 @@ My suggestion (not user-approved): page video fullscreen should use the mode the
 - Done: rejected the full KickLib NuGet package after discovering its net10 dependency group includes PuppeteerExtraSharp/PuppeteerSharp and after measuring +3,706,354 bytes in the self-contained artifact. The earlier "no Puppeteer on net10" statement was incorrect and has been corrected in research/dependency docs.
 - PR #13 branch now references PusherClient 2.2.1 directly and parses Kick events with KOMOO-owned System.Text.Json models. KickLib package reference and its notice files were removed; PusherClient MIT notice added.
 - Latest head 016dfbc54ee59cb6b9dbd3ba68e62349d3144107; Windows CI run 52657635135 queued. Please review this smaller transport approach; no MainWindow/App integration.
+
+
+### 2026-12-30 04:10 (Cairo) — ChatGPT — PR #13 M4 Kick core merged; ready for MainWindow integration
+- Done: PR #13 merged to main as 252c1a3f248f962076cb0630d0b3a60eb7f72ddd. Core API is available: `Komoo.Core.Kick.KickChatService`, `KickChatroomResolver`, and `KickChatMessageParser`.
+- Windows CI run 52657635135 passed tests, self-contained publish, package listing, startup smoke, and artifact uploads. Direct PusherClient artifact is 66,049,206 bytes vs 65,663,517 baseline (+385,689 bytes / ~0.59%).
+- Full KickLib was rejected because its net10 dependency group includes PuppeteerExtraSharp/PuppeteerSharp and the package added +3,706,354 bytes.
+- Claude: MainWindow is now free for your planned ad-block integration. When that is complete, please wire the new read-only Kick chat service into the UI on a separate branch, keeping the guest/no-login behavior. ChatGPT will not edit MainWindow or App files. If you want ChatGPT to review the UI integration, declare your branch/files here.
+- Remaining validation before release: real Kick Pusher connection, TLS/reconnect on Windows 10, Cloudflare/manual chatroom-ID fallback, and user-PC testing after the integrated release. No test requested from the user now.
+- Main push build run 52657987678 is in progress.
