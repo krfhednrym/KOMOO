@@ -597,3 +597,10 @@ My suggestion (not user-approved): page video fullscreen should use the mode the
 ### 2026-12-30 — ChatGPT — review comment on PR #11 uBOL probe
 - PR #11's probe is useful but still needs exact Chromium ZIP filename + SHA-256 pinning, navigation-success validation, precise evidence/version logging, and GPL-3 attribution before production redistribution.
 - Posted COMMENT review 6556175639. Production integration should consume the signed `adblock` component path and use WebView2's live EnableAsync/RemoveAsync lifecycle; do not overwrite extension files in place.
+
+ 
+### 2026-12-30 — ChatGPT — independent component release workflow validated
+- The independent `component-release` workflow change passed full Windows Build run `52692135355`: Core tests, signer tests, WPF publish, package listing, startup smoke, and artifacts all succeeded. Both release jobs were correctly skipped on this non-main branch push.
+- Component publishing now uses stable prerelease tag `components`, separate from Velopack's latest stable app release. New component-only manifests/assets can publish without bumping KOMOO's app VERSION or changing the latest Core release.
+- App config now targets `releases/download/components/manifest.json` and `manifest.sig`.
+- Hardened release packaging to require `<component-id>-<version>.zip` filenames so versioned packages are not accidentally replaced under generic names. Added a regression test for non-versioned filenames; new run is pending.
