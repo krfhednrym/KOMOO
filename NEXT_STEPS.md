@@ -157,3 +157,12 @@ The project uses non-blocking progress: never wait idle for a pending test. Cont
 3. Home page shortcuts now read from the active enabled component under the selected data folder, with HTML encoding and built-in fallback. Latest test run 52690465244 is pending.
 4. Release tooling creates exact size/SHA-256 metadata, signs exact UTF-8 manifest bytes with ECDSA-SHA256, and release workflow uploads manifest/signature/component ZIPs when a draft exists.
 5. Remaining blockers: generate/pin production public key, add matching private PEM Actions secret, add real component package/draft, publish signed feed, then prove an installed older build downloads only the selected component and preserves settings/browser data. No user test until all are ready.
+
+ 
+## Next — production component feed enablement (maintainer action required)
+1. Generate a production P-256 key pair using `tools/ComponentRelease/New-SigningKeyPair.ps1` on a trusted Windows machine; keep the private PEM offline and never commit it.
+2. Add the private PEM as repository Actions secret `KOMOO_COMPONENT_SIGNING_PRIVATE_KEY_PEM`.
+3. Review the matching public PEM/fingerprint and pin the public key in `src/Komoo.App/ComponentUpdateConfiguration.cs`; rebuild and rerun Windows CI.
+4. Merge PR #17 only after code review and all CI checks are green; then publish the first signed component feed to stable prerelease tag `components`.
+5. Test against an actual older installed KOMOO build, measure real network bytes (manifest/signature + selected component ZIP only), verify Core executable/settings/browser profile unchanged, and test disable/re-enable/rollback.
+6. Only after this real acceptance proof, issue one integrated Release Candidate for the user's single end-to-end test.
