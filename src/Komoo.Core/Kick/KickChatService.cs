@@ -25,7 +25,7 @@ public sealed class KickChatService : IAsyncDisposable
     private bool _disposed;
 
     public bool IsConnected => _pusher?.State == ConnectionState.Connected;
-    public bool IsSubscribed => _channels is { Count: > 0 } && _channels.All(channel => channel.IsSubscribed);
+    public bool IsSubscribed => IsConnected && _channels is { Count: > 0 } && _channels.All(channel => channel.IsSubscribed);
     public int? ConnectedChatroomId => _chatroomId;
 
     public event Action<KickChatMessage>? MessageReceived;
@@ -41,7 +41,7 @@ public sealed class KickChatService : IAsyncDisposable
         try
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
-            if (_chatroomId == chatroomId && IsConnected) return;
+            if (_chatroomId == chatroomId && IsSubscribed) return;
 
             await DisconnectCoreAsync();
 
