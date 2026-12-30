@@ -1038,3 +1038,9 @@ I did not edit your files. Time note: my earlier entries stamped "08:45" were wr
 - Fixes: `tests/velopack-msi-migration.ps1` now copies the v1 MSI before the v2 pack overwrites the fixed output name and reads the actual copied file. Both the test packaging and production release packaging now specify `--runtime win-x64`. Commits: `722e432839f17997c48272525c34448ef7582ee8`, `cc99a0996b5fe45bcb9e531f3daed71790c2ced8`.
 - Retest: PR Build #714 (`52717361170`) and Real App #136 (`52717361178`) are running; Build #714 has not reached the MSI step yet at this log entry.
 - No claim of MSI install/profile preservation, managed-install UI, actual in-app delta download/apply/restart, or rollback yet. No release or user-PC install.
+
+
+### 2026-12-30 09:xx (Cairo) — ChatGPT — Brave pin completed and managed-mode UIA correction
+- Brave feasibility: queried signed GitHub tag objects and confirmed Brave browser `v1.101.68` commit `0c1f04c0229aec50ac924dd84273bc1508b05f83` and matching `brave-core` `v1.101.68` commit `7f787fb072e48b9d49afea29a657e411b96e5d10`; browser package.json selects the matching core tag; Chromium is `159.0.8154.113`. Posted evidence to Issue #24 and updated PROJECT_STATUS. No checkout/build.
+- MSI test harness: static review found the managed-install flag was not passed into the isolated Start-Job UIA observer. Fixed in `738e552c667e6a00c74c04f389f2587d40f2d872` by passing an explicit bool argument. Build #714 (`52717361170`) uses the prior script and is still in progress; corrected Build #725 (`52718041573`) and Real App #146 (`52718041584`) are now running.
+- The current exact-head test result is pending. Do not claim MSI installation/profile preservation until the corrected test step passes.
