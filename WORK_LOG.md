@@ -101,3 +101,6 @@
 - Uses PusherClient 2.2.1 directly (not full KickLib); the full package was rejected due Puppeteer dependencies and +3.7MB output. Direct transport increased the win-x64 artifact by only 385,689 bytes (~0.59%).
 - Core includes read-only anonymous chat, chatroom resolver with manual ID fallback, message/badge/deletion parsing, and emote segmentation. No login, cookies, send/moderation, or UI integration.
 - Live Pusher connection and Windows 10 TLS/reconnect validation remain pending; main push run 52657987678 in progress.
+
+
+- Main push CI run 52657987678 passed all build/test/publish/smoke/artifact steps after the M4 merge. Release workflow skipped because VERSION remained unchanged; no release was published.
