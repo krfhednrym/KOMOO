@@ -57,6 +57,7 @@ public sealed class MainWindow : Window
     private bool _toolbarRevealRequested;
     private bool _pageFullscreenOwnsMode;
     private DownloadManagerWindow? _downloadManagerWindow;
+    private readonly KickPlaybackMemory _kickPlaybackMemory;
 
     public MainWindow()
     {
@@ -66,6 +67,7 @@ public sealed class MainWindow : Window
         var preferred = DriveInfo.GetDrives().Any(d => d.Name == @"D:\" && d.DriveType == DriveType.Fixed && d.IsReady)
             ? @"D:\KOMOO-Data" : local;
         (_dataFolder, _usingFallback, _moveFailed) = DataFolder.Resolve(_store, _settings, preferred, local);
+        _kickPlaybackMemory = new KickPlaybackMemory(_dataFolder);
 
         Title = "KOMOO " + (typeof(MainWindow).Assembly.GetName().Version?.ToString(3) ?? "");
         Width = 1200; Height = 760; MinWidth = 700; MinHeight = 450;
@@ -366,7 +368,7 @@ public sealed class MainWindow : Window
             {
                 await web.EnsureCoreWebView2Async(_webEnvironment);
                 await EnsureAdblockRuntimeHandlerAsync(web.CoreWebView2.Profile);
-                ConfigureWebView(web, tab);
+                await ConfigureWebViewAsync(web, tab);
                 if (string.Equals(tab.Url, "about:blank", StringComparison.OrdinalIgnoreCase))
                     web.NavigateToString(HomePage.Build(_settings.Language, Path.Combine(_dataFolder, "components"), _settings.HomeShortcuts, _settings.HomeShortcutsCustomized));
                 else
@@ -416,9 +418,10 @@ public sealed class MainWindow : Window
         }
     }
 
-    private void ConfigureWebView(WebView2 web, BrowserTabState tab)
+    private async Task ConfigureWebViewAsync(WebView2 web, BrowserTabState tab)
     {
         var core = web.CoreWebView2;
+        await _kickPlaybackMemory.InstallAsync(core);
         core.Profile.PreferredColorScheme = CoreWebView2PreferredColorScheme.Dark;
         core.ContainsFullScreenElementChanged += (_, _) =>
         {
