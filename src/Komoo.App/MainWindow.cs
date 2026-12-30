@@ -228,6 +228,7 @@ public sealed class MainWindow : Window
         _fullscreenImmersive.ToolTip = T("fullscreenImmersive");
         _go.ToolTip = _settings.Language == "ar" ? "انتقال" : "Go";
         _update.Content = T("update");
+        System.Windows.Automation.AutomationProperties.SetAutomationId(_update, "KOMOO.UpdateButton");
         _data.Content = T("data");
         _data.ToolTip = _dataFolder;
         _cancelMove.Content = T("cancelMove");
