@@ -514,3 +514,13 @@ PR #17 initial Windows CI attempt — compile failure
 - Result: PASS. All build steps succeeded. Both app and component release jobs correctly skipped on the feature branch.
 - Evidence / source: GitHub Actions run 52694207037.
 - Follow-up / status: final runtime compensation test changes are in run 52694413272; await that full run before claiming the latest branch head is green.
+
+ 
+### 2026-12-30 — Integrated updater, runtime lifecycle, and component release pipeline — PASS
+- Tester / reviewer: GitHub Actions Windows runners.
+- Environment / conditions: runtime compensation run 52694413272; final integrated UI head `2e57447cb00dfadf54688f1207ac65400339daa9`; Build run 52694518714; app integration run 52694518738.
+- Scenarios: Core component updater/runtime tests; Usage tests; signer tests; repository component package builder + exact size/hash/signature validation; self-contained WPF publish; dependency listing; startup smoke; artifact upload; separate app test exercising startup and Home/tab navigation.
+- Result: PASS. Run 52694413272 passed all Build steps including runtime compensation tests. Run 52694518714 passed all Build steps on the integrated UI head. Run 52694518738 passed app publish and app-test.ps1.
+- Evidence / source: GitHub Actions runs 52694413272, 52694518714, 52694518738.
+- Findings / defects: none in these runs.
+- Follow-up / status: both release jobs skipped on the feature branch. Production signing key/secret and real installed-old-app network-byte acceptance remain release blockers; do not request user testing yet.
