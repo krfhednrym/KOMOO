@@ -140,8 +140,14 @@ Wait-Job $updateWatchJob -Timeout 20 | Out-Null
 if ($updateWatchJob.State -ne 'Completed') {
     Stop-Job $updateWatchJob -ErrorAction SilentlyContinue
     $watchOutput = (Receive-Job $updateWatchJob 2>&1 | Out-String).Trim()
+    $button = $updateButtons[0]
+    $bounds = $button.Current.BoundingRectangle
+    $diagnosticPath = Join-Path $env:LOCALAPPDATA 'KOMOO\\logs\\update-diagnostics.log'
+    $appDiagnostics = if (Test-Path -LiteralPath $diagnosticPath) {
+        (Get-Content -LiteralPath $diagnosticPath -Tail 30 | Out-String).Trim()
+    } else { 'No app updater diagnostic log was created.' }
     Remove-Job $updateWatchJob -Force
-    throw "Updater modal observer did not complete. State=$($updateWatchJob.State); Output=[$watchOutput]"
+    throw "Updater modal observer did not complete. State=$($updateWatchJob.State); ButtonName='$($button.Current.Name)' Enabled=$($button.Current.IsEnabled) Offscreen=$($button.Current.IsOffscreen) Bounds=$($bounds.X),$($bounds.Y),$($bounds.Width),$($bounds.Height); Observer=[$watchOutput]; AppDiagnostics=[$appDiagnostics]"
 }
 $watchOutput = Receive-Job $updateWatchJob -ErrorAction Stop
 $watchOutput | ForEach-Object { Write-Host $_ }
