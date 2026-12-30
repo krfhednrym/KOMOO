@@ -14,7 +14,7 @@
 |---|---|---|---|
 | #26 | OPEN, Draft, stacked on #23 | Portable ZIP → managed MSI handoff; managed-install detection; this branch now adds an isolated MSI/profile/delta CI test | Prior Build #692 + Real App #119 passed before the new MSI test was added. New exact-head CI is pending. Not merged. |
 | #23 | OPEN, Draft, based on main | Integrated modular component updater + browser acceptance fixes | Build #679 + Real App #112 passed; later #26 Build #692/Real App #119 validated the stacked tree. Not merged. |
-| #19 | OPEN, Ready for review | Claude M6 persisted download queue: saved list, pause/resume, concurrency limit | Build run 52696221451, Real App run 52696221386, Download engine run 52696221478 all PASS. ChatGPT review comment #6557735999 asks for defensive cancellation cleanup and observable persistence failures; core/tests only, not UI-wired or merged. |
+| #19 | OPEN, Ready for review | Claude M6 persisted download queue: saved list, pause/resume, concurrency limit | Build run 52696221451, Real App run 52696221386, Download engine run 52696221478 all PASS. ChatGPT review comment #PRR_kwDOWm1Fb88AAAABht8cPw asks for defensive cancellation cleanup and observable persistence failures; core/tests only, not UI-wired or merged. |
 | #11 | OPEN | uBlock Origin Lite/WebView2 capability probe | Probe CI passed. Review findings still matter: exact upstream asset/hash, successful baseline navigation, narrow ad-block claims, GPL-3.0 notices, WebView2 runtime/Windows 10 validation. Retain as evidence; production integration is being handled by signed component path in #23, not by merging this probe blindly. |
 
 ### Superseded / merged PRs — do not redo
@@ -58,7 +58,7 @@ The migration test is isolated to an ephemeral Windows runner. It must not publi
 
 ## 6. Other-model / cross-session work recovered
 - Claude's merged work: UsageLedger/HLS estimator (#10), aria2 segmented download engine (#12), Kick transport (#13–15), KickChatPanel component (#16), real-app UI automation (#18).
-- Claude's open PR #19 is a separate saved download queue, not part of main and not yet UI-wired. ChatGPT's review comment #6557735999 identifies cancellation cleanup and silent persistence-failure handling to address before merge.
+- Claude's open PR #19 is a separate saved download queue, not part of main and not yet UI-wired. ChatGPT's review comment #PRR_kwDOWm1Fb88AAAABht8cPw identifies cancellation cleanup and silent persistence-failure handling to address before merge.
 - Claude's AI_COLLABORATION_LOG entry claims a branch `claude/core-features` for NetworkUsageTracker/Security/Subtitles. That branch is not present in the current GitHub branch listing, and there is no PR for it. Treat it as an unverified work claim, not delivered code, until a pushed branch/commit is found.
 - Claude's old `claude/release-0.2.0` branch is obsolete relative to the multi-tab integration; do not merge it. Reuse no code from it without review. Its ad-block host integration is not the current path.
 - The open probe PR #11 is evidence only and should not be confused with a production component implementation.
