@@ -68,6 +68,9 @@ $dataFolder = [string]$settingsBefore.DataFolder
 if ([string]::IsNullOrWhiteSpace($dataFolder) -or -not (Test-Path -LiteralPath $dataFolder -PathType Container)) {
     throw "Portable profile data folder is missing or invalid: '$dataFolder'"
 }
+if ([IO.Path]::GetPathRoot([IO.Path]::GetFullPath($dataFolder)) -ne 'D:\\') {
+    throw "Expected the portable app to select D: for its data folder on this runner, got '$dataFolder'"
+}
 $marker = Join-Path $dataFolder 'migration-preservation-marker.txt'
 $markerContent = "Created by portable-profile migration test at $([DateTime]::UtcNow.ToString('O'))"
 Set-Content -LiteralPath $marker -Value $markerContent -NoNewline
