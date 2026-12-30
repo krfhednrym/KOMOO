@@ -256,12 +256,38 @@ Wait-For {
     $status = Find-InWindowByAutomationId $downloadWindow 'KOMOO.DownloadStatus'
     $status.Count -eq 1 -and $status[0].Current.Name -match 'HTTP|HTTPS'
 } 'Download Manager rejects unsupported protocols without starting a transfer'
+
+# Add a local loopback URL (the transfer may fail, but the entry must persist safely).
+$urlInput.SetValue('http://127.0.0.1:9/komoo-ui-smoke.bin')
+Click (Find-InWindowByAutomationId $downloadWindow 'KOMOO.AddDownload')[0]
+Wait-For {
+    (Find-InWindowByAutomationId $downloadWindow 'KOMOO.DownloadItem').Count -eq 1
+} 'Download Manager adds a valid HTTP URL to the persistent queue'
 $downloadWindow.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).Close()
 Wait-For {
     @(TopWindowsForProcess $app.Id | Where-Object {
         $_.Current.Name -in @('Download Manager', 'مدير التنزيلات')
     }).Count -eq 0
-} 'Download Manager closes cleanly'
+} 'Download Manager closes cleanly and pauses its queue'
+
+Click $downloadButtons[0]
+Wait-For {
+    $windows = @(TopWindowsForProcess $app.Id | Where-Object {
+        $_.Current.Name -in @('Download Manager', 'مدير التنزيلات')
+    })
+    if ($windows.Count -eq 1) { $script:downloadWindow = $windows[0]; return $true }
+    return $false
+} 'Download Manager reopens after closing'
+$downloadWindow = $script:downloadWindow
+Wait-For {
+    (Find-InWindowByAutomationId $downloadWindow 'KOMOO.DownloadItem').Count -eq 1
+} 'Download queue entry survives closing and reopening the manager'
+$downloadWindow.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).Close()
+Wait-For {
+    @(TopWindowsForProcess $app.Id | Where-Object {
+        $_.Current.Name -in @('Download Manager', 'مدير التنزيلات')
+    }).Count -eq 0
+} 'Download Manager closes after persistence verification'
 
 
 Stop-Process $app
