@@ -102,3 +102,13 @@ This file is the project's durable source of truth for test evidence and feedbac
 - Result: PARTIAL. Extension loads and is enabled; Taboola and Criteo scripts blocked (2 of 5); normal script loads. Google adsbygoogle/show_ads and Amazon apstag still "load" (possibly uBOL stub replacements: not verified).
 - Earlier FAIL (run 52647621215): single-URL probe used adsbygoogle.js; the probe could not tell a stub from the real script.
 - Not tested: YouTube video ads, the app itself, user's PC.
+
+
+### 2026-12-30 — ChatGPT review fixes — PR #6/#7/#8 latest heads
+- Tester / reviewer: ChatGPT code review; GitHub Actions Windows runner.
+- Environment / conditions: PR #6 commit 843d6e25b83130b0c13b6be61954621f99a7d5c1 (run 52651161750); PR #7 commit fdc660b754266113712ef95186766fb344ce1e3a (run 52651132532); PR #8 commit 05970979db73b0f51e84f1d2c8f3eb8f35519fc0.
+- Scenario: preserve user-selected fullscreen modes and reveal toolbar at screen edge; stop repeating failed data-folder moves and permit canceling queued moves; preserve browser state when reads fail.
+- Result: PARTIAL. PR #7 core test step passed; publish/smoke pending. PR #8 core test and publish/package steps passed; smoke pending. PR #6 core test step was still running at the last check. Do not treat any PR as fully CI-passed yet.
+- Evidence / source: GitHub Actions runs 52651132532, 52651062758, and 52651161750.
+- Findings / defects: no user-PC validation. Fullscreen cursor reveal and actual video fullscreen behavior still require later manual verification; data-move cancellation and browser-state IO recovery are covered by automated tests where noted.
+- Follow-up / status: await complete workflow conclusions, inspect failures, then integrate only after review. No release or user test yet.
