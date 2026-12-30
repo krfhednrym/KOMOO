@@ -287,3 +287,20 @@ This file is the project's durable source of truth for test evidence and feedbac
 - Scenarios added: read installed component state; disable and re-enable a component while preserving its installed version/files; activate an installed rollback version only when its persisted metadata and app compatibility range are valid.
 - Result: PENDING. Do not mark the new lifecycle tests passed until run 52687577204 completes successfully at this head.
 - Earlier head `333510319f11b5a5dfc97dea7c324bb8f8b44b5d` passed complete Windows CI run 52687387681; that run does not cover lifecycle changes.
+
+ 
+### 2026-12-30 — PR #17 component lifecycle controls — PASS
+- Tester / reviewer: GitHub Actions Windows runner.
+- Environment / conditions: Windows-latest, .NET 10; test head `914f5da3be3333690ecf3d93a0198bbeaf93bcf1`; run 52687577204.
+- Scenario: full Core/test harness, self-contained WPF publish, package listing, startup smoke, artifact uploads. Includes component disable/re-enable and compatible rollback API tests.
+- Result: PASS. All build job steps succeeded.
+- Evidence / source: GitHub Actions run 52687577204.
+- Findings / defects: no failures. Release job skipped as expected for a branch build.
+- Follow-up / status: later shortcut content-reader implementation/tests are not included in this run and await their own CI.
+ 
+### 2026-12-30 — PR #17 data-only shortcut content reader — PENDING CI
+- Tester / reviewer: automated regression tests authored; run for the latest content-reader commit has not yet appeared.
+- Environment / conditions: branch `chatgpt/modular-updater-core`; test head `5443b1e71b48aa751145cb61298ce92c8de0644d`.
+- Scenarios added: load a validated shortcut JSON package while enabled; return the built-in fallback while the component is disabled.
+- Result: PENDING. Do not claim these latest tests passed until the corresponding Windows Build run completes.
+- Follow-up / status: wire this reader into the Home page only after the active MainWindow ownership is reconciled; retain a fallback if content is unavailable.
