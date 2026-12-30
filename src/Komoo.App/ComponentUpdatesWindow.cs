@@ -251,7 +251,27 @@ public sealed class ComponentUpdatesWindow : Window
         catch (Exception e)
         {
             _componentList.Children.Clear();
-            _status.Text = Text("Component update check failed: ", "فشل فحص تحديث المكونات: ") + e.Message;
+            var inventoryStatus = "";
+            try
+            {
+                // A feed/network/signature failure must not hide components that
+                // are already installed locally: users still need disable and rollback.
+                var installed = ComponentUpdateManager.GetInstalledComponents(_componentsRoot);
+                foreach (var component in installed)
+                    AddLocalComponentRow(component);
+                if (installed.Count > 0)
+                    inventoryStatus = Text(
+                        " Installed components remain available below for disable, re-enable and rollback.",
+                        " تظل المكونات المثبتة ظاهرة بالأسفل للتعطيل وإعادة التفعيل والرجوع لإصدار سابق.");
+            }
+            catch (Exception inventoryError)
+            {
+                inventoryStatus = Text(
+                    " Local component inventory could not be read: ",
+                    " تعذرت قراءة قائمة المكونات المحلية: ") + inventoryError.Message;
+            }
+            _status.Text = Text("Component update check failed: ", "فشل فحص تحديث المكونات: ")
+                + e.Message + inventoryStatus;
         }
         finally
         {
