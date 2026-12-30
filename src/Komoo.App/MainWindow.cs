@@ -344,7 +344,7 @@ public sealed class MainWindow : Window
                 await EnsureAdblockRuntimeHandlerAsync(web.CoreWebView2.Profile);
                 ConfigureWebView(web, tab);
                 if (string.Equals(tab.Url, "about:blank", StringComparison.OrdinalIgnoreCase))
-                    web.NavigateToString(HomePage.Build(_settings.Language, Path.Combine(_dataFolder, "components"), _settings.HomeShortcuts));
+                    web.NavigateToString(HomePage.Build(_settings.Language, Path.Combine(_dataFolder, "components"), _settings.HomeShortcuts, _settings.HomeShortcutsCustomized));
                 else
                     web.CoreWebView2.Navigate(tab.Url);
             }
