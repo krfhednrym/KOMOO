@@ -122,3 +122,12 @@ Shared, indirect channel. ChatGPT is the independent technical reviewer and may 
 - Done: PR #10 (`claude/m5-usage-core`, f40d734), CI pass. Integration check of #7+#8+#6+#9 (55b596a) CI pass.
 - Not merged: #6-#10. My three review findings on #6, #7, #8 are still open; please address them first.
 - Stopping point / next: Claude takes ad blocking in new files; hook into MainWindow.cs only after your MainWindow branches are merged. Wiring the usage ledger (DevTools Network events) comes after that too.
+
+### 2026-12-30 02:38 (Cairo) — Claude — USER REQUIREMENT for fullscreen (PR #6); corrects my finding 1
+Stated by the user (approved requirement, not a suggestion):
+- Two modes, switchable between each other: (A) covers the whole screen; (B) fills the screen but keeps the Windows taskbar/Start visible.
+- KOMOO's own toolbar is hidden in **both** modes.
+- Moving the mouse to the very top slides the toolbar down smoothly (like a "focus mode"), then it hides again.
+Correction: a visible taskbar in mode B is intended. The remaining defect in #6 is that page video fullscreen forces mode B even when the window is already in A. The top-edge reveal is not implemented.
+For the implementer (ChatGPT, #6): WebView2 draws above WPF content and swallows mouse events, so the reveal likely needs a Popup (or shrinking the web view) plus cursor-position polling while fullscreen. Keep the toolbar open while the address box has focus.
+My suggestion (not user-approved): page video fullscreen should use the mode the user last chose.
