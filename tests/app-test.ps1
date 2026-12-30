@@ -27,6 +27,8 @@ $kickScriptPath = Join-Path $env:RUNNER_TEMP 'komoo-kick-playback-memory.js'
 Set-Content -LiteralPath $kickScriptPath -Value $kickScript -NoNewline -Encoding utf8
 & $node.Source --check $kickScriptPath
 if ($LASTEXITCODE -ne 0) { throw 'Kick playback-memory JavaScript syntax validation failed.' }
+& $node.Source (Join-Path $PSScriptRoot 'kick-playback-memory.test.js') $kickScriptPath
+if ($LASTEXITCODE -ne 0) { throw 'Kick playback-memory behavior tests failed.' }
 Write-Host 'PASS Kick playback-memory script is syntactically valid and local-only'
 if ($kickScript -notmatch 'claim reward' -or $kickScript -notmatch 'sessionStorage') {
     throw 'Kick Monitor must detect the native Claim Reward entry point and limit auto-open to once per UTC day.'
