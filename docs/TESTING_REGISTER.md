@@ -1133,3 +1133,10 @@ PR #17 initial Windows CI attempt — compile failure
 - Root cause: the helper relied on the WPF top-level window's AutomationId; the UIA root did not expose it reliably even though the window's title is stable (`KOMOO Updates` / Arabic equivalent).
 - Correction: commit `844119af9dddc6c395a0549ed860935b67e196c3` makes the helper find the updater by process + window title, with AutomationId as a fallback.
 - Follow-up / status: Build #863 (`52725034725`) is running the corrected script. This is a test-harness locator failure, not evidence that the app's update engine failed; no live update was attempted in Build #834.
+
+
+### 2026-12-30 — Live updater window discovery hardened with Win32 enumeration
+- Tester / environment: GitHub Actions Windows-latest; Build #863 (`52725034725`) is still running step 15; latest test-code commit `8edbca7a79d1d8a46964929b5955fb844b3765f2`.
+- Scenario: avoid potentially blocking UIA root enumeration by using `EnumWindows` + `GetWindowThreadProcessId` to locate the app's updater and confirmation windows, then attach UI Automation to the discovered HWND.
+- Result: correction committed; exact-head Build #873 (`52725756666`) queued. Build #863 remains in progress and uses the earlier title-filtered UIA-root lookup.
+- Follow-up / status: only the native-enumeration Build #873 can validate this newest helper. The live delta apply/restart/downgrade gate remains unproven until a complete PASS.
