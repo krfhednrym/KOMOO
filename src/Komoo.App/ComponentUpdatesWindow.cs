@@ -142,8 +142,8 @@ public sealed class ComponentUpdatesWindow : Window
             catch (Exception e) { _coreStatus.Text = Text("Core update failed: ", "فشل تحديث التطبيق: ") + e.Message; }
             finally { _coreInstall.IsEnabled = true; }
         };
-        _coreUpdate.Visibility = _coreUpdatesAvailable ? Visibility.Visible : Visibility.Collapsed;
-        _coreInstall.Visibility = _coreUpdatesAvailable ? Visibility.Visible : Visibility.Collapsed;
+        _coreUpdate.IsEnabled = _coreUpdatesAvailable;
+        _coreInstall.IsEnabled = false;
         _migrationInstall.Content = Text("Switch to automatic updates (one-time setup)", "تفعيل التحديث التلقائي (إعداد لمرة واحدة)");
         _migrationInstall.HorizontalAlignment = HorizontalAlignment.Left;
         _migrationInstall.Visibility = _coreUpdatesAvailable ? Visibility.Collapsed : Visibility.Visible;
