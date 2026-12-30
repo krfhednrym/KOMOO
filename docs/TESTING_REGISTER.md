@@ -240,3 +240,13 @@ This file is the project's durable source of truth for test evidence and feedbac
 - Evidence / source: GitHub Actions run 52658840693 logs.
 - Findings / defects: no live transport/TLS failure on the GitHub Windows runner. This is not a Windows 10 user-PC test.
 - Follow-up / status: PR #15 merged (6c196c94dffe88db478845227d5b679d64700f7b). Main Build run 52658840618 passed. MainWindow integration and user-PC validation remain pending.
+
+
+### 2026-12-30 — PR #16 Kick chat panel build — FINAL PASS
+- Tester / reviewer: GitHub Actions Windows runner.
+- Environment / conditions: PR #16 head c405df001dff92b146ee0ba0a2e9cf9c7c873df0; run 52660294392; merge commit a131ac2d48dc84e48d6e80cf7475b737c0769899.
+- Scenario: Core test suite, compile/publish WPF app with new KickChatPanel, package listing, startup smoke test, artifact upload.
+- Result: PASS. All workflow steps succeeded.
+- Evidence / source: GitHub Actions run 52660294392.
+- Findings / defects: published artifact 66,058,765 bytes vs 66,049,206 transport-only build (+9,559 bytes). The panel itself was compiled but not instantiated in MainWindow, so visual behavior is not yet tested.
+- Follow-up / status: merged; Claude owns MainWindow integration. No user-PC test requested.
