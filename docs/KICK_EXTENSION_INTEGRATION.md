@@ -31,7 +31,7 @@ The store's privacy disclosure says the extension handles personally identifiabl
 ## Prioritized KOMOO implementation
 
 ### Priority 1 — Kick Monitor
-1. Add an optional, user-controlled monitor for Kick daily reward / gift / drop UI. Detect the relevant popup or reward state and bring it into view when available. Any auto-claim behavior must be explicitly opt-in, visibly configurable, and must never spend money, subscribe, purchase, or perform moderation.
+1. Add a user-controlled Kick Monitor. When Kick's native top-bar button changes to `Claim Reward`, open the native daily-reward dialog once per UTC day. Never click the Claim button inside the dialog; the user performs the claim. Detect gift / weekly case / Drops states separately only after their UI is verified.
 2. Remember VOD playback position locally per VOD and resume on revisit, with an Undo / dismiss affordance.
 3. Remember quality and volume per channel locally, with sensible fallback if the saved quality is unavailable.
 4. Keep settings and history in the existing KOMOO data folder; no cloud account or third-party telemetry.
@@ -52,6 +52,13 @@ The store's privacy disclosure says the extension handles personally identifiabl
 - Prefer independent implementation against documented browser/player behavior or verified open-source libraries with compatible licenses.
 - Do not adopt a third-party package just because its feature list is similar.
 - Pin any approved third-party dependency to an exact version and SHA-256, include notices/source obligations, and ship it as a signed independently rollbackable component only after a compatibility and privacy review.
+
+
+## Reward monitor implementation notes
+
+- Kick's official help page says the top-bar Daily Rewards button is disabled while progress is incomplete, then changes to `Claim Reward` when the one-hour requirement is reached; opening it shows the claim dialog. KOMOO's monitor follows that visible UI flow and does not call Kick's private reward API or extract a session token.
+- Open-source reference reviewed: [KickLoot](https://github.com/harmiczek/KickLoot), MIT. Its published implementation reads `document.cookie` / `session_token` and calls `web.kick.com` gamification endpoints directly to claim rewards. Do not transplant that credential/API approach into KOMOO; use it only as a feature reference unless a safer, documented integration is proven.
+- Current PR #32 behavior: a visible, persisted toolbar toggle enables/disables the monitor. When enabled, the page script looks only for the exact native `Claim Reward` button and opens the native dialog once per UTC day using tab-local session state. It never presses the in-dialog Claim button. The monitor is currently a best-effort DOM integration and needs exact-head CI plus live Kick validation.
 
 ## Host compatibility
 
