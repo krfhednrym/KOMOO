@@ -496,8 +496,7 @@ public sealed class MainWindow : Window
         await _kickPlaybackMemory.InstallAsync(core);
         var usageAdapter = new WebView2UsageAdapter(core, Dispatcher, tab.Id, _usageTracker, () =>
         {
-            _usageSaveTimer.Stop();
-            _usageSaveTimer.Start();
+            if (!_usageSaveTimer.IsEnabled) _usageSaveTimer.Start();
             _usageMonitorWindow?.Refresh();
         });
         try
