@@ -482,7 +482,7 @@ var oldUserDataRoot = P("old-user-data");
 Directory.CreateDirectory(oldInstallRoot);
 Directory.CreateDirectory(Path.Combine(oldUserDataRoot, "browser"));
 File.WriteAllText(Path.Combine(oldInstallRoot, "KOMOO.exe"), "old app binary sentinel");
-File.WriteAllText(Path.Combine(oldUserDataRoot, "settings.json"), "{\\"language\\":\\"ar\\"}");
+File.WriteAllText(Path.Combine(oldUserDataRoot, "settings.json"), """{"language":"ar"}""");
 File.WriteAllText(Path.Combine(oldUserDataRoot, "browser", "profile.dat"), "browser profile sentinel");
 
 var selectedHandler = new QueueHttpMessageHandler(
@@ -499,7 +499,7 @@ using (var selectedHttp = new HttpClient(selectedHandler))
         && ComponentUpdateManager.GetActiveComponentDirectory(P("selective-store"), "shortcuts") is not null
         && ComponentUpdateManager.GetActiveComponentDirectory(P("selective-store"), "homepage") is null
         && File.ReadAllText(Path.Combine(oldInstallRoot, "KOMOO.exe")) == "old app binary sentinel"
-        && File.ReadAllText(Path.Combine(oldUserDataRoot, "settings.json")) == "{\\"language\\":\\"ar\\"}"
+        && File.ReadAllText(Path.Combine(oldUserDataRoot, "settings.json")) == """{"language":"ar"}"""
         && File.ReadAllText(Path.Combine(oldUserDataRoot, "browser", "profile.dat")) == "browser profile sentinel",
         "older installed app receives exactly one component ZIP while app binary, settings, and browser data remain unchanged");
 }
