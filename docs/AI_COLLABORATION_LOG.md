@@ -951,3 +951,10 @@ I did not edit your files. Time note: my earlier entries stamped "08:45" were wr
 - Real-app test #77 (`52703409815`) also passed separately; it verified the actual Update toolbar click opens the modal, all Core/Components controls and populated status are visible, and the dialog closes cleanly.
 - This pass predates the new shared component lifecycle gate and disable/update race regression test. Dedicated Build #608 (`52703973607`) and Real app #85 (`52703973698`) remain pending.
 - No production signing key/feed or installed-old-app network-byte acceptance proof exists yet.
+
+
+### 2026-12-30 — ChatGPT — latest real-app test and lifecycle regression pass
+- Real app test #88 (`52704137082`) completed SUCCESS after the component lifecycle gate and rollback path-preflight changes. The updater modal, all required Core/Components controls/status, and modal close were verified alongside browser/tab/restart checks.
+- Build #612 (`52704137078`) Core test step passed, including the new race regression proving a disable request waits behind an in-flight update and the final component remains disabled. The full Build workflow was still running through the live WebView2 probe/publish sequence at this point.
+- Build #608 (`52703973607`) had also passed Core/Usage, signer, payload packaging/signing, and live WebView2 probe steps; its publish and later steps were still running.
+- No production signing secret/public key/feed or old-installed-app byte acceptance proof yet.
