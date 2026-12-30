@@ -242,12 +242,23 @@ public sealed class ComponentUpdatesWindow : Window
         });
 
         if (!string.IsNullOrWhiteSpace(item.Package.ReleaseNotes))
-            panel.Children.Add(new TextBlock
+        {
+            var releaseNotes = new Expander
             {
-                Text = Text("What's new: ", "ما الجديد: ") + item.Package.ReleaseNotes,
-                TextWrapping = TextWrapping.Wrap,
-                Margin = new Thickness(0, 2, 0, 6)
-            });
+                Header = Text("What's new", "ما الجديد"),
+                IsExpanded = false,
+                Margin = new Thickness(0, 3, 0, 5),
+                Content = new TextBlock
+                {
+                    Text = item.Package.ReleaseNotes,
+                    TextWrapping = TextWrapping.Wrap,
+                    Margin = new Thickness(4, 4, 4, 4)
+                }
+            };
+            System.Windows.Automation.AutomationProperties.SetAutomationId(
+                releaseNotes, "KOMOO.ComponentReleaseNotes." + item.Package.Id);
+            panel.Children.Add(releaseNotes);
+        }
 
         var actions = new WrapPanel { Margin = new Thickness(0, 4, 0, 0) };
         var update = new Button
@@ -302,16 +313,32 @@ public sealed class ComponentUpdatesWindow : Window
         }
 
         panel.Children.Add(actions);
-        foreach (var version in item.VersionHistory)
+        var historyEntries = item.VersionHistory
+            .Where(version => !string.IsNullOrWhiteSpace(version.ReleaseNotes))
+            .ToArray();
+        if (historyEntries.Length > 0)
         {
-            if (string.IsNullOrWhiteSpace(version.ReleaseNotes)) continue;
-            panel.Children.Add(new TextBlock
+            var historyContent = new StackPanel();
+            foreach (var version in historyEntries)
             {
-                Text = Text("Version ", "الإصدار ") + version.Version + ": " + version.ReleaseNotes,
-                Foreground = Brushes.LightGray,
-                TextWrapping = TextWrapping.Wrap,
-                Margin = new Thickness(4, 3, 4, 0)
-            });
+                historyContent.Children.Add(new TextBlock
+                {
+                    Text = Text("Version ", "الإصدار ") + version.Version + ": " + version.ReleaseNotes,
+                    Foreground = Brushes.LightGray,
+                    TextWrapping = TextWrapping.Wrap,
+                    Margin = new Thickness(4, 3, 4, 0)
+                });
+            }
+            var history = new Expander
+            {
+                Header = Text("Version history", "سجل الإصدارات"),
+                IsExpanded = false,
+                Margin = new Thickness(0, 3, 0, 0),
+                Content = historyContent
+            };
+            System.Windows.Automation.AutomationProperties.SetAutomationId(
+                history, "KOMOO.ComponentVersionHistory." + item.Package.Id);
+            panel.Children.Add(history);
         }
 
         _componentList.Children.Add(new Border
