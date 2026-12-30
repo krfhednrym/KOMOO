@@ -1124,3 +1124,12 @@ PR #17 initial Windows CI attempt — compile failure
   - Real App #238 run `52724097615`, job `163176889457`: publish and portable app-test passed.
 - Evidence / source: Download engine log ends with `ALL PASSED`; all three workflow jobs completed with conclusion `success`.
 - Follow-up / status: PR #27 remains Draft and stacked on PR #19. The original PR #19 branch was not modified. Review the combined diff before accepting; the queue remains core-only and is not yet wired into the downloader UI.
+
+
+### 2026-12-30 — Build #834 live-update harness locator failure; correction queued
+- Tester / environment: GitHub Actions Windows-latest; Build #834 run `52722738642`, job `163172309346`.
+- Scenario: v1/v2 test packages, MSI install/profile preservation, then open the installed app's updater window to start the live delta update.
+- Result: PARTIAL. v1/v2 test builds compiled; MSI packages and 141,143-byte delta were generated; exact delta reconstruction passed; MSI installed on D:, profile marker preserved, and managed updater UI test passed. The new live-update script then timed out locating the updater top-level window before it could check/download/apply an update.
+- Root cause: the helper relied on the WPF top-level window's AutomationId; the UIA root did not expose it reliably even though the window's title is stable (`KOMOO Updates` / Arabic equivalent).
+- Correction: commit `844119af9dddc6c395a0549ed860935b67e196c3` makes the helper find the updater by process + window title, with AutomationId as a fallback.
+- Follow-up / status: Build #863 (`52725034725`) is running the corrected script. This is a test-harness locator failure, not evidence that the app's update engine failed; no live update was attempted in Build #834.
