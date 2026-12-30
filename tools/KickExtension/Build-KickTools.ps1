@@ -122,6 +122,14 @@ if ($finalManifest.background -or $finalManifest.action -or $finalManifest.optio
     $finalManifest.optional_permissions -or $finalManifest.optional_host_permissions) {
     throw 'KOMOO Kick Tools package still contains a removed background, popup, options, or optional permission surface.'
 }
+$expectedKickHosts = @('https://kick.com/*', 'https://*.kick.com/*')
+if ($finalManifest.host_permissions.Count -ne 2 -or
+    $finalManifest.host_permissions -notcontains $expectedKickHosts[0] -or
+    $finalManifest.host_permissions -notcontains $expectedKickHosts[1] -or
+    $finalManifest.content_scripts[0].matches.Count -ne 2 -or
+    $finalManifest.web_accessible_resources[0].matches.Count -ne 2) {
+    throw 'KOMOO Kick Tools host permissions, content matches, or web-accessible resources are not HTTPS Kick-only.'
+}
 if ($finalManifest.name -ne 'KOMOO Kick Tools' -or
     $finalManifest.permissions.Count -ne 1 -or
     $finalManifest.permissions[0] -ne 'storage' -or
