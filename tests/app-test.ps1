@@ -399,3 +399,5 @@ Wait-For {
 
 
 Stop-Process $app
+
+# CI validation marker: run the real-app acceptance suite on the PR32 source tree.
