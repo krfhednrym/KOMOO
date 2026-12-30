@@ -49,6 +49,24 @@ public sealed class BrowserSessionManager
         return true;
     }
 
+    public bool SetPinned(Guid tabId, bool isPinned)
+    {
+        var tab = State.Tabs.FirstOrDefault(item => item.Id == tabId);
+        if (tab is null) return false;
+        tab.IsPinned = isPinned;
+        Save();
+        return true;
+    }
+
+    public bool SetProtected(Guid tabId, bool isProtected)
+    {
+        var tab = State.Tabs.FirstOrDefault(item => item.Id == tabId);
+        if (tab is null) return false;
+        tab.IsProtected = isProtected;
+        Save();
+        return true;
+    }
+
     public bool UpdateTab(Guid tabId, string url, string title)
     {
         if (!IsAllowedTabUrl(url)) return false;
