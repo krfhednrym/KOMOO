@@ -19,7 +19,7 @@ $feed = Join-Path $root 'feed'
 $v1 = Join-Path $root 'publish-v1'
 $v2 = Join-Path $root 'publish-v2'
 $installRoot = Join-Path $root 'managed-install'
-if ([IO.Path]::GetPathRoot($installRoot) -ne 'D:\\') { throw "Expected the hosted MSI test install root to be on D:, got '$installRoot'" }
+if ([IO.Path]::GetPathRoot($installRoot) -ne 'D:\') { throw "Expected the hosted MSI test install root to be on D:, got '$installRoot'" }
 New-Item -ItemType Directory -Force -Path $root,$feed,$v1,$v2 | Out-Null
 
 # Build two deterministic package payloads from the exact CI publish output.
@@ -96,12 +96,12 @@ Write-Host "PASS MSI installed into isolated runner path: $installRoot"
 function Assert-ProfilePreserved([string]$stage) {
     $settingsAfter = Get-Content -LiteralPath $settingsPath -Raw | ConvertFrom-Json
     if ([string]$settingsAfter.DataFolder -ne $settingsDataFolderBefore) {
-        throw "Existing data-folder setting changed $stage: '$($settingsAfter.DataFolder)'"
+        throw "Existing data-folder setting changed ${stage}: '$($settingsAfter.DataFolder)'"
     }
     if (-not (Test-Path -LiteralPath $marker -PathType Leaf)) { throw "Existing user data marker disappeared $stage." }
     $markerHashAfter = (Get-FileHash -LiteralPath $marker -Algorithm SHA256).Hash
     if ($markerHashAfter -ne $markerHash) { throw "Existing user data marker content changed $stage." }
-    Write-Host "PASS existing AppData settings and data-folder marker preserved $stage: $dataFolder"
+    Write-Host "PASS existing AppData settings and data-folder marker preserved ${stage}: $dataFolder"
 }
 Assert-ProfilePreserved 'immediately after MSI install'
 
