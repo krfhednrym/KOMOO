@@ -1149,3 +1149,11 @@ PR #17 initial Windows CI attempt — compile failure
 - Root cause: UIA root `FindAll(TreeScope.Children)` did not surface the updater window in this harness; title matching on those elements therefore never ran successfully.
 - Correction: latest script replaces UIA-root enumeration with native Win32 `EnumWindows` + process ID filtering, then attaches UI Automation to the HWND.
 - Follow-up / status: Build #873 (`52725756666`) is the first run testing native HWND discovery. No live update has yet been attempted successfully.
+
+
+### 2026-12-30 — User merged PR #19 and PR #27; post-merge validation
+- Merge events: PR #19 merged by repository owner at `2026-12-30T09:59:47Z`, merge commit `3544d86fefb244000c7b840002a68f8953a52206`; PR #27 merged by repository owner at `2026-12-30T10:00:20Z`, merge commit `9d78bd15f6d8ac21620649964ec2895cd3e9cb27`.
+- Result on PR #19 merge commit: Download engine #9 (`52726297528`) PASS; Real App #268 (`52726297543`) PASS; Build #882 (`52726297611`) queued.
+- Result on PR #27 merge commit / current main: Download engine #10 (`52726395142`), Real App #271 (`52726395202`), and Build #885 (`52726395191`) were in progress at the time of this snapshot.
+- Scope: persisted DownloadQueue plus defensive cancellation and persistence error reporting are now in main. This does not include downloader UI wiring or end-user download UI acceptance.
+- Follow-up / status: check all three post-merge runs before claiming the main-branch merge fully validated; do not reimplement the queue.
