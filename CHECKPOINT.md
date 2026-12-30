@@ -115,3 +115,18 @@
 - Added `src/Komoo.App/Controls/KickChatPanel.cs`: bilingual, read-only WPF panel wrapping KickChatroomResolver/KickChatService; manual Chatroom ID fallback; sender colors/badges; emote-name text; deleted-message removal; bounded 300 visible + 500 pending messages; 40-message/100ms UI batching; dark theme resources; async disposal.
 - Windows Build run 52660294392 passed. Artifact size 66,058,765 bytes, +9,559 bytes versus the transport-only build.
 - The control is compiled but not instantiated in MainWindow yet; Claude owns MainWindow integration. No visual test or user-PC test yet.
+
+
+## 2026-12-30 12:xx — continuation: download UI review and current integration state
+- Verified current main head: 9d78bd15f6d8ac21620649964ec2895cd3e9cb27. PR #19 (DownloadQueue core) is merged; PR #27 was also merged according to PR #26's updated description. The download engine is now present on main, but the browser UI integration is still a draft PR.
+- PR #31 `chatgpt/download-manager-stacked2`, head `4b54413f79cbee34177d7996fe5531a4be953d84`, adds a bilingual Download Manager window, persistent queue wiring, and pinned aria2 1.37.0 packaging. Build run 52728852199, Real App run 52728852193, and Download Engine run 52728852266 were queued at the latest check; none is claimed as passed.
+- PR #26 head `f833b28814870c6e4d97ed6a2ce96ef72e392ea5`: Build 52728922572 and Real App 52728922538 queued. PR #28 head `94029d1618c096b768d707a0b5bb5b0400b5e6b6`: Build 52728464093 and Real App 52728464135 in progress. All remain draft/unmerged.
+- Reviewed PR #31. Posted review comment 6558655206: require a deterministic real HTTP transfer test through the UI (pause/resume/completion and queue persistence across restart), and provide GPL-2.0-or-later corresponding source or a compliant written source offer alongside the aria2 binary. The pinned SHA-256 was independently cross-checked against package metadata; checksum matches.
+- Architecture blocker remains: issue #24's Brave-derived Chromium feasibility decision is still P0. Main remains WPF + WebView2; no Brave-derived build has been produced. Do not call this a completed browser foundation.
+- No merge, release, or user-PC install/test was performed. Do not ask the user to test this partial candidate.
+
+
+## 2026-12-30 12:xx — Kick Chat real-app failure isolated to window opening
+- PR #28 Real App run 52728464135 failed at the Kick Chat UI test after app startup, tabs, restart, and updater UI checks passed. The test found and invoked the Kick Chat toolbar button, but no Kick Chat top-level window appeared within 60 seconds; the app remained alive. This is an app/UI behavior failure, not a compile failure.
+- Added diagnostics on `chatgpt/kick-chat-window-integration`: commit `6bbca6ecf59810b16211e97c7eedfd29d069a014` logs click-handler/window-construction/Show/Loaded/Closed stages; commit `f5bd25d2f981a308f98f530ef9ccae056023a4c7` adds the app diagnostic tail to the failing test output. PR review comment 6558674679 records the failure and fix attempt.
+- New Build run 52729199285 is queued. The underlying failure is not yet identified or fixed; do not count Kick Chat as accepted. PR #31 remains stacked on this branch and should not be considered ready until the base integration is green.
