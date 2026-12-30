@@ -1,0 +1,21 @@
+name: Real app test
+on:
+  push:
+    branches: [main, 'claude/**']
+    paths: ['src/**', 'tests/app-test.ps1', '.github/workflows/app-test.yml']
+  pull_request:
+    paths: ['src/**', 'tests/app-test.ps1', '.github/workflows/app-test.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  app:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: '10.0.x' }
+      - run: dotnet publish src/Komoo.App -c Release -r win-x64 --self-contained -o publish
+      - run: ./tests/app-test.ps1 publish/KOMOO.exe
+        shell: pwsh
