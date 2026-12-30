@@ -15,6 +15,8 @@ public sealed class AppSettings
     public string? LastDataFolderMoveError { get; set; }
     /// <summary>Automatically suspend eligible inactive browser tabs.</summary>
     public bool MemorySaverEnabled { get; set; } = true;
+    /// <summary>Open Kick's native Daily Reward dialog once per UTC day when its top-bar claim button becomes available.</summary>
+    public bool KickMonitorEnabled { get; set; } = true;
     /// <summary>Minutes of inactivity before an eligible background tab is suspended.</summary>
     public int MemorySaverIdleMinutes { get; set; } = 15; // legacy setting; the UI now uses a fixed safe idle threshold.
     public List<HomeShortcut> HomeShortcuts { get; set; } = [];
