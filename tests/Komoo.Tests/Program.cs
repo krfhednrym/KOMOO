@@ -333,6 +333,102 @@ Check(KickChatMessageParser.ParseDeletedMessageId(
     "Kick deleted-message events expose the nested message ID");
 
 
+// Signed, manifest-driven component update: no app package replacement is involved.
+using var componentSigningKey = System.Security.Cryptography.ECDsa.Create(
+    System.Security.Cryptography.ECCurve.NamedCurves.nistP256);
+byte[] componentPackageBytes;
+using (var packageStream = new MemoryStream())
+{
+    using (var zip = new System.IO.Compression.ZipArchive(
+        packageStream, System.IO.Compression.ZipArchiveMode.Create, true))
+    {
+        var entry = zip.CreateEntry("shortcuts.json");
+        using var writer = new StreamWriter(entry.Open());
+        writer.Write("{\\"items\\":[{\\"title\\":\\"Example\\",\\"url\\":\\"https://example.com\\"}]}");
+    }
+    componentPackageBytes = packageStream.ToArray();
+}
+var componentPackageHash = Convert.ToHexString(
+    System.Security.Cryptography.SHA256.HashData(componentPackageBytes));
+byte[] MakeComponentManifest(string minimumAppVersion) =>
+    System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(new
+    {
+        schemaVersion = 1,
+        appId = "KOMOO",
+        minimumAppVersion,
+        maximumAppVersion = (string?)null,
+        components = new[]
+        {
+            new
+            {
+                id = "shortcuts",
+                version = "1.0.0",
+                minimumAppVersion = "0.1.0",
+                maximumAppVersion = (string?)null,
+                packageUrl = "https://updates.example/shortcuts-1.0.0.zip",
+                packageSize = componentPackageBytes.LongLength,
+                sha256 = componentPackageHash
+            }
+        }
+    });
+var componentManifestBytes = MakeComponentManifest("0.1.0");
+var componentManifestSignature = Convert.ToBase64String(
+    componentSigningKey.SignData(componentManifestBytes, System.Security.Cryptography.HashAlgorithmName.SHA256));
+using (var componentHttp = new HttpClient(new QueueHttpMessageHandler(
+    new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new ByteArrayContent(componentManifestBytes) },
+    new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new ByteArrayContent(componentPackageBytes) })))
+{
+    var componentUpdater = new ComponentUpdateManager(componentHttp);
+    var componentResults = await componentUpdater.ApplyAsync(
+        new Uri("https://updates.example/manifest.json"),
+        componentManifestSignature,
+        componentSigningKey.ExportSubjectPublicKeyInfoPem(),
+        "0.1.1",
+        P("component-store"));
+    var activePointer = File.ReadAllText(P("component-store/shortcuts/active.json"));
+    Check(componentResults.Count == 1 && componentResults[0].DownloadedBytes == componentPackageBytes.LongLength
+        && File.ReadAllText(P("component-store/shortcuts/1.0.0/content/shortcuts.json")).Contains("example.com")
+        && activePointer.Contains("1.0.0"),
+        "signed component update verifies payload and atomically activates independent component version");
+}
+var invalidSignatureRejected = false;
+using (var invalidSignatureHttp = new HttpClient(new QueueHttpMessageHandler(
+    new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new ByteArrayContent(componentManifestBytes) })))
+{
+    try
+    {
+        await new ComponentUpdateManager(invalidSignatureHttp).ApplyAsync(
+            new Uri("https://updates.example/manifest.json"),
+            Convert.ToBase64String([1, 2, 3]),
+            componentSigningKey.ExportSubjectPublicKeyInfoPem(),
+            "0.1.1",
+            P("invalid-signature-store"));
+    }
+    catch (InvalidDataException) { invalidSignatureRejected = true; }
+}
+Check(invalidSignatureRejected, "component updater rejects an invalid manifest signature before downloading payloads");
+
+var incompatibleManifest = MakeComponentManifest("0.2.0");
+var incompatibleSignature = Convert.ToBase64String(
+    componentSigningKey.SignData(incompatibleManifest, System.Security.Cryptography.HashAlgorithmName.SHA256));
+using (var incompatibleHttp = new HttpClient(new QueueHttpMessageHandler(
+    new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new ByteArrayContent(incompatibleManifest) })))
+{
+    var incompatibleRejected = false;
+    try
+    {
+        await new ComponentUpdateManager(incompatibleHttp).ApplyAsync(
+            new Uri("https://updates.example/manifest.json"),
+            incompatibleSignature,
+            componentSigningKey.ExportSubjectPublicKeyInfoPem(),
+            "0.1.1",
+            P("incompatible-component-store"));
+    }
+    catch (InvalidDataException) { incompatibleRejected = true; }
+    Check(incompatibleRejected && incompatibleHttpHandlerRequests(incompatibleHttp) == 1,
+        "component updater rejects incompatible app versions before package download");
+}
+
 Directory.Delete(root, true);
 Console.WriteLine(failed == 0 ? "ALL PASSED" : $"{failed} FAILED");
 return failed;
