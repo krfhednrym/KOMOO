@@ -31,6 +31,7 @@ public sealed class MainWindow : Window
     private readonly BrowserTabStrip _tabStrip = new();
     private readonly Dictionary<Guid, WebView2> _webViews = [];
     private readonly Dictionary<Guid, WebView2UsageAdapter> _usageAdapters = [];
+    private readonly Button _usage = new();
     private readonly DispatcherTimer _usageSaveTimer = new() { Interval = TimeSpan.FromSeconds(5) };
     private readonly UsageLedger _usageLedger;
     private readonly NetworkUsageTracker _usageTracker;
