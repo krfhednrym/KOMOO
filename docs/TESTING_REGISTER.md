@@ -68,3 +68,22 @@ This file is the project's durable source of truth for test evidence and feedbac
 - Evidence / source: GitHub Actions runs 52643384097 and 52643398603 in progress.
 - Findings / defects: Not yet known.
 - Follow-up / status: Await CI. Runtime delta/fallback behavior still requires a later installed-release update test; diagnostics do not force delta use. Not tested on user's PC.
+
+
+### 2026-12-30 — PR #8 initial M3 core head — CI result
+- Tester / reviewer: GitHub Actions Windows runner.
+- Environment / conditions: Windows-latest; head `f04719306b99b922e2bdce58a661cfe2885ceba0`.
+- Scenario: Core test suite, Windows app publish, package listing, and startup smoke test.
+- Result: PASS (runs 52643290035 and 52643314058).
+- Evidence / source: GitHub Actions Build run #41 and PR check.
+- Findings / defects: The follow-up head `9e04cda1c54027f8b58080c0e8c95f47113a0ca1` adds session lifecycle, history, and bookmark manager behavior and remains separately pending; this earlier pass does not validate those later changes.
+- Follow-up / status: Await latest head CI before merge. Not tested on user's PC.
+
+### 2026-12-30 — PR #9 updater diagnostics — CI result
+- Tester / reviewer: GitHub Actions Windows runner.
+- Environment / conditions: Windows-latest; head `cd019f7bd1ee02cbd3e4ac69820052ad425c6b86`.
+- Scenario: Core tests, Windows app publish, package listing, and startup smoke test.
+- Result: PASS (push run 52643384097 and pull-request run 52643398603).
+- Evidence / source: GitHub Actions Build workflow.
+- Findings / defects: CI validates compilation and smoke startup only; it does not execute an installed update or prove delta selection/fallback behavior.
+- Follow-up / status: Keep PR #9 open for review; validate updater behavior in a later integrated installed release using both KOMOO and Velopack logs. Not tested on user's PC.
