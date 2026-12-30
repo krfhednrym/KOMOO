@@ -181,13 +181,29 @@ public sealed class DownloadManagerWindow : Window
             var details = new StackPanel();
             details.Children.Add(new TextBlock { Text = item.FileName, FontWeight = FontWeights.SemiBold });
             var host = Uri.TryCreate(item.Url, UriKind.Absolute, out var itemUri) ? itemUri.Host : Text("invalidSavedUrl");
+            var progress = item.Progress;
+            var progressText = progress is null
+                ? $"{host} · {Text(item.State.ToString())}"
+                : $"{host} · {Text(item.State.ToString())} · {progress.Percent}% · {progress.Speed} · {Text("connections")}: {progress.Connections}";
             details.Children.Add(new TextBlock
             {
-                Text = $"{host} · {Text(item.State.ToString())}"
-                    + (item.Progress is null ? "" : $" · {item.Progress.Percent}% · {item.Progress.Speed}"),
+                Text = progressText,
                 Foreground = Brushes.LightGray,
                 TextTrimming = TextTrimming.CharacterEllipsis
             });
+            if (item.State is DownloadState.Running or DownloadState.Completed)
+            {
+                var bar = new ProgressBar
+                {
+                    Minimum = 0,
+                    Maximum = 100,
+                    Value = item.State == DownloadState.Completed ? 100 : Math.Clamp(progress?.Percent ?? 0, 0, 100),
+                    Height = 7,
+                    Margin = new Thickness(0, 5, 12, 0)
+                };
+                System.Windows.Automation.AutomationProperties.SetAutomationId(bar, "KOMOO.DownloadProgress");
+                details.Children.Add(bar);
+            }
             DockPanel.SetDock(details, Dock.Left);
             layout.Children.Add(details);
             row.Child = layout;
@@ -214,6 +230,7 @@ public sealed class DownloadManagerWindow : Window
         ("ar", "resume") => "استئناف",
         ("ar", "remove") => "حذف من القائمة",
         ("ar", "count") => "عدد التنزيلات",
+        ("ar", "connections") => "اتصالات",
         ("ar", "invalidSavedUrl") => "رابط محفوظ غير صالح",
         ("ar", "Queued") => "في الانتظار",
         ("ar", "Running") => "جارٍ التنزيل",
@@ -236,6 +253,7 @@ public sealed class DownloadManagerWindow : Window
         ("en", "resume") => "Resume",
         ("en", "remove") => "Remove",
         ("en", "count") => "Downloads",
+        ("en", "connections") => "connections",
         ("en", "invalidSavedUrl") => "Invalid saved URL",
         ("en", "Queued") => "Queued",
         ("en", "Running") => "Downloading",
