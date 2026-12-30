@@ -584,3 +584,11 @@ PR #17 initial Windows CI attempt — compile failure
 - Result: Core and Usage suites PASS. Diagnostic values: reactivation used 1 manifest request, 0 package bytes, active 1.1.0; retry resulted in active 1.2.0 and installed versions 1.1.0/1.2.0.
 - Failure: signer script parser failed due an appended duplicate fragment after the final valid body.
 - Follow-up / status: signer file is now one clean body with stable `components` tag validation; run 52697347470 is pending full Build, signer, payload, live WebView2 probe, publish, and app UI test.
+
+ 
+### 2026-12-30 — Latest Build component payload pipeline — PARTIAL PASS
+- Tester / reviewer: GitHub Actions Windows runner.
+- Environment / conditions: run 52697347470.
+- Scenarios completed: Core updater/runtime tests PASS; Usage tests PASS; component manifest signer tests PASS; repository payload builder/signing PASS including pinned uBOL archive and provenance validation.
+- Result: all completed steps passed. Live WebView2 extension runtime probe is currently in progress; app publish/smoke/UI test remain queued.
+- Follow-up / status: wait for the real WebView2 probe and final app UI test before recording the overall Build as PASS.
