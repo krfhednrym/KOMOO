@@ -20,9 +20,9 @@
 | Fullscreen: two switchable modes (with / without taskbar), app toolbar hidden in both, slides down when mouse hits top edge (user requirement) | open: #6 lacks the reveal; video fullscreen overrides the immersive mode |
 
 | Ad blocking is not in main; proven only in probe (#11) and the unmerged claude/release-0.2.0 build (2 of 5 test ad scripts blocked in the probe) | open: ship as signed component |
-| Legacy KickChatPanel/read-only chat service exists in code but is not wired to the UI | intentionally not part of the requested product; do not add a separate Kick Chat window or duplicate native chat |
+| Legacy standalone Kick Chat transport/panel | removed from PR #32 candidate along with PusherClient dependency; native Kick chat remains inside the normal Kick website |
 | Usage ledger is in main but not reachable from the UI | open: connect and test in a later batch |
 | Download engine existed without UI in main | PR #32 adds Download Manager UI and pinned aria2 runtime; exact-head CI pending, not released |
 | Partial downloads are bound to the exact URL; a re-signed URL (new token) returns DifferentSource | open: offer restart/re-link in UI |
 
-| Kick Augmenter reference features | PR #32 adds per-channel volume, per-VOD position/playback-rate, and a once-per-UTC-day native Daily Reward dialog auto-open (never auto-claims); per-channel quality selection memory is implemented on PR #32 but awaits CI/live validation; weekly/event/drop popup handling remains open |
+| Kick Augmenter reference features | PR #32 adds per-channel volume, per-VOD position/playback-rate, and a once-per-UTC-day native Daily Reward dialog auto-open (never auto-claims); per-channel quality selection memory is not yet implemented; weekly/event/drop popup handling remains open |
