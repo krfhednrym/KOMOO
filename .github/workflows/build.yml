@@ -27,6 +27,8 @@ jobs:
         shell: pwsh
         run: ./tests/Run-AdBlockRuntimeProbe.ps1
       - run: dotnet publish src/Komoo.App -c Release -r win-x64 --self-contained -o publish -p:Version=$(Get-Content VERSION)
+      - name: Publish CI-only local updater test variant
+        run: dotnet publish src/Komoo.App -c Release -r win-x64 --self-contained -o publish-update-test -p:Version=$(Get-Content VERSION) -p:KOMOOEnableLocalUpdateTest=true
       - run: dotnet list src/Komoo.App package
       - name: Smoke test (app starts, stays alive, screenshot)
         shell: pwsh
@@ -48,7 +50,7 @@ jobs:
         run: ./tests/app-test.ps1 publish/KOMOO.exe
       - name: Test MSI migration, profile preservation, and delta package integrity
         shell: pwsh
-        run: ./tests/velopack-msi-migration.ps1 -PublishDirectory publish
+        run: ./tests/velopack-msi-migration.ps1 -PublishDirectory publish-update-test
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: smoke-screenshot, path: screen.png, retention-days: 7, if-no-files-found: ignore }
