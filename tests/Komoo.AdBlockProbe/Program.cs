@@ -49,15 +49,16 @@ var thread = new Thread(() =>
                     .GetProperty("result").GetProperty("value").GetBoolean();
             }
 
+            var reachable = new List<string>();
             async Task<int> CountBlockedAsync()
             {
                 var blocked = 0;
-                foreach (var url in adScripts)
+                foreach (var url in reachable)
                     if (!await Loads(url)) blocked++;
                 return blocked;
             }
 
-            var reachable = new List<string>();
+
             foreach (var url in adScripts)
                 if (await Loads(url)) reachable.Add(url);
             if (reachable.Count == 0)
