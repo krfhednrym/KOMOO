@@ -631,3 +631,11 @@ My suggestion (not user-approved): page video fullscreen should use the mode the
 ### 2026-12-30 — ChatGPT — signer trailing-fragment cleanup
 - Follow-up run 52692784309 revealed the signer still contained a stale duplicate fragment after the otherwise valid final statement. The issue was not the path grouping fix; the file had an appended fragment beginning after its final `Write-Host`.
 - Truncated `New-SignedManifest.ps1` to its complete valid body and verified it ends at one final status statement (119 lines including trailing newline). Commit `e5885474962318252229fb4c36092bfc25f71b8f`; run 52693130578 pending.
+
+ 
+### 2026-12-30 — ChatGPT — transactional runtime lifecycle reconciliation
+- Parallel work added transactional runtime application inside `ComponentUpdateManager.ApplyInternalAsync`, plus `SetComponentEnabledAsync` and `RollbackComponentAsync`. Preserved and reviewed this approach; it is better than UI-only notifications because activation failure restores the previous active pointer.
+- Updated `ComponentUpdatesWindow` to use those async Core APIs rather than dispatching the runtime registry a second time. The UI now reports whether a live adapter is registered; without one, it explicitly says the change applies on next load/restart.
+- Preserved the additional test for runtime handler rejection during update, which verifies the previous active version is restored, and disable/re-enable calls the handler with the correct active content directory.
+- Reconciled duplicate runtime test variable names from parallel edits and serialized runtime transitions per component with a per-component semaphore in `ComponentRuntimeRegistry`.
+- Latest head `462c2ad46e8b45a1e66f777e8a1e710732477a05`; Windows Build run `52693446584` queued. This run also validates the corrected signer script and repository payload builder. No pass claimed yet.
