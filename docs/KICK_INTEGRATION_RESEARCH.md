@@ -11,6 +11,14 @@ Do not add a large desktop/chat application or a Node/Electron runtime to KOMOO.
 
 No third-party package is approved for adoption yet. First make a small read-only connection proof-of-concept and measure its deployed dependency footprint.
 
+## Credential and desktop-client constraint — important clarification
+The official OAuth docs require a client_secret in the token exchange for both the App Access Token (client_credentials) and User Access Token (authorization_code + PKCE). The authorization flow also requires an exact redirect URI, state, and S256 code challenge. A distributed desktop client must not embed a shared client_secret. Therefore:
+- Official API access from KOMOO is only safe if a trusted backend holds the app secret, or the user explicitly configures their own Kick app credentials locally (with DPAPI protection and clear setup instructions).
+- Do not ship a shared Kick client_secret in the installer, config defaults, source, or CI artifacts.
+- Without a backend or user-provided credentials, the guest/no-login MVP must rely on public web/realtime endpoints, which are unofficial and must remain isolated and replaceable.
+- Official send/moderation operations should be deferred until a secure credential architecture exists; never fall back to scraping a logged-in WebView2 session or copying its cookies.
+- This constraint does not invalidate the official API as the documented source; it changes how a desktop client can authenticate to it.
+
 ## Official platform surface
 
 Kick's developer documentation and Swagger expose OAuth 2.1, channel/category/user/livestream endpoints, chat posting/deletion, moderation actions, and event subscriptions. The documented chat endpoint is for posting; chat-message events are delivered to a configured public webhook URL. This is useful for authenticated actions and server-side event relays, but a desktop-only client cannot receive those webhooks directly without a public relay. The currently documented API does not provide a direct public read-chat WebSocket endpoint.
@@ -59,3 +67,5 @@ Kick's developer documentation and Swagger expose OAuth 2.1, channel/category/us
 - Verify all dependency licenses and transitive package sizes before adoption.
 - Test on Windows 10 and the target low-memory laptop; measure idle RAM, live-chat RAM growth, reconnect behavior and CPU.
 - Do not expose private user data in logs; redact tokens and keep chat-history retention configurable.
+
+Credential reference: https://docs.kick.com/getting-started/generating-tokens-oauth2-flow (App Access Token requires client_id + client_secret; User Access Token exchange requires code_verifier + client_secret; PKCE uses S256).
