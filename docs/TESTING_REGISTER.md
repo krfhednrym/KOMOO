@@ -904,3 +904,12 @@ PR #17 initial Windows CI attempt — compile failure
 - Dedicated Real app test #116, run `52713312668`: PASS. Self-contained publish completed and `tests/app-test.ps1` passed, including the updater dialog and portable-mode assertions: exactly one enabled `KOMOO.InstallManagedBuild` action, and `KOMOO.CheckCoreUpdate` present but disabled.
 - Paired Build #689, run `52713312453`: Core tests, Usage tests, manifest signing tests, and component package/signing tests passed. The live WebView2 uBOL lifecycle probe was still in progress at the latest inspection; publish, startup smoke, integrated app test, and artifact upload had not started.
 - Result: PARTIAL. The exact PR #26 head now has a successful dedicated real-app UI run, but the full Build workflow is not yet green. No MSI install/profile-preservation/delta-upgrade test has run; this PR remains a guided MSI handoff only.
+
+
+### 2026-12-30 — Portable-to-managed migration UI — exact-head Windows CI PASS
+- Tested PR #26 head: `5b83c4da7ebc9f5fbfb23232e69b59be09e01c35`.
+- Build #690, run `52713545004`: PASS. Core tests, Usage tests, component manifest signing, component package/signing, live WebView2 uBOL enable/disable/re-enable/version-switch/rollback probe, self-contained win-x64 publish, package listing, app startup smoke, integrated navigation/updater UI automation, and both artifact uploads all completed successfully.
+- Dedicated Real App #117, run `52713545002`: PASS. Self-contained publish and `tests/app-test.ps1` passed on the same exact head.
+- Artifacts from Build #690: `komoo-win-x64` ID `18225861393`, 66,128,642 bytes, SHA-256 `d2db0c71e75e1a7abe50e0b37052a2d2d98c5d76538f60306bb41204bd8eb756`; `smoke-screenshot` ID `18225442578`, 223,538 bytes. Artifacts expire 2027-01-06.
+- Result: PASS for PR #26 build and portable-mode UI acceptance. This does NOT prove MSI installation, preservation of a pre-existing profile, or an actual delta update. The Build workflow does not currently package/install MSI on pull requests; release and component-release jobs were skipped as expected.
+- Next validation: add a safe Windows-runner MSI packaging/install/profile-preservation/two-version delta-update test before calling portable-to-managed migration complete. Do not publish a public release or install anything on the user's PC as part of CI.
