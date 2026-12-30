@@ -41,10 +41,12 @@ Check(store.Load().PendingDataFolder is null
 var shortcutSettingsStore = new SettingsStore(P("cfg/shortcuts-settings.json"));
 var shortcutSettings = new AppSettings();
 shortcutSettings.HomeShortcuts = [new HomeShortcut { Title = "Docs", Url = "https://example.org/docs" }];
+shortcutSettings.HomeShortcutsCustomized = true;
 shortcutSettingsStore.Save(shortcutSettings);
 var reloadedShortcutSettings = shortcutSettingsStore.Load();
 Check(reloadedShortcutSettings.HomeShortcuts.Count == 1
-    && reloadedShortcutSettings.HomeShortcuts[0].Title == "Docs",
+    && reloadedShortcutSettings.HomeShortcuts[0].Title == "Docs"
+    && reloadedShortcutSettings.HomeShortcutsCustomized,
     "custom homepage shortcuts persist in settings");
 
 // A user can explicitly cancel a queued move before restarting the app.
