@@ -282,3 +282,10 @@ This file is the project's durable source of truth for test evidence and feedbac
 ### 2026-12-30 08:47 — Component updater retest at e946c0d (Claude) — PASS (the 2 reproduced cases)
 - Same harness as the FAIL above (Linux, .NET 10, engine only). Update after rollback: PASS. Retry after failed activation: PASS.
 - Not covered: Windows, app UI, real signed feed. PR #17 Windows CI for the newest heads still running at this time.
+
+
+### 2026-12-30 — User acceptance fixes in progress — branch `chatgpt/browser-acceptance-fixes`
+- Source: user's manual feedback on test build `3253ae9`.
+- Implemented but NOT YET CI-validated: per-tab Memory Saver opt-in/out persisted with tab state; removed the user-facing 5/10/15/30/60-minute threshold menu and retained a fixed internal 15-minute inactivity safety threshold; new-tab button moved to the end of the tab strip; Go button placed inside the address-bar container; explicit fullscreen exit button added; normal window bounds are tracked and clamped on restore; bookmark manager supports add-current/edit title+URL+folder/open/delete; history dialog supports delete-selected and clear-all; homepage shortcuts are editable/addable/deletable and persisted.
+- Core tests added for per-tab Memory Saver opt-out/re-enable, bookmark edit, individual history delete, and clear history.
+- Status: implementation present in branch only. No Windows build, UI automation, or target-PC test result is claimed until CI completes.
