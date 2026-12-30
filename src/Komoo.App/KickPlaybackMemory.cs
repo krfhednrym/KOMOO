@@ -174,15 +174,17 @@ internal sealed class KickPlaybackMemory
 
     private sealed class State
     {
+        public State() { }
         public Dictionary<string, ChannelState> Channels { get; set; } = new(StringComparer.OrdinalIgnoreCase);
         public Dictionary<string, VodState> Vods { get; set; } = new(StringComparer.OrdinalIgnoreCase);
     }
 
-    private sealed class ChannelState { public double? Volume { get; set; } }
-    private sealed class VodState { public double? CurrentTime { get; set; } public double? PlaybackRate { get; set; } }
+    private sealed class ChannelState { public ChannelState() { } public double? Volume { get; set; } }
+    private sealed class VodState { public VodState() { } public double? CurrentTime { get; set; } public double? PlaybackRate { get; set; } }
 
     private sealed class Message
     {
+        public Message() { }
         public string Source { get; set; } = "";
         public string Type { get; set; } = "";
         public string Channel { get; set; } = "";
