@@ -12,10 +12,23 @@ jobs:
   app:
     runs-on: windows-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [as-is, visible-control]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with: { dotnet-version: '10.0.x' }
+      # Experiment: is it the Collapsed WebView2? Only the control run changes the source.
+      - if: matrix.variant == 'visible-control'
+        shell: pwsh
+        run: |
+          $p = 'src/Komoo.App/MainWindow.cs'
+          $old = 'FlowDirection = FlowDirection.LeftToRight, Visibility = Visibility.Collapsed };'
+          $s = Get-Content $p -Raw
+          if (-not $s.Contains($old)) { throw 'pattern not found' }
+          Set-Content $p $s.Replace($old, 'FlowDirection = FlowDirection.LeftToRight };')
       - run: dotnet publish src/Komoo.App -c Release -r win-x64 --self-contained -o publish
       - run: ./tests/app-test.ps1 publish/KOMOO.exe
         shell: pwsh

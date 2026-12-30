@@ -13,6 +13,10 @@ function HomePages { @(Pages | Where-Object title -eq 'KOMOO Home').Count }
 function Wait-For([scriptblock]$test, $what) {
     foreach ($i in 1..60) { if (& $test) { Write-Host "PASS $what"; return }; Start-Sleep 1 }
     Write-Host "Pages seen:"; Pages | ForEach-Object { Write-Host "  [$($_.title)] $($_.url.Substring(0, [Math]::Min(80, $_.url.Length)))" }
+    Write-Host "WebView2 processes: $(@(Get-Process msedgewebview2 -ErrorAction SilentlyContinue).Count)"
+    $k = Get-Process KOMOO -ErrorAction SilentlyContinue
+    Write-Host "KOMOO title: '$($k.MainWindowTitle)' responding: $($k.Responding)"
+    Get-CimInstance Win32_Process -Filter "name='msedgewebview2.exe'" | Where-Object CommandLine -notmatch '--type=' | ForEach-Object { Write-Host "browser args: $($_.CommandLine)" }
     throw "FAIL $what"
 }
 function Buttons($app, $name) {
