@@ -9,6 +9,7 @@ using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using Komoo.Core;
+using Komoo.Core.Updates;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.Wpf;
 using Microsoft.Win32;
@@ -50,6 +51,7 @@ public sealed class MainWindow : Window
     private bool _memorySaverRunning;
     private UpdateManager? _pendingCoreUpdateManager;
     private UpdateInfo? _pendingCoreUpdate;
+    private WebView2ExtensionRuntimeHandler? _adblockRuntimeHandler;
     private bool _toolbarRevealRequested;
     private bool _pageFullscreenOwnsMode;
 
@@ -272,7 +274,12 @@ public sealed class MainWindow : Window
         if (_usingFallback) MessageBox.Show(this, T("fallback") + "\n" + _dataFolder, "KOMOO");
         try
         {
-            _webEnvironment = await CoreWebView2Environment.CreateAsync(null, Path.Combine(_dataFolder, "browser"));
+            var environmentOptions = new CoreWebView2EnvironmentOptions
+            {
+                AreBrowserExtensionsEnabled = true
+            };
+            _webEnvironment = await CoreWebView2Environment.CreateAsync(
+                null, Path.Combine(_dataFolder, "browser"), environmentOptions);
         }
         catch (Exception e)
         {
@@ -322,6 +329,7 @@ public sealed class MainWindow : Window
             try
             {
                 await web.EnsureCoreWebView2Async(_webEnvironment);
+                await EnsureAdblockRuntimeHandlerAsync(web.CoreWebView2.Profile);
                 ConfigureWebView(web, tab);
                 if (string.Equals(tab.Url, "about:blank", StringComparison.OrdinalIgnoreCase))
                     web.NavigateToString(HomePage.Build(_settings.Language, Path.Combine(_dataFolder, "components")));
@@ -346,6 +354,30 @@ public sealed class MainWindow : Window
         _back.IsEnabled = core?.CanGoBack == true;
         _forward.IsEnabled = core?.CanGoForward == true;
         RenderTabs();
+    }
+
+    private async Task EnsureAdblockRuntimeHandlerAsync(CoreWebView2Profile profile)
+    {
+        if (_adblockRuntimeHandler is not null) return;
+
+        var handler = new WebView2ExtensionRuntimeHandler(profile, "adblock", "uBlock Origin Lite");
+        try
+        {
+            ComponentRuntimeRegistry.Register(handler);
+            _adblockRuntimeHandler = handler;
+            var componentsRoot = Path.Combine(_dataFolder, "components");
+            var state = ComponentUpdateManager.GetComponentState(componentsRoot, "adblock");
+            var activeDirectory = state.Enabled
+                ? ComponentUpdateManager.GetActiveComponentDirectory(componentsRoot, "adblock")
+                : null;
+            await handler.ApplyAsync(activeDirectory is not null, activeDirectory);
+        }
+        catch (Exception e)
+        {
+            ComponentRuntimeRegistry.Unregister("adblock", handler);
+            _adblockRuntimeHandler = null;
+            WriteUpdateDiagnostic($"WebView2 adblock runtime adapter could not initialize: {e.Message}");
+        }
     }
 
     private void ConfigureWebView(WebView2 web, BrowserTabState tab)
