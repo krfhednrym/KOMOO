@@ -151,5 +151,7 @@ foreach ($feature in $requiredFeatures) {
         throw "KOMOO Kick Tools package is missing required in-page feature module: $feature"
     }
 }
+$packageBytes = (Get-ChildItem -LiteralPath $destinationPath -File -Recurse | Measure-Object -Property Length -Sum).Sum
+Write-Host "KOMOO Kick Tools package size: $packageBytes bytes"
 Write-Host "PASS pinned uKick source packaged and sanitized: $actualCommit"
 Write-Host "PASS background/native messaging/remote optional permissions removed; HTTPS Kick-only scope retained"
