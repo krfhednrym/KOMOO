@@ -211,6 +211,85 @@ internal sealed class KickPlaybackMemory
         const isChannelPage = parts.length === 1 && !reserved.has(channel);
         return (vodId || isChannelPage) ? { channel, vodId } : { channel: '', vodId: null };
       };
+
+      // Quality memory follows Kick's own storage contract: stream_quality is a
+      // plain resolution height ("1080", "720", ...). The preference is saved
+      // per channel in this WebView2 profile, which KOMOO places under its data folder.
+      // Adapted from the MIT-licensed Quality Lock for Kick storage-layer approach;
+      // no Kick cookies, private APIs, or player-store prototype hooks are used.
+      const kickQualityKey = 'stream_quality';
+      const qualityPreferencePrefix = 'komoo_kick_quality_v1:';
+      const storageGetItem = Storage.prototype.getItem;
+      const storageSetItem = Storage.prototype.setItem;
+      const storageRemoveItem = Storage.prototype.removeItem;
+      const localStorageRef = window.localStorage;
+      const sessionStorageRef = window.sessionStorage;
+      let qualityChannel = '';
+      let activeQualityPreference = null;
+
+      const applyChannelQualityPreference = () => {
+        const channel = context().channel;
+        if (channel === qualityChannel) return;
+        qualityChannel = channel;
+        activeQualityPreference = null;
+        if (!channel) return;
+        try {
+          const saved = storageGetItem.call(localStorageRef, qualityPreferencePrefix + channel);
+          if (saved === 'auto' || /^\\d{3,4}$/.test(saved || '')) activeQualityPreference = saved;
+          if (activeQualityPreference && activeQualityPreference !== 'auto')
+            storageSetItem.call(sessionStorageRef, kickQualityKey, activeQualityPreference);
+          else if (activeQualityPreference === 'auto')
+            storageRemoveItem.call(sessionStorageRef, kickQualityKey);
+        } catch (e) {}
+      };
+
+      Storage.prototype.setItem = function (key, value) {
+        if (key === kickQualityKey && this === sessionStorageRef
+            && String(value) === '' && activeQualityPreference && activeQualityPreference !== 'auto')
+          value = activeQualityPreference;
+        return storageSetItem.call(this, key, value);
+      };
+      Storage.prototype.removeItem = function (key) {
+        if (key === kickQualityKey && this === sessionStorageRef
+            && activeQualityPreference && activeQualityPreference !== 'auto')
+          return storageSetItem.call(this, key, activeQualityPreference);
+        return storageRemoveItem.call(this, key);
+      };
+
+      document.addEventListener('click', event => {
+        if (!event.isTrusted) return;
+        const item = event.target && event.target.closest && event.target.closest('[role="menuitemradio"]');
+        if (!item) return;
+        const channel = context().channel;
+        if (!channel) return;
+        const label = (item.textContent || '').trim();
+        const match = label.match(/^(\\d{3,4})p/i);
+        const preference = match ? match[1] : (/^auto$/i.test(label) ? 'auto' : null);
+        if (!preference) return;
+        activeQualityPreference = preference;
+        qualityChannel = channel;
+        try {
+          storageSetItem.call(localStorageRef, qualityPreferencePrefix + channel, preference);
+          if (preference === 'auto') storageRemoveItem.call(sessionStorageRef, kickQualityKey);
+          else storageSetItem.call(sessionStorageRef, kickQualityKey, preference);
+        } catch (e) {}
+      }, true);
+
+      const originalPushState = history.pushState;
+      const originalReplaceState = history.replaceState;
+      history.pushState = function () {
+        const result = originalPushState.apply(this, arguments);
+        queueMicrotask(applyChannelQualityPreference);
+        return result;
+      };
+      history.replaceState = function () {
+        const result = originalReplaceState.apply(this, arguments);
+        queueMicrotask(applyChannelQualityPreference);
+        return result;
+      };
+      window.addEventListener('popstate', applyChannelQualityPreference);
+      applyChannelQualityPreference();
+
       let announced = '';
       let restored = '';
       let lastSaved = 0;
@@ -292,6 +371,7 @@ internal sealed class KickPlaybackMemory
       });
 
       const announce = () => {
+        applyChannelQualityPreference();
         maybeOpenReward();
         const c = context();
         if (!c.channel || !document.querySelector('video')) return;
