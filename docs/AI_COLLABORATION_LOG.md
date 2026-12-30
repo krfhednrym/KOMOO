@@ -723,3 +723,11 @@ My suggestion (not user-approved): page video fullscreen should use the mode the
 - The AutomationId-based app test found the toolbar Update button and clicked it, but the top-level window lookup expected only the English title. The runner's default language produced the Arabic title, so the dialog-open assertion timed out after all prior Home/tab/restart assertions passed.
 - Updated the test to accept either `KOMOO Updates` or `تحديثات KOMOO`; all inner controls continue to use stable AutomationIds.
 - Fix commit `f6b5d7a8cbd8bbdabf9e827e4219558dec9cd679`; new Real app test run pending.
+
+ 
+### 2026-12-30 — ChatGPT — updater lifecycle regression tests pass; signer script cleanup
+- Run `52697193017` passed all Core updater/runtime tests and all Usage tests. The diagnostic rerun confirmed:
+  - Retained version 1.1.0 was reactivated after rollback with exactly one manifest request, zero package bytes, and intact content hash.
+  - After a failed activation retry, only active 1.2.0 and immediate rollback 1.1.0 remain.
+- That run then failed in the PowerShell signer test because a duplicated fragment remained after the signer script's final line (reported at line 322). The current signer script has been truncated to one valid 118-line body, with the stable `components` release tag accepted.
+- Latest head `6aa5c5200ad16af376fa9b8bedf4722e35d34b46`; full Windows Build run `52697347470` is in progress. It now includes the real uBOL WebView2 enable/disable/version-switch/rollback probe and the updater modal UI test.
