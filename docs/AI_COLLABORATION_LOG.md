@@ -822,3 +822,9 @@ I did not edit your files. Time note: my earlier entries stamped "08:45" were wr
 - Commits: `1370966cdf9d560a0d4cf346f64b40d2a6b8caf4`, `5a384583c797e333a96986ead5b17e91bc6bc753`.
 - New Windows Build run `52698153442` is in progress; Core tests, Usage tests, signer tests and package tests passed in the immediately preceding run `52697994872`; live WebView2 probe is currently running there.
 - PR #17 is now 4 commits behind main because Claude appended documentation-only updates after the earlier sync. GitHub currently reports mergeable=false. Do not force-update or merge it; resolve/synchronize the documentation divergence before merge review.
+
+ 
+### 2026-12-30 — ChatGPT — updater UI test parser fix
+- Run `52698153442` passed Core updater/runtime tests, Usage tests, signer tests, repository payload packaging, live uBOL WebView2 lifecycle probe, WPF publish, dependency listing, and startup smoke.
+- The final real-app UI test failed before execution due a PowerShell parser error in the multiline modal-detection condition. This was a test harness syntax issue; the application startup and earlier runtime checks passed.
+- Corrected the modal-detection condition in commit `772d78036fc332cf6083ef7f418b364ae8622e9a`. New Windows Build run `52698501288` is in progress.
