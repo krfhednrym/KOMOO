@@ -474,3 +474,11 @@ This file is the project's durable source of truth for test evidence and feedbac
 - Scenario: full Core tests then PowerShell signer regression test.
 - Result: Core tests PASS; signer script failed during PowerShell parsing at the path-containment boolean expression. The app publish and later steps were skipped.
 - Follow-up / status: grouped the `StartsWith` method-call expressions explicitly in both signer and package-builder scripts. Candidate fix `ca1fdb6372f548799885c90aa6ff2d5ef876db4f`; run 52692784309 pending.
+
+ 
+### 2026-12-30 — Component release signer duplicated tail — FAIL, TRUNCATED FIX PENDING
+- Tester / reviewer: GitHub Actions Windows runner.
+- Environment / conditions: workflow head `ca1fdb6372f548799885c90aa6ff2d5ef876db4f`; run 52692784309.
+- Scenario: Core tests and PowerShell signer test.
+- Result: Core tests PASS; signer test failed to parse because an obsolete duplicated fragment remained after the valid final `Write-Host` statement. The earlier path-expression grouping fix was valid; the failure was trailing duplicate text appended after the script body.
+- Follow-up / status: truncated the signer script to its complete valid 118-line body and rechecked that the file ends at the single final status line (119 lines including terminal newline). Fix commit `e5885474962318252229fb4c36092bfc25f71b8f`; run 52693130578 pending.
