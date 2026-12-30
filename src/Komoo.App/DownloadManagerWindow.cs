@@ -19,6 +19,7 @@ public sealed class DownloadManagerWindow : Window
     private readonly TextBlock _status = new() { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 0) };
     private readonly string _language;
     private bool _closing;
+    private bool _allowClose;
 
     public DownloadManagerWindow(string dataFolder, string language)
     {
@@ -98,11 +99,15 @@ public sealed class DownloadManagerWindow : Window
         };
         _status.Text = _queue.PersistenceError ?? Text(File.Exists(aria2Path) ? "ready" : "engineMissing");
         _add.IsEnabled = File.Exists(aria2Path);
-        Closed += async (_, _) =>
+        Closing += async (_, e) =>
         {
+            if (_allowClose) return;
+            e.Cancel = true;
             _closing = true;
             _queue.Changed -= RefreshItems;
             await _queue.CloseAsync();
+            _allowClose = true;
+            Close();
         };
         RefreshItems();
     }
