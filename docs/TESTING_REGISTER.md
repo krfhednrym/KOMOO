@@ -389,3 +389,20 @@ This file is the project's durable source of truth for test evidence and feedbac
 - Result: PASS. Full Windows Build succeeded. This validates compilation and startup, not interactive clicking/visual behavior of the new modal window.
 - Evidence / source: GitHub Actions run 52689827203.
 - Follow-up / status: later clean release-signer script at `18698269bc2a78c2ef531b24c5e803c92827a6e3` also passed full run 52690178667. Home page component consumption and malformed-pointer fallback tests were added after those runs and await latest CI.
+
+ 
+### 2026-12-30 — Home page shortcut consumer fallback — PASS
+- Tester / reviewer: GitHub Actions Windows runner.
+- Environment / conditions: commit `d73b2c6223b787fe65d2968395e90aff6168090a`; run 52690465244.
+- Scenario: full Core tests including malformed active-pointer rejection and ComponentContentStore fallback, WPF publish, package listing, startup smoke, artifacts.
+- Result: PASS. Full Windows Build succeeded.
+- Evidence / source: GitHub Actions run 52690465244.
+- Follow-up / status: later stronger installed-old-app/user-data-preservation test added at `43f2eca6fa8dd1b5ece5ff499fe162ac6aa96db6`; run 52690749352 pending.
+ 
+### 2026-12-30 — Component release signer validation hardening — PASS
+- Tester / reviewer: GitHub Actions Windows runner.
+- Environment / conditions: clean signer implementation commit `18698269bc2a78c2ef531b24c5e803c92827a6e3`; run 52690178667.
+- Scenario: sign a generated manifest with ephemeral P-256 key; verify exact bytes; verify ZIP size/SHA-256/release URL and release notes; reject unsafe package path.
+- Result: PASS. Full Windows Build also passed WPF publish, package listing, startup smoke, and artifacts.
+- Evidence / source: GitHub Actions run 52690178667.
+- Follow-up / status: actual production signing awaits repository secret and pinned public key.
