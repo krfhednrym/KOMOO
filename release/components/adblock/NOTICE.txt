@@ -1,0 +1,12 @@
+Third-party component: uBlock Origin Lite (uBOL)
+Copyright: Raymond Hill (gorhill)
+License: GNU General Public License v3.0 (GPL-3.0)
+Official source repository: https://github.com/uBlockOrigin/uBOL-home
+Pinned upstream release: 2026.1228.1533
+Official Chromium release asset: uBOLite_2026.1228.1533.chromium.zip
+Upstream SHA-256: df2da56b58a3322df722771caad81fdf334a482f44254f9f010956d978a7daf0
+Upstream asset size: 9,453,568 bytes
+WebView2 extension display name: uBlock Origin Lite
+Official Chromium extension ID (store build): ddkjiahejlhfcafbddmgiahcphecmpfh
+
+This component is distributed unmodified from the pinned upstream Chromium archive, apart from the addition of this notice and the upstream GPL-3.0 license text in the enclosing KOMOO component package. Source and release provenance are pinned above. The GitHub release ZIP is used rather than a store-signed CRX, so WebView2 installs it as an unpacked extension from KOMOO's immutable component version directory.
