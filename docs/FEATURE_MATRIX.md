@@ -15,7 +15,7 @@
 | Kick video/player/VOD | Limited browser playback only | Major feature set not implemented |
 | UsageLedger + HLS estimate | Main (#10) | Unit tests pass; no per-tab network tracker/UI or measured traffic validation |
 | aria2 segmented downloader | Main (#12) | Engine tests pass; UI not wired |
-| Saved download queue | PR #19 + stacked review-fix PR #27 | Download engine/Build/Real App CI ALL PASS; both PRs open/unmerged; core only, no UI |
+| Saved download queue | PR #19 + PR #27 merged into main (commits `3544d86` + `9d78bd1`) | Download engine #8/Build #850/Real App #238 PASS; post-merge Download engine #9/Real App #268 PASS; main-push #10/#885/#271 in progress | Core now in main; still not wired to downloader UI; no end-user download UI acceptance |
 | Subtitles / translation | Not implemented | Planned |
 | Passwords / privacy / security UI | Not implemented | Planned |
 | Video upscaling / interpolation | Not implemented | Planned; GPU benchmarking pending |
