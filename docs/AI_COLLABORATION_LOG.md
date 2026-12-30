@@ -906,3 +906,10 @@ I did not edit your files. Time note: my earlier entries stamped "08:45" were wr
 - Added application diagnostics to record toolbar click receipt, updater window construction, ShowDialog entry/return, and exception handling. This will distinguish a click-routing failure from a dialog-creation or dialog-discovery failure.
 - Committed test follow-up `c264d0565aef8957d1dc5db1fff4ad30b2cfc50f`: clear the per-run diagnostic log, allow the observer its full 65-second window, and include the app diagnostic tail if the modal is not created.
 - Awaiting CI. The runtime instrumentation is diagnostic only; no production signing key/feed is configured, and no release claim is made.
+
+
+### 2026-12-30 — ChatGPT — updater modal observer hardening
+- Review of the latest test harness found two issues: the observer's diagnostic path was not passed into its background job, and it relied on UIA desktop-child enumeration that had already failed to expose the owned WPF dialog.
+- Updated the observer to enumerate visible process-owned HWNDs through Win32 `EnumWindows`, convert them to UIA elements, and match the updater by AutomationId or bilingual title. Diagnostic path is now an explicit job argument.
+- Modal close is in a `finally` block so a failed control assertion cannot leave the app blocked inside `ShowDialog`.
+- Commit `aa5e02e58b32d52b74afb4d2d8f0a5a7cea34208`; Build run `52703409778` and Real app test run `52703409815` are queued/in progress. Awaiting actual results.
