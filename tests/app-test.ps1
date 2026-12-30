@@ -81,13 +81,32 @@ $updateClickJob = Start-Job -ArgumentList $app.Id -ScriptBlock {
         $process.Refresh()
     }
     if ($process.MainWindowHandle -eq 0) { throw 'KOMOO main window handle was not available for updater click.' }
+    Write-Output "Main window handle: $($process.MainWindowHandle)"
     $root = $automationElement::FromHandle([IntPtr]$process.MainWindowHandle)
     $condition = New-Object System.Windows.Automation.PropertyCondition $automationElement::AutomationIdProperty, 'KOMOO.UpdateButton'
     $button = $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $condition)
     if ($null -eq $button) { throw 'Toolbar Update button AutomationId was not found.' }
+    if (-not $button.Current.IsEnabled) { throw 'Toolbar Update button is disabled.' }
+    $button.SetFocus()
+    Write-Output "Invoking Update button: $($button.Current.Name)"
     $button.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+    Write-Output 'Update button Invoke completed.'
 }
-Wait-For { (TopWindow 'KOMOO Updates').Count -eq 1 -or (TopWindow 'تحديثات KOMOO').Count -eq 1 } 'Update button opens the update manager'
+$modalOpened = $false
+for ($attempt = 0; $attempt -lt 60; $attempt++) {
+    if ((TopWindow 'KOMOO Updates').Count -eq 1 -or (TopWindow 'تحديثات KOMOO').Count -eq 1) {
+        $modalOpened = $true
+        break
+    }
+    if ($updateClickJob.State -eq 'Failed') {
+        Receive-Job $updateClickJob -ErrorAction Stop
+    }
+    Start-Sleep 1
+}
+if (-not $modalOpened) {
+    if ($updateClickJob.State -eq 'Failed') { Receive-Job $updateClickJob -ErrorAction Stop }
+    throw 'FAIL Update button opens the update manager'
+}
 $updateDialog = if ((TopWindow 'KOMOO Updates').Count -eq 1) { (TopWindow 'KOMOO Updates')[0] } else { (TopWindow 'تحديثات KOMOO')[0] }
 Wait-For { (Find-InWindowByAutomationId $updateDialog 'KOMOO.CoreUpdateHeader').Count -ge 1 } 'Core update section is visible'
 Wait-For { (Find-InWindowByAutomationId $updateDialog 'KOMOO.CoreInstalledVersion').Count -ge 1 } 'Installed Core version is visible'
