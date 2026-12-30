@@ -105,7 +105,7 @@ $app.CloseMainWindow() | Out-Null
 if (-not $app.WaitForExit(20000)) { throw 'FAIL app did not close' }
 Write-Host 'PASS app closes'
 Start-Sleep 5
-$app = Start-Process $Exe -PassThru
+$app = Start-KOMOO -path $Exe -managed $ManagedInstall.IsPresent
 Wait-For { PageShown $app } 'page loads again after restart'
 
 # Verify the in-app updater surface without requiring a production signing key or network feed.
