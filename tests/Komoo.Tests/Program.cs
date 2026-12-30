@@ -876,6 +876,29 @@ using (var secondConcurrentHttp = new HttpClient(secondAttemptHandler))
         "concurrent same-component updates serialize and only one package is downloaded");
 }
 
+// Component state changes must share the same per-component gate as updates. Otherwise
+// a disable issued during download can be overwritten by the update's stale enabled flag.
+var stateRaceManifest = MakeComponentManifest("0.1.0", componentVersion: "1.3.0", releaseNotes: "Disable/update serialization test");
+var stateRaceSignature = Convert.ToBase64String(
+    componentSigningKey.SignData(stateRaceManifest, System.Security.Cryptography.HashAlgorithmName.SHA256));
+var stateRaceHandler = new BlockingPackageHttpMessageHandler(stateRaceManifest, componentPackageBytes);
+using (var stateRaceHttp = new HttpClient(stateRaceHandler))
+{
+    var updateInProgress = new ComponentUpdateManager(stateRaceHttp).ApplyComponentAsync(
+        new Uri("https://updates.example/manifest.json"), stateRaceSignature,
+        componentSigningKey.ExportSubjectPublicKeyInfoPem(), "0.1.1", P("component-store"), "shortcuts");
+    await stateRaceHandler.PackageRequested.Task.WaitAsync(TimeSpan.FromSeconds(10));
+    var disableInProgress = ComponentUpdateManager.SetComponentEnabledAsync(
+        P("component-store"), "shortcuts", false);
+    await Task.Delay(100);
+    var disableWaitedForUpdate = !disableInProgress.IsCompleted;
+    stateRaceHandler.ReleasePackage();
+    await Task.WhenAll(updateInProgress, disableInProgress);
+    var finalState = ComponentUpdateManager.GetComponentState(P("component-store"), "shortcuts");
+    Check(disableWaitedForUpdate && finalState.ActiveVersion == "1.3.0" && !finalState.Enabled,
+        "component disable serializes behind an in-flight update and remains disabled after activation");
+}
+
 // A contended per-component gate must return to the caller's UI synchronization context
 // before invoking a WebView2 runtime handler.
 var syncContext = new InlineTestSynchronizationContext();
