@@ -43,7 +43,7 @@ text{font-family:Segoe UI,Arial,sans-serif;fill:#18212f}
 <rect x="1050" y="630" width="470" height="260" class="current"/>
 <text x="1285" y="675" text-anchor="middle" class="head">Downloads + Remaining</text>
 <text x="1085" y="720" class="body">• aria2 segmented engine in main</text>
-<text x="1085" y="755" class="body">• Saved queue PR #19; review fixes PR #27 CI PASS</text>
+<text x="1085" y="755" class="body">• Saved queue PR #19/#27 merged in main; UI wiring pending</text>
 <text x="1085" y="790" class="body">• Password manager / private mode missing</text>
 <text x="1085" y="825" class="body">• Subtitles / translation not started</text>
 <text x="1085" y="860" class="body">• Upscaling / interpolation not started</text>
