@@ -13,10 +13,20 @@ This is the single current-state source of truth. `CHECKPOINT.md` is chronologic
 
 | PR | Purpose | Current state |
 |---|---|---|
-| [#23](https://github.com/krfhednrym/KOMOO/pull/23) | Browser and modular updater candidate | Open, Draft, unmerged; base `main`; current base branch head `ed7f944`. |
-| [#26](https://github.com/krfhednrym/KOMOO/pull/26) | One-time portable ZIP → managed MSI migration and updater acceptance | Open, Draft, unmerged; stacked on PR #23; documentation head `79ba2e2`, code head `1a4b520`. |
-| [#32](https://github.com/krfhednrym/KOMOO/pull/32) | Download Manager, Network Usage Monitor, Kick Tools; remove standalone Kick Chat | Open, Draft, unmerged; original head `6b8c918`, stacked on PR #23. A two-parent integration candidate has been built to combine it with the current PR #23 tree; do not call the original PR head mergeable until its branch is updated and GitHub confirms it. |
-| [#34](https://github.com/krfhednrym/KOMOO/pull/34) | Encrypted password vault and subtitle core files | Open, not wired to app UI. Review findings posted for immutable vault entry exposure and WebVTT NOTE/STYLE block parsing. |
+| [#11](https://github.com/krfhednrym/KOMOO/pull/11) | Isolated uBlock Origin Lite / WebView2 proof of concept | Open, non-Draft; probe run `52648699523` passed. The selected component and runtime adapter are also present in the integrated PR #37 candidate. |
+| [#23](https://github.com/krfhednrym/KOMOO/pull/23) | Browser state and modular updater base | Open, Draft, unmerged; base `main`; head `ed7f944`. |
+| [#26](https://github.com/krfhednrym/KOMOO/pull/26) | One-time portable ZIP → managed MSI migration and updater acceptance | Open, Draft, unmerged; stacked on PR #32; head `4a692652`. |
+| [#32](https://github.com/krfhednrym/KOMOO/pull/32) | Download Manager, Network Usage Monitor, Kick Tools; remove standalone Kick Chat | Open, Draft, unmerged; head `e069cfa`, stacked on PR #23. |
+| [#37](https://github.com/krfhednrym/KOMOO/pull/37) | Combined candidate: managed-install tool path, component inventory recovery, uBOL and fullscreen exit fix | Open, non-Draft, mergeable; stacked on PR #26. Exact head `8f66ed2` passed Build `52837226655` and Real App `52837226928`, including live uBOL lifecycle probe and MSI migration. New fullscreen airspace fix/test head `57d6915` has CI pending/in progress; not yet green. |
+| [#34](https://github.com/krfhednrym/KOMOO/pull/34) | Encrypted password vault and subtitle core files | Open, mergeable/clean after merge-base reconciliation. Exact merge commit `e771369` passed Feature core `52838753784`, Real App `52838753790`, and Build `52838755544`. Not wired to user-facing UI; kept unmerged pending product/security review. |
+
+
+## Browser foundation decision — selective components
+
+- On 2026-12-30 the user chose selective reuse instead of a full Brave/Chromium fork. Full fork feasibility/build work is deferred; Issue #24 was closed as not planned.
+- KOMOO remains WPF + WebView2. Do not describe it as Brave-based and do not schedule a Chromium source build.
+- Follow `docs/SELECTIVE_BROWSER_COMPONENTS.md` for the component-by-component evaluation. uBlock Origin Lite (uBOL) is the first concrete candidate: pinned upstream release and SHA/license notices, isolated WebView2 probe PASS, runtime adapter/component package in PR #37, and live WebView2 enable/disable/update/rollback probe PASS in Build run `52837226655`. Production feed activation remains blocked until the public key and matching signing secret are configured; broader real-site coverage is not yet user-verified.
+- Fingerprinting controls, full Chrome Web Store extension management, measured RAM savings from the existing WebView2 suspension loop, and video upscaling remain separate gaps; do not count extension APIs or policy tests as full feature completion.
 
 ## Verified managed updater evidence — PR #26
 
@@ -63,8 +73,14 @@ Branch `claude/komoo-pr23-pr26-pr32-candidate` is being assembled as the next in
 2. Test corrupt/failed updater package recovery; retain fail-closed component updates until production signing keys and a signed feed are provisioned.
 3. Complete live Kick page/account validation; weekly/event/Drops handling remains open.
 4. Complete controlled local HTTP Usage Monitor accounting tests for payloads, redirects, cache/service-worker exclusions, failures and parallel tabs.
-5. Resolve the explicit Brave-derived browser foundation requirement (Issue #24). The current app is WPF + WebView2, not a Brave fork. Do not call it Brave-based; do not ship as final without completing the feasibility/migration or obtaining explicit approval for a clearly labeled WebView2 interim release.
+5. Configure and verify the production component signing key/feed before enabling uBOL updates in production; keep fail-closed behavior until then.
 6. Review third-party source/license obligations and perform one final user acceptance cycle only after a stable integrated release exists.
+
+
+## Separate fullscreen UX follow-up
+
+- Branch `claude/ux-fixes` previously failed real-app CI at the assertion that the fullscreen exit control overlapped the English language toolbar button (run `52834850602`).
+- Fix commit `f53b24b764e82cb9213e623c283146e85136e16c` moves the exit control into the content row while the toolbar is revealed and restores its overlay position when the toolbar hides. Build and Real App runs `52836878155` and `52836878118` are pending; do not mark this fixed until both pass.
 
 ## Work policy
 

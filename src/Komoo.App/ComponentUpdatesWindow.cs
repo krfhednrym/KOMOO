@@ -22,13 +22,13 @@ public sealed class ComponentUpdatesWindow : Window
     private readonly Func<Task<CoreUpdateStatus>> _checkCoreUpdate;
     private readonly Func<Task> _installCoreUpdate;
     private readonly bool _coreUpdatesAvailable;
+    private readonly Button _migrationInstall = new();
     private readonly TextBlock _coreStatus = new() { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 8) };
     private readonly StackPanel _componentList = new() { Margin = new Thickness(0, 8, 0, 8) };
     private readonly TextBlock _status = new() { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 8) };
     private readonly Button _refresh = new();
     private readonly Button _coreUpdate = new();
     private readonly Button _coreInstall = new();
-    private readonly Button _migrationInstall = new();
 
     public ComponentUpdatesWindow(
         string appVersion,
@@ -212,13 +212,21 @@ public sealed class ComponentUpdatesWindow : Window
         if (!IsConfigured)
         {
             _componentList.Children.Clear();
-            _status.Text = _coreUpdatesAvailable
-                ? Text(
-                    "Component updates are not enabled yet: the signed feed and pinned production public key have not been configured. Core updates remain available above.",
-                    "تحديث المكونات غير مفعّل بعد: لم يتم إعداد مصدر التحديث ومفتاح التوقيع العام المثبّت. تحديث التطبيق الأساسي متاح بالأعلى.")
+            var installed = ComponentUpdateManager.GetInstalledComponents(_componentsRoot);
+            foreach (var component in installed)
+                AddLocalComponentRow(component);
+
+            _status.Text = installed.Count == 0
+                ? (_coreUpdatesAvailable
+                    ? Text(
+                        "The signed component feed is not configured, and no local components were found. Managed core updates remain available above.",
+                        "لم يتم إعداد مصدر تحديث المكونات الموقّع ولم يتم العثور على مكونات محلية. تحديث التطبيق المُدار متاح بالأعلى.")
+                    : Text(
+                        "The signed component feed is not configured and no local components were found. Use the one-time MSI setup above to enable in-app core updates.",
+                        "لم يتم إعداد مصدر تحديث المكونات ولم يتم العثور على مكونات محلية. استخدم تثبيت MSI لمرة واحدة بالأعلى لتفعيل تحديث البرنامج من داخله."))
                 : Text(
-                    "Component updates are not enabled yet: the signed feed and pinned production public key have not been configured. Complete the one-time MSI setup above to enable managed core updates.",
-                    "تحديث المكونات غير مفعّل بعد: لم يتم إعداد مصدر التحديث ومفتاح التوقيع العام المثبّت. أكمل تثبيت MSI لمرة واحدة من الأعلى لتفعيل تحديث التطبيق الأساسي.");
+                    "Signed component downloads are not configured yet. Locally installed components remain visible below; disable, re-enable and roll back are still available. New component downloads require the pinned public key and signed feed.",
+                    "تنزيل المكونات الموقّع غير مهيأ بعد. تظل المكونات المثبتة محليًا ظاهرة بالأسفل مع إمكانية التعطيل وإعادة التفعيل والرجوع لإصدار سابق. تنزيل مكونات جديدة يتطلب المفتاح العام المثبّت ومصدرًا موقّعًا.");
             _refresh.IsEnabled = false;
             return;
         }
@@ -243,7 +251,27 @@ public sealed class ComponentUpdatesWindow : Window
         catch (Exception e)
         {
             _componentList.Children.Clear();
-            _status.Text = Text("Component update check failed: ", "فشل فحص تحديث المكونات: ") + e.Message;
+            var inventoryStatus = "";
+            try
+            {
+                // A feed/network/signature failure must not hide components that
+                // are already installed locally: users still need disable and rollback.
+                var installed = ComponentUpdateManager.GetInstalledComponents(_componentsRoot);
+                foreach (var component in installed)
+                    AddLocalComponentRow(component);
+                if (installed.Count > 0)
+                    inventoryStatus = Text(
+                        " Installed components remain available below for disable, re-enable and rollback.",
+                        " تظل المكونات المثبتة ظاهرة بالأسفل للتعطيل وإعادة التفعيل والرجوع لإصدار سابق.");
+            }
+            catch (Exception inventoryError)
+            {
+                inventoryStatus = Text(
+                    " Local component inventory could not be read: ",
+                    " تعذرت قراءة قائمة المكونات المحلية: ") + inventoryError.Message;
+            }
+            _status.Text = Text("Component update check failed: ", "فشل فحص تحديث المكونات: ")
+                + e.Message + inventoryStatus;
         }
         finally
         {
@@ -261,7 +289,7 @@ public sealed class ComponentUpdatesWindow : Window
             : Text("Up to date", "محدّث");
         var stateLabel = new TextBlock
         {
-            Text = item.Package.Id + " — " + stateText,
+            Text = DisplayComponentName(item.Package.Id) + " — " + stateText,
             FontWeight = FontWeights.SemiBold,
             FontSize = 15,
             Foreground = item.UpdateAvailable ? Brushes.Gold
@@ -270,6 +298,15 @@ public sealed class ComponentUpdatesWindow : Window
         System.Windows.Automation.AutomationProperties.SetAutomationId(
             stateLabel, "KOMOO.ComponentStatus." + item.Package.Id);
         panel.Children.Add(stateLabel);
+        var description = DisplayComponentDescription(item.Package.Id);
+        if (!string.IsNullOrWhiteSpace(description))
+            panel.Children.Add(new TextBlock
+            {
+                Text = description,
+                TextWrapping = TextWrapping.Wrap,
+                Foreground = Brushes.LightGray,
+                Margin = new Thickness(0, 2, 0, 4)
+            });
         panel.Children.Add(new TextBlock
         {
             Text = Text("Installed: ", "المثبت: ") + (item.InstalledVersion ?? "—")
@@ -397,6 +434,124 @@ public sealed class ComponentUpdatesWindow : Window
             Child = panel
         });
     }
+
+    private void AddLocalComponentRow(ComponentUpdateManager.InstalledComponentInfo item)
+    {
+        var panel = new StackPanel();
+        var stateLabel = new TextBlock
+        {
+            Text = DisplayComponentName(item.Id) + " — "
+                + (item.Enabled ? Text("Enabled", "مفعّل") : Text("Disabled", "متوقف")),
+            FontWeight = FontWeights.SemiBold,
+            FontSize = 15,
+            Foreground = item.Enabled ? Brushes.LightGray : Brushes.Gray
+        };
+        System.Windows.Automation.AutomationProperties.SetAutomationId(
+            stateLabel, "KOMOO.ComponentStatus." + item.Id);
+        panel.Children.Add(stateLabel);
+
+        var description = DisplayComponentDescription(item.Id);
+        if (!string.IsNullOrWhiteSpace(description))
+            panel.Children.Add(new TextBlock
+            {
+                Text = description,
+                TextWrapping = TextWrapping.Wrap,
+                Foreground = Brushes.LightGray,
+                Margin = new Thickness(0, 2, 0, 4)
+            });
+
+        panel.Children.Add(new TextBlock
+        {
+            Text = Text("Installed version: ", "الإصدار المثبت: ") + item.Version,
+            Foreground = Brushes.LightGray,
+            Margin = new Thickness(0, 4, 0, 4)
+        });
+
+        if (!string.IsNullOrWhiteSpace(item.ReleaseNotes))
+            panel.Children.Add(new Expander
+            {
+                Header = Text("What's new in this version", "ما الجديد في هذا الإصدار"),
+                IsExpanded = false,
+                Content = new TextBlock { Text = item.ReleaseNotes, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(4) }
+            });
+
+        var actions = new WrapPanel { Margin = new Thickness(0, 4, 0, 0) };
+        var toggle = new Button
+        {
+            Content = item.Enabled ? Text("Disable", "تعطيل") : Text("Enable", "تفعيل"),
+            IsEnabled = true,
+            Margin = new Thickness(0, 0, 8, 0),
+            Padding = new Thickness(10, 4, 10, 4)
+        };
+        System.Windows.Automation.AutomationProperties.SetAutomationId(toggle, "KOMOO.ToggleComponent." + item.Id);
+        toggle.Click += async (_, _) =>
+        {
+            toggle.IsEnabled = false;
+            await ToggleComponentAsync(item.Id, !item.Enabled);
+        };
+        actions.Children.Add(toggle);
+
+        if (item.VersionHistory.Count > 0)
+        {
+            var history = new ComboBox
+            {
+                Width = 150,
+                Margin = new Thickness(0, 0, 8, 0),
+                ItemsSource = item.VersionHistory.Select(version => version.Version).ToArray(),
+                SelectedItem = item.Version
+            };
+            System.Windows.Automation.AutomationProperties.SetAutomationId(history, "KOMOO.ComponentVersionSelector." + item.Id);
+            actions.Children.Add(history);
+            var rollback = new Button
+            {
+                Content = Text("Roll back", "رجوع لإصدار سابق"),
+                IsEnabled = false,
+                Padding = new Thickness(10, 4, 10, 4)
+            };
+            System.Windows.Automation.AutomationProperties.SetAutomationId(rollback, "KOMOO.RollbackComponent." + item.Id);
+            history.SelectionChanged += (_, _) =>
+                rollback.IsEnabled = history.SelectedItem is string selected && selected != item.Version;
+            rollback.Click += async (_, _) =>
+            {
+                if (history.SelectedItem is string selected)
+                    await RollbackComponentAsync(item.Id, selected);
+            };
+            actions.Children.Add(rollback);
+        }
+
+        panel.Children.Add(actions);
+        _componentList.Children.Add(new Border
+        {
+            BorderBrush = new SolidColorBrush(Color.FromRgb(48, 75, 105)),
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(8),
+            Padding = new Thickness(12),
+            Margin = new Thickness(0, 0, 0, 10),
+            Child = panel
+        });
+    }
+
+    private string DisplayComponentName(string id) => id.ToLowerInvariant() switch
+    {
+        "adblock" => Text("Ad & tracker blocker (uBlock Origin Lite)", "مانع الإعلانات والتتبع (uBlock Origin Lite)"),
+        "shortcuts" => Text("Home page shortcuts", "اختصارات الصفحة الرئيسية"),
+        "homepage" => Text("Home page content", "محتوى الصفحة الرئيسية"),
+        _ => id
+    };
+
+    private string DisplayComponentDescription(string id) => id.ToLowerInvariant() switch
+    {
+        "adblock" => Text(
+            "uBlock Origin Lite is a lightweight content filter that blocks many ads, trackers and unwanted requests. Some sites may need an exception.",
+            "uBlock Origin Lite أداة خفيفة لفلترة المحتوى وحجب كثير من الإعلانات وأدوات التتبع والطلبات غير المرغوبة. قد تحتاج بعض المواقع إلى استثناء."),
+        "shortcuts" => Text(
+            "Quick links shown on the KOMOO home page. You can edit the shortcuts without reinstalling the browser.",
+            "روابط سريعة تظهر في الصفحة الرئيسية لـKOMOO ويمكن تعديلها دون إعادة تثبيت المتصفح."),
+        "homepage" => Text(
+            "Bilingual home page text and content, managed separately from the browser executable.",
+            "نصوص ومحتوى الصفحة الرئيسية باللغتين، وتُدار بشكل مستقل عن ملف تشغيل المتصفح."),
+        _ => ""
+    };
 
     private async Task ToggleComponentAsync(string componentId, bool enabled)
     {

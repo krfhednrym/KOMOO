@@ -229,6 +229,38 @@ public sealed class LoopbackHttpServer : IDisposable {
 
 $app = Start-KOMOO -path $Exe -managed $ManagedInstall.IsPresent
 Wait-For { PageShown $app } 'first tab shows the home page'
+
+# WebView2 owns a native child HWND, so verify the fullscreen exit control is
+# rendered in the toolbar rather than merely present behind the web page.
+Add-Type -Namespace KomooCi -Name Mouse -MemberDefinition '[DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);'
+Add-Type -AssemblyName WindowsBase
+$exitName = [string][char]0x2715
+$fullscreenButtons = Buttons $app ([string][char]0x26F6)
+if ($fullscreenButtons.Count -ne 1) { throw "Expected one immersive fullscreen button; found $($fullscreenButtons.Count)." }
+Click $fullscreenButtons[0]
+Start-Sleep 2
+$script:exitButton = $null
+Wait-For {
+    $null = [KomooCi.Mouse]::SetCursorPos(500, 300)
+    Start-Sleep -Milliseconds 250
+    $null = [KomooCi.Mouse]::SetCursorPos(500, 1)
+    Start-Sleep -Milliseconds 650
+    $found = @(Buttons $app $exitName)
+    if ($found.Count -ne 1 -or $found[0].Current.IsOffscreen) { return $false }
+    $box = $found[0].Current.BoundingRectangle
+    $point = New-Object System.Windows.Point(($box.X + $box.Width / 2), ($box.Y + $box.Height / 2))
+    $null = [KomooCi.Mouse]::SetCursorPos([int]$point.X, [int]$point.Y)
+    Start-Sleep -Milliseconds 400
+    $hit = $AE::FromPoint($point)
+    if ($hit.Current.ProcessId -ne $app.Id -or $hit.Current.Name -ne $exitName) {
+        Write-Host "Fullscreen exit is occluded by '$($hit.Current.Name)' class=$($hit.Current.ClassName) pid=$($hit.Current.ProcessId)"
+        return $false
+    }
+    $script:exitButton = $found[0]
+    return $true
+} 'fullscreen exit button is really visible on screen'
+Click $script:exitButton
+Wait-For { @(Buttons $app $exitName).Count -eq 0 } 'fullscreen exit restores normal window chrome'
 Start-Sleep 5
 Wait-For { (Buttons $app $x).Count -eq 1 } 'starts with one tab'
 $before = Renderers
@@ -540,8 +572,10 @@ if ($downloadHash -ne $loopbackServer.Sha256) {
 Write-Host 'PASS Download Manager UI transfer matches the local HTTP source SHA-256'
 $loopbackServer.Dispose()
 Wait-For {
-    (Find-InWindowByAutomationId $downloadWindow 'KOMOO.DownloadRemove').Count -eq 1
-} 'Download Manager exposes removal for the completed item'
+    $items = Find-InWindowByAutomationId $downloadWindow 'KOMOO.DownloadItem'
+    $removeButtons = Find-InWindowByAutomationId $downloadWindow 'KOMOO.DownloadRemove'
+    $items.Count -gt 0 -and $removeButtons.Count -eq $items.Count
+} 'Download Manager exposes one removal control for every queued item, including the completed transfer'
 $downloadWindow.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).Close()
 Wait-For {
     (Find-TopWindowsByAutomationId $app.Id 'KOMOO.DownloadManagerWindow').Count -eq 0
@@ -552,7 +586,7 @@ $app.CloseMainWindow() | Out-Null
 if (-not $app.WaitForExit(20000)) { throw 'FAIL app did not close after completed download' }
 Write-Host 'PASS app closes after completed download'
 Start-Sleep 2
-$app = Start-Process $Exe -PassThru
+$app = Start-KOMOO -path $Exe -managed $ManagedInstall.IsPresent
 Wait-For { PageShown $app } 'KOMOO restarts after completed download'
 $downloadButtons = Find-ByAutomationId $app 'KOMOO.DownloadManagerButton'
 if ($downloadButtons.Count -ne 1) { throw "Expected one Download Manager toolbar button after app restart; found $($downloadButtons.Count)." }

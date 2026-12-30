@@ -102,6 +102,9 @@ Check(await downloader.RunAsync(new(new Uri(baseUrl + "none"), folder, "c.bin"))
 
 bool Refused(DownloadRequest r) { try { Aria2Downloader.Arguments(r); return false; } catch (ArgumentException) { return true; } }
 Check(Refused(new(url, folder, "../x")) && Refused(new(url, folder, "..")) && Refused(new(new Uri("file:///etc/passwd"), folder, "p")), "unsafe names and schemes refused");
+Check(new[] { "CON", "CON.txt", "NUL", "AUX.log", "PRN", "COM1", "LPT9", "COM¹", "CONIN$", "CONOUT$", "CON .txt", "bad.", "bad ", "bad\u0001name", new string('x', 256) }
+    .All(name => Refused(new(url, folder, name))), "reserved devices, control characters, trailing dots/spaces and overlong Windows names are refused");
+Check(Refused(new(url, " ", "safe.bin")), "blank download folder is refused");
 Check(Aria2Downloader.ParseProgress("[#1a2b3c 4.0MiB/12MiB(33%) CN:4 DL:2.1MiB ETA:3s]") is { Percent: 33, Connections: 4, Speed: "2.1MiB" }, "progress line parsed");
 
 Check(!File.Exists(partial + ".komoo") && !File.Exists(partial + ".aria2"), "no leftover files after completion");

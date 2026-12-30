@@ -6,8 +6,8 @@ on:
   pull_request:
   workflow_dispatch:
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: false
+  group: komoo-integrated-candidate-validation
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
@@ -63,6 +63,8 @@ jobs:
           $sourceActual = (Get-FileHash -LiteralPath $sourceArchive -Algorithm SHA256).Hash.ToLowerInvariant()
           if ($sourceActual -ne $sourceHash) { throw "aria2 source archive SHA-256 mismatch: $sourceActual" }
           Write-Host "Verified corresponding aria2 1.37.0 source archive: $sourceActual"
+          $PSNativeCommandUseErrorActionPreference = $true
+          dotnet run --project tests/Komoo.Downloads.Tests -- (Join-Path $tools 'aria2c.exe')
           & ./tools/KickExtension/Build-KickTools.ps1 -Destination (Join-Path $tools 'kick-tools')
           # The three local MSI test packages must carry the same runtime tools as
           # the production publish folder; otherwise the installed-app acceptance
