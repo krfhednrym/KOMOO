@@ -156,7 +156,7 @@ Assert-ProfilePreserved 'immediately after MSI install'
 if ($LASTEXITCODE -ne 0) { throw "Managed-install real-app UI test failed: $LASTEXITCODE" }
 Assert-ProfilePreserved 'after managed app startup'
 
-# Exercise the actual installed app's delta download/apply/restart, then downgrade to v1.
+# Exercise the installed app's MSI bootstrap, then a subsequent real delta download/apply/restart, then downgrade to v1.
 & (Join-Path $PSScriptRoot 'velopack-live-update.ps1') -InstallRoot $installRoot -FeedDirectory $bootstrapFeed -FinalFeedDirectory $feed -RollbackFeedDirectory $rollbackFeed -FinalVersion '0.1.3'
 if ($LASTEXITCODE -ne 0) { throw "Live installed-app update/downgrade test failed: $LASTEXITCODE" }
 
@@ -179,8 +179,8 @@ $result = [ordered]@{
     managedInstallUi = 'PASS'
     profilePreservation = 'PASS'
     deltaGenerationAndReconstruction = 'PASS'
-    actualInstalledAppBootstrapAndSecondDeltaApplyRestart = 'PENDING'
-    manualDowngradeRecovery = 'PENDING'
+    actualInstalledAppBootstrapAndSecondDeltaApplyRestart = 'PASS'
+    manualDowngradeRecovery = 'PASS'
     failedUpdateRecovery = 'NOT TESTED'
 }
 $result | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $root 'migration-test-result.json')
