@@ -698,8 +698,11 @@ try
     _ = ComponentUpdateManager.GetActiveComponentDirectory(P("malformed-pointer-store"), "shortcuts");
 }
 catch (InvalidDataException) { malformedPointerRejected = true; }
-Check(invertedRejected && malformedPointerRejected,
-    "component updater rejects inverted app compatibility ranges and malformed active pointers safely");
+var corruptPointerFallback = ComponentContentStore.LoadShortcuts(
+    P("malformed-pointer-store"), fallbackShortcuts);
+Check(invertedRejected && malformedPointerRejected
+    && ReferenceEquals(corruptPointerFallback, fallbackShortcuts),
+    "component updater rejects malformed active pointers and shortcut consumer safely falls back to built-in links");
 
 Directory.Delete(root, true);
 Console.WriteLine(failed == 0 ? "ALL PASSED" : $"{failed} FAILED");
