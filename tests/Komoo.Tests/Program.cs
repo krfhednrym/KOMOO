@@ -25,6 +25,7 @@ Check(r.Folder == P("moved") && File.ReadAllText(P("moved/browser/a.txt")) == "h
 Check(File.Exists(P("data/browser/a.txt")), "old data is not deleted");
 
 s.PendingDataFolder = P("moved/inner");
+store.Save(s); // Persist the user's request before the next launch/retry.
 r = DataFolder.Resolve(store, s, P("data"), P("fallback"));
 Check(r.MoveFailed && r.Folder == P("moved") && s.PendingDataFolder == P("moved/inner"), "nested move is refused and remains pending");
 Check(store.Load().PendingDataFolder == P("moved/inner"), "failed move request is persisted for retry");
