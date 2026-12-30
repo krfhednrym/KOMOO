@@ -169,7 +169,6 @@ public sealed class MainWindow : Window
         _update.Content = T("update");
         _data.Content = T("data");
         _data.ToolTip = _dataFolder;
-        _bookmarks.ToolTip = T("bookmarks");
         _cancelMove.Content = T("cancelMove");
         _cancelMove.Visibility = string.IsNullOrWhiteSpace(_settings.PendingDataFolder)
             ? Visibility.Collapsed : Visibility.Visible;
@@ -377,7 +376,8 @@ public sealed class MainWindow : Window
 
     private void ShowBookmarksMenu()
     {
-        if (_browserSession is null) return;
+        var session = _browserSession;
+        if (session is null) return;
         var menu = new ContextMenu();
         var core = ActiveWeb?.CoreWebView2;
         if (core is not null && Uri.TryCreate(core.Source, UriKind.Absolute, out var current)
@@ -387,15 +387,15 @@ public sealed class MainWindow : Window
             add.Click += (_, _) =>
             {
                 var title = string.IsNullOrWhiteSpace(core.DocumentTitle) ? core.Source : core.DocumentTitle;
-                if (!_browserSession.AddBookmark(core.Source, title))
+                if (!session.AddBookmark(core.Source, title))
                     MessageBox.Show(this, T("alreadyBookmarked"), "KOMOO");
             };
             menu.Items.Add(add);
         }
-        if (_browserSession.State.Bookmarks.Count > 0)
+        if (session.State.Bookmarks.Count > 0)
         {
             if (menu.Items.Count > 0) menu.Items.Add(new Separator());
-            foreach (var bookmark in _browserSession.State.Bookmarks)
+            foreach (var bookmark in session.State.Bookmarks)
             {
                 var item = new MenuItem { Header = bookmark.Title, ToolTip = bookmark.Url };
                 item.Click += (_, _) => ActiveWeb?.CoreWebView2?.Navigate(bookmark.Url);
