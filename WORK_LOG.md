@@ -110,3 +110,9 @@
 - PR #15 merged as 6c196c94dffe88db478845227d5b679d64700f7b; includes PR #14's subscription-confirmation logic and an opt-in live smoke workflow.
 - Live run 52658840693 connected to public chatroom 668, confirmed all three Pusher channel subscriptions, received 15 messages in 10 seconds without logging message content, and disconnected cleanly.
 - Main Build run 52658840618 passed. This is GitHub Windows runner validation only; user's Windows 10 validation and MainWindow chat UI integration remain pending.
+
+
+## 2026-12-30 — Kick chat panel component merged
+- PR #16 merged as a131ac2d48dc84e48d6e80cf7475b737c0769899.
+- Added a reusable WPF KickChatPanel control in a new file only; no MainWindow edits. It supports channel slug/manual ID, connect/disconnect, status, clear, sender colors/badges, emote text tokens, message deletion, bounded queues, batched dispatcher updates, bilingual labels, theme brushes, and async disposal.
+- Windows Build run 52660294392 passed; artifact increased only 9,559 bytes over transport-only build. Visual behavior awaits MainWindow integration; no user-PC test.
