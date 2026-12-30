@@ -756,22 +756,22 @@ Check(invertedRejected && malformedPointerRejected
     && ReferenceEquals(corruptPointerFallback, fallbackShortcuts),
     "component updater rejects malformed active pointers and shortcut consumer safely falls back to built-in links");
 
-var runtimeHandler = new RecordingComponentRuntimeHandler("adblock");
-ComponentRuntimeRegistry.Register(runtimeHandler);
+var registryHandler = new RecordingComponentRuntimeHandler("adblock");
+ComponentRuntimeRegistry.Register(registryHandler);
 var runtimeEnabled = await ComponentRuntimeRegistry.ApplyAsync("adblock", true, P("runtime/adblock/1.0.0/content"));
 var runtimeDisabled = await ComponentRuntimeRegistry.ApplyAsync("adblock", false, null);
-var runtimeUnregistered = ComponentRuntimeRegistry.Unregister("adblock", runtimeHandler);
+var runtimeUnregistered = ComponentRuntimeRegistry.Unregister("adblock", registryHandler);
 var noRuntimeHandler = await ComponentRuntimeRegistry.ApplyAsync("adblock", false, null);
 Check(runtimeEnabled && runtimeDisabled && runtimeUnregistered && !noRuntimeHandler
-    && runtimeHandler.Calls == 2 && runtimeHandler.LastEnabled == false
-    && runtimeHandler.LastDirectory is null,
+    && registryHandler.Calls == 2 && registryHandler.LastEnabled == false
+    && registryHandler.LastDirectory is null,
     "component runtime registry dispatches live enable/disable and safely reports missing adapters");
 
-var runtimeHandler = new TestComponentRuntimeHandler("shortcuts");
-ComponentRuntimeRegistry.Register(runtimeHandler);
+var transactionHandler = new RecordingComponentRuntimeHandler("shortcuts");
+ComponentRuntimeRegistry.Register(transactionHandler);
 try
 {
-    runtimeHandler.FailWhenEnabled = true;
+    transactionHandler.FailWhenEnabled = true;
     var priorVersion = ComponentUpdateManager.GetComponentState(P("component-store"), "shortcuts").ActiveVersion;
     var runtimeUpdateManifest = MakeComponentManifest("0.1.0", componentVersion: "1.2.0", releaseNotes: "Runtime rollback test");
     var runtimeUpdateSignature = Convert.ToBase64String(
@@ -795,7 +795,7 @@ try
 
     runtimeHandler.FailWhenEnabled = false;
     await ComponentUpdateManager.SetComponentEnabledAsync(P("component-store"), "shortcuts", false);
-    var disabledCall = runtimeHandler.LastEnabled == false && runtimeHandler.LastContentDirectory is null;
+    var disabledCall = transactionHandler.LastEnabled == false && transactionHandler.LastDirectory is null;
     await ComponentUpdateManager.SetComponentEnabledAsync(P("component-store"), "shortcuts", true);
     Check(disabledCall && runtimeHandler.LastEnabled == true
         && runtimeHandler.LastContentDirectory is not null
@@ -804,7 +804,7 @@ try
 }
 finally
 {
-    ComponentRuntimeRegistry.Unregister("shortcuts", runtimeHandler);
+    ComponentRuntimeRegistry.Unregister("shortcuts", transactionHandler);
 }
 
 Directory.Delete(root, true);
@@ -858,12 +858,15 @@ sealed class RecordingComponentRuntimeHandler(string componentId) : IComponentRu
     public int Calls { get; private set; }
     public bool LastEnabled { get; private set; }
     public string? LastDirectory { get; private set; }
+    public bool FailWhenEnabled { get; set; }
 
     public Task ApplyAsync(bool enabled, string? activeContentDirectory, CancellationToken cancellationToken = default)
     {
         Calls++;
         LastEnabled = enabled;
         LastDirectory = activeContentDirectory;
+        if (enabled && FailWhenEnabled)
+            throw new InvalidOperationException("Synthetic runtime activation failure.");
         return Task.CompletedTask;
     }
 }
