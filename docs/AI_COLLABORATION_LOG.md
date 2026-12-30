@@ -1106,3 +1106,9 @@ I did not edit your files. Time note: my earlier entries stamped "08:45" were wr
 - Added builder package checks, real-app package/module/permission checks and toolbar toggle test. Extended `Komoo.AdBlockProbe` / `Run-AdBlockRuntimeProbe.ps1` to verify content-script module injection on a loopback test host and disable/re-enable behavior.
 - Updated `docs/KICK_EXTENSION_INTEGRATION.md`, feature matrix, known issues, next steps, testing register and checkpoint.
 - Code-equivalent Windows CI passed on branch commit `10031372` (PR #32 code head `9365bf2` plus a test-only comment): Build `52744739177` and Real App `52744739184` both PASS. The loopback WebView2 probe confirmed content-script/module injection, disable, and re-enable; package size 391,987 bytes. Download Engine run `52740423032` remains PASS on earlier head `7d99189` with no core download changes since. Live Kick page/account validation remains open. No merge/release/user test.
+\n\n### 2026-12-30 — ChatGPT — دمج الأساس وتوحيد سجل الاختبارات
+- دمج PR #23 في main عند commit 72e3f3195bf2a21d73fa3c87524e5178a88f1f48 بعد نجاح Build run 52741620650 وReal App run 52741620638 على head ed7f9446.
+- PR #32 أُعيد توجيهه إلى main ليصبح الدمج النهائي مباشرًا على الفرع الأساسي. أظهر GitHub تعارضات في التوثيق بعد التحديث التوثيقي المستقل على main؛ تتم تسوية سجل التوثيق مع الاحتفاظ بأحدث بيانات الفروع.
+- PR #37 head a0580cd07c6ee4c020831996813979ab9ed86029: Download Engine 52840180151 PASS، Build 52840180272 PASS، Real App 52840180316 PASS.
+- PR #38 head 150e3c6543d32246aa5f11e6466c3bbbed5df462 يتضمن اختبار إعادة فتح إضافيًا للتحقق من استمرار إصلاح المعرفات؛ CI runs 52848189562 / 52848189461 / 52848189368 pending عند تسجيل هذا التحديث.
+- لا يوجد إصدار منشور أو تثبيت على جهاز المستخدم. لا تعتبر الميزات مكتملة قبل دمجها واختبارها على main.
