@@ -847,6 +847,38 @@ finally
     ComponentRuntimeRegistry.Unregister("shortcuts", transactionHandler);
 }
 
+// A contended per-component gate must return to the caller's UI synchronization context
+// before invoking a WebView2 runtime handler.
+var syncContext = new InlineTestSynchronizationContext();
+var contextHandler = new ContendedContextRuntimeHandler("sync-context-test", syncContext);
+ComponentRuntimeRegistry.Register(contextHandler);
+try
+{
+    var firstApply = ComponentRuntimeRegistry.ApplyAsync(
+        "sync-context-test", true, P("sync-content"));
+    var previousContext = SynchronizationContext.Current;
+    SynchronizationContext.SetSynchronizationContext(syncContext);
+    Task secondApply;
+    try
+    {
+        secondApply = ComponentRuntimeRegistry.ApplyAsync(
+            "sync-context-test", true, P("sync-content"));
+    }
+    finally
+    {
+        SynchronizationContext.SetSynchronizationContext(previousContext);
+    }
+
+    await Task.Run(() => contextHandler.ReleaseFirstApply());
+    await Task.WhenAll(firstApply, secondApply);
+    Check(contextHandler.SecondCallSawExpectedContext,
+        "contended component runtime gate preserves the UI synchronization context for WebView2 handler invocation");
+}
+finally
+{
+    ComponentRuntimeRegistry.Unregister("sync-context-test", contextHandler);
+}
+
 Directory.Delete(root, true);
 Console.WriteLine(failed == 0 ? "ALL PASSED" : $"{failed} FAILED");
 return failed;
@@ -912,4 +944,37 @@ sealed class RecordingComponentRuntimeHandler(string componentId) : IComponentRu
             throw new InvalidOperationException("Synthetic runtime activation failure.");
         return Task.CompletedTask;
     }
+}
+
+
+sealed class InlineTestSynchronizationContext : SynchronizationContext
+{
+    public override void Post(SendOrPostCallback callback, object? state)
+    {
+        var previous = Current;
+        SetSynchronizationContext(this);
+        try { callback(state); }
+        finally { SetSynchronizationContext(previous); }
+    }
+}
+
+sealed class ContendedContextRuntimeHandler(
+    string componentId,
+    SynchronizationContext expectedContext) : IComponentRuntimeHandler
+{
+    private readonly TaskCompletionSource _firstApply =
+        new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private int _calls;
+    public string ComponentId { get; } = componentId;
+    public bool SecondCallSawExpectedContext { get; private set; }
+
+    public Task ApplyAsync(bool enabled, string? activeContentDirectory, CancellationToken cancellationToken = default)
+    {
+        if (Interlocked.Increment(ref _calls) == 1)
+            return _firstApply.Task;
+        SecondCallSawExpectedContext = ReferenceEquals(SynchronizationContext.Current, expectedContext);
+        return Task.CompletedTask;
+    }
+
+    public void ReleaseFirstApply() => _firstApply.TrySetResult();
 }
