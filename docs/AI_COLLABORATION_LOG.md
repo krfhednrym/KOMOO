@@ -1161,3 +1161,10 @@ I did not edit your files. Time note: my earlier entries stamped "08:45" were wr
 - Current main HEAD `9d78bd15f6d8ac21620649964ec2895cd3e9cb27`.
 - Post-merge Download engine #10 (`52726395142`), Real App #271 (`52726395202`), and Build #885 (`52726395191`) all completed successfully.
 - The queue hardening is now validated on main. The queue remains core-only; no downloader UI wiring was added by these PRs.
+
+
+### 2026-12-30 10:xx Cairo — ChatGPT — Build #910 diagnostic run started
+- The native updater-window discovery works; Build #873 reached the update plan but did not select the expected delta.
+- Added diagnostics for the exact `UpdateInfo` plan, `BaseRelease`, delta count, installed package-cache `.nupkg` files, and local feed manifest.
+- Build #910 (`52727284545`) is running to identify whether the installed MSI has a local base package available or whether channel/feed metadata is mismatched.
+- The update asset has not yet been downloaded or applied in any run.
