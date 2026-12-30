@@ -49,7 +49,10 @@ public sealed class BrowserSessionManager
 
         if (index < State.ActiveTabIndex) State.ActiveTabIndex--;
         else if (index == State.ActiveTabIndex)
+        {
             State.ActiveTabIndex = Math.Min(index, State.Tabs.Count - 1);
+            State.Tabs[State.ActiveTabIndex].LastActiveUtc = DateTime.UtcNow;
+        }
 
         Save();
         return true;
