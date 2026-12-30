@@ -844,3 +844,10 @@ PR #17 initial Windows CI attempt — compile failure
 - Passed: Core tests; Usage tests; manifest signing tests (including ECDSA key-pair generation and case-insensitive path-collision rejection); component package/signing tests; live WebView2 uBOL lifecycle probe; self-contained WPF publish; package listing; startup smoke; real-app navigation/updater modal UI; artifact uploads.
 - Real app test #95, run ID `52704942969`, completed SUCCESS: publish, browser/tab/restart checks, updater modal opening, all required Core/Components controls, populated status, and modal close.
 - Result: FULL CI PASS for the current functional/security changes. PR #20 remains open/unmerged. Production signing secret + matching pinned public key, signed production feed, and real older-installed-app network-byte acceptance are still outstanding.
+
+
+### 2026-12-30 — Preserve component action feedback after refresh — PENDING CI
+- Code commit: `fde12a279142ee7bb8a72cb1874dffc10c0d144b`.
+- Review finding: ToggleComponentAsync and RollbackComponentAsync wrote success/failure feedback to the status label, then immediately called RefreshAsync, which replaced that message with the feed-refresh status. Users could not see the result of disable/re-enable or rollback.
+- Fix: capture the outcome, refresh the component list/state, then restore the action outcome message. This preserves success and recovery/error feedback without sacrificing the refreshed version/status display.
+- Result: PENDING. Build runs `52706095086` / `52706085989` and Real app run `52706095048` are in progress.
