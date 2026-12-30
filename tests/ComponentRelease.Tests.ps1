@@ -35,5 +35,16 @@ try {
     try { & (Join-Path $PSScriptRoot '..\tools\ComponentRelease\New-SignedManifest.ps1') -DraftPath $badPath -PackageRoot $packages -OutputDirectory (Join-Path $root 'bad-output') -Repository 'test-owner/KOMOO' -ReleaseTag 'v0.1.0' } catch { $rejected = $true }
     if (-not $rejected) { throw 'Unsafe package path was not rejected.' }
     Write-Host 'PASS unsafe package path rejected'
+
+    $badDraft.components[0].packageFile = 'shortcuts.zip'
+    $badDraftPath = Join-Path $root 'bad-name-draft.json'
+    $badDraft | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $badDraftPath -Encoding utf8
+    $wrongNameRejected = $false
+    try {
+        & (Join-Path $PSScriptRoot '..\\tools\\ComponentRelease\\New-SignedManifest.ps1') -DraftPath $badDraftPath -PackageRoot $packages -OutputDirectory (Join-Path $root 'bad-name-output') -Repository 'test-owner/KOMOO' -ReleaseTag 'components'
+    }
+    catch { $wrongNameRejected = $true }
+    if (-not $wrongNameRejected) { throw 'Non-versioned component package filename was not rejected.' }
+    Write-Host 'PASS non-versioned package filename rejected'
 }
 finally { Remove-Item Env:\KOMOO_COMPONENT_SIGNING_PRIVATE_KEY_PEM -ErrorAction SilentlyContinue; if (Test-Path $root) { Remove-Item $root -Recurse -Force } }
