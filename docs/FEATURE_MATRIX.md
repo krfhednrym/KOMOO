@@ -1,9 +1,9 @@
 # Feature status
-Only the shell is implemented.
+Shell is built and user-tested at the v0.1.x level. The integrated browser/migration/fullscreen/update batch is in PR #8 and still requires its combined CI/review and a later user test.
 | Feature | State |
 |---|---|
 | Shell, AR/EN, storage, updates | Built; user tested general shell/browser and reports it works; update not tested |
-| Browser, data monitor, player, Kick | Browser smoke-tested by user (YouTube opened); keyboard Enter navigation works; address-bar Go + home-page UX proposed in PR #3; other Kick/player features not tested |
+| Browser, data monitor, player, Kick | Browser base smoke-tested by user; address/home UX implemented; integrated tabs/history/bookmarks/fullscreen/migration/update work is in PR #8 pending combined CI and user validation. Data monitor core is in Claude PR #10; Kick/player features remain unimplemented |
 | Extension manager, downloader, segmented downloads | Not started |
 | Subtitles/STT/translation, upscaling, interpolation | Not started; user confirms no page translation in v0.1.0 |
 | Passwords, privacy, eye comfort, diagnostics | Not started |
@@ -51,3 +51,10 @@ Source availability and license of Mo'Kick, Kick Augmenter and Kick Monitor: **n
 
 - PR #3: https://github.com/krfhednrym/KOMOO/pull/3; branch `chatgpt/browser-address-home-ux`; commit `bde6c992bbca0329f0ebd64a60461cfb4f0ddc10`. Not yet built or run; Actions had not returned a run at checkpoint time.
 - PR #2 data-migration CI: GitHub Actions Build run #7 passed; PR remains open and unmerged pending review.
+
+
+## Kick integration research — 2026-12-30
+- Official Kick Public API is the preferred source for documented metadata and authenticated actions. Chat posting and webhook events are documented; receiving webhooks requires a public endpoint, so a desktop-only client still needs a read-only realtime chat adapter.
+- KickLib 1.15.0 (MIT, .NET 10 compatible) is the strongest native C# reference for chat/Pusher behavior, but its dependency tree is broad (PuppeteerSharp, PusherClient, WebSocketSharper, RestSharp, Polly, Newtonsoft.Json, etc.). Do not add the whole package until footprint is audited; prefer a narrow isolated transport or selective reviewed reuse.
+- KickNetLib is official API/webhook only and appears low-activity; kick-js is TypeScript and unofficial; Kixo is MIT but Electron-based; Kick Logs is Go/ClickHouse/Docker-heavy; KickFlow license not verified. Treat these as feature/protocol references, not app dependencies.
+- Full comparison and staged plan: docs/KICK_INTEGRATION_RESEARCH.md. No Kick dependency adopted and no new Kick feature is claimed implemented.
