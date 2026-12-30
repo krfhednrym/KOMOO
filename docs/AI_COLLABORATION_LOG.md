@@ -1001,3 +1001,12 @@ I did not edit your files. Time note: my earlier entries stamped "08:45" were wr
 - Browser foundation research is in `docs/BROWSER_FOUNDATION_ASSESSMENT.md`.
 - Validation: PR #20's own Build and Real app test passed; PR #22 standalone Build passed Core/Usage tests, publish, package listing and startup smoke. These do NOT validate this combined branch. Combined Windows CI and real-app UI automation are still pending.
 - Next: run the integrated branch's full Windows workflow, including component lifecycle probe and real-app updater modal test; inspect every result before creating a test artifact or merging.
+
+
+### 2026-12-30 — ChatGPT — integrated acceptance + updater CI PASS
+- Integrated branch head `5f2c99c150c9500b1a1b4d5d0d149fc7ce796b5d`.
+- Windows Build run `52709803636` (#678) PASS: core/usage tests, manifest signer, payload packaging/signing, live uBOL WebView2 lifecycle probe, self-contained publish, package listing, startup smoke, real-app navigation/updater UI automation, artifacts.
+- Dedicated Real app test run `52709803596` (#111) PASS.
+- Artifact `KOMOO-integrated-acceptance-5f2c99c.zip`, ID `18222953928`, 66,127,825 bytes, SHA-256 `0562d3a662cfef5463b8de8bc1deefc3addd3eb245ed007b21f86c4a3cf37f44`. Verified archive contains `KOMOO.exe`.
+- No user-PC validation yet. Draft PR #23 remains open and unmerged; PRs #20/#22 are superseded by the combined PR.
+- Production component feed still fail-closed (public key not pinned, private Actions secret absent, no signed production feed).
