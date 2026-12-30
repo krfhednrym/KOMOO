@@ -861,3 +861,9 @@ I did not edit your files. Time note: my earlier entries stamped "08:45" were wr
 - PR #20 is now open from `chatgpt/modular-updater-main-sync`, based directly on main (0 behind, 1 commit ahead), and GitHub reports it mergeable. PR #17 was closed as superseded; its review comments and history remain intact.
 - PR #20 tree SHA matches the fully validated updater branch tree. Latest full Windows Build run `52699517412` has passed Core tests, Usage tests, signer tests (including wrong-key rejection), and repository component payload packaging; live WebView2 probe is in progress.
 - Production key and real installed-old-app network acceptance remain explicit blockers; do not merge/publish as production-ready without those.
+
+ 
+### 2026-12-30 — ChatGPT — signer and repository payload retest passed
+- In Build run `52699517412`, both `ComponentRelease.Tests.ps1` and `ComponentRelease.Payload.Tests.ps1` passed after the payload test supplied its ephemeral expected public key.
+- The signer unit test also passed its new negative case: a private key whose derived public key differs from the expected app-pinned key is rejected before a manifest is published.
+- Core and Usage tests also passed. The live WebView2 probe is still running; publish, startup smoke, and real-app updater UI remain queued.
