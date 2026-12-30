@@ -25,8 +25,8 @@ New-Item -ItemType Directory -Force -Path $root,$feed,$v1,$v2 | Out-Null
 # Build two deterministic package payloads from the exact CI publish output.
 Copy-Item -Path (Join-Path $publish '*') -Destination $v1 -Recurse -Force
 Copy-Item -Path (Join-Path $publish '*') -Destination $v2 -Recurse -Force
-Set-Content -LiteralPath (Join-Path $v1 'komoo-delta-probe.txt') -Value 'KOMOO delta package baseline v1' -NoNewline
-Set-Content -LiteralPath (Join-Path $v2 'komoo-delta-probe.txt') -Value 'KOMOO delta package target v2 with a small changed payload' -NoNewline
+Set-Content -LiteralPath (Join-Path $v1 'komoo-delta-probe.txt') -Value 'v1' -NoNewline
+Set-Content -LiteralPath (Join-Path $v2 'komoo-delta-probe.txt') -Value 'v2' -NoNewline
 
 $common = @('--packId','KOMOO','--mainExe','KOMOO.exe','--runtime','win-x64','--msi','--instLocation','Either','--outputDir',$feed)
 $packV1 = $common + @('--packVersion','0.1.1','--packDir',$v1)
@@ -58,6 +58,16 @@ $expectedHash = (Get-FileHash -LiteralPath $fullV2.FullName -Algorithm SHA256).H
 $actualHash = (Get-FileHash -LiteralPath $reconstructed -Algorithm SHA256).Hash
 if ($actualHash -ne $expectedHash) { throw 'Delta reconstruction does not match the exact target full package SHA-256.' }
 Write-Host "PASS delta generated and reconstructed exactly: $($delta.Length) bytes delta / $($fullV2.Length) bytes full"
+
+# A v1-only local feed is used to exercise the managed app's explicit downgrade path.
+$rollbackFeed = Join-Path $root 'rollback-feed'
+New-Item -ItemType Directory -Force -Path $rollbackFeed | Out-Null
+$rollbackPack = @('--packId','KOMOO','--packVersion','0.1.1','--packDir',$v1,'--mainExe','KOMOO.exe','--runtime','win-x64','--outputDir',$rollbackFeed)
+& $vpk pack @rollbackPack
+if ($LASTEXITCODE -ne 0) { throw "vpk rollback feed pack failed: $LASTEXITCODE" }
+if (-not (Test-Path -LiteralPath (Join-Path $rollbackFeed 'releases.win.json') -PathType Leaf)) {
+    throw 'Rollback feed is missing releases.win.json.'
+}
 
 # The preceding app-test.ps1 invocation already launched the portable publish and verified
 # its portable-only updater UI. Reuse the real profile created by that run.
@@ -114,6 +124,10 @@ Assert-ProfilePreserved 'immediately after MSI install'
 if ($LASTEXITCODE -ne 0) { throw "Managed-install real-app UI test failed: $LASTEXITCODE" }
 Assert-ProfilePreserved 'after managed app startup'
 
+# Exercise the actual installed app's delta download/apply/restart, then downgrade to v1.
+& (Join-Path $PSScriptRoot 'velopack-live-update.ps1') -InstallRoot $installRoot -FeedDirectory $feed -RollbackFeedDirectory $rollbackFeed
+if ($LASTEXITCODE -ne 0) { throw "Live installed-app update/downgrade test failed: $LASTEXITCODE" }
+
 $result = [ordered]@{
     msi = $msi.Name
     installRoot = $installRoot
@@ -129,8 +143,8 @@ $result = [ordered]@{
     managedInstallUi = 'PASS'
     profilePreservation = 'PASS'
     deltaGenerationAndReconstruction = 'PASS'
-    actualInstalledAppDeltaApplyRestartRollback = 'NOT TESTED'
+    actualInstalledAppDeltaApplyRestartRollback = 'PASS'
 }
 $result | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $root 'migration-test-result.json')
 Write-Host "MIGRATION_TEST_RESULT=$($result | ConvertTo-Json -Compress -Depth 4)"
-Write-Host 'NOTE: This proves MSI install/profile preservation and delta package generation/reconstruction; it does not yet apply the delta to the installed app or test restart/rollback.'
+Write-Host 'PASS installed app downloaded/applied a delta, restarted into v2, then downgraded/restarted into v1 using a local feed.'
