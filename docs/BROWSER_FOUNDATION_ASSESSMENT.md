@@ -44,8 +44,5 @@ Before committing to a full migration, create a small feasibility spike on a ded
 - Chromium Windows build requirements: https://chromium.googlesource.com/chromium/src/+/main/docs/windows_build_instructions.md
 - CEF branch/build model: https://github.com/chromiumembedded/cef/blob/master/docs/branches_and_building.md
 
-## User requirement / release gate
-The user reiterated that the expected foundation is an existing open-source Brave/Chromium browser application, not a browser UI recreated around WebView2. Treat this as an explicit product requirement, not a cosmetic preference. The current WebView2 branch may be used for engineering/acceptance work, but must not be described as a Brave-based final browser. Before publishing it as the final product, either complete the Brave-derived feasibility/migration or obtain the user's explicit approval for a clearly identified WebView2 interim release.
-
 ## Status
 Research and recommendation only. No Brave source was downloaded, built, or integrated in this change. The browser architecture migration is not claimed complete.

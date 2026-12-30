@@ -8,7 +8,7 @@ Do not add a large desktop/chat application or a Node/Electron runtime to KOMOO.
 
 1. Use Kick's official Public API for documented channel/category/user/livestream metadata and authenticated actions. Add OAuth only when the user enables an account feature; store tokens with Windows DPAPI and request the minimum scopes.
 2. For guest read-only live chat, prototype a small isolated C# transport over Kick's public realtime feed (Centrifugo/Pusher). This is currently undocumented/unofficial, so hide it behind an interface, add reconnect/backoff and protocol tests, and make it independently switchable. Do not treat it as a stable official API.
-3. Keep playback in the existing WebView2/libmpv plan; do not scrape or spoof private stream URLs.
+3. Keep playback in current WebView2 for now; libmpv remains a proposal only and has not been adopted. Do not scrape or spoof private stream URLs.
 4. Store bounded chat history, local notes, highlights and watchlists in the existing SQLite/data-folder architecture. Any send/delete/ban/timeout action must require an explicit user click; no automated claiming, purchasing, or moderation.
 
 No third-party package is approved for adoption yet. First make a small read-only connection proof-of-concept and measure its deployed dependency footprint.
@@ -98,5 +98,5 @@ NuGet's current KickLib 1.15.0 dependency page lists PuppeteerExtraSharp and Pup
 ## Prototype outcome — 2026-12-30
 - The direct PusherClient 2.2.1 prototype was merged via PR #13 (commit 252c1a3f248f962076cb0630d0b3a60eb7f72ddd).
 - Windows CI run 52657635135 passed. The self-contained win-x64 artifact increased by 385,689 bytes (~0.59%) versus the pre-Kick baseline.
-- This validates the dependency footprint and compilation, not a live Kick connection. Pusher TLS/reconnect behavior and the actual public channel event flow must be verified on Windows 10 before release.
-- Core API: `Komoo.Core.Kick.KickChatService` + `KickChatroomResolver`; no UI integration, no login/cookies, read-only only.
+- This validates the dependency footprint, compilation and a live public feed on a hosted Windows runner: public chatroom 668, three channel subscriptions, 15 messages in 10 seconds, and clean disconnect. This is not user-PC Windows 10 acceptance.
+- Core API: `Komoo.Core.Kick.KickChatService` + `KickChatroomResolver`; reusable `KickChatPanel` component is merged via PR #16, but it is not yet mounted in MainWindow. No login/cookies, read-only only.

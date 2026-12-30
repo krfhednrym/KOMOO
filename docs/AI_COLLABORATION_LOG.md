@@ -1012,6 +1012,172 @@ I did not edit your files. Time note: my earlier entries stamped "08:45" were wr
 - Production component feed still fail-closed (public key not pinned, private Actions secret absent, no signed production feed).
 
 
+### 2026-12-30 09:xx (Cairo) — ChatGPT — cross-session reconciliation and MSI CI continuation
+- Done: audited current main, all visible branches, all open/closed PRs, Issues #21/#24/#25, latest releases, AI collaboration log, test register, feature matrix, mindmap, checkpoint, next steps, and known issues.
+- Reconciled facts: main is still `3252fe71a3884908b5fb0d0f7a57fcfb889297ea`; latest public release is v0.1.1. PR #23 remains Draft/open with Build #679 + Real App #112 PASS. PR #26 remains Draft/open stacked on #23; Build #692 + Real App #119 passed on the prior implementation tree. PR #19 from Claude is OPEN and its Build #501, Real App #48, and Download engine #6 all PASS, but it is core-only, not UI-wired, not merged, and has no submitted review yet. PR #11 is a capability probe, not production ad blocking.
+- Recovered merged Claude work: #10 UsageLedger/HLS core, #12 aria2 segmented engine, #13–#16 Kick chat transport/panel, #18 real-app test. The `claude/core-features` branch claim in the prior log is not present in the current remote branch list; do not count NetworkUsageTracker/Security/Subtitles as delivered until a pushed commit/PR is found.
+- Corrected status drift: prior CHECKPOINT 25% and NEXT_STEPS references to #17/#8 as current were obsolete. Added `docs/PROJECT_STATUS.md` as the authoritative reconciled map and updated CHECKPOINT, NEXT_STEPS, MINDMAP, FEATURE_MATRIX, KNOWN_ISSUES, and CLAUDE.md to point to it. Historical logs/register entries were preserved.
+- Continued P0 #25 work: updated `tests/app-test.ps1` to assert either portable or managed install state; added `tests/velopack-msi-migration.ps1` to package two local versions, MSI-install v1 into an isolated runner path, check the managed updater UI, preserve the actual portable-run settings/data folder with a SHA-256 marker, and generate/reconstruct a delta package with exact SHA-256 comparison. Added the test to Build workflow.
+- Current validation: the new MSI migration workflow step is PENDING CI on the current branch head. Prior Build #692 / Real App #119 results remain valid for their exact older commit; they do not validate the newly added test.
+- Not claimed: no actual installed-app delta download/apply/restart/rollback has been tested yet; no public release; no user-PC install; no PR merge.
+- Next: inspect the new exact-head CI result, fix any test/setup issues, then design a separate installed-app update/apply/restart/rollback harness. Review PR #19 only after preserving Claude's Downloads ownership.
+- Stopping point: waiting for the Windows CI result for the new MSI migration test; continue independent work after recording the result.
+
+
+### 2026-12-30 09:xx (Cairo) — ChatGPT — independent review of Claude PR #19
+- Done: reviewed the complete two-file diff of PR #19 without editing Claude-owned Downloads paths.
+- Confirmed existing CI is already green on exact head `a3b04a52b9d31365dedb30f75e3c35b34220cfa7`: Build #501 (`52696221451`), Real App #48 (`52696221386`), Download engine #6 (`52696221478`).
+- Posted COMMENT review ID `PRR_kwDOWm1Fb88AAAABht8cPw`: (1) normalize OperationCanceledException and ensure queue cleanup if injected download delegate throws; (2) do not silently swallow persistence failures while CanSave remains true; (3) optionally assert UI-thread ownership. Findings 1–2 should be addressed before merge/UI wiring.
+- PR #19 remains open, not merged, core-only and not connected to the UI. No duplicate CI rerun requested.
+
+
+### 2026-12-30 09:xx (Cairo) — ChatGPT — Build #699 migration harness failure diagnosed and fixed
+- Result: Build #699 (`52716448991`) failed only in the newly added migration-test step. The normal Core/Usage tests, component signing/package tests, live WebView2 uBOL lifecycle, publish, startup smoke, and portable-mode app UI test all passed.
+- Partial evidence: vpk 1.2.161 successfully generated MSI packages for both local versions. It generated a 140,270-byte `KOMOO-0.1.2-delta.nupkg` versus a 68,369,149-byte full package, and `vpk delta patch` reconstructed the target package with exact SHA-256.
+- Root cause: Velopack names its MSI `KOMOO-win.msi`, not `KOMOO-0.1.1.msi`; the test harness asserted the wrong name and stopped before installation. The same log showed the missing `--runtime` option defaulted the Setup bundle to x86.
+- Fixes: `tests/velopack-msi-migration.ps1` now copies the v1 MSI before the v2 pack overwrites the fixed output name and reads the actual copied file. Both the test packaging and production release packaging now specify `--runtime win-x64`. Commits: `722e432839f17997c48272525c34448ef7582ee8`, `cc99a0996b5fe45bcb9e531f3daed71790c2ced8`.
+- Retest: PR Build #714 (`52717361170`) and Real App #136 (`52717361178`) are running; Build #714 has not reached the MSI step yet at this log entry.
+- No claim of MSI install/profile preservation, managed-install UI, actual in-app delta download/apply/restart, or rollback yet. No release or user-PC install.
+
+
+### 2026-12-30 09:xx (Cairo) — ChatGPT — Brave pin completed and managed-mode UIA correction
+- Brave feasibility: queried signed GitHub tag objects and confirmed Brave browser `v1.101.68` commit `0c1f04c0229aec50ac924dd84273bc1508b05f83` and matching `brave-core` `v1.101.68` commit `7f787fb072e48b9d49afea29a657e411b96e5d10`; browser package.json selects the matching core tag; Chromium is `159.0.8154.113`. Posted evidence to Issue #24 and updated PROJECT_STATUS. No checkout/build.
+- MSI test harness: static review found the managed-install flag was not passed into the isolated Start-Job UIA observer. Fixed in `738e552c667e6a00c74c04f389f2587d40f2d872` by passing an explicit bool argument. Build #714 (`52717361170`) uses the prior script and is still in progress; corrected Build #725 (`52718041573`) and Real App #146 (`52718041584`) are now running.
+- The current exact-head test result is pending. Do not claim MSI installation/profile preservation until the corrected test step passes.
+
+
+### 2026-12-30 09:xx (Cairo) — ChatGPT — Managed MSI UI automation process attachment hardening
+- Static review identified that a Velopack root EXE is an execution stub; UI Automation must attach to the real process under `current\\KOMOO.exe`.
+- Updated `tests/app-test.ps1` with `Start-KOMOO`: in managed mode it launches the root stub, resolves the real process by exact executable path through Win32_Process, and uses the real WPF process for all UI Automation.
+- Commit: `80aa05cb773edc58d65c21fe4ac247649b6ad178`.
+- CI for this exact commit had not appeared at the time of logging. Build #714 uses an older script; Build #725 includes the explicit managed-mode flag but predates this process-attachment hardening. Do not mark managed MSI UI acceptance as passed until a run including this commit succeeds.
+
+
+### 2026-12-30 09:xx (Cairo) — ChatGPT — Build #714 MSI install and delta integrity partial PASS
+- Build #714 (`52717361170`) passed all pre-migration steps and reached the MSI test.
+- Velopack created x64 MSI packages for v0.1.1 and v0.1.2. The v1 MSI installed successfully at `D:\\a\\_temp\\KOMOO-Velopack-Migration-Test\\managed-install`; required Velopack files were present (`KOMOO.exe`, `Update.exe`, `current\\KOMOO.exe`, `current\\sq.version`). This proves the `VELOPACK_INSTALLDIR` override on D: in the hosted runner.
+- Synthetic one-file delta: 140,270 bytes vs 68,721,632-byte full package; `vpk delta patch` reconstructed exact target SHA-256.
+- The managed app test then failed because it attached to the root Velopack launcher stub, which exited with code 0 after launching the real app. The MSI install itself did not fail; profile preservation and managed updater UI were not reached.
+- Fixed `tests/app-test.ps1` to locate the actual `current\\KOMOO.exe` process by exact path (commit `80aa05cb773edc58d65c21fe4ac247649b6ad178`).
+- Retest: Build #732 (`52718289776`) and Real App #152 (`52718289866`) are running with this process-selection fix. No production release or user-PC installation.
+
+
+### 2026-12-30 09:xx (Cairo) — ChatGPT — Start-Job mode flag serialization issue fixed
+- Real App #152 (`52718289866`) failed in the portable UI test because the background Start-Job observer treated the serialized false value as truthy and executed managed-mode assertions.
+- Corrected by passing explicit `'true'` / `'false'` text derived from `$ManagedInstall.IsPresent`, then parsing with `String.Equals` in the job. The process resolver is now used for both initial launch and relaunch.
+- Commits: `ddff5cc467620617b3e8210641d3cf6083f2f44c`, `8601d1c59f8da377a75adc8523870f624007a562`.
+- Build #732 predates this correction. Exact-head CI for the new script has not yet appeared; do not count portable/managed UI automation as green until it does.
+
+
+### 2026-12-30 09:xx (Cairo) — ChatGPT — Migration test pre/post profile checks and D: assertion
+- Hardened `tests/velopack-msi-migration.ps1`: asserts the isolated install root is on D:, checks the existing settings/data-folder marker immediately after MSI install (before UIA), and checks again after managed-app startup. This prevents a UI automation failure from hiding independent profile-preservation evidence.
+- Corrected PowerShell stage interpolation in the helper.
+- Commit: `e6382fa0a81ec13246c941603ca2462c683141ea`.
+- Latest exact-head Build #750 (`52718831899`) and Real App #166 (`52718831753`) are queued; the exact-head results remain pending.
+
+
+### 2026-12-30 09:xx (Cairo) — ChatGPT — Simplify managed-install UI acceptance harness
+- The general `app-test.ps1` is now restored to its stable portable navigation/updater UI test from the known-good implementation head.
+- Managed install detection moved to a focused `tests/managed-install-ui.ps1`: launch the Velopack root stub, resolve the real WPF process under `current\\KOMOO.exe`, open `KOMOO.UpdateWindow`, assert `KOMOO.CheckCoreUpdate` is enabled and `KOMOO.InstallManagedBuild` is hidden, then close the app. No background Start-Job observer is used.
+- `tests/velopack-msi-migration.ps1` now calls the focused script. Commits: `80beb27f291b72eac42ef42bed010c2926cb50c5`, `87af85772f54b9a44db7f8d6a68bc74723bae611`, `6d8a554311dd8cdc77e695b99ec045226f33302a`.
+- This supersedes the intermediate managed-mode Start-Job test logic; previous failures remain recorded as historical harness diagnostics. Exact-head CI pending.
+
+
+### 2026-12-30 09:18 Cairo — ChatGPT — Accidental default-branch file commit immediately reverted
+- Process incident: while creating `tests/managed-install-ui.ps1`, I omitted the optional `branch` argument to `create_file`, so GitHub wrote the helper to default branch rather than the PR #26 branch.
+- Immediate correction: deleted the file from `main` using its current blob SHA. Add commit `e9339b20d7e3c0cd319e32eee5b151850f8f9654`; delete commit `d56a706a23b65b2cec760bb70f8369c0a4c2c362`.
+- Verified no net tree change: the resulting `main` tree `df5bced9479cc5a1b980431fc0dc7854cad079bf` exactly matches the parent `b0402caeb6bbd72e3fc162930f0f5d38b1be5e7c` tree. The helper file is absent from main and was recreated correctly on PR #26 branch in commit `87af85772f54b9a44db7f8d6a68bc74723bae611`.
+- Main had already advanced from the earlier audit SHA `3252fe71...` to `b0402ca...` through a README-only update before this incident; current main HEAD is `d56a706...`.
+- No executable change remains on main from this incident. Be explicit with branch arguments on all future create_file operations.
+
+
+### 2026-12-30 09:20 Cairo — ChatGPT — First portable-to-managed migration gates passed
+- Build #750 (`52718831899`) completed successfully, including the new MSI migration test; companion Real App #166 (`52718831753`) passed.
+- MSI v1 installed silently with exit code 0 to `D:\\a\\_temp\\KOMOO-Velopack-Migration-Test\\managed-install` via `VELOPACK_INSTALLDIR`. Required Velopack layout files were present.
+- Existing profile settings file retained `D:\\KOMOO-Data`; marker SHA-256 `9455094928E065A0A26CD725A68F7336DDFE0A54BFCCA9D9B11A0E86C58F1647` passed both immediately after MSI install and after managed app startup.
+- Managed app UI recognized the install (Core updater enabled, migration action hidden).
+- Synthetic delta 140,270 bytes vs 68,721,627-byte full package; `vpk delta patch` reconstructed the exact target SHA-256.
+- This passes MSI packaging/install, D: custom path, profile preservation, managed UI, and delta package integrity gates. It does not test the installed app downloading/applying the delta, restarting, or rollback/recovery.
+- Current pending: Build #761 explicit D: data-folder assertion, Build #774 focused managed UI refactor, Real App #183 portable test.
+
+
+### 2026-12-30 09:24 Cairo — ChatGPT — Build #761 migration acceptance PASS; test refactor discarded
+- Build #761 (`52719223569`) completed all 14 Build steps successfully; Real App #183 (`52719763458`) passed.
+- Explicit D: assertions passed for both MSI install root `D:\\a\\_temp\\KOMOO-Velopack-Migration-Test\\managed-install` and app data folder `D:\\KOMOO-Data`.
+- MSI exit code 0; Velopack layout verified. Existing AppData settings and marker SHA-256 `C97B9186302B15AB09471FDD974675868FB4BA47CFDBA6358D6AF37AFA697D99` survived both immediately after install and after managed app startup.
+- Managed UI PASS: Core update check enabled, migration action hidden.
+- Synthetic delta 140,270 bytes vs 68,721,617-byte full package; exact SHA-256 reconstruction passed.
+- A later focused UI test refactor (Build #774) was not needed after the existing full app-test passed on Build #761. Restored `tests/app-test.ps1` and `tests/velopack-msi-migration.ps1` to blob SHAs identical to the Build #761 tested versions; removed `tests/managed-install-ui.ps1`. Do not repeat the migration first-gate tests unless executable code changes.
+- Remaining P0: actual installed app checks local feed, downloads/applies delta, restarts, verifies new version, and exercises recovery/rollback. This remains NOT TESTED.
+
+
+### 2026-12-30 09:xx Cairo — ChatGPT — CI-only live update/apply/restart/downgrade harness
+- Added compile-time-only `KOMOO_LOCAL_UPDATE_TEST` hook controlled by MSBuild property `KOMOOEnableLocalUpdateTest`. Production builds without the property continue to use the official GitHub source; the test build can use `SimpleFileSource` and test-only `AllowVersionDowngrade`.
+- Added `TracingUpdateSource` wrapper to log exact package asset filenames/sizes requested by the installed app, so the test can distinguish a delta download from full-package fallback.
+- Build workflow now publishes separate test variants 0.1.1 and 0.1.2 with the test hook; migration harness creates v1/v2 local feeds and a v1-only rollback feed.
+- Added `tests/velopack-live-update.ps1`: install v1 MSI, check local feed, assert delta asset requested, click install/confirm, wait for Velopack auto-restart into v2, verify `sq.version` and marker, then enable test-only downgrade and return to v1.
+- CI exact-head validation pending. Corrupted-package failure recovery and a user-facing production rollback control are explicitly not covered yet.
+
+
+### 2026-12-30 09:xx Cairo — ChatGPT — Production build remains green with test-only updater hook
+- Real App #214 (`52721713217`) PASS: normal self-contained publish and portable app UI automation succeeded while the local update source hook is guarded by a compile-time symbol not set in the production build.
+- This is evidence that production still defaults to GithubSource; the test-symbol build and live local-feed path remain under Build workflow validation.
+
+
+### 2026-12-30 09:xx Cairo — ChatGPT — PR #27 download queue review fixes passed CI
+- PR #27 remains stacked on Claude's PR #19 branch; no edits were made to `claude/download-queue`.
+- Download engine #8 (`52724097607`) passed all prior tests and new cases: cancellation through Pause, cancellation through CloseAsync, unexpected OperationCanceledException → Failed, persistence error exposure, last-good JSON preservation, and successful retry; log ends `ALL PASSED`.
+- Build #850 (`52724097603`) and Real App #238 (`52724097615`) also PASS.
+- PR #27 remains Draft pending combined-diff review and user approval; downloader UI wiring is not included.
+
+
+### 2026-12-30 10:xx Cairo — ChatGPT — Live updater harness debugging
+- Build #834 (`52722738642`) passed MSI/profile/D:/delta integrity and managed UI, but its new test script failed before update check because WPF updater-window discovery via AutomationId timed out.
+- A title-based UIA-root lookup was attempted in Build #863 (`52725034725`); that run remains in progress and may be blocked in UIA root enumeration.
+- Hardened the test harness again with native Win32 `EnumWindows` + `GetWindowThreadProcessId`, then attaches UI Automation to the HWND. Build #873 (`52725756666`) validates this newer implementation.
+- Important: no live delta download/apply/restart/downgrade has passed yet. Build #761 still proves the earlier MSI/profile/delta-package gates only.
+
+
+### 2026-12-30 10:xx Cairo — ChatGPT — Build #863 confirms UIA root discovery is not reliable
+- Build #863 (`52725034725`) failed at the same stage as Build #834: the updater top-level window was not surfaced by UIA root enumeration, so no live update check/download/apply ran.
+- Native Win32 window enumeration is now the discovery source; UIA is attached only after the HWND is found. Build #873 (`52725756666`) is the current validation run.
+
+
+### 2026-12-30 10:xx Cairo — Repository owner merged PR #19 and PR #27
+- GitHub now confirms PR #19 merged at 09:59:47Z (merge commit `3544d86fefb244000c7b840002a68f8953a52206`) and PR #27 merged at 10:00:20Z (merge commit `9d78bd15f6d8ac21620649964ec2895cd3e9cb27`).
+- The DownloadQueue core and ChatGPT's cancellation/persistence hardening are now in `main`. Do not continue treating them as open PRs or reimplement the queue.
+- Post-merge Download engine #9 and Real App #268 passed on the PR #19 merge commit. Current main-push Download engine #10, Real App #271, and Build #885 are still running; verify before claiming post-PR #27 CI green.
+- The downloader remains core-only; the user-facing download screen/workflow still needs integration and acceptance.
+
+
+### 2026-12-30 10:xx Cairo — ChatGPT — Build #873 reaches updater check; delta plan mismatch
+- Native Win32 `EnumWindows` discovery worked: the test opened the managed updater and completed CheckCoreUpdateAsync.
+- Build #873 then failed the assertion expecting `deltaCount=1; downgrade=False`. The previous script did not emit the actual plan line or local package cache contents.
+- Added diagnostics to print the exact plan, source trace, local `.nupkg` inventory, and feed manifest when the delta plan differs. Latest code commit: `86f670cae7225acad8af4ef93be8a73c82addf00`.
+- No update asset was downloaded and no apply/restart occurred. Next run must identify why the managed MSI install is not selecting the available v1→v2 delta.
+
+
+### 2026-12-30 10:xx Cairo — ChatGPT — Main post-merge CI for PR #19/#27 all green
+- Current main HEAD `9d78bd15f6d8ac21620649964ec2895cd3e9cb27`.
+- Post-merge Download engine #10 (`52726395142`), Real App #271 (`52726395202`), and Build #885 (`52726395191`) all completed successfully.
+- The queue hardening is now validated on main. The queue remains core-only; no downloader UI wiring was added by these PRs.
+
+
+### 2026-12-30 10:xx Cairo — ChatGPT — Build #910 diagnostic run started
+- The native updater-window discovery works; Build #873 reached the update plan but did not select the expected delta.
+- Added diagnostics for the exact `UpdateInfo` plan, `BaseRelease`, delta count, installed package-cache `.nupkg` files, and local feed manifest.
+- Build #910 (`52727284545`) is running to identify whether the installed MSI has a local base package available or whether channel/feed metadata is mismatched.
+- The update asset has not yet been downloaded or applied in any run.
+
+
+### 2026-12-30 13:10 Cairo — ChatGPT — managed updater real delta acceptance
+- Verified GitHub Actions Build run 52736194282 on commit b64a86baf46b07a5b384e44072d37c040ae63915.
+- The test installed the v1 MSI, preserved the AppData settings and D:\KOMOO-Data marker, started the managed app, bootstrapped v1→v2 using a full package, downloaded/applied the v2→v3 delta (141,136 bytes vs 68,722,186 bytes full), restarted into v3, then manually downgraded and restarted into v1.
+- Delta package reconstruction for both v2 and v3 matched the target full package SHA-256 exactly. The initial MSI bootstrap using a full package is expected; the subsequent in-app update is the delta path the user asked for.
+- Fixed the updater test harness to handle non-focusable WebView2 controls with a LegacyIAccessible/native mouse fallback. A separate parallel run 52736179891 hit a PowerShell parse error before the live update; follow-up commit cc5ab41471e92254695be445b8ccd656812c63ba simplifies diagnostics, and latest-head retest is queued.
+- Remaining: retest latest PR #26 head; add failed/corrupt package recovery coverage; signed component feed still needs key/secret/feed configuration. No merge or release.
+
+
 ### 2026-12-30 12:xx (Cairo) — ChatGPT — latest GitHub review and Download Manager acceptance gaps
 - Done: refreshed PR/main state; confirmed PR #19 DownloadQueue core and PR #27 are merged to main; reviewed new PR #31 for the actual Download Manager UI and aria2 packaging. Verified the pinned aria2 1.37.0 archive hash against package metadata. Added review comment 6558655206 with two pre-release requirements: a deterministic UI-driven valid HTTP transfer/pause/resume/restart test, and GPL corresponding-source or compliant written-offer availability.
 - Files / commit / branch: no application code changed in this review pass. Review attached to PR #31 head 4b54413f79cbee34177d7996fe5531a4be953d84. Documentation checkpoint/register update only.

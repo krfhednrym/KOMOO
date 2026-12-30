@@ -1,6 +1,6 @@
 # Drives the published app on a Windows runner through UI Automation, which also exposes the
 # visible WebView2 page. The app itself is not modified.
-param([Parameter(Mandatory)][string]$Exe)
+param([Parameter(Mandatory)][string]$Exe, [switch]$ManagedInstall)
 $ErrorActionPreference = 'Stop'
 $diagnosticsPath = Join-Path $env:LOCALAPPDATA 'KOMOO\logs\update-diagnostics.log'
 Remove-Item $diagnosticsPath -Force -ErrorAction SilentlyContinue
@@ -113,6 +113,23 @@ function Wait-For([scriptblock]$test, $what) {
 }
 function Click($element) { $element.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke() }
 function Renderers { @(Get-CimInstance Win32_Process -Filter "name='msedgewebview2.exe'" | Where-Object CommandLine -match '--type=renderer').Count }
+function Start-KOMOO([string]$path, [bool]$managed) {
+    $launcher = Start-Process $path -PassThru
+    if (-not $managed) { return $launcher }
+
+    # Velopack's root-level EXE is a launcher stub. UI Automation must attach to
+    # the real process under current, not the root stub process.
+    $installRoot = Split-Path -Parent $path
+    $realExe = [IO.Path]::GetFullPath((Join-Path $installRoot 'current\KOMOO.exe'))
+    foreach ($attempt in 1..30) {
+        $candidate = Get-CimInstance Win32_Process -Filter "Name='KOMOO.exe'" |
+            Where-Object { $_.ExecutablePath -and [IO.Path]::GetFullPath($_.ExecutablePath) -ieq $realExe } |
+            Select-Object -First 1
+        if ($candidate) { return Get-Process -Id $candidate.ProcessId }
+        Start-Sleep 1
+    }
+    throw "Velopack launcher did not start the managed executable at '$realExe'. Launcher PID=$($launcher.Id), exited=$($launcher.HasExited)"
+}
 $x = [string][char]0x00D7
 
 # Deterministic loopback HTTP server for a real Download Manager UI transfer.
@@ -210,7 +227,7 @@ public sealed class LoopbackHttpServer : IDisposable {
 }
 
 
-$app = Start-Process $Exe -PassThru
+$app = Start-KOMOO -path $Exe -managed $ManagedInstall.IsPresent
 Wait-For { PageShown $app } 'first tab shows the home page'
 Start-Sleep 5
 Wait-For { (Buttons $app $x).Count -eq 1 } 'starts with one tab'
@@ -229,7 +246,7 @@ $app.CloseMainWindow() | Out-Null
 if (-not $app.WaitForExit(20000)) { throw 'FAIL app did not close' }
 Write-Host 'PASS app closes'
 Start-Sleep 5
-$app = Start-Process $Exe -PassThru
+$app = Start-KOMOO -path $Exe -managed $ManagedInstall.IsPresent
 Wait-For { PageShown $app } 'page loads again after restart'
 
 # Verify the in-app updater surface without requiring a production signing key or network feed.
@@ -239,8 +256,10 @@ Wait-For { PageShown $app } 'page loads again after restart'
 # button on this controller thread. UIA Invoke works for the other toolbar buttons
 # from this process; input injection from a background PowerShell job is not routed
 # to the hosted WPF desktop reliably.
-$updateWatchJob = Start-Job -ArgumentList $app.Id -ScriptBlock {
-    param($targetProcessId)
+$managedModeText = if ($ManagedInstall.IsPresent) { 'true' } else { 'false' }
+$updateWatchJob = Start-Job -ArgumentList @($app.Id, $managedModeText) -ScriptBlock {
+    param($targetProcessId, $managedModeText)
+    $isManagedInstall = [string]::Equals([string]$managedModeText, 'true', [StringComparison]::OrdinalIgnoreCase)
     Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
     Add-Type -TypeDefinition @'
 using System;
@@ -310,6 +329,25 @@ public static class KomooWindowDiscovery {
         $found = $dialog.FindAll([System.Windows.Automation.TreeScope]::Descendants, $condition)
         if ($found.Count -lt 1) { throw "Updater dialog is missing required UI element '$id'." }
         Write-Output "PASS updater contains $id"
+    }
+    $migrationCondition = New-Object System.Windows.Automation.PropertyCondition $automationElement::AutomationIdProperty, 'KOMOO.InstallManagedBuild'
+    $migrationElements = $dialog.FindAll([System.Windows.Automation.TreeScope]::Descendants, $migrationCondition)
+    $coreCheckCondition = New-Object System.Windows.Automation.PropertyCondition $automationElement::AutomationIdProperty, 'KOMOO.CheckCoreUpdate'
+    $coreCheckElements = $dialog.FindAll([System.Windows.Automation.TreeScope]::Descendants, $coreCheckCondition)
+    if ($coreCheckElements.Count -ne 1) { throw 'Core update check control is missing.' }
+    if ($isManagedInstall) {
+        if ($migrationElements.Count -ne 0) { throw 'Managed install must hide the one-time migration action.' }
+        if (-not $coreCheckElements[0].Current.IsEnabled) { throw 'Managed install must enable the Velopack core update check.' }
+        Write-Output 'PASS managed install is recognized and enables the in-app core updater'
+    }
+    else {
+        if ($migrationElements.Count -ne 1 -or -not $migrationElements[0].Current.IsEnabled) {
+            throw 'Portable build must expose one enabled one-time managed-installer action.'
+        }
+        if ($coreCheckElements[0].Current.IsEnabled) {
+            throw 'Portable build must not offer the Velopack in-app update check before migration.'
+        }
+        Write-Output 'PASS portable build exposes migration action and disables managed updater controls'
     }
     $statusCondition = New-Object System.Windows.Automation.PropertyCondition $automationElement::AutomationIdProperty, 'KOMOO.UpdateStatus'
     $statusElements = $dialog.FindAll([System.Windows.Automation.TreeScope]::Descendants, $statusCondition)
