@@ -306,7 +306,7 @@ Checkpoint — 2026-12-29 (Cairo, late evening)
 ## 2026-12-30 — remove obsolete Kick Chat code, not just its toolbar (PR #32)
 - Deleted the unused `KickChatPanel`, Pusher chat service, chatroom resolver, chat message/parser models, live Pusher probe project/workflow, and vendored PusherClient notices.
 - Removed the `PusherClient` NuGet dependency from `Komoo.Core` and removed its resolver/parser tests. This eliminates the unused transport dependency rather than merely hiding its UI.
-- Corrected a documentation mismatch: `FEATURE_MATRIX.md` had claimed per-channel quality memory existed, but the active `KickPlaybackMemory.cs` contained no `stream_quality` implementation. It is now explicitly marked NOT implemented; the orphaned MIT attribution note was removed pending actual code integration.
+- Reconciled per-channel quality memory after reviewing the latest branch commits: a first-party candidate now stores trusted per-channel menu selections under a KOMOO-namespaced WebView2-profile key and uses Kick's `sessionStorage.stream_quality` contract. Added Node behavior tests for channel isolation, switching back, Auto, and synthetic-click rejection. It does not use Kick cookies, private APIs, or a player-store prototype hook. Live Kick validation remains outstanding. Removed the orphaned MIT attribution note because this is an independent adaptation, not copied code.
 - Exact-head CI is required to confirm the dependency removal and remaining app build. No merge/release/user test.
 
 
