@@ -273,7 +273,7 @@ public sealed class ComponentUpdateManager(HttpClient httpClient)
                 || (item.MaximumAppVersion is not null && current > Version.Parse(item.MaximumAppVersion)))
                 throw new InvalidDataException($"Component '{item.Id}' is incompatible with this KOMOO version.");
             if ((item.ReleaseNotes?.Length ?? 0) > 4000
-                || item.ReleaseNotes?.Any(char.IsControl) == true)
+                || item.ReleaseNotes?.Any(ch => char.IsControl(ch) && ch is not ('\r' or '\n' or '\t')) == true)
                 throw new InvalidDataException($"Component '{item.Id}' release notes are invalid or too long.");
             if (item.PackageSize is <= 0 or > MaximumPackageBytes
                 || string.IsNullOrWhiteSpace(item.Sha256)
