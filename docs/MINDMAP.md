@@ -9,7 +9,7 @@ mindmap
       WPF + .NET 10 + WebView2 — قائم حاليًا
       عربي وإنجليزي — موجود
       بيانات المستخدم — اختيار مسار D أو LocalAppData
-      Brave-derived Chromium — P0 feasibility، غير مبني
+      Brave-derived Chromium — tag v1.101.68 pinned، feasibility؛ غير مبني
     المتصفح
       التابات والجلسات — main
       المفضلة والسجل — main
@@ -24,14 +24,15 @@ mindmap
     Updates
       Velopack Core updater — PR23
       Portable-to-MSI handoff — PR26
-      MSI + profile + delta — CI قيد الاختبار
-      Apply/restart/rollback — لم يختبر فعليًا
+      MSI + profile + D: + delta integrity — PASS Build761
+      Live delta apply/restart + downgrade — Build834 قيد CI
+      Corrupt-package recovery — لم يختبر
       Signed components — PR23، الإنتاج fail-closed
       Production signing feed — blocked
     Tools
       UsageLedger / HLS estimate — main، بلا tracker/UI
       aria2 segmented downloader — main
-      Saved DownloadQueue — PR19، غير مدموج وغير موصول
+      Saved DownloadQueue — PR19، وPR27 fixes قيد CI؛ غير مدموج وغير موصول
       Subtitles / translation — لم يبدأ
       Passwords / privacy — لم يبدأ
       Upscaling / interpolation — لم يبدأ
