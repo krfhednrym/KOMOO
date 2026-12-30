@@ -529,7 +529,9 @@ public sealed class MainWindow : Window
             var result = await core.ExecuteScriptAsync(
                 "Array.from(document.querySelectorAll('video,audio')).some(m => !m.paused && !m.ended)")
                 .WaitAsync(TimeSpan.FromSeconds(2));
-            playingMedia = string.Equals(result.Trim(), "true", StringComparison.OrdinalIgnoreCase);
+            // ExecuteScriptAsync returns the JSON string "null" on script errors;
+            // unknown results must be treated as active media, not as safe to suspend.
+            if (!bool.TryParse(result.Trim(), out playingMedia)) playingMedia = true;
         }
         catch (Exception) { playingMedia = true; }
 
