@@ -111,7 +111,6 @@ public sealed class MainWindow : Window
         {
             _usageSaveTimer.Stop();
             if (!_usageLedger.Save()) WriteUpdateDiagnostic("Usage ledger could not be saved; previous totals were preserved.");
-            _usageMonitorWindow?.Refresh();
         };
 
         var root = new Grid();
@@ -496,7 +495,6 @@ public sealed class MainWindow : Window
         var usageAdapter = new WebView2UsageAdapter(core, Dispatcher, tab.Id, _usageTracker, () =>
         {
             if (!_usageSaveTimer.IsEnabled) _usageSaveTimer.Start();
-            _usageMonitorWindow?.Refresh();
         });
         try
         {
