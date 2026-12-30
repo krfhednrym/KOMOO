@@ -1176,3 +1176,10 @@ PR #17 initial Windows CI attempt — compile failure
   - Build #885 run `52726395191`: PASS (Core/Usage tests, production publish, package listing, startup smoke, artifact uploads; release job skipped as expected for a branch push).
 - Earlier PR #19 merge commit `3544d86fefb244000c7b840002a68f8953a52206` also passed Download engine #9 (`52726297528`), Real App #268 (`52726297543`), and Build #882 (`52726297611`).
 - Follow-up / status: PR #19/#27 download queue code is now in main and post-merge CI is green. It remains core-only; downloader UI wiring and end-user workflow tests are still required.
+
+
+### 2026-12-30 — Build #910 diagnostic retest for missing delta selection
+- Tester / environment: GitHub Actions Windows-latest; commit `86f670cae7225acad8af4ef93be8a73c82addf00`.
+- Scenario: rerun the installed MSI v1→v2 update check after adding diagnostics for the actual `UpdateInfo` plan, local package cache, and release-feed manifest.
+- Result: PENDING. Build #910 (`52727284545`) has passed Core/Usage and component signing tests and is currently in the live uBOL probe before the MSI migration step.
+- Follow-up / status: inspect the emitted `base`, `deltaCount`, `.nupkg` cache inventory, and feed manifest. Do not claim delta download/apply until the source wrapper records the actual delta asset.
