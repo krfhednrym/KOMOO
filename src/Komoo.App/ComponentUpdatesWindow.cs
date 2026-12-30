@@ -226,12 +226,17 @@ public sealed class ComponentUpdatesWindow : Window
             : !item.Enabled ? Text("Disabled", "متوقف")
             : item.UpdateAvailable ? Text("Update available", "يتوفر تحديث")
             : Text("Up to date", "محدّث");
-        panel.Children.Add(new TextBlock
+        var stateLabel = new TextBlock
         {
             Text = item.Package.Id + " — " + stateText,
             FontWeight = FontWeights.SemiBold,
-            FontSize = 15
-        });
+            FontSize = 15,
+            Foreground = item.UpdateAvailable ? Brushes.Gold
+                : item.Enabled ? Brushes.LightGray : Brushes.Gray
+        };
+        System.Windows.Automation.AutomationProperties.SetAutomationId(
+            stateLabel, "KOMOO.ComponentStatus." + item.Package.Id);
+        panel.Children.Add(stateLabel);
         panel.Children.Add(new TextBlock
         {
             Text = Text("Installed: ", "المثبت: ") + (item.InstalledVersion ?? "—")
@@ -268,6 +273,8 @@ public sealed class ComponentUpdatesWindow : Window
             Margin = new Thickness(0, 0, 8, 0),
             Padding = new Thickness(10, 4, 10, 4)
         };
+        System.Windows.Automation.AutomationProperties.SetAutomationId(
+            update, "KOMOO.UpdateComponent." + item.Package.Id);
         update.Click += async (_, _) => await ApplyComponentAsync(item.Package.Id);
         actions.Children.Add(update);
 
@@ -278,6 +285,8 @@ public sealed class ComponentUpdatesWindow : Window
             Margin = new Thickness(0, 0, 8, 0),
             Padding = new Thickness(10, 4, 10, 4)
         };
+        System.Windows.Automation.AutomationProperties.SetAutomationId(
+            toggle, "KOMOO.ToggleComponent." + item.Package.Id);
         toggle.Click += async (_, _) =>
         {
             toggle.IsEnabled = false;
@@ -294,6 +303,8 @@ public sealed class ComponentUpdatesWindow : Window
                 ItemsSource = item.VersionHistory.Select(v => v.Version).ToArray(),
                 SelectedItem = item.InstalledVersion
             };
+            System.Windows.Automation.AutomationProperties.SetAutomationId(
+                history, "KOMOO.ComponentVersionSelector." + item.Package.Id);
             actions.Children.Add(history);
             var rollback = new Button
             {
@@ -301,6 +312,8 @@ public sealed class ComponentUpdatesWindow : Window
                 IsEnabled = false,
                 Padding = new Thickness(10, 4, 10, 4)
             };
+            System.Windows.Automation.AutomationProperties.SetAutomationId(
+                rollback, "KOMOO.RollbackComponent." + item.Package.Id);
             history.SelectionChanged += (_, _) =>
                 rollback.IsEnabled = history.SelectedItem is string selected
                     && selected != item.InstalledVersion;
