@@ -64,6 +64,21 @@ jobs:
           if ($sourceActual -ne $sourceHash) { throw "aria2 source archive SHA-256 mismatch: $sourceActual" }
           Write-Host "Verified corresponding aria2 1.37.0 source archive: $sourceActual"
           & ./tools/KickExtension/Build-KickTools.ps1 -Destination (Join-Path $tools 'kick-tools')
+          # The three local MSI test packages must carry the same runtime tools as
+          # the production publish folder; otherwise the installed-app acceptance
+          # tests would exercise an incomplete package rather than the real product.
+          foreach ($variant in @('publish-update-test-v1', 'publish-update-test-v2', 'publish-update-test-v3')) {
+            $variantTools = Join-Path $variant 'tools'
+            New-Item -ItemType Directory -Force -Path $variantTools | Out-Null
+            Copy-Item -Path (Join-Path $tools '*') -Destination $variantTools -Recurse -Force
+            $required = @('aria2c.exe', 'aria2-COPYING.txt', 'aria2-NOTICE.txt', 'aria2-1.37.0-source.tar.gz', 'kick-tools/manifest.json')
+            foreach ($item in $required) {
+              if (-not (Test-Path -LiteralPath (Join-Path $variantTools $item) -PathType Leaf)) {
+                throw "Migration test package '$variant' is missing runtime asset '$item'."
+              }
+            }
+          }
+          Write-Host 'PASS all MSI test package variants include the verified aria2 and Kick Tools runtime assets.'
       - run: dotnet list src/Komoo.App package
       - name: Smoke test (app starts, stays alive, screenshot)
         shell: pwsh
