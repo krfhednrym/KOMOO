@@ -1029,3 +1029,10 @@ PR #17 initial Windows CI attempt — compile failure
 - Result: implemented; exact-head CI pending.
 - Evidence / source: commits `80beb27f291b72eac42ef42bed010c2926cb50c5` (restore the stable portable app-test), `87af85772f54b9a44db7f8d6a68bc74723bae611` (new focused managed UI probe), and `6d8a554311dd8cdc77e695b99ec045226f33302a` (migration script calls the new probe).
 - Follow-up / status: older Start-Job mode serialization failures remain recorded as historical test-harness findings; current source no longer relies on that managed-mode Start-Job path. Verify the focused probe on the exact new branch head.
+
+
+### 2026-12-30 — Focused managed UI probe exact-head CI queued
+- Tester / environment: GitHub Actions Windows-latest; code commit `6d8a554311dd8cdc77e695b99ec045226f33302a`.
+- Scenario: run the MSI migration script using the focused `managed-install-ui.ps1` probe, while the standard Real App test remains portable-only.
+- Result: PENDING. Build #774 (`52719763372`) and Real App #183 (`52719763458`) queued; push Build #773 (`52719757928`) also queued.
+- Follow-up / status: wait for Build #774 to complete the MSI step and for Real App #183 to pass the unchanged portable UI suite. The latest code is not validated until those runs finish.
