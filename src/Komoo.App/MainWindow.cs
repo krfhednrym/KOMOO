@@ -283,7 +283,7 @@ public sealed class MainWindow : Window
         _downloads.Content = "⇩";
         _downloads.ToolTip = _settings.Language == "ar" ? "مدير التنزيلات" : "Download manager";
         System.Windows.Automation.AutomationProperties.SetAutomationId(_downloads, "KOMOO.DownloadManagerButton");
-        _kickMonitor.Content = "🎁";
+        _kickMonitor.Content = _settings.KickMonitorEnabled ? "🎁✓" : "🎁×";
         _kickMonitor.ToolTip = _settings.KickMonitorEnabled
             ? (_settings.Language == "ar" ? "مراقب مكافآت Kick: يعمل" : "Kick Monitor: on")
             : (_settings.Language == "ar" ? "مراقب مكافآت Kick: متوقف" : "Kick Monitor: off");
