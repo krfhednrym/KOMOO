@@ -324,9 +324,11 @@ internal sealed class KickPlaybackMemory
         if (!button) return;
         // Kick's own top-bar Claim Reward button opens the reward dialog.
         // Never press the Claim button inside the dialog: claiming remains the user's action.
+        // Claim the shared daily slot before clicking so two visible Kick tabs
+        // cannot both open the same reward dialog in the same polling interval.
+        try { localStorage.setItem('__komooKickRewardOpenedDay', day); } catch (e) {}
         button.click();
         rewardAutoOpened = true;
-        try { localStorage.setItem('__komooKickRewardOpenedDay', day); } catch (e) {}
       };
 
       const send = (type) => {
