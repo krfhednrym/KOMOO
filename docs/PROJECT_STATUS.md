@@ -25,7 +25,7 @@
 ## 3. Current architecture and product-direction decision
 - Current executable host is **WPF / .NET 10 + Microsoft WebView2**. It is not a Brave fork and does not reuse the complete Brave browser application.
 - The user expectation is a customized, existing Chromium/Brave browser foundation. This is a material P0 product requirement, not a cosmetic preference.
-- Issue #24 tracks a Brave-derived feasibility spike. Candidate stable release investigated: Brave `v1.101.68`, bundled Chromium `159.0.8154.113`; this is a candidate only. Exact matching brave-core revision/toolchain, license/branding review, and high-resource runner feasibility remain unresolved. No Brave source has been downloaded, built, or integrated.
+- Issue #24 tracks a Brave-derived feasibility spike. Candidate stable release investigated and source-pinned: Brave browser tag `v1.101.68` → commit `0c1f04c0229aec50ac924dd84273bc1508b05f83`; matching `brave-core` tag `v1.101.68` → commit `7f787fb072e48b9d49afea29a657e411b96e5d10`; bundled Chromium `159.0.8154.113`. The browser tag's package.json explicitly selects the same brave-core tag, and both annotated tags have verified Brave build signatures. This closes source pinning for the feasibility spike, but the tag-specific Windows toolchain, license/branding review, and high-resource runner feasibility remain unresolved. No Brave source has been downloaded, built, or integrated.
 - Keep WebView2 as the existing fallback during the feasibility spike. Do not begin a full Chromium build on the user's HP (8 GB RAM, limited C: space, D: HDD).
 
 ## 4. Feature-by-feature status
