@@ -139,3 +139,12 @@
 - Added bilingual component management window and routed the Update button through a separate Core/Components view. Core updates still use Velopack.
 - Wired HomePage to read enabled shortcut component data from the chosen user data folder. Latest fallback regression test is pending run 52690465244.
 - No production public key, Actions signing secret, component release package, or installed-old-app acceptance test is configured yet; not a user-testable release.
+
+ 
+## 2026-12-30 — Modular updater integration milestone
+- Core update check/install split into two UI actions; Core remains Velopack.
+- Added signed, manifest-driven per-component updates, independent disable/re-enable, retained-version rollback/history, bilingual Home page content and shortcuts.
+- Added runtime handler registry with transactional pointer/runtime recovery and truthful UI status when no live adapter exists.
+- Added stable component-only prerelease publishing workflow and initial shortcuts/homepage component payloads.
+- Full Windows Build and app integration smoke passed: runs 52694518714 and 52694518738.
+- Remaining production blockers: maintainer must provision signing secret and pin public key; publish signed component feed; run real installed-old-app network-byte acceptance. No user test requested yet.
