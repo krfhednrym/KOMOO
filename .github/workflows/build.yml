@@ -23,6 +23,9 @@ jobs:
       - name: Test repository component packaging and signing
         shell: pwsh
         run: ./tests/ComponentRelease.Payload.Tests.ps1
+      - name: Probe live uBOL enable, disable, update, and rollback in WebView2
+        shell: pwsh
+        run: ./tests/Run-AdBlockRuntimeProbe.ps1
       - run: dotnet publish src/Komoo.App -c Release -r win-x64 --self-contained -o publish -p:Version=$(Get-Content VERSION)
       - run: dotnet list src/Komoo.App package
       - name: Smoke test (app starts, stays alive, screenshot)
