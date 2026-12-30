@@ -350,7 +350,7 @@ using (var packageStream = new MemoryStream())
 }
 var componentPackageHash = Convert.ToHexString(
     System.Security.Cryptography.SHA256.HashData(componentPackageBytes));
-byte[] MakeComponentManifest(string minimumAppVersion) =>
+byte[] MakeComponentManifest(string minimumAppVersion, string? packageSha256 = null) =>
     System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(new
     {
         schemaVersion = 1,
@@ -367,7 +367,7 @@ byte[] MakeComponentManifest(string minimumAppVersion) =>
                 maximumAppVersion = (string?)null,
                 packageUrl = "https://updates.example/shortcuts-1.0.0.zip",
                 packageSize = componentPackageBytes.LongLength,
-                sha256 = componentPackageHash
+                sha256 = packageSha256 ?? componentPackageHash
             }
         }
     });
@@ -388,9 +388,37 @@ using (var componentHttp = new HttpClient(new QueueHttpMessageHandler(
     var activePointer = File.ReadAllText(P("component-store/shortcuts/active.json"));
     Check(componentResults.Count == 1 && componentResults[0].DownloadedBytes == componentPackageBytes.LongLength
         && File.ReadAllText(P("component-store/shortcuts/1.0.0/content/shortcuts.json")).Contains("example.com")
-        && activePointer.Contains("1.0.0"),
+        && activePointer.Contains("1.0.0")
+        && ComponentUpdateManager.GetActiveComponentDirectory(P("component-store"), "shortcuts")
+            == Path.GetFullPath(P("component-store/shortcuts/1.0.0/content")),
         "signed component update verifies payload and atomically activates independent component version");
 }
+// A corrupt payload must leave the previously active component untouched.
+var rollbackComponentRoot = P("rollback-store/shortcuts");
+Directory.CreateDirectory(rollbackComponentRoot);
+File.WriteAllText(Path.Combine(rollbackComponentRoot, "active.json"), """{"version":"0.9.0"}""");
+var badHashManifest = MakeComponentManifest("0.1.0", new string('0', 64));
+var badHashSignature = Convert.ToBase64String(
+    componentSigningKey.SignData(badHashManifest, System.Security.Cryptography.HashAlgorithmName.SHA256));
+var badHashRejected = false;
+using (var badHashHttp = new HttpClient(new QueueHttpMessageHandler(
+    new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new ByteArrayContent(badHashManifest) },
+    new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new ByteArrayContent(componentPackageBytes) })))
+{
+    try
+    {
+        await new ComponentUpdateManager(badHashHttp).ApplyAsync(
+            new Uri("https://updates.example/manifest.json"),
+            badHashSignature,
+            componentSigningKey.ExportSubjectPublicKeyInfoPem(),
+            "0.1.1",
+            P("rollback-store"));
+    }
+    catch (InvalidDataException) { badHashRejected = true; }
+}
+Check(badHashRejected && File.ReadAllText(Path.Combine(rollbackComponentRoot, "active.json")).Contains("0.9.0"),
+    "component package hash failure preserves the previous active version");
+
 var invalidSignatureRejected = false;
 using (var invalidSignatureHttp = new HttpClient(new QueueHttpMessageHandler(
     new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new ByteArrayContent(componentManifestBytes) })))
