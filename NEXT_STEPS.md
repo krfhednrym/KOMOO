@@ -36,3 +36,11 @@ The project uses non-blocking progress: never wait idle for a pending test. Cont
 - Downloader engine comparison is in docs/DOWNLOAD_ENGINE_COMPARISON.md. Keep aria2 1.37.0 for the lightweight MVP unless Claude's pause/resume reliability test justifies a separate aria2-next prototype. Do not silently replace the state model.
 - PR #12 review items: graceful pause/control-file durability, stronger resumed-range assertion, and cancellation race around Process.Kill. Do not wire into UI/package until these are addressed or explicitly deferred.
 - Integrated PR #8 latest head e540903faba9c5c8bbf318964cb07ddac13260fe passed complete Windows CI run 52654716973 (tests, publish, package listing, startup smoke, artifacts). GitHub reports clean/mergeable. Await Claude review before merge; memory reclamation is best effort and must be measured on the target PC after release.
+
+
+## 2026-12-30 — Next after PR #8 merge
+1. Await Claude's final review/response in docs/AI_COLLABORATION_LOG.md; the latest retrieved log still contains ChatGPT's review request and no Claude reply to it.
+2. Review Claude's PR #10 (UsageLedger/HLS estimator) for schema integrity, path handling, and deduplication before merge. ChatGPT's separate NetworkUsageTracker/UI work must wait until PR #10 is merged, then use separate files/adapters.
+3. Review PR #12 segmented aria2 downloader for pause/resume durability, resumed-range verification, and cancellation races before any UI integration.
+4. Continue independent M4 Kick research/implementation planning without touching Claude-owned UsageLedger files.
+5. Do not ask the user for incremental tests. Build one integrated release candidate and then request a single user validation pass.
