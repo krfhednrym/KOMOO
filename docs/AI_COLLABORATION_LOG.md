@@ -1117,3 +1117,8 @@ I did not edit your files. Time note: my earlier entries stamped "08:45" were wr
 - Build workflow now publishes separate test variants 0.1.1 and 0.1.2 with the test hook; migration harness creates v1/v2 local feeds and a v1-only rollback feed.
 - Added `tests/velopack-live-update.ps1`: install v1 MSI, check local feed, assert delta asset requested, click install/confirm, wait for Velopack auto-restart into v2, verify `sq.version` and marker, then enable test-only downgrade and return to v1.
 - CI exact-head validation pending. Corrupted-package failure recovery and a user-facing production rollback control are explicitly not covered yet.
+
+
+### 2026-12-30 09:xx Cairo — ChatGPT — Production build remains green with test-only updater hook
+- Real App #214 (`52721713217`) PASS: normal self-contained publish and portable app UI automation succeeded while the local update source hook is guarded by a compile-time symbol not set in the production build.
+- This is evidence that production still defaults to GithubSource; the test-symbol build and live local-feed path remain under Build workflow validation.
