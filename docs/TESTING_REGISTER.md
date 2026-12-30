@@ -887,3 +887,22 @@ PR #17 initial Windows CI attempt — compile failure
 - Status: CI PASS, but not yet tested on the user's PC. The user-testable browser fixes are present in this artifact.
 - Component updates remain intentionally unavailable in this build until a reviewed public key is pinned and matching Actions private-key secret/signed feed are configured; do not report component lifecycle as user-tested.
 - Architecture remains WPF + WebView2, not a Brave fork. See `docs/BROWSER_FOUNDATION_ASSESSMENT.md`.
+
+
+### 2026-12-30 — PR #32 — Download Manager / standalone Kick Chat removal — first exact-head CI result
+- Tester / reviewer: GitHub Actions Windows runner.
+- Environment / conditions: Windows-latest; PR #32 head 850dc9588623dcfe20f08cd7b38365895dbb5f7b; aria2 1.37.0 downloaded from the official upstream release and archive SHA-256 verified by workflow.
+- Scenario: Build/startup smoke, real-app navigation/updater UI, aria2 runtime verification, persistent Download Manager UI, and download engine tests.
+- Result: PARTIAL. Download engine tests PASS (run 52730547588). Build run 52730547591 and Real app run 52730547571 FAIL at the same test assertion: the app printed `aria2 version 1.37.0`, but the PowerShell assertion rejected it.
+- Evidence / source: workflow logs for runs 52730547591, 52730547571, 52730547588.
+- Findings / defects: This was a brittle test assertion / native-command exit-code capture issue, not evidence that aria2 failed to start. The UI had already passed home, tab lifecycle, restart/session, and updater modal checks before the assertion.
+- Follow-up / status: Fixed in commit b97185a765eb6a6a6a1c43fc71c17d3cc25c3880 by capturing `$LASTEXITCODE` immediately and comparing the trimmed exact version string. Retest is pending on later PR #32 head; original failure retained.
+
+### 2026-12-30 — PR #32 — Kick Augmenter scope correction and local playback-memory bridge
+- Tester / reviewer: ChatGPT code review; GitHub Actions exact-head checks pending.
+- Environment / conditions: Branch `chatgpt/remove-separate-kick-chat`; current code head at time of entry d0aadee8770ba8b5d84354c77d99c0016a26fa9c, with documentation commits following.
+- Scenario: Static review of WebView2 injection, Kick-only origin guard, channel/VOD route filtering, local JSON persistence, safe message parsing, and JS syntax validation added to the real-app test script.
+- Result: NOT TESTED by CI yet; exact-head Build run 52735039276 and earlier related Real app / Download engine checks were queued/in progress at last check.
+- Evidence / source: `src/Komoo.App/KickPlaybackMemory.cs`, `src/Komoo.App/MainWindow.cs`, `tests/app-test.ps1`, `docs/KICK_EXTENSION_INTEGRATION.md`.
+- Findings / defects: Stores per-channel volume and per-VOD position/playback rate in the KOMOO data folder. It does not yet implement quality selection memory or reward/gift/drop popup monitoring. No cookies, chat messages, page content, or network calls are included in the injected script.
+- Follow-up / status: Await exact-head CI; then add automated storage/restore tests and continue Kick Monitor. No user-PC test, merge, or release.
