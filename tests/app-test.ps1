@@ -162,6 +162,7 @@ public static class KomooWindowDiscovery {
         'KOMOO.ComponentUpdateHeader',
         'KOMOO.CheckCoreUpdate',
         'KOMOO.InstallCoreUpdate',
+        'KOMOO.InstallManagedBuild',
         'KOMOO.CheckComponents'
     )
     foreach ($id in $requiredIds) {
