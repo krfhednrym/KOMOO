@@ -9,7 +9,7 @@
    - لا تسجل PASS إلا بعد رؤية كل خطوات run ناجحة.
 2. إذا نجحت هذه البوابات، نفّذ تصميمًا منفصلًا لاختبار UpdateManager على تثبيت فعلي: download/apply/restart/rollback. إعادة بناء nupkg من delta وحدها لا تثبت أن التطبيق المثبت طبّق التحديث.
 3. راجع PR #19 (Claude DownloadQueue) بعد قراءة diff كاملًا. CI الخاص به ناجح بالفعل؛ لا تعِد تشغيل الاختبارات نفسها بلا سبب. لا تلمس ملفات Downloads المملوكة لClaude قبل التنسيق.
-4. Issue #24: أكمل pin لنسخة Brave وbrave-core المطابقة، متطلبات build toolchain، الرخص والعلامة التجارية، وسعة runner. لا تبدأ checkout/build كامل قبل feasibility go/no-go.
+4. Issue #24: تم pin للـBrave browser وbrave-core على tag v1.101.68 بتوقيعين موثّقين. الخطوة التالية: راجع متطلبات Windows الخاصة بالـtag، الرخص والعلامة التجارية، وسعة runner، ثم ابنِ baseline غير معدل على runner مخصص قبل go/no-go. لا تبدأ checkout/build كامل على جهاز المستخدم.
 5. بعد قرار أساس المتصفح: خطط لتركيب KickChatPanel الحالي وUsage tracker الحالي في المضيف المختار، من دون بناء نسخ مكررة.
 6. لا تفعّل component feed قبل pin للمفتاح العام وتوفير السر الخاص المطابق ونشر manifest موقّع.
 7. لا تطلب من المستخدم تجربة أو تنزيل نسخة وسيطة. اطلب اختبار قبول واحد فقط بعد milestone متكامل ذي قيمة.
