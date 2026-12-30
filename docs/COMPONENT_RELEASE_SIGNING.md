@@ -88,3 +88,9 @@ The application feed URLs are fixed to:
 - `https://github.com/krfhednrym/KOMOO/releases/download/components/manifest.sig`
 
 Each package URL in the signed manifest also points to this `components` release. ZIP filenames must include the component version so existing assets remain immutable; update the manifest/signature assets when publishing a new component version. The component publishing job runs independently of the Core release job. If a draft exists but the signing secret is missing, the component job fails closed and publishes nothing.
+
+## Repository package source
+
+The current release draft is `release/components/manifest-draft.json`. Each component's source payload lives in `release/components/<component-id>/`; for example, the shortcuts component is `release/components/shortcuts/shortcuts.json`. The release job runs `tools/ComponentRelease/Build-ComponentPackages.ps1` to create the immutable `<component-id>-<version>.zip` package before signing. It rejects duplicate/invalid IDs, empty source folders, reparse points, unsafe names, and packages above the updater's 128 MiB cap.
+
+The Windows CI test `tests/ComponentRelease.Payload.Tests.ps1` exercises the same package builder and signing tool with an ephemeral key, then verifies the emitted signature, exact package size, and SHA-256. The repository Actions secret is never needed by CI tests; the production release job uses the real Actions secret only when configured.
