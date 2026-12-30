@@ -225,7 +225,10 @@ try {
     $observed = @(TopWindowsForProcess $app.Id | ForEach-Object {
         try { $_.Current.Name } catch { '<unavailable>' }
     }) -join '; '
-    throw "Kick chat window did not open. AppExited=$($app.HasExited); top-level windows=[$observed]. $($_.Exception.Message)"
+    $kickDiagnostics = if (Test-Path -LiteralPath $diagnosticsPath) {
+        (Get-Content -LiteralPath $diagnosticsPath -Tail 25 | Out-String).Trim()
+    } else { 'No app diagnostic log was created.' }
+    throw "Kick chat window did not open. AppExited=$($app.HasExited); top-level windows=[$observed]. Diagnostics=[$kickDiagnostics]. $($_.Exception.Message)"
 }
 $kickWindow = $script:kickWindow
 foreach ($id in @('KOMOO.KickChatChannel', 'KOMOO.KickChatroomId', 'KOMOO.KickChatConnect', 'KOMOO.KickChatClear', 'KOMOO.KickChatStatus')) {
