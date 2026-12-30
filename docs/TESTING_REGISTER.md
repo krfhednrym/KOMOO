@@ -976,3 +976,13 @@ PR #17 initial Windows CI attempt — compile failure
 - Result: harness hardening added; CI pending. `tests/app-test.ps1` now resolves the real process by exact executable path under the install's `current` directory when `-ManagedInstall` is set, and uses that process for page/tab/updater automation.
 - Evidence / source: commit `80aa05cb773edc58d65c21fe4ac247649b6ad178`.
 - Follow-up / status: wait for exact-head CI. Build #714 uses the pre-fix harness; Build #725 includes explicit mode propagation but predates the real-process attachment hardening. Do not claim managed install UI PASS until a run containing this commit passes.
+
+
+### 2026-12-30 — PR #26 Build #714 MSI install succeeded; managed app UI harness failed
+- Tester / environment: GitHub Actions Windows-latest; Build #714 run `52717361170`, job `163154248313`; code commit `cc99a0996b5fe45bcb9e531f3daed71790c2ced8`.
+- Scenario: rerun the corrected MSI filename/x64 runtime test, install MSI into an isolated D: runner path, then launch the managed app and verify updater UI/profile preservation.
+- Result: PARTIAL. Both MSI packages were built; vpk generated the v1→v2 delta and reconstructed the exact target package. Delta was 140,270 bytes; target full package was 68,721,632 bytes. MSI installation succeeded at `D:\\a\\_temp\\KOMOO-Velopack-Migration-Test\\managed-install`; the test verified root `KOMOO.exe`, `Update.exe`, `current\\KOMOO.exe`, and `current\\sq.version`.
+- Failure detail: after MSI install, `app-test.ps1` attached to the root-level Velopack launcher stub. That process exited normally with code 0 before UIA could see the WPF main window. This is a test harness/process-selection defect, not an MSI installation failure.
+- Evidence / source: Build #714 job log explicitly shows `PASS MSI installed into isolated runner path`, followed by `KOMOO exited with code 0` in the app-test.
+- Correction: `tests/app-test.ps1` now launches the root stub but resolves the actual managed app process by exact executable path under `current\\KOMOO.exe`; commit `80aa05cb773edc58d65c21fe4ac247649b6ad178`.
+- Follow-up / status: Build #725 (`52718041573`) includes the explicit managed-mode flag but predates process attachment hardening; Build #732 (`52718289776`) and Real App #152 (`52718289866`) include the process fix and are pending. Profile marker preservation and managed updater UI are not yet verified. Actual installed-app update/apply/restart/rollback remains separate.
