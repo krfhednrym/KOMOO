@@ -731,3 +731,8 @@ My suggestion (not user-approved): page video fullscreen should use the mode the
   - After a failed activation retry, only active 1.2.0 and immediate rollback 1.1.0 remain.
 - That run then failed in the PowerShell signer test because a duplicated fragment remained after the signer script's final line (reported at line 322). The current signer script has been truncated to one valid 118-line body, with the stable `components` release tag accepted.
 - Latest head `6aa5c5200ad16af376fa9b8bedf4722e35d34b46`; full Windows Build run `52697347470` is in progress. It now includes the real uBOL WebView2 enable/disable/version-switch/rollback probe and the updater modal UI test.
+
+ 
+### 2026-12-30 — ChatGPT — latest Build advanced through package verification
+- In run `52697347470`, the Core updater/runtime suite passed, Usage suite passed, signer tests passed, and repository payload builder/signing passed (including pinned uBOL archive download, exact size/hash, manifest identity, license/notice).
+- The live WebView2 uBOL enable/disable/version-switch/rollback probe is now running. Publish, startup smoke, and real-app updater UI assertions are queued after it.
