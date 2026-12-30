@@ -261,3 +261,12 @@ Checkpoint — 2026-12-29 (Cairo, late evening)
 - PR #22 standalone Build run `52709064413` passed Core tests, Usage tests, publish, package listing, startup smoke and artifact upload. PR #20 Build run `52707994549` and Real app test run `52707994524` passed separately.
 - Combined branch has not yet run CI; separate green runs are not combined validation.
 - Next: open draft PR against main and run the full workflow, including the real app updater UI automation. Do not publish until it passes.
+
+
+## 2026-12-30 — Integrated acceptance + updater CI PASS
+- PR #23 head: `5f2c99c150c9500b1a1b4d5d0d149fc7ce796b5d`.
+- Build run `52709803636` (#678) PASS; dedicated Real app test `52709803596` (#111) PASS.
+- Verified tests: Core/Usage, manifest signing, payload packaging/signing, live uBOL WebView2 lifecycle, WPF publish, package listing, startup smoke, real-app navigation and updater UI.
+- Test artifact: `KOMOO-integrated-acceptance-5f2c99c.zip`, ID `18222953928`, SHA-256 `0562d3a662cfef5463b8de8bc1deefc3addd3eb245ed007b21f86c4a3cf37f44`; archive contains `KOMOO.exe`.
+- Await user's manual validation; no user-PC test or release claimed.
+- Production component signing/feed still blocked pending key pinning and Actions secret. Browser foundation remains WPF + WebView2, not Brave.
