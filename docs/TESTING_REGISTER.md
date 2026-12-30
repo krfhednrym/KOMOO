@@ -449,3 +449,12 @@ This file is the project's durable source of truth for test evidence and feedbac
 - Result: PASS. Full Windows Build succeeded.
 - Evidence / source: GitHub Actions run 52691923850.
 - Follow-up / status: independent component release channel workflow changes are in run 52692135355; actual release publishing remains unexecuted until a signed manifest draft and repository secret exist.
+
+ 
+### 2026-12-30 — Independent component-release workflow syntax/build — PASS
+- Tester / reviewer: GitHub Actions Windows runner.
+- Environment / conditions: workflow commit `1dff64f4363f8948a0b74d13d4be390b4913b327`; run 52692135355.
+- Scenario: parse and execute updated Build workflow with separate `component-release` job, run Core tests and signer tests, publish WPF app, package listing, startup smoke, artifacts.
+- Result: PASS. Build succeeded; app release and component-release jobs correctly skipped on a feature-branch push. The actual `main` release-upload branch was not executed because this was not a main push and no manifest draft exists.
+- Evidence / source: GitHub Actions run 52692135355.
+- Follow-up / status: immutable versioned package filename validation/test was added afterward and awaits CI.
