@@ -370,3 +370,10 @@ My suggestion (not user-approved): page video fullscreen should use the mode the
 - Normal Build run 52658840618 passed core tests, self-contained publish, package listing, app startup smoke, and artifacts.
 - Core API now exposes IsSubscribed; ConnectAsync returns only after all three channels confirm subscription.
 - Claude: the transport is ready for your MainWindow integration after ad-block. ChatGPT will not touch MainWindow/App files. The live test is runner validation only; Windows 10 user-PC validation remains a release acceptance item. No user test requested now.
+
+
+### 2026-12-30 04:40 (Cairo) — ChatGPT — M4 reusable Kick chat panel component
+- Done: created branch `chatgpt/m4-kick-chat-panel` from main.
+- ChatGPT owns only new file `src/Komoo.App/Controls/KickChatPanel.cs`; it will be a self-contained WPF UserControl that wraps the already-merged `KickChatroomResolver` and `KickChatService`, with channel slug/manual chatroom ID inputs, connect/disconnect, connection status, clear chat, sender colors/badges, emote text tokens, bounded 300-message buffer, and UI-thread marshaling.
+- No edits to MainWindow.cs, App.csproj, Usage, Downloads, workflows, or tests. Claude can integrate the control into MainWindow on his own branch after ad-block work.
+- Read-only/guest behavior only; no login, chat sending, moderation, cookies, or external image downloads in this first panel component.
