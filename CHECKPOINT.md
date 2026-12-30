@@ -3,18 +3,17 @@
 
 ## الحالة الفعلية الآن
 
-- `main` HEAD = `d56a706a23b65b2cec760bb70f8369c0a4c2c362`. شجرة الملفات مطابقة تمامًا للـparent `b0402caeb6bbd72e3fc162930f0f5d38b1be5e7c`: حصلت إضافة/حذف لملف اختبار بالخطأ على main، لكنه غير موجود الآن ولا يوجد net code change. آخر إصدار عام `v0.1.1`.
+- `main` HEAD = `9d78bd15f6d8ac21620649964ec2895cd3e9cb27`, tree `09487cd03b7256ad9076c53aafb3a8f751c5dca7`. حادثة إضافة/حذف helper file السابقة على main كانت بلا net change وقتها؛ بعد ذلك تغيّر main عبر دمج PR #19 و#27. آخر إصدار عام `v0.1.1`.
 - **PR #23** مفتوح Draft على main، head `178a1d4244b78b2e3429fb0a22cedc4ae62af49e`. Build #679 وReal App #112، ثم Build #692 وReal App #119، كلها PASS. لم يدمج.
 - **PR #26** مفتوح Draft فوق PR #23، آخر head موثق `5ff2d633af2d9a32b4d4a4efb2c4d0969758935c`. يتضمن guided MSI handoff، managed/portable UI، وحارس test-only لاختبار local feed. لا يدمج منفردًا قبل PR #23.
-- **PR #19** من Claude مفتوح على main، head `a3b04a52b9d31365dedb30f75e3c35b34220cfa7`. DownloadQueue core موجودة؛ Build/Real App/Download tests الأصلية PASS.
-- **PR #27** مفتوح Draft فوق PR #19، head `a5d5460de1c069cb89463165f8181a2845d11af7`. يعالج OCE cleanup، close/pause safety، persistence errors، ويحمي آخر ملف JSON سليم. Download engine #8، Build #850، Real App #238 كلها PASS. لم يدمج؛ لا تزال queue غير موصولة بواجهة التنزيل.
+- **PR #19 وPR #27 تم دمجهما في main بواسطة مالك المستودع** في 09:59:47 و10:00:20 Cairo. merge commits: `3544d86fefb244000c7b840002a68f8953a52206` ثم `9d78bd15f6d8ac21620649964ec2895cd3e9cb27`. Download engine #8، Build #850، Real App #238 كلها PASS. الـDownloadQueue الآن في main، لكن لا تزال غير موصولة بواجهة التنزيل.
 - **PR #11** اختبار uBOL/runtime فقط؛ لا يعني أن حجب الإعلانات جاهز إنتاجيًا. راجع جدول PRs في `docs/PROJECT_STATUS.md` للتاريخ الكامل.
 
 ## بوابة MSI والتحديث الأساسي
 
 - Build #761 (`52719223569`) PASS: MSI install على D:، managed layout، data folder على D:، profile/settings marker محفوظ، managed detection، delta package generation/reconstruction وتطابق SHA-256.
 - Build #834 (`52722738642`) اجتاز v1/v2 test builds، delta integrity، MSI install/profile preservation وmanaged UI؛ لكنه فشل في test harness عند اكتشاف نافذة updater، **قبل** أن يبدأ update check/download/apply.
-- Build #863 (`52725034725`) ما زال يعمل على locator يعتمد UIA root + title، وقد يعلق في اكتشاف النوافذ.
+- Build #863 (`52725034725`) فشل قبل update check؛ UIA root لم يُظهر updater window حتى مع title matching.
 - أحدث إصلاح للكود في commit `8edbca7a79d1d8a46964929b5955fb844b3765f2` يستخدم Win32 `EnumWindows` و`GetWindowThreadProcessId` لاكتشاف نافذة updater ونافذة التأكيد. Build #873 (`52725756666`) هو الاختبار الذي يطابق هذا الإصلاح.
 - **لم ينجح بعد أي اختبار حي لتطبيق delta داخل التطبيق ثم restart/downgrade**. لا تدّع نجاح ذلك حتى يكتمل Build #873 أو run أحدث بنجاح.
 - ما زال اختبار corrupted-package failure recovery مطلوبًا، كما أن production UI لا تعرض rollback للنسخة الأساسية. 
@@ -23,15 +22,15 @@
 ## المعمارية والميزات
 
 - التطبيق الحالي WPF + WebView2؛ ليس Brave fork. Brave stable candidate `v1.101.68` / Chromium `159.0.8154.113` تم تحديده للدراسة فقط؛ لم يتم تنزيل أو بناء أو دمج Brave.
-- DownloadQueue core موجود في PR #19/#27، لكنه ليس مربوطًا بواجهة تنزيل نهائية.
+- DownloadQueue core مدمج الآن في main عبر PR #19/#27، لكنه ليس مربوطًا بواجهة تنزيل نهائية. Post-merge Download engine #9 (`52726297528`) وReal App #268 (`52726297543`) PASS؛ main-push Download engine #10 (`52726395142`)، Real App #271 (`52726395202`)، وBuild #885 (`52726395191`) قيد التشغيل.
 - Kick chat/usage-monitor وبعض player/downloader services موجودة كأجزاء منفصلة؛ راجع `docs/FEATURE_MATRIX.md` و`docs/MINDMAP.md` لمعرفة ما هو مدمج وما هو core-only أو غير منفذ.
-- لا إصدار عام جديد، لا دمج لأي PR من هذه الدفعة، ولا اختبار مطلوب من المستخدم. لا تنشئ ZIP وسيطة ولا تثبت MSI على جهاز المستخدم.
+- لا إصدار عام جديد، ولا دمج لـPR #23/#26 حتى الآن، ولا اختبار مطلوب من المستخدم. لا تنشئ ZIP وسيطة ولا تثبت MSI على جهاز المستخدم.
 
 ## الخطوة التالية
 
 1. افحص أحدث نتائج Build #863 وBuild #873 أولًا؛ لا تعِد اختبار نفس commit والظروف.
 2. إن نجح Build #873، سجّل delta asset download/apply/restart إلى v2 وmanual downgrade/restart إلى v1، ثم أضف اختبار corrupted-package recovery.
-3. راجع PR #19 + #27 كدفعة واحدة قبل أي قرار دمج، مع إبقاء queue core غير معلنة كميزة UI حتى يتم توصيلها.
+3. لا تعِد تنفيذ DownloadQueue؛ أصبحت في main. بعد استقرار PR #23/#26، صِل core الحالي بواجهة التنزيل واختبر مسار المستخدم end-to-end.
 4. واصل دراسة Brave على runner مخصص؛ لا تبدأ checkout/build على HP المستخدم.
 5. حافظ على سجل الاختبارات والخريطة متزامنين بعد كل مجموعة تغييرات.
 
