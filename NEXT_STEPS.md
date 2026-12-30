@@ -52,3 +52,5 @@ The project uses non-blocking progress: never wait idle for a pending test. Cont
 - ChatGPT owns M4 Kick prototype files only after declaring a separate branch in the collaboration log. Claude retains UsageLedger/HLS files and tests until PR #10 review findings are fixed.
 
 - PR #13 M4 Kick chat core prototype is open; Windows CI run 52656781890 is in progress. Review the publish-size delta and dependency tree before deciding whether to keep full KickLib 1.16.1 or switch to the smaller KickLib.Client source subset.
+
+- PR #13 now uses direct PusherClient 2.2.1 instead of full KickLib (rejected due Puppeteer dependencies and +3.7 MB output); latest Windows CI run 52657635135 is queued. Measure artifact-size delta and inspect dependencies before merge.
