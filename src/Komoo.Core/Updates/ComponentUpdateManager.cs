@@ -220,7 +220,7 @@ public sealed class ComponentUpdateManager(HttpClient httpClient)
                         enabled ? Path.Combine(installedPath, "content") : null,
                         cancellationToken);
                 }
-                catch
+                catch (Exception activationError)
                 {
                     if (previousPointer is null)
                     {
@@ -229,6 +229,22 @@ public sealed class ComponentUpdateManager(HttpClient httpClient)
                     else
                     {
                         WriteActivePointer(activePointer, previousPointer);
+                    }
+
+                    try
+                    {
+                        var restoreEnabled = previousPointer is not null && (previousPointer.Enabled ?? true);
+                        var restoreDirectory = restoreEnabled && previousPointer is not null
+                            ? Path.Combine(componentRoot, previousPointer.Version, "content")
+                            : null;
+                        await ComponentRuntimeRegistry.ApplyAsync(
+                            component.Id, restoreEnabled, restoreDirectory, CancellationToken.None);
+                    }
+                    catch (Exception restoreError)
+                    {
+                        throw new AggregateException(
+                            "Component activation failed and the previous runtime state could not be restored.",
+                            activationError, restoreError);
                     }
                     throw;
                 }
@@ -483,9 +499,24 @@ public sealed class ComponentUpdateManager(HttpClient httpClient)
                 enabled ? GetActiveComponentDirectory(root, componentId) : null,
                 cancellationToken).ConfigureAwait(false);
         }
-        catch
+        catch (Exception activationError)
         {
             WriteActivePointer(pointerPath, previous);
+            try
+            {
+                var restoreEnabled = previous.Enabled ?? true;
+                await ComponentRuntimeRegistry.ApplyAsync(
+                    componentId,
+                    restoreEnabled,
+                    restoreEnabled ? GetActiveComponentDirectory(root, componentId) : null,
+                    CancellationToken.None).ConfigureAwait(false);
+            }
+            catch (Exception restoreError)
+            {
+                throw new AggregateException(
+                    "Component state change failed and the previous runtime state could not be restored.",
+                    activationError, restoreError);
+            }
             throw;
         }
     }
@@ -512,7 +543,7 @@ public sealed class ComponentUpdateManager(HttpClient httpClient)
                 enabled ? GetActiveComponentDirectory(root, componentId) : null,
                 cancellationToken).ConfigureAwait(false);
         }
-        catch
+        catch (Exception activationError)
         {
             if (previous is null)
             {
@@ -521,6 +552,21 @@ public sealed class ComponentUpdateManager(HttpClient httpClient)
             else
             {
                 WriteActivePointer(pointerPath, previous);
+            }
+            try
+            {
+                var restoreEnabled = previous is not null && (previous.Enabled ?? true);
+                var restoreDirectory = restoreEnabled && previous is not null
+                    ? GetActiveComponentDirectory(root, componentId)
+                    : null;
+                await ComponentRuntimeRegistry.ApplyAsync(
+                    componentId, restoreEnabled, restoreDirectory, CancellationToken.None).ConfigureAwait(false);
+            }
+            catch (Exception restoreError)
+            {
+                throw new AggregateException(
+                    "Component rollback failed and the previous runtime state could not be restored.",
+                    activationError, restoreError);
             }
             throw;
         }
