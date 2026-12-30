@@ -85,81 +85,85 @@ Wait-For { PageShown $app } 'page loads again after restart'
 # button on this controller thread. UIA Invoke works for the other toolbar buttons
 # from this process; input injection from a background PowerShell job is not routed
 # to the hosted WPF desktop reliably.
-$updateWatchJob = Start-Job -ArgumentList $app.Id, $diagnosticsPath -ScriptBlock {
-    param($targetProcessId, $diagnosticsPath)
+$updateWatchJob = Start-Job -ArgumentList $app.Id -ScriptBlock {
+    param($targetProcessId)
     Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
     Add-Type -TypeDefinition @'
 using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
-public static class KomooNativeWindows {
-    public delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
-    [DllImport("user32.dll")] public static extern bool EnumWindows(EnumWindowsProc callback, IntPtr lParam);
-    [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint processId);
-    [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr hWnd);
-    public static IntPtr[] ForProcess(int processId) {
-        var result = new List<IntPtr>();
+using System.Text;
+public static class KomooWindowDiscovery {
+    private delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
+    [DllImport("user32.dll")] private static extern bool EnumWindows(EnumWindowsProc callback, IntPtr lParam);
+    [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint processId);
+    [DllImport("user32.dll", CharSet=CharSet.Unicode)] private static extern int GetWindowText(IntPtr hWnd, StringBuilder text, int maxCount);
+    [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr hWnd);
+    [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr hWnd, uint message, IntPtr wParam, IntPtr lParam);
+    public static List<IntPtr> ForProcess(uint targetPid) {
+        var found = new List<IntPtr>();
         EnumWindows((hWnd, lParam) => {
-            uint owner;
-            GetWindowThreadProcessId(hWnd, out owner);
-            if (owner == (uint)processId && IsWindowVisible(hWnd)) result.Add(hWnd);
+            uint pid;
+            GetWindowThreadProcessId(hWnd, out pid);
+            if (pid == targetPid && IsWindowVisible(hWnd)) found.Add(hWnd);
             return true;
         }, IntPtr.Zero);
-        return result.ToArray();
+        return found;
+    }
+    public static string Title(IntPtr hWnd) {
+        var text = new StringBuilder(512);
+        GetWindowText(hWnd, text, text.Capacity);
+        return text.ToString();
     }
 }
 '@
     $automationElement = [System.Windows.Automation.AutomationElement]
     $dialog = $null
-    $owned = @()
+    $dialogHandle = [IntPtr]::Zero
+    $lastWindows = @()
     for ($attempt = 0; $attempt -lt 60; $attempt++) {
-        $owned = @()
-        foreach ($handle in [KomooNativeWindows]::ForProcess([int]$targetProcessId)) {
-            try { $owned += $automationElement::FromHandle($handle) } catch { }
-        }
-        $matches = @($owned | Where-Object {
-            try {
-                $_.Current.AutomationId -eq 'KOMOO.UpdateWindow' -or
-                $_.Current.Name -in @('KOMOO Updates', 'تحديثات KOMOO')
-            } catch { $false }
+        $handles = [KomooWindowDiscovery]::ForProcess([uint32]$targetProcessId)
+        $lastWindows = @($handles | ForEach-Object {
+            [pscustomobject]@{ Handle = $_; Title = [KomooWindowDiscovery]::Title($_) }
         })
-        if ($matches.Count -ge 1) { $dialog = $matches[0]; break }
+        $match = $lastWindows | Where-Object {
+            $_.Title -in @('KOMOO Updates', 'تحديثات KOMOO')
+        } | Select-Object -First 1
+        if ($null -ne $match) {
+            $dialogHandle = $match.Handle
+            $dialog = $automationElement::FromHandle($dialogHandle)
+            break
+        }
         Start-Sleep 1
     }
     if ($null -eq $dialog) {
-        $details = @($owned | ForEach-Object {
-            try { "Name='$($_.Current.Name)' AutomationId='$($_.Current.AutomationId)' Class='$($_.Current.ClassName)'" }
-            catch { '<window properties unavailable>' }
-        }) -join '; '
-        $diagnostics = if (Test-Path -LiteralPath $diagnosticsPath) { (Get-Content -LiteralPath $diagnosticsPath -Tail 30 | Out-String).Trim() } else { '<no app updater diagnostics>' }
-        throw "Updater dialog was not created. ProcessWindows=[$details]; AppDiagnostics=[$diagnostics]"
+        $details = @($lastWindows | ForEach-Object { "Handle=$($_.Handle) Title='$($_.Title)'" }) -join '; '
+        # Release a synchronous ShowDialog if an unexpected owned window appeared.
+        $extra = @($lastWindows | Where-Object { $_.Title -ne 'KOMOO 1.0.0' -and $_.Title -ne '' })
+        foreach ($window in $extra) { [KomooWindowDiscovery]::PostMessage($window.Handle, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero) | Out-Null }
+        throw "Updater dialog was not found by native top-level window enumeration. Windows=[$details]"
     }
-    try {
-        $requiredIds = @(
-            'KOMOO.CoreUpdateHeader',
-            'KOMOO.CoreInstalledVersion',
-            'KOMOO.ComponentUpdateHeader',
-            'KOMOO.CheckCoreUpdate',
-            'KOMOO.InstallCoreUpdate',
-            'KOMOO.CheckComponents'
-        )
-        foreach ($id in $requiredIds) {
-            $condition = New-Object System.Windows.Automation.PropertyCondition $automationElement::AutomationIdProperty, $id
-            $found = $dialog.FindAll([System.Windows.Automation.TreeScope]::Descendants, $condition)
-            if ($found.Count -lt 1) { throw "Updater dialog is missing required UI element '$id'." }
-            Write-Output "PASS updater contains $id"
-        }
-        $statusCondition = New-Object System.Windows.Automation.PropertyCondition $automationElement::AutomationIdProperty, 'KOMOO.UpdateStatus'
-        $statusElements = $dialog.FindAll([System.Windows.Automation.TreeScope]::Descendants, $statusCondition)
-        if ($statusElements.Count -lt 1 -or [string]::IsNullOrWhiteSpace($statusElements[0].Current.Name)) {
-            throw 'Updater component feed status is missing or empty.'
-        }
-        Write-Output 'PASS component feed status is visible and populated'
+    $requiredIds = @(
+        'KOMOO.CoreUpdateHeader',
+        'KOMOO.CoreInstalledVersion',
+        'KOMOO.ComponentUpdateHeader',
+        'KOMOO.CheckCoreUpdate',
+        'KOMOO.InstallCoreUpdate',
+        'KOMOO.CheckComponents'
+    )
+    foreach ($id in $requiredIds) {
+        $condition = New-Object System.Windows.Automation.PropertyCondition $automationElement::AutomationIdProperty, $id
+        $found = $dialog.FindAll([System.Windows.Automation.TreeScope]::Descendants, $condition)
+        if ($found.Count -lt 1) { throw "Updater dialog is missing required UI element '$id'." }
+        Write-Output "PASS updater contains $id"
     }
-    finally {
-        try { $dialog.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).Close() } catch { }
-        Write-Output 'Updater modal close requested'
+    $statusCondition = New-Object System.Windows.Automation.PropertyCondition $automationElement::AutomationIdProperty, 'KOMOO.UpdateStatus'
+    $statusElements = $dialog.FindAll([System.Windows.Automation.TreeScope]::Descendants, $statusCondition)
+    if ($statusElements.Count -lt 1 -or [string]::IsNullOrWhiteSpace($statusElements[0].Current.Name)) {
+        throw 'Updater component feed status is missing or empty.'
     }
+    Write-Output 'PASS component feed status is visible and populated'
+    $dialog.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).Close()
     Write-Output 'PASS updater modal closes'
 }
 
