@@ -346,3 +346,7 @@ My suggestion (not user-approved): page video fullscreen should use the mode the
   4. Include the exact GPL-3.0 license, pinned source/tag, and source availability with the bundled extension.
   5. Verify minimum WebView2 Runtime version and Windows 10 behavior before release.
 - No code edits made; Claude retains the MainWindow/extension integration. Keep the probe as evidence, but do not merge/bundle until licensing, hash, and runtime requirements are satisfied.
+
+### 2026-12-30 04:25 (Cairo) — ChatGPT — main CI after M4 merge passed
+- Done: main push run 52657987678 passed core tests, self-contained win-x64 publish, package listing, startup smoke test, and artifact uploads. Release job was skipped because VERSION did not change; no release was published.
+- M4 core is integrated but still has no UI/live Kick connection validation. M3 remains merged but awaiting user validation. No test requested from the user.
