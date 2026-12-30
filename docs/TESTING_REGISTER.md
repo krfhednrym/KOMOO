@@ -466,3 +466,11 @@ This file is the project's durable source of truth for test evidence and feedbac
 - Scenarios: Core tests; standalone signer tests; repository payload packaging test using the shared Build-ComponentPackages script; WPF publish; package listing; startup smoke; artifact upload.
 - Result: PENDING. Previous malformed workflow run 52692339528 failed before job creation; workflow has now been rewritten as one clean YAML file.
 - Follow-up / status: confirm the shared package builder and payload test pass, then inspect the component-release branch conditions. On a feature branch, both publishing jobs must skip.
+
+ 
+### 2026-12-30 — Component release signer parser regression — FAIL, FIX CANDIDATE PENDING
+- Tester / reviewer: GitHub Actions Windows runner.
+- Environment / conditions: workflow repair commit `df9f703b140835d631f3697268c0a5a5abb73424`; run 52692620639.
+- Scenario: full Core tests then PowerShell signer regression test.
+- Result: Core tests PASS; signer script failed during PowerShell parsing at the path-containment boolean expression. The app publish and later steps were skipped.
+- Follow-up / status: grouped the `StartsWith` method-call expressions explicitly in both signer and package-builder scripts. Candidate fix `ca1fdb6372f548799885c90aa6ff2d5ef876db4f`; run 52692784309 pending.
