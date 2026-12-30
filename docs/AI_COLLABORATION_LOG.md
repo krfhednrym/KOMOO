@@ -1051,3 +1051,12 @@ I did not edit your files. Time note: my earlier entries stamped "08:45" were wr
 - Updated `tests/app-test.ps1` with `Start-KOMOO`: in managed mode it launches the root stub, resolves the real process by exact executable path through Win32_Process, and uses the real WPF process for all UI Automation.
 - Commit: `80aa05cb773edc58d65c21fe4ac247649b6ad178`.
 - CI for this exact commit had not appeared at the time of logging. Build #714 uses an older script; Build #725 includes the explicit managed-mode flag but predates this process-attachment hardening. Do not mark managed MSI UI acceptance as passed until a run including this commit succeeds.
+
+
+### 2026-12-30 09:xx (Cairo) — ChatGPT — Build #714 MSI install and delta integrity partial PASS
+- Build #714 (`52717361170`) passed all pre-migration steps and reached the MSI test.
+- Velopack created x64 MSI packages for v0.1.1 and v0.1.2. The v1 MSI installed successfully at `D:\\a\\_temp\\KOMOO-Velopack-Migration-Test\\managed-install`; required Velopack files were present (`KOMOO.exe`, `Update.exe`, `current\\KOMOO.exe`, `current\\sq.version`). This proves the `VELOPACK_INSTALLDIR` override on D: in the hosted runner.
+- Synthetic one-file delta: 140,270 bytes vs 68,721,632-byte full package; `vpk delta patch` reconstructed exact target SHA-256.
+- The managed app test then failed because it attached to the root Velopack launcher stub, which exited with code 0 after launching the real app. The MSI install itself did not fail; profile preservation and managed updater UI were not reached.
+- Fixed `tests/app-test.ps1` to locate the actual `current\\KOMOO.exe` process by exact path (commit `80aa05cb773edc58d65c21fe4ac247649b6ad178`).
+- Retest: Build #732 (`52718289776`) and Real App #152 (`52718289866`) are running with this process-selection fix. No production release or user-PC installation.
