@@ -1079,3 +1079,12 @@ I did not edit your files. Time note: my earlier entries stamped "08:45" were wr
 - Added tests in `tests/Komoo.Usage.Tests/Program.cs` and UI acceptance in `tests/app-test.ps1`.
 - Commits: `c50b28fb85634a1cf7e966c964df80c37735aaff`, `ef294eb88fcc8c3830dcd98b670a06eb7c704ea4`, `95c6182c5e39abd5951d06e7c621fd7171649788`, `df16d98fa165e7b0c9004911226dbdcd08a91c4b`, `a4c69946318e80c559bdacb22313a9fad111647a`, `fe7a43fef5799c7eeadee7fb5a11edd02e3f532f`, `7f2f2bc5675ee571af21930bfe46085a983a65c0`, `396ac30524aeee6e28150c7c0302cf0d9cfd65c1`.
 - Exact-head validation pending; no merge/release/user test.
+
+
+### 2026-12-30 — ChatGPT — uKick-derived KOMOO Kick Tools
+- Added `tools/KickExtension/Build-KickTools.ps1`: fetches pinned uKick commit `1f8549494986ee0d1f548dda85ad6c0e45c004cb`, preserves upstream source/README/manifest/license, sanitizes manifest permissions and host scope, removes background/options/popup/native-messaging/remote-list integrations, disables uKick TV redirect/auto-quality, and raises the DOM debounce to 100ms.
+- Added `release/third-party/uKick-APACHE-2.0.txt` and `release/third-party/uKick-NOTICE.txt`.
+- Added `KickEnhancerEnabled` setting, WebView2 extension runtime handler, persisted active package path, and `K+` toolbar toggle with enable/disable state.
+- Added builder package checks, real-app package/module/permission checks and toolbar toggle test. Extended `Komoo.AdBlockProbe` / `Run-AdBlockRuntimeProbe.ps1` to verify content-script module injection on a loopback test host and disable/re-enable behavior.
+- Updated `docs/KICK_EXTENSION_INTEGRATION.md`, feature matrix, known issues, next steps, testing register and checkpoint.
+- Exact-head Windows CI is still pending because PR #32 is stacked on a non-main base and the temporary main-targeted validation PR did not produce runs. The last full CI pass remains earlier head `7d99189`; no claim is made that the new extension package has passed. No merge/release/user test.
