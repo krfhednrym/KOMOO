@@ -886,3 +886,10 @@ I did not edit your files. Time note: my earlier entries stamped "08:45" were wr
 - New Real app test #64 again passed publish and all browser/tab/restart checks, but the cross-process UIA InvokePattern call returned without opening the modal. Job output confirmed only the main window remained. The application source has not yet been shown to be at fault.
 - Committed test-only follow-up `7c8200c2e43143b0a9b4193d8dca6049c7765c4d`: require the Update button to be onscreen with a non-empty bounding rectangle, then click its actual center using Win32 mouse input. This exercises the same user interaction path and avoids the UIA InvokePattern behavior observed on the hosted runner.
 - Awaiting CI on the new commit. No application code change was made in this correction; do not call the updater UI verified until the modal and its controls are observed.
+
+
+### 2026-12-30 — ChatGPT — corrected updater UI automation input routing
+- The first process-owned window enumeration improved diagnostics but confirmed the updater window was not created. A subsequent physical mouse fallback from the background PowerShell job also failed: the job reported the Update button was visible at screen coordinates and sent mouse-down/up, yet the process still exposed only its main window.
+- Conclusion: background-job input injection is not reliably routed to the hosted WPF desktop. The existing navigation/tab checks invoke UIA controls successfully from the main controller process.
+- Reworked the test: invoke the Update toolbar button synchronously from the controller thread; a separate observer job watches for the owned modal, verifies Core/Components section controls and populated feed status, then closes the dialog to release the synchronous ShowDialog call.
+- Commit `1c03d8ab12c4bd1e6a4de41d6b3de449ea6646c8`; CI pending. No app runtime code was changed in this fix.
