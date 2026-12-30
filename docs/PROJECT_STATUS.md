@@ -17,15 +17,15 @@ This is the single current-state source of truth. `CHECKPOINT.md` is chronologic
 | [#23](https://github.com/krfhednrym/KOMOO/pull/23) | Browser state and modular updater base | Open, Draft, unmerged; base `main`; head `ed7f944`. |
 | [#26](https://github.com/krfhednrym/KOMOO/pull/26) | One-time portable ZIP → managed MSI migration and updater acceptance | Open, Draft, unmerged; stacked on PR #32; head `4a692652`. |
 | [#32](https://github.com/krfhednrym/KOMOO/pull/32) | Download Manager, Network Usage Monitor, Kick Tools; remove standalone Kick Chat | Open, Draft, unmerged; head `e069cfa`, stacked on PR #23. |
-| [#37](https://github.com/krfhednrym/KOMOO/pull/37) | Combined candidate: managed-install tool path and component inventory recovery | Open, non-Draft, mergeable; stacked on PR #26. Code head `4eaac438` passed Build and Real App; docs-updated head `9bfb2ca` has Real App PASS and Build pending. |
-| [#34](https://github.com/krfhednrym/KOMOO/pull/34) | Encrypted password vault and subtitle core files | Open, not wired to app UI, and currently has merge conflicts with `main` (`dirty`). Vault hardening and malformed-entry validation have passing feature/build/app CI on the exact commits recorded in the test register. |
+| [#37](https://github.com/krfhednrym/KOMOO/pull/37) | Combined candidate: managed-install tool path, component inventory recovery, uBOL and fullscreen exit fix | Open, non-Draft, mergeable; stacked on PR #26. Exact head `8f66ed2` passed Build `52837226655` and Real App `52837226928`, including live uBOL lifecycle probe and MSI migration. New fullscreen airspace fix/test head `57d6915` has CI pending/in progress; not yet green. |
+| [#34](https://github.com/krfhednrym/KOMOO/pull/34) | Encrypted password vault and subtitle core files | Open, mergeable/clean after merge-base reconciliation. Exact merge commit `e771369` passed Feature core `52838753784`, Real App `52838753790`, and Build `52838755544`. Not wired to user-facing UI; kept unmerged pending product/security review. |
 
 
 ## Browser foundation decision — selective components
 
 - On 2026-12-30 the user chose selective reuse instead of a full Brave/Chromium fork. Full fork feasibility/build work is deferred; Issue #24 was closed as not planned.
 - KOMOO remains WPF + WebView2. Do not describe it as Brave-based and do not schedule a Chromium source build.
-- Follow `docs/SELECTIVE_BROWSER_COMPONENTS.md` for the component-by-component evaluation. uBlock Origin Lite (uBOL) is the first concrete candidate: pinned upstream release and SHA/license notices, isolated WebView2 probe PASS, and runtime adapter/component package present in PR #37. Production feed activation remains blocked until the public key and matching signing secret are configured; real-site coverage is not yet user-verified.
+- Follow `docs/SELECTIVE_BROWSER_COMPONENTS.md` for the component-by-component evaluation. uBlock Origin Lite (uBOL) is the first concrete candidate: pinned upstream release and SHA/license notices, isolated WebView2 probe PASS, runtime adapter/component package in PR #37, and live WebView2 enable/disable/update/rollback probe PASS in Build run `52837226655`. Production feed activation remains blocked until the public key and matching signing secret are configured; broader real-site coverage is not yet user-verified.
 - Fingerprinting controls, full Chrome Web Store extension management, measured RAM savings from the existing WebView2 suspension loop, and video upscaling remain separate gaps; do not count extension APIs or policy tests as full feature completion.
 
 ## Verified managed updater evidence — PR #26
