@@ -98,8 +98,8 @@ Wait-For { PageShown $app } 'page loads again after restart'
 # button on this controller thread. UIA Invoke works for the other toolbar buttons
 # from this process; input injection from a background PowerShell job is not routed
 # to the hosted WPF desktop reliably.
-$updateWatchJob = Start-Job -ArgumentList $app.Id -ScriptBlock {
-    param($targetProcessId)
+$updateWatchJob = Start-Job -ArgumentList $app.Id, [bool]$ManagedInstall -ScriptBlock {
+    param($targetProcessId, $isManagedInstall)
     Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
     Add-Type -TypeDefinition @'
 using System;
@@ -175,7 +175,7 @@ public static class KomooWindowDiscovery {
     $coreCheckCondition = New-Object System.Windows.Automation.PropertyCondition $automationElement::AutomationIdProperty, 'KOMOO.CheckCoreUpdate'
     $coreCheckElements = $dialog.FindAll([System.Windows.Automation.TreeScope]::Descendants, $coreCheckCondition)
     if ($coreCheckElements.Count -ne 1) { throw 'Core update check control is missing.' }
-    if ($ManagedInstall) {
+    if ($isManagedInstall) {
         if ($migrationElements.Count -ne 0) { throw 'Managed install must hide the one-time migration action.' }
         if (-not $coreCheckElements[0].Current.IsEnabled) { throw 'Managed install must enable the Velopack core update check.' }
         Write-Output 'PASS managed install is recognized and enables the in-app core updater'
