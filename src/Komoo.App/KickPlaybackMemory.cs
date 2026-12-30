@@ -214,7 +214,7 @@ internal sealed class KickPlaybackMemory
           if (!(element instanceof HTMLElement) || element.hasAttribute('disabled')
               || element.getAttribute('aria-disabled') === 'true') return false;
           const label = [element.getAttribute('aria-label'), element.getAttribute('title'), element.innerText]
-            .filter(Boolean).join(' ').replace(/\\s+/g, ' ').trim();
+            .filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
           return /^claim reward$/i.test(label);
         });
         if (!button) return;
