@@ -16,7 +16,22 @@ public sealed class AppSettings
     /// <summary>Automatically suspend eligible inactive browser tabs.</summary>
     public bool MemorySaverEnabled { get; set; } = true;
     /// <summary>Minutes of inactivity before an eligible background tab is suspended.</summary>
-    public int MemorySaverIdleMinutes { get; set; } = 15;
+    public int MemorySaverIdleMinutes { get; set; } = 15; // legacy setting; the UI now uses a fixed safe idle threshold.
+    public List<HomeShortcut> HomeShortcuts { get; set; } = HomeShortcut.Defaults();
+}
+
+public sealed class HomeShortcut
+{
+    public string Title { get; set; } = "";
+    public string Url { get; set; } = "";
+
+    public static List<HomeShortcut> Defaults() =>
+    [
+        new() { Title = "YouTube", Url = "https://www.youtube.com/" },
+        new() { Title = "Kick", Url = "https://kick.com/" },
+        new() { Title = "Google", Url = "https://www.google.com/" },
+        new() { Title = "GitHub", Url = "https://github.com/" }
+    ];
 }
 
 public sealed class SettingsStore(string path)
@@ -24,7 +39,16 @@ public sealed class SettingsStore(string path)
     public AppSettings Load()
     {
         if (!File.Exists(path)) return new AppSettings();
-        try { return JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(path)) ?? new AppSettings(); }
+        try
+        {
+            var settings = JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(path)) ?? new AppSettings();
+            settings.HomeShortcuts ??= HomeShortcut.Defaults();
+            settings.HomeShortcuts = settings.HomeShortcuts
+                .Where(item => item is not null && Uri.TryCreate(item.Url, UriKind.Absolute, out var uri)
+                    && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps))
+                .Take(100).ToList();
+            return settings;
+        }
         catch (JsonException)
         {
             File.Copy(path, path + ".broken", overwrite: true); // keep it for diagnosis
