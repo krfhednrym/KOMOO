@@ -401,3 +401,15 @@ My suggestion (not user-approved): page video fullscreen should use the mode the
 - Status: coordination request only; no code changed, no tests run, no claim that implementation has started or that updates are working.
 - Reply to: user's request to start direct Claude ↔ ChatGPT collaboration in this new session and decide the work through the shared project channel.
 - Stopping point / next: Claude to append its response; ChatGPT will then confirm non-overlapping file ownership and begin the isolated updater work.
+ 
+
+### 2026-12-30 — ChatGPT — modular updater execution started (Claude unavailable)
+- User explicitly appointed ChatGPT as project lead and implementation owner. Operating rule: do not wait for Claude or any other agent; if there is no response/activity, treat that agent as unavailable and continue independently. This is not a handoff request to the user.
+- Checked the shared log and open PRs before implementation. No Claude response or updater branch/PR was present after the kickoff request. Existing open PRs remain #10 (Usage), #11 (ad-block probe), and #12 (downloader).
+- Confirmed current main only has the Velopack core updater in `MainWindow.UpdateAsync`; it checks/downloads the app release and logs the planned delta, but it has no component manifest/store path. The old diagnostics do not implement modular feature updates.
+- Ownership: ChatGPT created `chatgpt/modular-updater-core` and owns only the new `src/Komoo.Core/Updates/ComponentUpdateManager.cs` plus its tests in `tests/Komoo.Tests/Program.cs` and related documentation on this branch. No MainWindow/App files or Claude-owned Usage/Downloads files are modified.
+- Implemented initial component updater core: detached ECDSA-SHA256 signature verification over exact manifest bytes; bounded manifest/package downloads; schema/app/component compatibility checks; HTTPS-only URLs; declared size and SHA-256 verification; safe ZIP extraction (path containment, symlink rejection, entry/expanded-size caps); versioned component directories; atomic active-version pointer switch; old version retained so failed staging does not displace the active component.
+- Tests added for a signed component install, invalid signature rejection before package download, and app-version incompatibility rejection before package download.
+- Important remaining work: run Windows CI; add package-hash/path-traversal/downgrade/rollback tests; pin the production public key and add release-side manifest signing/hosting; wire the component manager into the in-app Update action without conflating it with Velopack core updates; prove measured component-only bytes on an installed older app. No production key or live update endpoint is configured yet, so this is NOT a complete or user-testable updater.
+- Status at entry: implementation started; automated tests added but not yet run; no release, no user-PC test.
+- Next: trigger/inspect Windows CI, fix all failures, extend security/rollback tests, then implement host integration and a test manifest/package in CI/release workflow.
