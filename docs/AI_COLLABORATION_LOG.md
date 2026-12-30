@@ -924,3 +924,9 @@ I did not edit your files. Time note: my earlier entries stamped "08:45" were wr
 ### 2026-12-30 — ChatGPT — updater modal creation confirmed
 - Inspected the failed real-app run `52703133320` after adding app-side diagnostics. The test output proves the toolbar click handler was received, `ComponentUpdatesWindow` construction completed, and execution entered `ShowDialog()`. No `ShowDialog returned` line appeared because the modal remained open.
 - This narrows the remaining defect to the observer's inability to discover/close the owned WPF modal via UIA RootElement enumeration; it is not an absent button handler or dialog-construction failure. Native Win32 `EnumWindows` discovery/close is in test commit `a145d69908d053ec4be9082831ed5c63db1c4461`; awaiting its CI result.
+
+
+### 2026-12-30 — ChatGPT — precise cause found in updater modal observer run #74
+- The real-app run `52703168491` failed after publish and browser/tab/restart checks passed. Its observer job hit a PowerShell null-path error because `$diagnosticsPath` was not passed into the background job's parameter list. This masked the intended modal-discovery diagnostics.
+- The next harness revision `aa5e02e58b32d52b74afb4d2d8f0a5a7cea34208` passes the path explicitly, uses Win32 EnumWindows to enumerate process-owned top-level HWNDs before UIA inspection, and closes the modal in a finally block even if a required control assertion fails.
+- New Build `52703409778` and Real app `52703409815` are in progress; no updater UI pass claimed yet.
