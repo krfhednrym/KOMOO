@@ -413,3 +413,9 @@ My suggestion (not user-approved): page video fullscreen should use the mode the
 - Important remaining work: run Windows CI; add package-hash/path-traversal/downgrade/rollback tests; pin the production public key and add release-side manifest signing/hosting; wire the component manager into the in-app Update action without conflating it with Velopack core updates; prove measured component-only bytes on an installed older app. No production key or live update endpoint is configured yet, so this is NOT a complete or user-testable updater.
 - Status at entry: implementation started; automated tests added but not yet run; no release, no user-PC test.
 - Next: trigger/inspect Windows CI, fix all failures, extend security/rollback tests, then implement host integration and a test manifest/package in CI/release workflow.
+
+
+### 2026-12-30 — ChatGPT — PR #17 first CI failure diagnosed and fixed
+- Windows CI run 52670199320 failed only at test-project compilation: ComponentUpdateManager was not in scope because tests/Komoo.Tests/Program.cs lacked using Komoo.Core.Updates;.
+- Fixed the missing import in commit a1eac4545ac8cb5273cadb9527a3c6ab28d4435f. Follow-up push run 52670330577 and PR runs are pending; no pass is claimed.
+- Added active-component directory resolution and bounded ZIP extraction; added a test that a failed package hash leaves the prior active pointer unchanged.
