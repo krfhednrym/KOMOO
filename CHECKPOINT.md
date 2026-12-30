@@ -12,17 +12,17 @@
 ## بوابة MSI والتحديث الأساسي
 
 - Build #761 (`52719223569`) PASS: MSI install على D:، managed layout، data folder على D:، profile/settings marker محفوظ، managed detection، delta package generation/reconstruction وتطابق SHA-256.
-- Build #834 (`52722738642`) اجتاز v1/v2 test builds، delta integrity، MSI install/profile preservation وmanaged UI؛ لكنه فشل في test harness عند اكتشاف نافذة updater، **قبل** أن يبدأ update check/download/apply.
-- Build #863 (`52725034725`) فشل قبل update check؛ UIA root لم يُظهر updater window حتى مع title matching.
-- أحدث إصلاح للكود في commit `8edbca7a79d1d8a46964929b5955fb844b3765f2` يستخدم Win32 `EnumWindows` و`GetWindowThreadProcessId` لاكتشاف نافذة updater ونافذة التأكيد. Build #873 (`52725756666`) هو الاختبار الذي يطابق هذا الإصلاح.
-- **لم ينجح بعد أي اختبار حي لتطبيق delta داخل التطبيق ثم restart/downgrade**. لا تدّع نجاح ذلك حتى يكتمل Build #873 أو run أحدث بنجاح.
+- Build #834 (`52722738642`) و#863 (`52725034725`) اجتازا MSI/profile/delta package gates، لكنهما فشلا في اكتشاف نافذة updater باستخدام UIA root.
+- Build #873 (`52725756666`) نجح في اكتشاف updater عبر Win32 EnumWindows ووصل إلى update-plan assertion، لكنه فشل لأن الخطة لم تطابق `deltaCount=1; downgrade=False`.
+- آخر تعديل للكود `86f670cae7225acad8af4ef93be8a73c82addf00` يطبع plan line الفعلي، وملفات `.nupkg` في cache، وfeed manifest عند mismatch. Build التالي سيحدد إن كانت قاعدة v1 غير موجودة في cache أو أن metadata مختلفة.
+- **لم ينجح بعد أي اختبار حي لتنزيل update أو تطبيقه أو restart/downgrade**؛ لا تدّع نجاح ذلك حتى يمر هذا المسار.
 - ما زال اختبار corrupted-package failure recovery مطلوبًا، كما أن production UI لا تعرض rollback للنسخة الأساسية. 
 - Production component feed ما زال محجوبًا حتى توفير/إعداد signing private key وpublic-key pinning.
 
 ## المعمارية والميزات
 
 - التطبيق الحالي WPF + WebView2؛ ليس Brave fork. Brave stable candidate `v1.101.68` / Chromium `159.0.8154.113` تم تحديده للدراسة فقط؛ لم يتم تنزيل أو بناء أو دمج Brave.
-- DownloadQueue core مدمج الآن في main عبر PR #19/#27، لكنه ليس مربوطًا بواجهة تنزيل نهائية. Post-merge Download engine #9 (`52726297528`) وReal App #268 (`52726297543`) PASS؛ main-push Download engine #10 (`52726395142`)، Real App #271 (`52726395202`)، وBuild #885 (`52726395191`) قيد التشغيل.
+- DownloadQueue core مدمج الآن في main عبر PR #19/#27، لكنه ليس مربوطًا بواجهة تنزيل نهائية. Post-merge Download engine #9 وReal App #268 PASS؛ Download engine #10 وReal App #271 وBuild #885 قيد التشغيل. Post-merge Download engine #9 (`52726297528`) وReal App #268 (`52726297543`) PASS؛ main-push Download engine #10 (`52726395142`)، Real App #271 (`52726395202`)، وBuild #885 (`52726395191`) قيد التشغيل.
 - Kick chat/usage-monitor وبعض player/downloader services موجودة كأجزاء منفصلة؛ راجع `docs/FEATURE_MATRIX.md` و`docs/MINDMAP.md` لمعرفة ما هو مدمج وما هو core-only أو غير منفذ.
 - لا إصدار عام جديد، ولا دمج لـPR #23/#26 حتى الآن، ولا اختبار مطلوب من المستخدم. لا تنشئ ZIP وسيطة ولا تثبت MSI على جهاز المستخدم.
 
