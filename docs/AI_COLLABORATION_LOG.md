@@ -447,3 +447,9 @@ My suggestion (not user-approved): page video fullscreen should use the mode the
 - Commits: `d585fab4a887b24c2c0cfa29ec18aba477787ca3`, `cce9445f267749baba9429b0a2666701ff14241e`, `5443b1e71b48aa751145cb61298ce92c8de0644d`.
 - The lifecycle API/test head `914f5da3be3333690ecf3d93a0198bbeaf93bcf1` passed full Windows CI run `52687577204`: Core tests, app publish, package listing, startup smoke, and artifact uploads. The new content-reader tests are newer and remain pending CI.
 - This is a Core data-consumer foundation only; HomePage/MainWindow have not yet been wired to it. No production key, signed release manifest pipeline, or installed-app acceptance proof exists.
+
+ 
+### 2026-12-30 — ChatGPT — actual upgrade/rollback scenario added
+- Extended the regression scenario to install component version 1.0.0, upgrade to 1.1.0, verify both versions remain installed, then roll back to 1.0.0 using its persisted compatibility metadata. The same scenario verifies disable/re-enable does not remove either version.
+- Added the validated data-only shortcut consumer tests to the CI stream. Run 52687787421 completed the Core tests, publish, and package listing successfully; startup smoke/artifact steps were still running at last check.
+- Latest actual upgrade/rollback test commit: `843ed9843c5f87b4e1062e7473aeaa6cd1d4151e`; Windows Build run `52687886660` is in progress. No result claimed yet.
