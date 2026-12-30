@@ -52,7 +52,7 @@ $env:KOMOO_COMPONENT_SIGNING_PRIVATE_KEY_PEM = '<load from secret store; do not 
   -PackageRoot .\release\components\packages `
   -OutputDirectory .\release\components\signed `
   -Repository 'owner/KOMOO' `
-  -ReleaseTag 'v0.1.0'
+  -ReleaseTag 'components'
 ```
 
 The script calculates each package's exact byte length and SHA-256, constructs immutable GitHub release-asset URLs, signs the exact UTF-8 manifest bytes, and writes only `manifest.json` and `manifest.sig`. It refuses missing secrets, duplicate/invalid IDs, unsafe filenames, missing packages, and packages larger than the updater's 128 MiB limit.
