@@ -117,7 +117,7 @@ internal sealed class KickPlaybackMemory
         }
     }
 
-    private (double? Volume, double? CurrentTime, double? PlaybackRate) Read(string channel, string? vodId)
+    private (double? Volume, double? CurrentTime, double? PlaybackRate, int? QualityHeight) Read(string channel, string? vodId)
     {
         lock (_gate)
         {
@@ -125,7 +125,7 @@ internal sealed class KickPlaybackMemory
             VodState? vodState = null;
             if (vodId is not null)
                 _state.Vods.TryGetValue(Key(channel, vodId), out vodState);
-            return (channelState?.Volume, vodState?.CurrentTime, vodState?.PlaybackRate);
+            return (channelState?.Volume, vodState?.CurrentTime, vodState?.PlaybackRate, channelState?.QualityHeight);
         }
     }
 
