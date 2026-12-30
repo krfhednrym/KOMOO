@@ -164,142 +164,142 @@ public sealed class ComponentUpdateManager(HttpClient httpClient)
             await updateGate.WaitAsync(cancellationToken);
             try
             {
-            var componentRoot = SafeChild(root, component.Id);
-            Directory.CreateDirectory(componentRoot);
-            EnsureNotReparsePoint(componentRoot);
-            var activePointer = Path.Combine(componentRoot, "active.json");
-            var previousPointer = ReadActivePointer(activePointer);
-            var previousVersion = previousPointer?.Version;
-            if (previousVersion is not null)
-            {
-                if (!Version.TryParse(previousVersion, out var previous))
-                    throw new InvalidDataException($"Installed component '{component.Id}' has an invalid active version.");
-                var requested = Version.Parse(component.Version);
-                if (requested < previous)
-                    throw new InvalidDataException($"Downgrade refused for component '{component.Id}'.");
-                if (requested == previous)
-                    continue;
-            }
-
-            var packageUri = new Uri(component.PackageUrl, UriKind.Absolute);
-            if (packageUri.Scheme != Uri.UriSchemeHttps)
-                throw new InvalidDataException($"Component '{component.Id}' package URL must use HTTPS.");
-
-            var packagePath = Path.Combine(componentRoot, $".download-{Guid.NewGuid():N}.zip");
-            var stagingPath = Path.Combine(componentRoot, $".staging-{Guid.NewGuid():N}");
-            var installedPath = SafeChild(componentRoot, component.Version);
-            var createdInstalledVersion = false;
-            var reusedInstalledVersion = IsReusableInstalledVersion(installedPath, component);
-            try
-            {
-                long downloaded = 0;
-                if (!reusedInstalledVersion)
+                var componentRoot = SafeChild(root, component.Id);
+                Directory.CreateDirectory(componentRoot);
+                EnsureNotReparsePoint(componentRoot);
+                var activePointer = Path.Combine(componentRoot, "active.json");
+                var previousPointer = ReadActivePointer(activePointer);
+                var previousVersion = previousPointer?.Version;
+                if (previousVersion is not null)
                 {
-                    // A non-active version directory may be left behind by a prior
-                    // failed activation or a crash between staging and pointer switch.
-                    // Remove only that inactive version, then recreate it from the
-                    // signed package; never overwrite the currently active directory.
-                    if (Directory.Exists(installedPath))
-                        Directory.Delete(installedPath, recursive: true);
-
-                    downloaded = await DownloadAndVerifyAsync(
-                        packageUri, packagePath, component.PackageSize, component.Sha256, cancellationToken);
-
-                    Directory.CreateDirectory(stagingPath);
-                    var contentPath = Path.Combine(stagingPath, "content");
-                    await Task.Run(() => ExtractZipSafely(packagePath, contentPath), cancellationToken);
-                    var contentHash = ComputeContentSha256(contentPath);
-                    var metadata = JsonSerializer.Serialize(component, JsonOptions);
-                    await File.WriteAllTextAsync(
-                        Path.Combine(stagingPath, "component.json"), metadata, new UTF8Encoding(false), cancellationToken);
-                    await File.WriteAllTextAsync(
-                        Path.Combine(stagingPath, "content.sha256"), contentHash, new UTF8Encoding(false), cancellationToken);
-                    Directory.Move(stagingPath, installedPath);
-                    createdInstalledVersion = true;
+                    if (!Version.TryParse(previousVersion, out var previous))
+                        throw new InvalidDataException($"Installed component '{component.Id}' has an invalid active version.");
+                    var requested = Version.Parse(component.Version);
+                    if (requested < previous)
+                        throw new InvalidDataException($"Downgrade refused for component '{component.Id}'.");
+                    if (requested == previous)
+                        continue;
                 }
-
-                // A single small pointer file is the activation boundary. The prior
-                // version remains available for rollback, and a previously verified
-                // inactive version can be reused without downloading its ZIP again.
-                var pointerTemp = activePointer + "." + Guid.NewGuid().ToString("N") + ".tmp";
+    
+                var packageUri = new Uri(component.PackageUrl, UriKind.Absolute);
+                if (packageUri.Scheme != Uri.UriSchemeHttps)
+                    throw new InvalidDataException($"Component '{component.Id}' package URL must use HTTPS.");
+    
+                var packagePath = Path.Combine(componentRoot, $".download-{Guid.NewGuid():N}.zip");
+                var stagingPath = Path.Combine(componentRoot, $".staging-{Guid.NewGuid():N}");
+                var installedPath = SafeChild(componentRoot, component.Version);
+                var createdInstalledVersion = false;
+                var reusedInstalledVersion = IsReusableInstalledVersion(installedPath, component);
                 try
                 {
-                    var pointerJson = JsonSerializer.Serialize(
-                        new ActiveComponentVersion(component.Version, previousPointer?.Enabled), JsonOptions);
-                    await File.WriteAllTextAsync(pointerTemp, pointerJson, new UTF8Encoding(false), cancellationToken);
-                    File.Move(pointerTemp, activePointer, true);
+                    long downloaded = 0;
+                    if (!reusedInstalledVersion)
+                    {
+                        // A non-active version directory may be left behind by a prior
+                        // failed activation or a crash between staging and pointer switch.
+                        // Remove only that inactive version, then recreate it from the
+                        // signed package; never overwrite the currently active directory.
+                        if (Directory.Exists(installedPath))
+                            Directory.Delete(installedPath, recursive: true);
+    
+                        downloaded = await DownloadAndVerifyAsync(
+                            packageUri, packagePath, component.PackageSize, component.Sha256, cancellationToken);
+    
+                        Directory.CreateDirectory(stagingPath);
+                        var contentPath = Path.Combine(stagingPath, "content");
+                        await Task.Run(() => ExtractZipSafely(packagePath, contentPath), cancellationToken);
+                        var contentHash = ComputeContentSha256(contentPath);
+                        var metadata = JsonSerializer.Serialize(component, JsonOptions);
+                        await File.WriteAllTextAsync(
+                            Path.Combine(stagingPath, "component.json"), metadata, new UTF8Encoding(false), cancellationToken);
+                        await File.WriteAllTextAsync(
+                            Path.Combine(stagingPath, "content.sha256"), contentHash, new UTF8Encoding(false), cancellationToken);
+                        Directory.Move(stagingPath, installedPath);
+                        createdInstalledVersion = true;
+                    }
+    
+                    // A single small pointer file is the activation boundary. The prior
+                    // version remains available for rollback, and a previously verified
+                    // inactive version can be reused without downloading its ZIP again.
+                    var pointerTemp = activePointer + "." + Guid.NewGuid().ToString("N") + ".tmp";
+                    try
+                    {
+                        var pointerJson = JsonSerializer.Serialize(
+                            new ActiveComponentVersion(component.Version, previousPointer?.Enabled), JsonOptions);
+                        await File.WriteAllTextAsync(pointerTemp, pointerJson, new UTF8Encoding(false), cancellationToken);
+                        File.Move(pointerTemp, activePointer, true);
+                    }
+                    finally
+                    {
+                        if (File.Exists(pointerTemp)) File.Delete(pointerTemp);
+                    }
+    
+                    try
+                    {
+                        var enabled = previousPointer?.Enabled ?? true;
+                        await ComponentRuntimeRegistry.ApplyAsync(
+                            component.Id,
+                            enabled,
+                            enabled ? Path.Combine(installedPath, "content") : null,
+                            cancellationToken);
+                    }
+                    catch (Exception activationError)
+                    {
+                        if (previousPointer is null)
+                        {
+                            if (File.Exists(activePointer)) File.Delete(activePointer);
+                        }
+                        else
+                        {
+                            WriteActivePointer(activePointer, previousPointer);
+                        }
+    
+                        try
+                        {
+                            var restoreEnabled = previousPointer is not null && (previousPointer.Enabled ?? true);
+                            var restoreDirectory = restoreEnabled
+                                ? GetActiveComponentDirectory(root, component.Id)
+                                : null;
+                            await ComponentRuntimeRegistry.ApplyAsync(
+                                component.Id, restoreEnabled, restoreDirectory, CancellationToken.None);
+                        }
+                        catch (Exception restoreError)
+                        {
+                            throw new AggregateException(
+                                "Component activation failed and the previous runtime state could not be restored.",
+                                activationError, restoreError);
+                        }
+                        throw;
+                    }
+    
+                    // The pointer and runtime transition are committed. Never let best-effort
+                    // history cleanup make the outer failure handler delete the now-active version.
+                    createdInstalledVersion = false;
+                    results.Add(new ComponentUpdateResult(component.Id, component.Version, downloaded,
+                        Path.Combine(installedPath, "content")));
+                    try { PruneOldComponentVersions(componentRoot, component.Version, previousVersion); }
+                    catch (Exception cleanupError) when (cleanupError is IOException or UnauthorizedAccessException
+                        or InvalidDataException)
+                    {
+                        // Cleanup is maintenance-only; the newly active version remains valid.
+                    }
+                }
+                catch
+                {
+                    if (Directory.Exists(stagingPath)) Directory.Delete(stagingPath, true);
+                    // A failed activation must not leave a poisoned version directory that
+                    // makes every retry fail. Reused, previously verified versions are kept.
+                    if (createdInstalledVersion && Directory.Exists(installedPath))
+                        Directory.Delete(installedPath, recursive: true);
+                    throw;
                 }
                 finally
                 {
-                    if (File.Exists(pointerTemp)) File.Delete(pointerTemp);
+                    if (File.Exists(packagePath)) File.Delete(packagePath);
                 }
-
-                try
+                }
+                finally
                 {
-                    var enabled = previousPointer?.Enabled ?? true;
-                    await ComponentRuntimeRegistry.ApplyAsync(
-                        component.Id,
-                        enabled,
-                        enabled ? Path.Combine(installedPath, "content") : null,
-                        cancellationToken);
-                }
-                catch (Exception activationError)
-                {
-                    if (previousPointer is null)
-                    {
-                        if (File.Exists(activePointer)) File.Delete(activePointer);
-                    }
-                    else
-                    {
-                        WriteActivePointer(activePointer, previousPointer);
-                    }
-
-                    try
-                    {
-                        var restoreEnabled = previousPointer is not null && (previousPointer.Enabled ?? true);
-                        var restoreDirectory = restoreEnabled
-                            ? GetActiveComponentDirectory(root, component.Id)
-                            : null;
-                        await ComponentRuntimeRegistry.ApplyAsync(
-                            component.Id, restoreEnabled, restoreDirectory, CancellationToken.None);
-                    }
-                    catch (Exception restoreError)
-                    {
-                        throw new AggregateException(
-                            "Component activation failed and the previous runtime state could not be restored.",
-                            activationError, restoreError);
-                    }
-                    throw;
-                }
-
-                // The pointer and runtime transition are committed. Never let best-effort
-                // history cleanup make the outer failure handler delete the now-active version.
-                createdInstalledVersion = false;
-                results.Add(new ComponentUpdateResult(component.Id, component.Version, downloaded,
-                    Path.Combine(installedPath, "content")));
-                try { PruneOldComponentVersions(componentRoot, component.Version, previousVersion); }
-                catch (Exception cleanupError) when (cleanupError is IOException or UnauthorizedAccessException
-                    or InvalidDataException)
-                {
-                    // Cleanup is maintenance-only; the newly active version remains valid.
-                }
-            }
-            catch
-            {
-                if (Directory.Exists(stagingPath)) Directory.Delete(stagingPath, true);
-                // A failed activation must not leave a poisoned version directory that
-                // makes every retry fail. Reused, previously verified versions are kept.
-                if (createdInstalledVersion && Directory.Exists(installedPath))
-                    Directory.Delete(installedPath, recursive: true);
-                throw;
-            }
-            finally
-            {
-                if (File.Exists(packagePath)) File.Delete(packagePath);
-            }
-            }
-            finally
-            {
                 updateGate.Release();
             }
         }
