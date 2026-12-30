@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text;
@@ -49,6 +50,8 @@ public sealed class ComponentUpdateManager(HttpClient httpClient)
 {
     private const int MaximumManifestBytes = 2 * 1024 * 1024;
     private const long MaximumPackageBytes = 128L * 1024 * 1024;
+    private static readonly ConcurrentDictionary<string, SemaphoreSlim> ComponentUpdateGates =
+        new(StringComparer.OrdinalIgnoreCase);
     private const long MaximumExpandedBytes = 512L * 1024 * 1024;
     private const int MaximumZipEntries = 10_000;
     private static readonly JsonSerializerOptions JsonOptions = new()
@@ -156,6 +159,11 @@ public sealed class ComponentUpdateManager(HttpClient httpClient)
         foreach (var component in selectedComponents)
         {
             cancellationToken.ThrowIfCancellationRequested();
+            var updateGate = ComponentUpdateGates.GetOrAdd(
+                root + "\\0" + component.Id, static _ => new SemaphoreSlim(1, 1));
+            await updateGate.WaitAsync(cancellationToken);
+            try
+            {
             var componentRoot = SafeChild(root, component.Id);
             Directory.CreateDirectory(componentRoot);
             EnsureNotReparsePoint(componentRoot);
@@ -288,6 +296,11 @@ public sealed class ComponentUpdateManager(HttpClient httpClient)
             finally
             {
                 if (File.Exists(packagePath)) File.Delete(packagePath);
+            }
+            }
+            finally
+            {
+                updateGate.Release();
             }
         }
 
