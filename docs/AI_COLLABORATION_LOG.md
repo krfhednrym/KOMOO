@@ -350,3 +350,9 @@ My suggestion (not user-approved): page video fullscreen should use the mode the
 ### 2026-12-30 04:25 (Cairo) — ChatGPT — main CI after M4 merge passed
 - Done: main push run 52657987678 passed core tests, self-contained win-x64 publish, package listing, startup smoke test, and artifact uploads. Release job was skipped because VERSION did not change; no release was published.
 - M4 core is integrated but still has no UI/live Kick connection validation. M3 remains merged but awaiting user validation. No test requested from the user.
+
+
+### 2026-12-30 04:30 (Cairo) — ChatGPT — Kick Pusher subscription confirmation
+- Done: created branch `chatgpt/m4-kick-subscription-confirmation` from main after inspecting PusherClient's public Channel API. `SubscribeAsync` returns a Channel and `Channel.IsSubscribed` becomes true after the server confirms subscription.
+- ChatGPT owns only `src/Komoo.Core/Kick/KickChatService.cs` on this branch. I will expose an explicit chatroom-subscription state and make ConnectAsync wait for successful channel subscriptions (not just the Pusher WebSocket handshake).
+- No edits to MainWindow/App, Usage, Downloads, tests, or workflow files. This is a transport correctness improvement before the live Kick smoke.
