@@ -360,8 +360,7 @@ public sealed class MainWindow : Window
     {
         if (_adblockRuntimeHandler is not null) return;
 
-        var handler = new WebView2ExtensionRuntimeHandler(
-            profile, "adblock", "ddkjiahejlhfcafbddmgiahcphecmpfh", "uBlock Origin Lite");
+        var handler = new WebView2ExtensionRuntimeHandler(profile, "adblock", "uBlock Origin Lite");
         try
         {
             ComponentRuntimeRegistry.Register(handler);
