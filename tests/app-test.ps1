@@ -69,6 +69,39 @@ function Click($element) { $element.GetCurrentPattern([System.Windows.Automation
 function Renderers { @(Get-CimInstance Win32_Process -Filter "name='msedgewebview2.exe'" | Where-Object CommandLine -match '--type=renderer').Count }
 $x = [string][char]0x00D7
 
+# Seed local-only component fixtures before launch. This proves the component window
+# remains useful even while the production signed feed is intentionally unconfigured.
+$testDataRoot = if (Test-Path -LiteralPath 'D:\') { 'D:\KOMOO-Data' } else { Join-Path $env:LOCALAPPDATA 'KOMOO-Data' }
+$settingsDir = Join-Path $env:APPDATA 'KOMOO'
+New-Item -ItemType Directory -Force -Path $settingsDir, $testDataRoot | Out-Null
+@{ Language = 'en'; DataFolder = $testDataRoot } |
+    ConvertTo-Json | Set-Content -LiteralPath (Join-Path $settingsDir 'settings.json') -Encoding utf8
+function New-LocalComponentVersion([string]$id, [string]$version, [string]$notes) {
+    $versionRoot = Join-Path $testDataRoot "components\$id\$version"
+    $contentRoot = Join-Path $versionRoot 'content'
+    New-Item -ItemType Directory -Force -Path $contentRoot | Out-Null
+    $metadata = [ordered]@{
+        id = $id
+        version = $version
+        minimumAppVersion = '0.1.0'
+        maximumAppVersion = $null
+        releaseNotes = $notes
+        packageUrl = "https://updates.example.invalid/$id-$version.zip"
+        packageSize = 1
+        sha256 = ('0' * 64)
+    }
+    $metadata | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $versionRoot 'component.json') -Encoding utf8
+    Set-Content -LiteralPath (Join-Path $contentRoot 'local-test.txt') -Value 'local component fixture' -Encoding utf8
+}
+foreach ($id in @('adblock', 'shortcuts')) {
+    $componentRoot = Join-Path $testDataRoot "components\$id"
+    if (Test-Path -LiteralPath $componentRoot) { Remove-Item -LiteralPath $componentRoot -Recurse -Force }
+    New-LocalComponentVersion $id '1.0.0' 'Initial local fixture version'
+    New-LocalComponentVersion $id '1.1.0' 'Updated local fixture version'
+    @{ Version = '1.1.0'; Enabled = $false } |
+        ConvertTo-Json | Set-Content -LiteralPath (Join-Path $componentRoot 'active.json') -Encoding utf8
+}
+
 $app = Start-Process $Exe -PassThru
 Wait-For { PageShown $app } 'first tab shows the home page'
 Start-Sleep 5
@@ -176,6 +209,23 @@ public static class KomooWindowDiscovery {
         throw 'Updater component feed status is missing or empty.'
     }
     Write-Output 'PASS component feed status is visible and populated'
+    $adblockCondition = New-Object System.Windows.Automation.PropertyCondition $automationElement::AutomationIdProperty, 'KOMOO.ComponentStatus.adblock'
+    $adblockRows = $dialog.FindAll([System.Windows.Automation.TreeScope]::Descendants, $adblockCondition)
+    if ($adblockRows.Count -ne 1 -or $adblockRows[0].Current.Name -notmatch 'uBlock Origin Lite' -or $adblockRows[0].Current.Name -notmatch 'Disabled') {
+        throw "Locally installed adblock should be visible with a friendly uBlock Origin Lite label and disabled state. Count=$($adblockRows.Count)"
+    }
+    $shortcutsCondition = New-Object System.Windows.Automation.PropertyCondition $automationElement::AutomationIdProperty, 'KOMOO.ComponentStatus.shortcuts'
+    $shortcutsRows = $dialog.FindAll([System.Windows.Automation.TreeScope]::Descendants, $shortcutsCondition)
+    if ($shortcutsRows.Count -ne 1 -or $shortcutsRows[0].Current.Name -notmatch 'Home page shortcuts') {
+        throw 'Locally installed Home page shortcuts component was not displayed.'
+    }
+    foreach ($id in @('KOMOO.ToggleComponent.adblock', 'KOMOO.RollbackComponent.shortcuts', 'KOMOO.ComponentVersionSelector.shortcuts')) {
+        $condition = New-Object System.Windows.Automation.PropertyCondition $automationElement::AutomationIdProperty, $id
+        if ($dialog.FindAll([System.Windows.Automation.TreeScope]::Descendants, $condition).Count -ne 1) {
+            throw "Local component management control '$id' is missing."
+        }
+    }
+    Write-Output 'PASS local component inventory, uBlock Origin Lite label, disable and rollback controls'
     $dialog.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).Close()
     Write-Output 'PASS updater modal closes'
 }
