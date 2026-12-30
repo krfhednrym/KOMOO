@@ -201,3 +201,13 @@ This file is the project's durable source of truth for test evidence and feedbac
 - Evidence / source: GitHub Actions run 52656781890.
 - Findings / defects: no final result yet; incremental KickLib publish footprint not measured until publish/package-list step completes.
 - Follow-up / status: await CI; review transitive dependencies and output-size delta before merge. No live Kick connection or user-PC test.
+
+
+### 2026-12-30 — PR #13 direct PusherClient prototype — PENDING
+- Tester / reviewer: GitHub Actions Windows runner.
+- Environment / conditions: PR #13 head 016dfbc54ee59cb6b9dbd3ba68e62349d3144107; run 52657635135.
+- Scenario: restore PusherClient 2.2.1, run Core tests for Kick resolver/JSON message mapping/emote parser, publish win-x64, inspect package list/artifact size, startup smoke, artifacts.
+- Result: PENDING at record time; workflow queued.
+- Evidence / source: GitHub Actions run 52657635135.
+- Findings / defects: previous full KickLib prototype passed CI but added 3,706,354 bytes and brought Puppeteer dependencies; rejected. New direct PusherClient footprint not yet measured.
+- Follow-up / status: await CI and compare artifact size against 65,663,517-byte baseline. No live Kick connection or user-PC test.
