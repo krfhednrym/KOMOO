@@ -451,14 +451,18 @@ using (var newerComponentHttp = new HttpClient(new QueueHttpMessageHandler(
 
 // After rolling back, a previously installed, content-hash-verified version can be
 // reactivated without downloading its ZIP again.
-using (var reuseHttp = new HttpClient(new QueueHttpMessageHandler(
-    new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new ByteArrayContent(newerComponentManifest) })))
+var reuseHandler = new QueueHttpMessageHandler(
+    new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new ByteArrayContent(newerComponentManifest) },
+    new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new ByteArrayContent(componentPackageBytes) });
+using (var reuseHttp = new HttpClient(reuseHandler))
 {
     var reusedResults = await new ComponentUpdateManager(reuseHttp).ApplyAsync(
         new Uri("https://updates.example/manifest.json"), newerComponentSignature,
         componentSigningKey.ExportSubjectPublicKeyInfoPem(), "0.1.1", P("component-store"));
-    Check(reusedResults.Count == 1 && reusedResults[0].DownloadedBytes == 0
-        && ComponentUpdateManager.GetComponentState(P("component-store"), "shortcuts").ActiveVersion == "1.1.0",
+    var reactivatedState = ComponentUpdateManager.GetComponentState(P("component-store"), "shortcuts");
+    Console.WriteLine($"DEBUG reuse: requests={reuseHandler.Requests}, bytes={(reusedResults.Count == 0 ? -1 : reusedResults[0].DownloadedBytes)}, active={reactivatedState.ActiveVersion}, versions={string.Join(",", reactivatedState.InstalledVersions)}");
+    Check(reusedResults.Count == 1 && reuseHandler.Requests == 1
+        && reusedResults[0].DownloadedBytes == 0 && reactivatedState.ActiveVersion == "1.1.0",
         "component version can be reactivated after rollback by verifying and reusing its retained content without a package download");
 }
 
