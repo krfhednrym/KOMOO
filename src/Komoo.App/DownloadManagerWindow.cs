@@ -182,7 +182,8 @@ public sealed class DownloadManagerWindow : Window
             details.Children.Add(new TextBlock { Text = item.FileName, FontWeight = FontWeights.SemiBold });
             var host = Uri.TryCreate(item.Url, UriKind.Absolute, out var itemUri) ? itemUri.Host : Text("invalidSavedUrl");
             var progress = item.Progress;
-            var outcomeText = item.Outcome is null ? "" : " · " + Text(item.Outcome.Value.ToString());
+            var outcomeText = item.State == DownloadState.Failed && item.Outcome is not null
+                ? " · " + Text(item.Outcome.Value.ToString()) : "";
             var progressText = progress is null
                 ? $"{host} · {Text(item.State.ToString())}{outcomeText}"
                 : $"{host} · {Text(item.State.ToString())} · {progress.Percent}% · {progress.Speed} · {Text("connections")}: {progress.Connections}";
