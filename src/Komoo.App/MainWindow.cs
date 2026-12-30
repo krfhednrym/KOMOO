@@ -229,6 +229,22 @@ public sealed class MainWindow : Window
         };
     }
 
+    private string? CurrentKickChannelSlug()
+    {
+        var source = ActiveWeb?.Source;
+        if (!Uri.TryCreate(source, UriKind.Absolute, out var uri)
+            || !uri.Host.Equals("kick.com", StringComparison.OrdinalIgnoreCase)
+                && !uri.Host.EndsWith(".kick.com", StringComparison.OrdinalIgnoreCase))
+            return null;
+
+        var slug = uri.AbsolutePath.Trim('/').Split('/', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault();
+        if (string.IsNullOrWhiteSpace(slug)
+            || new[] { "categories", "videos", "clips", "search", "browse", "dashboard", "settings", "subscriptions" }
+                .Contains(slug, StringComparer.OrdinalIgnoreCase))
+            return null;
+        return slug;
+    }
+
     private void ShowKickChat()
     {
         if (_kickChatWindow is { IsVisible: true } existing)
@@ -239,7 +255,7 @@ public sealed class MainWindow : Window
             return;
         }
 
-        var window = new KickChatWindow(_settings.Language) { Owner = this };
+        var window = new KickChatWindow(_settings.Language, CurrentKickChannelSlug()) { Owner = this };
         _kickChatWindow = window;
         window.Closed += (_, _) =>
         {
