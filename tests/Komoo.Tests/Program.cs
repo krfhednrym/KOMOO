@@ -457,6 +457,45 @@ Check(traversalRejected && !File.Exists(P("malicious-component-store/escape.txt"
     && ComponentUpdateManager.GetActiveComponentDirectory(P("malicious-component-store"), "shortcuts") is null,
     "component ZIP path traversal is rejected before activation");
 
+// Malformed signed manifests with null component collections must fail as data errors.
+var nullComponentsManifest = System.Text.Encoding.UTF8.GetBytes(
+    """{"schemaVersion":1,"appId":"KOMOO","minimumAppVersion":"0.1.0","components":null}""");
+var nullComponentsSignature = Convert.ToBase64String(
+    componentSigningKey.SignData(nullComponentsManifest, System.Security.Cryptography.HashAlgorithmName.SHA256));
+var nullComponentsRejected = false;
+using (var nullManifestHttp = new HttpClient(new QueueHttpMessageHandler(
+    new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new ByteArrayContent(nullComponentsManifest) })))
+{
+    try
+    {
+        await new ComponentUpdateManager(nullManifestHttp).ApplyAsync(
+            new Uri("https://updates.example/manifest.json"), nullComponentsSignature,
+            componentSigningKey.ExportSubjectPublicKeyInfoPem(), "0.1.1", P("null-components-store"));
+    }
+    catch (InvalidDataException) { nullComponentsRejected = true; }
+}
+Check(nullComponentsRejected, "component updater rejects a signed manifest with a null component list safely");
+
+// Downgrades are refused before downloading the package.
+var downgradeRoot = P("downgrade-store/shortcuts");
+Directory.CreateDirectory(downgradeRoot);
+File.WriteAllText(Path.Combine(downgradeRoot, "active.json"), """{"version":"1.1.0"}""");
+var downgradeHandler = new QueueHttpMessageHandler(
+    new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new ByteArrayContent(componentManifestBytes) });
+var downgradeRejected = false;
+using (var downgradeHttp = new HttpClient(downgradeHandler))
+{
+    try
+    {
+        await new ComponentUpdateManager(downgradeHttp).ApplyAsync(
+            new Uri("https://updates.example/manifest.json"), componentManifestSignature,
+            componentSigningKey.ExportSubjectPublicKeyInfoPem(), "0.1.1", P("downgrade-store"));
+    }
+    catch (InvalidDataException) { downgradeRejected = true; }
+}
+Check(downgradeRejected && downgradeHandler.Requests == 1,
+    "component updater refuses component downgrades before package download");
+
 var invalidSignatureRejected = false;
 using (var invalidSignatureHttp = new HttpClient(new QueueHttpMessageHandler(
     new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new ByteArrayContent(componentManifestBytes) })))
