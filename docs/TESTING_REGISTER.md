@@ -995,3 +995,12 @@ PR #17 initial Windows CI attempt — compile failure
 - Correction: pass explicit `'true'` / `'false'` text based on `$ManagedInstall.IsPresent`, parse it with `String.Equals` in the job, and use the managed process resolver on both initial launch and post-restart launch.
 - Evidence / source: commits `ddff5cc467620617b3e8210641d3cf6083f2f44c` and `8601d1c59f8da377a75adc8523870f624007a562`.
 - Follow-up / status: exact-head Build and Real App workflows for the corrected script are pending. Build #732 uses the pre-fix script and may fail at the portable UI assertion. Do not count the managed UI test as passed.
+
+
+### 2026-12-30 — MSI migration test isolation and profile assertions hardened
+- Tester / reviewer: static review of the PowerShell migration test after the earlier harness failures.
+- Environment / conditions: Windows-latest; runner temp is expected to be on D: and the test explicitly checks that.
+- Scenario: make profile-preservation evidence independent of UIA success by checking the settings/data-folder marker immediately after MSI install and again after managed-app startup; assert the custom install root is on D:; correct PowerShell interpolation for stage labels.
+- Result: implementation added; exact-head CI pending.
+- Evidence / source: commit `e6382fa0a81ec13246c941603ca2462c683141ea`; Build #750 (`52718831899`) and Real App #166 (`52718831753`) are queued.
+- Follow-up / status: the test must show two explicit profile-preservation PASS messages. Do not claim the profile gate complete until both checks pass on the exact head.
