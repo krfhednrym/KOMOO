@@ -16,6 +16,7 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with: { dotnet-version: '10.0.x' }
       - run: dotnet run --project tests/Komoo.Tests
+      - run: dotnet run --project tests/Komoo.Usage.Tests
       - name: Test component release manifest signing
         shell: pwsh
         run: ./tests/ComponentRelease.Tests.ps1

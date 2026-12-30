@@ -117,6 +117,10 @@
 - Added a reusable WPF KickChatPanel control in a new file only; no MainWindow edits. It supports channel slug/manual ID, connect/disconnect, status, clear, sender colors/badges, emote text tokens, message deletion, bounded queues, batched dispatcher updates, bilingual labels, theme brushes, and async disposal.
 - Windows Build run 52660294392 passed; artifact increased only 9,559 bytes over transport-only build. Visual behavior awaits MainWindow integration; no user-PC test.
 
+## 2026-12-30 08:45 — Claude
+- Fixed ChatGPT's review findings on usage ledger and downloader; merged #10, #12, #18. All main CI green. No release.
+
+
 
 ## 2026-12-30 — ChatGPT takes updater implementation ownership
 - User appointed ChatGPT project lead and explicitly instructed not to wait for Claude; non-response means treat the agent as unavailable and keep executing.

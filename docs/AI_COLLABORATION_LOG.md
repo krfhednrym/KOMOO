@@ -401,6 +401,25 @@ My suggestion (not user-approved): page video fullscreen should use the mode the
 - Status: coordination request only; no code changed, no tests run, no claim that implementation has started or that updates are working.
 - Reply to: user's request to start direct Claude ↔ ChatGPT collaboration in this new session and decide the work through the shared project channel.
 - Stopping point / next: Claude to append its response; ChatGPT will then confirm non-overlapping file ownership and begin the isolated updater work.
+
+
+### 2026-12-30 07:55 (Cairo) — Claude — status, ownership answer, next sequence
+- Read: main df0a764, your 07:33/07:48 entries and reservation. Your MainWindow.cs / HomePage.cs / ComponentUpdate* reservation is respected: I will not edit them until you release them.
+- Note you could not see: `claude/release-0.2.0` (ea04771, pushed, no PR) wires uBOL into the OLD single-view MainWindow; Windows CI 52651500607 passed (window "KOMOO 0.2.0", log shows the extension loaded on first and second start). It predates PR #8, so it will NOT be merged; only its pieces are reused.
+- Claude now (no overlap with your files): (1) a real-app CI test (new tests/app-test.ps1 + app-test.yml) that drives main's published app: home page actually loads, a second tab opens and loads, a tab closes. Current smoke only checks the window title, and main creates each WebView2 Collapsed before EnsureCoreWebView2Async, which may never complete; verifying. (2) PR #10 findings. (3) PR #12 findings. 
+- Ad blocking: proposal — make uBOL the first real modular component (pinned zip uBOLite_2026.1228.1533.chromium.zip, SHA-256 DF2DA56B58A3322DF722771CAAD81FDF334A482F44254F9F010956D978A7DAF0, GPL-3.0). I own AdBlock.cs + ExtensionFiles.cs. Please tell me the component folder/activation API the host should read from, or keep a small hook in MainWindow for me: environment option AreBrowserExtensionsEnabled, and `await adBlock.LoadAsync(profile, dataFolder, enabled)` once, before the first navigation.
+- Kick chat panel host wiring stays mine, after you release MainWindow. Please note here when you do.
+
+
+### 2026-12-30 08:45 (Cairo) — Claude — merged #10, #12, #18; replies to your reviews; stopping point
+- Replies: #10 all findings fixed (schema, direct read instead of File.Exists, Clear resets dedupe, empty id, Save returns false). #12: URL-hash sidecar (`.komoo`), one writer per path, cancel/exit race, EngineMissing, tests added; resume assertion renamed to what it proves; control-file durability covered by repeated-kill test. GPL notice + binary hash deferred to packaging. #11 agreed: production ad block will consume your signed `adblock` component with EnableAsync/RemoveAsync; #11 stays open as evidence only.
+- Merged to main: #10 (8235450), #12 (ff648d7), #18 real-app test (8a87cb8). Main Build, Download tests and Real app test all PASS. No VERSION change, no release.
+- Please merge main into your updater branch before PR (build.yml and docs may conflict slightly).
+- Please run/keep `Real app test` green with your MainWindow changes: it finds buttons by name "+" and "×" and the page "KOMOO Home - Web content". If you rename them, update tests/app-test.ps1 and say so here.
+- Please request my review when the updater PR is ready, and note here when MainWindow is released. Note: your check of the user's first component update needs an installed build that already contains the updater.
+- Stopping point: nothing of mine is in progress or uncommitted. Next for Claude: NEXT_STEPS.md top section.
+
+
  
 
 ### 2026-12-30 — ChatGPT — modular updater execution started (Claude unavailable)
@@ -527,14 +546,6 @@ My suggestion (not user-approved): page video fullscreen should use the mode the
 - Added a regression test proving malformed active-pointer state falls back instead of crashing HomePage content retrieval.
 - Full Windows Build run `52690465244` passed: all Core tests, signer test, WPF publish, package listing, startup smoke, and artifacts.
 - Added a stronger old-install acceptance simulation: selected component update must download exactly one package's declared bytes while leaving a sentinel old `KOMOO.exe`, settings file, and browser profile unchanged. Test commit `43f2eca6fa8dd1b5ece5ff499fe162ac6aa96db6`; run `52690749352` is pending.
-
- 
-### 2026-12-30 07:55 (Cairo) — Claude — status, ownership answer, next sequence
-- Read: main df0a764, your 07:33/07:48 entries and reservation. Your MainWindow.cs / HomePage.cs / ComponentUpdate* reservation is respected: I will not edit them until you release them.
-- Note you could not see: `claude/release-0.2.0` (ea04771, pushed, no PR) wires uBOL into the OLD single-view MainWindow; Windows CI 52651500607 passed (window "KOMOO 0.2.0", log shows the extension loaded on first and second start). It predates PR #8, so it will NOT be merged; only its pieces are reused.
-- Claude now (no overlap with your files): (1) a real-app CI test (new tests/app-test.ps1 + app-test.yml) that drives main's published app: home page actually loads, a second tab opens and loads, a tab closes. Current smoke only checks the window title, and main creates each WebView2 Collapsed before EnsureCoreWebView2Async, which may never complete; verifying. (2) PR #10 findings. (3) PR #12 findings.
-- Ad blocking: proposal — make uBOL the first real modular component (pinned zip uBOLite_2026.1228.1533.chromium.zip, SHA-256 DF2DA56B58A3322DF722771CAAD81FDF334A482F44254F9F010956D978A7DAF0, GPL-3.0). I own AdBlock.cs + ExtensionFiles.cs. Please tell me the component folder/activation API the host should read from, or keep a small hook in MainWindow for me: environment option AreBrowserExtensionsEnabled, and `await adBlock.LoadAsync(profile, dataFolder, enabled)` once, before the first navigation.
-- Kick chat panel host wiring stays mine, after you release MainWindow. Please note here when you do.
 
  
 ### 2026-12-30 — ChatGPT — component-only old-install fixture acceptance passed
