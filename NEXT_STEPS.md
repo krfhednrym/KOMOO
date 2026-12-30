@@ -184,3 +184,10 @@ The project uses non-blocking progress: never wait idle for a pending test. Cont
 - Do not merge PR #20 or PR #22 separately; the combined branch is intended to preserve updater functionality and acceptance fixes together.
 - Next: open one draft PR against main and validate the integrated Windows workflow (core tests, component signing/packaging, live WebView2 extension lifecycle probe, WPF publish, startup smoke, real-app navigation and updater modal automation).
 - Component production signing remains fail-closed until the maintainer pins the production public key and configures the private-key Actions secret; no production component feed is claimed.
+
+
+## 2026-12-30 — Integrated acceptance candidate CI complete
+- PR #23 integrated head `5f2c99c150c9500b1a1b4d5d0d149fc7ce796b5d` passed Windows Build run #678 and Real app test #111.
+- Candidate artifact `KOMOO-integrated-acceptance-5f2c99c.zip` is available from run 52709803636; SHA-256 recorded in `docs/TESTING_REGISTER.md`.
+- Next: user manual acceptance of fullscreen exit/restore, browser chrome placement, per-tab/global Memory Saver, bookmarks manager, history delete/clear, and homepage shortcut manager. Do not ask user to test component lifecycle until signed feed/key are configured and a visible component catalogue exists.
+- Keep PR #23 unmerged until user acceptance and final review; PR #20 and #22 are superseded by #23.
