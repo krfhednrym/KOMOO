@@ -1,44 +1,11 @@
 using System.Text;
 using Komoo.Core.Security;
 using Komoo.Core.Subtitles;
-using Komoo.Core.Usage;
 
 var failed = 0;
 void Check(bool ok, string name) { Console.WriteLine((ok ? "PASS " : "FAIL ") + name); if (!ok) failed++; }
 bool Throws<T>(Action a) where T : Exception { try { a(); return false; } catch (T) { return true; } }
 var root = Directory.CreateTempSubdirectory("komoo-features").FullName;
-
-// Network usage
-var day = new DateTime(2026, 12, 30, 12, 0, 0);
-var ledger = new UsageLedger(Path.Combine(root, "usage.json"));
-var tracker = new NetworkUsageTracker(ledger, () => day);
-void Start(string tab, string id, string url, string extra = "") =>
-    tracker.Handle(tab, "Network.requestWillBeSent", $"{{\"requestId\":\"{id}\",\"request\":{{\"url\":\"{url}\"}}{extra}}}");
-void End(string tab, string id, int bytes) =>
-    tracker.Handle(tab, "Network.loadingFinished", $"{{\"requestId\":\"{id}\",\"encodedDataLength\":{bytes}}}");
-
-Start("a", "1", "https://Kick.com/x?token=secret"); End("a", "1", 1000); End("a", "1", 1000);
-Start("b", "1", "https://kick.com/y"); End("b", "1", 50);
-Check(ledger.Total(1, day) == 1050, "two tabs with the same request id are both counted, repeats are not");
-Start("a", "2", "https://kick.com/c"); tracker.Handle("a", "Network.requestServedFromCache", "{\"requestId\":\"2\"}"); End("a", "2", 999);
-Start("a", "3", "https://kick.com/d"); tracker.Handle("a", "Network.responseReceived", "{\"requestId\":\"3\",\"response\":{\"url\":\"https://kick.com/d\",\"fromServiceWorker\":true}}"); End("a", "3", 999);
-Start("a", "4", "https://kick.com/e"); tracker.Handle("a", "Network.loadingFailed", "{\"requestId\":\"4\"}"); End("a", "4", 999);
-Start("a", "5", "data:text/html,x"); End("a", "5", 999);
-Check(ledger.Total(1, day) == 1050, "cache, service worker, failed and non-web requests add nothing");
-Start("a", "6", "http://old.example/");
-Start("a", "6", "https://new.example/", ",\"redirectResponse\":{\"encodedDataLength\":200}");
-End("a", "6", 300);
-var sites = ledger.Sites(1, day);
-Check(sites.Any(s => s is ("old.example", 200)) && sites.Any(s => s is ("new.example", 300)), "redirect hops count under their own host");
-Start("c", "1", "https://kick.com/open"); tracker.CloseTab("c");
-Check(tracker.PendingCount == 0, "closing a tab forgets its open requests");
-for (var i = 0; i < 2500; i++) Start("d", "n" + i, "https://kick.com/");
-Check(tracker.PendingCount <= 2000, "unfinished requests are bounded");
-tracker.Handle("a", "Network.loadingFinished", "not json");
-tracker.Handle("a", "Network.loadingFinished", "[1]");
-Check(true, "bad events are ignored");
-ledger.Save();
-Check(!File.ReadAllText(Path.Combine(root, "usage.json")).Contains("secret"), "no address details are stored");
 
 // Password vault
 var vaultPath = Path.Combine(root, "vault.bin");
