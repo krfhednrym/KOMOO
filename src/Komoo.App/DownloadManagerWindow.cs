@@ -182,7 +182,8 @@ public sealed class DownloadManagerWindow : Window
             details.Children.Add(new TextBlock { Text = item.FileName, FontWeight = FontWeights.SemiBold });
             var host = Uri.TryCreate(item.Url, UriKind.Absolute, out var itemUri) ? itemUri.Host : Text("invalidSavedUrl");
             var progress = item.Progress;
-            var outcomeText = item.Outcome is null ? "" : " · " + Text(item.Outcome.Value.ToString());
+            var outcomeText = item.State == DownloadState.Failed && item.Outcome is not null
+                ? " · " + Text(item.Outcome.Value.ToString()) : "";
             var progressText = progress is null
                 ? $"{host} · {Text(item.State.ToString())}{outcomeText}"
                 : $"{host} · {Text(item.State.ToString())} · {progress.Percent}% · {progress.Speed} · {Text("connections")}: {progress.Connections}";
@@ -237,7 +238,6 @@ public sealed class DownloadManagerWindow : Window
         ("ar", "Running") => "جارٍ التنزيل",
         ("ar", "Paused") => "متوقف مؤقتًا",
         ("ar", "Completed") => "مكتمل",
-        ("ar", "Completed") => "مكتمل",
         ("ar", "Failed") => "فشل",
         ("ar", "FileExists") => "الملف موجود بالفعل",
         ("ar", "CannotResume") => "تعذر استئناف الملف الجزئي",
@@ -267,7 +267,6 @@ public sealed class DownloadManagerWindow : Window
         ("en", "Queued") => "Queued",
         ("en", "Running") => "Downloading",
         ("en", "Paused") => "Paused",
-        ("en", "Completed") => "Completed",
         ("en", "Completed") => "Completed",
         ("en", "Failed") => "Failed",
         ("en", "FileExists") => "File already exists",

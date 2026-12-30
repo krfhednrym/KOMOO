@@ -280,8 +280,9 @@ Wait-For {
 } 'Download Manager window opens from toolbar'
 $downloadWindow = $script:downloadWindow
 $downloadSource = Get-Content -LiteralPath (Join-Path $PSScriptRoot '..\src\Komoo.App\DownloadManagerWindow.cs') -Raw
-if ($downloadSource -notmatch 'KOMOO\.DownloadProgress' -or $downloadSource -notmatch 'progress\.Connections') {
-    throw 'Download Manager must expose per-item progress bars and segmented connection counts.'
+if ($downloadSource -notmatch 'KOMOO\.DownloadProgress' -or $downloadSource -notmatch 'progress\.Connections'
+    -or $downloadSource -notmatch 'DifferentSource' -or $downloadSource -notmatch 'DiskFull') {
+    throw 'Download Manager must expose progress, segmented connection counts, and actionable failure reasons.'
 }
 Write-Host 'PASS Download Manager source exposes progress bars and connection counts'
 foreach ($id in @('KOMOO.DownloadUrl', 'KOMOO.DownloadFileName', 'KOMOO.DownloadFolder', 'KOMOO.AddDownload', 'KOMOO.DownloadQueue', 'KOMOO.DownloadStatus')) {
