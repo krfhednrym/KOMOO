@@ -756,6 +756,17 @@ Check(invertedRejected && malformedPointerRejected
     && ReferenceEquals(corruptPointerFallback, fallbackShortcuts),
     "component updater rejects malformed active pointers and shortcut consumer safely falls back to built-in links");
 
+var runtimeHandler = new RecordingComponentRuntimeHandler("adblock");
+ComponentRuntimeRegistry.Register(runtimeHandler);
+var runtimeEnabled = await ComponentRuntimeRegistry.ApplyAsync("adblock", true, P("runtime/adblock/1.0.0/content"));
+var runtimeDisabled = await ComponentRuntimeRegistry.ApplyAsync("adblock", false, null);
+var runtimeUnregistered = ComponentRuntimeRegistry.Unregister("adblock", runtimeHandler);
+var noRuntimeHandler = await ComponentRuntimeRegistry.ApplyAsync("adblock", false, null);
+Check(runtimeEnabled && runtimeDisabled && runtimeUnregistered && !noRuntimeHandler
+    && runtimeHandler.Calls == 2 && runtimeHandler.LastEnabled == false
+    && runtimeHandler.LastDirectory is null,
+    "component runtime registry dispatches live enable/disable and safely reports missing adapters");
+
 Directory.Delete(root, true);
 Console.WriteLine(failed == 0 ? "ALL PASSED" : $"{failed} FAILED");
 return failed;
@@ -780,5 +791,22 @@ sealed class QueueHttpMessageHandler : HttpMessageHandler
         if (_responses.Count == 0)
             throw new InvalidOperationException("Unexpected HTTP request in test.");
         return Task.FromResult(_responses.Dequeue());
+    }
+}
+
+
+sealed class RecordingComponentRuntimeHandler(string componentId) : IComponentRuntimeHandler
+{
+    public string ComponentId { get; } = componentId;
+    public int Calls { get; private set; }
+    public bool LastEnabled { get; private set; }
+    public string? LastDirectory { get; private set; }
+
+    public Task ApplyAsync(bool enabled, string? activeContentDirectory, CancellationToken cancellationToken = default)
+    {
+        Calls++;
+        LastEnabled = enabled;
+        LastDirectory = activeContentDirectory;
+        return Task.CompletedTask;
     }
 }
