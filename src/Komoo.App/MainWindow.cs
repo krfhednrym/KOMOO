@@ -256,7 +256,7 @@ public sealed class MainWindow : Window
         if (web is null) return;
         _showingHome = true;
         _address.Text = "";
-        web.NavigateToString(HomePage.Build(_settings.Language));
+        web.NavigateToString(HomePage.Build(_settings.Language, Path.Combine(_dataFolder, "components")));
         _browserSession?.UpdateTab(_activeTabId, "about:blank", T("home"));
         RenderTabs();
     }
@@ -322,7 +322,7 @@ public sealed class MainWindow : Window
                 await web.EnsureCoreWebView2Async(_webEnvironment);
                 ConfigureWebView(web, tab);
                 if (string.Equals(tab.Url, "about:blank", StringComparison.OrdinalIgnoreCase))
-                    web.NavigateToString(HomePage.Build(_settings.Language));
+                    web.NavigateToString(HomePage.Build(_settings.Language, Path.Combine(_dataFolder, "components")));
                 else
                     web.CoreWebView2.Navigate(tab.Url);
             }
