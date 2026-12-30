@@ -44,7 +44,8 @@ jobs:
         with: { name: smoke-screenshot, path: screen.png, retention-days: 7, if-no-files-found: ignore }
       - uses: actions/upload-artifact@v4
         with: { name: komoo-win-x64, path: publish, retention-days: 7 }
-  # Publishes a release the first time a VERSION reaches main.
+
+  # Publishes a full/delta Velopack application release only.
   release:
     needs: build
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
@@ -76,42 +77,11 @@ jobs:
           dotnet tool install -g vpk --version 1.2.161
           $v = '${{ steps.v.outputs.version }}'
           $repo = "https://github.com/$env:GITHUB_REPOSITORY"
-          # Previous release is needed to build the small delta package.
           if (gh release list --limit 1) { vpk download github --repoUrl $repo --token $env:GH_TOKEN }
           vpk pack --packId KOMOO --packVersion $v --packDir publish --mainExe KOMOO.exe --msi --instLocation Either
-          if (Test-Path 'release/components/manifest-draft.json') {
-            if ([string]::IsNullOrWhiteSpace($env:KOMOO_COMPONENT_SIGNING_PRIVATE_KEY_PEM)) {
-              Write-Warning 'Component signing secret is not configured; publishing the core release only. No unsigned component manifest will be published.'
-            } else {
-              $componentPackages = 'release/components/packages'
-              New-Item -ItemType Directory -Path $componentPackages -Force | Out-Null
-              $componentDraft = Get-Content 'release/components/manifest-draft.json' -Raw | ConvertFrom-Json
-              foreach ($component in $componentDraft.components) {
-                $packageName = [string]$component.packageFile
-                if ([System.IO.Path]::GetFileName($packageName) -ne $packageName -or $packageName -notmatch '^[A-Za-z0-9._-]+\.zip$') {
-                  throw "Unsafe component package filename: $packageName"
-                }
-                $componentSource = Join-Path 'release/components' ([string]$component.id)
-                if (-not (Test-Path $componentSource -PathType Container)) {
-                  throw "Missing component source folder: $componentSource"
-                }
-                $componentZip = Join-Path $componentPackages $packageName
-                if (Test-Path $componentZip) { Remove-Item $componentZip -Force }
-                Compress-Archive -Path (Join-Path $componentSource '*') -DestinationPath $componentZip -CompressionLevel Optimal
-              }
-              ./tools/ComponentRelease/New-SignedManifest.ps1 -DraftPath 'release/components/manifest-draft.json' -PackageRoot 'release/components/packages' -OutputDirectory 'release/components/signed' -Repository $env:GITHUB_REPOSITORY -ReleaseTag "v$v"
-            }
-          }
           vpk upload github --repoUrl $repo --token $env:GH_TOKEN --publish --releaseName "KOMOO $v" --tag "v$v" --targetCommitish $env:GITHUB_SHA
-          if (Test-Path 'release/components/signed/manifest.json') {
-            $assets = @(Get-ChildItem 'release/components/packages' -File | ForEach-Object { $_.FullName })
-            $assets += (Resolve-Path 'release/components/signed/manifest.json').Path
-            $assets += (Resolve-Path 'release/components/signed/manifest.sig').Path
-            gh release upload "v$v" @assets --clobber
-          }
 
-  # Component assets are published independently from Velopack app releases.
-  # The stable prerelease tag keeps the component manifest URL independent of "latest".
+  # Publishes component assets to a stable feed, independent from app releases.
   component-release:
     needs: build
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
@@ -132,83 +102,34 @@ jobs:
           else
             echo "present=false" >> "$GITHUB_OUTPUT"
           fi
-      - if: steps.draft.outputs.present == 'true'
-        name: Build and sign component manifest
+      - id: sign
+        if: steps.draft.outputs.present == 'true'
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $PSNativeCommandUseErrorActionPreference = $true
-          ./tools/ComponentRelease/New-SignedManifest.ps1 -DraftPath 'release/components/manifest-draft.json' -PackageRoot 'release/components/packages' -OutputDirectory 'release/components/signed' -Repository $env:GITHUB_REPOSITORY -ReleaseTag 'components'
-      - if: steps.draft.outputs.present == 'true'
-        name: Publish component assets to stable prerelease feed
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $PSNativeCommandUseErrorActionPreference = $false
-          gh release view components --json tagName 2>$null | Out-Null
-          $exists = $LASTEXITCODE -eq 0
-          $PSNativeCommandUseErrorActionPreference = $true
-          if (-not $exists) {
-            gh release create components --target $env:GITHUB_SHA --prerelease --title 'KOMOO Components' --notes 'Signed, independently versioned KOMOO component packages. This prerelease is separate from Velopack application releases.'
+          if ([string]::IsNullOrWhiteSpace($env:KOMOO_COMPONENT_SIGNING_PRIVATE_KEY_PEM)) {
+            Write-Warning 'Component signing secret is not configured. No unsigned component feed will be published.'
+            "signed=false" >> $env:GITHUB_OUTPUT
+            exit 0
           }
-          $assets = @(Get-ChildItem 'release/components/packages' -File | ForEach-Object { $_.FullName })
-          if ($assets.Count -eq 0) { throw 'No component ZIP assets were produced.' }
-          $assets += (Resolve-Path 'release/components/signed/manifest.json').Path
-          $assets += (Resolve-Path 'release/components/signed/manifest.sig').Path
-          gh release upload components @assets --clobber
-) {
-                  throw "Unsafe component package filename: $packageName"
-                }
-                $componentSource = Join-Path 'release/components' ([string]$component.id)
-                if (-not (Test-Path $componentSource -PathType Container)) {
-                  throw "Missing component source folder: $componentSource"
-                }
-                $componentZip = Join-Path $componentPackages $packageName
-                if (Test-Path $componentZip) { Remove-Item $componentZip -Force }
-                Compress-Archive -Path (Join-Path $componentSource '*') -DestinationPath $componentZip -CompressionLevel Optimal
-              }
-              ./tools/ComponentRelease/New-SignedManifest.ps1 -DraftPath 'release/components/manifest-draft.json' -PackageRoot 'release/components/packages' -OutputDirectory 'release/components/signed' -Repository $env:GITHUB_REPOSITORY -ReleaseTag "v$v"
+          $packages = 'release/components/packages'
+          New-Item -ItemType Directory -Path $packages -Force | Out-Null
+          $draft = Get-Content 'release/components/manifest-draft.json' -Raw | ConvertFrom-Json
+          foreach ($component in $draft.components) {
+            $name = [string]$component.packageFile
+            if ([System.IO.Path]::GetFileName($name) -ne $name -or $name -notmatch '^[A-Za-z0-9._-]+\.zip$') {
+              throw "Unsafe component package filename: $name"
             }
+            $source = Join-Path 'release/components' ([string]$component.id)
+            if (-not (Test-Path $source -PathType Container)) { throw "Missing component source folder: $source" }
+            $zip = Join-Path $packages $name
+            if (Test-Path $zip) { Remove-Item $zip -Force }
+            Compress-Archive -Path (Join-Path $source '*') -DestinationPath $zip -CompressionLevel Optimal
           }
-          vpk upload github --repoUrl $repo --token $env:GH_TOKEN --publish --releaseName "KOMOO $v" --tag "v$v" --targetCommitish $env:GITHUB_SHA
-          if (Test-Path 'release/components/signed/manifest.json') {
-            $assets = @(Get-ChildItem 'release/components/packages' -File | ForEach-Object { $_.FullName })
-            $assets += (Resolve-Path 'release/components/signed/manifest.json').Path
-            $assets += (Resolve-Path 'release/components/signed/manifest.sig').Path
-            gh release upload "v$v" @assets --clobber
-          }
-
-  # Component assets are published independently from Velopack app releases.
-  # The stable prerelease tag keeps the component manifest URL independent of "latest".
-  component-release:
-    needs: build
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-    runs-on: windows-latest
-    timeout-minutes: 15
-    permissions:
-      contents: write
-    env:
-      GH_TOKEN: ${{ github.token }}
-      KOMOO_COMPONENT_SIGNING_PRIVATE_KEY_PEM: ${{ secrets.KOMOO_COMPONENT_SIGNING_PRIVATE_KEY_PEM }}
-    steps:
-      - uses: actions/checkout@v4
-      - id: draft
-        shell: bash
-        run: |
-          if [ -f release/components/manifest-draft.json ]; then
-            echo "present=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "present=false" >> "$GITHUB_OUTPUT"
-          fi
-      - if: steps.draft.outputs.present == 'true'
-        name: Build and sign component manifest
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $PSNativeCommandUseErrorActionPreference = $true
-          ./tools/ComponentRelease/New-SignedManifest.ps1 -DraftPath 'release/components/manifest-draft.json' -PackageRoot 'release/components/packages' -OutputDirectory 'release/components/signed' -Repository $env:GITHUB_REPOSITORY -ReleaseTag 'components'
-      - if: steps.draft.outputs.present == 'true'
-        name: Publish component assets to stable prerelease feed
+          ./tools/ComponentRelease/New-SignedManifest.ps1 -DraftPath 'release/components/manifest-draft.json' -PackageRoot $packages -OutputDirectory 'release/components/signed' -Repository $env:GITHUB_REPOSITORY -ReleaseTag 'components'
+          "signed=true" >> $env:GITHUB_OUTPUT
+      - name: Publish signed component assets
+        if: steps.sign.outputs.signed == 'true'
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
