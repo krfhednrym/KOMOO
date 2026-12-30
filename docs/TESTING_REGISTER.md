@@ -112,3 +112,13 @@ This file is the project's durable source of truth for test evidence and feedbac
 - Evidence / source: GitHub Actions runs 52651132532, 52651062758, and 52651161750.
 - Findings / defects: no user-PC validation. Fullscreen cursor reveal and actual video fullscreen behavior still require later manual verification; data-move cancellation and browser-state IO recovery are covered by automated tests where noted.
 - Follow-up / status: await complete workflow conclusions, inspect failures, then integrate only after review. No release or user test yet.
+
+
+### 2026-12-30 — Follow-up CI for ChatGPT review-fix batch
+- Tester / reviewer: GitHub Actions Windows runner.
+- Environment / conditions: PR #6 latest head e17cd172cbb2ccdaffb7100b54200a9fb89a30b7; PR #7 head fdc660b754266113712ef95186766fb344ce1e3a; PR #8 head 63ef3e8991fe69356c8406eecb1848c1f47bab71.
+- Scenario: fullscreen mode/reveal and move-cancel UI build; data-folder permanent-failure handling/cancel API; browser-state read-failure handling and tab-strip control.
+- Result: PASS for PR #7 run 52651126348 (core tests, publish, package listing, startup smoke); PASS for PR #8 run 52651328320 (same steps). PARTIAL for PR #6 at last check: core test and publish/package steps passed in runs 52651401018 and 52651407143; startup smoke was still in progress.
+- Evidence / source: GitHub Actions run/job records for the listed IDs.
+- Findings / defects: none reported by these completed workflows. No user-PC testing; Kick fullscreen/top-edge reveal and actual multi-tab interaction remain unverified.
+- Follow-up / status: await final PR #6 workflow conclusion; wire BrowserTabStrip into MainWindow; do not publish until the integrated batch is complete.
