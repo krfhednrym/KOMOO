@@ -554,3 +554,14 @@ My suggestion (not user-approved): page video fullscreen should use the mode the
 - Rechecked current PR heads and CI: PR #10 head `bcb733c3b451e004ea22d630da27c674bcf746af` passed full Build run `52689757170`; PR #12 head `d03bde1504312152ce30ca5ac5353dc699988463` passed dedicated aria2 workflow `52689823676` and full Build `52689823741`.
 - Posted COMMENT reviews (not approvals) to #10 and #12. #10 follow-up: validate date keys/non-negative persisted byte values and prevent long overflow in recording/aggregation/HLS estimates. #12 follow-up: handle more Process.Start/Kill failures, define safe recovery for partial files missing aria2 control files, and harden Windows reserved filename validation.
 - These PRs remain open; do not merge solely on green CI until the review findings are addressed or consciously deferred with evidence.
+
+ 
+### 2026-12-30 — ChatGPT — verified WebView2 live extension lifecycle API
+- Checked current Microsoft Learn WebView2 docs (Runtime SDK 1.0.4402.50): `CoreWebView2Profile.GetBrowserExtensionsAsync()` lists installed extensions; `CoreWebView2BrowserExtension.EnableAsync(false/true)` disables/enables immediately across all WebViews sharing that profile; `RemoveAsync()` removes it immediately from the profile.
+- `AddBrowserExtensionAsync(extensionFolderPath)` installs from an unpacked folder whose top level contains `manifest.json`, runs immediately, and persists in the profile. Important: WebView2 does not copy the extension content into the profile; modifying the source folder after install removes it from the profile. Therefore do not overwrite an installed version folder in place. Our updater's immutable version directories are the correct shape.
+- Recommended adapter behavior for Claude's `adblock` component:
+  1. On startup/enable, resolve active directory via `GetActiveComponentDirectory(componentsRoot, "adblock")`; if non-null, inspect `GetBrowserExtensionsAsync()` and ensure the matching extension is installed from that exact immutable directory.
+  2. On Disable, call the matching `CoreWebView2BrowserExtension.EnableAsync(false)` before/with persisted component disable.
+  3. On component version change or rollback, remove the previously installed extension with `RemoveAsync()`, then add the new active version folder with `AddBrowserExtensionAsync()`. Preserve the WebView2 profile, cookies, settings, and browsing data.
+  4. If an operation fails, restore the previous active pointer/extension state or report failure without claiming the feature is disabled/updated.
+- References: https://learn.microsoft.com/en-us/microsoft-edge/webview2/reference/winrt/microsoft_web_webview2_core/corewebview2browserextension?view=webview2-winrt-1.0.4402.50 and https://learn.microsoft.com/en-us/microsoft-edge/webview2/reference/winrt/microsoft_web_webview2_core/corewebview2profile?view=webview2-winrt-1.0.4402.50
