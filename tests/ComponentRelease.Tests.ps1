@@ -15,6 +15,7 @@ try {
     $signingKey.GenerateKey([System.Security.Cryptography.ECCurve]::CreateFromFriendlyName('nistP256'))
     try {
         $env:KOMOO_COMPONENT_SIGNING_PRIVATE_KEY_PEM = $signingKey.ExportPkcs8PrivateKeyPem()
+        $env:KOMOO_COMPONENT_EXPECTED_PUBLIC_KEY_PEM = $signingKey.ExportSubjectPublicKeyInfoPem()
         $builder = Join-Path $PSScriptRoot '..\tools\ComponentRelease\New-SignedManifest.ps1'
         & $builder -DraftPath $draftPath -PackageRoot $packages -OutputDirectory $output -Repository 'test-owner/KOMOO' -ReleaseTag 'v0.1.0'
         $manifestBytes = [System.IO.File]::ReadAllBytes((Join-Path $output 'manifest.json'))
@@ -32,6 +33,22 @@ try {
             throw 'Stable component release tag was not preserved in the signed package URL.'
         }
         Write-Host 'PASS stable non-v application component release tag'
+        $wrongKey = [System.Security.Cryptography.ECDsa]::Create()
+        try {
+            $wrongKey.GenerateKey([System.Security.Cryptography.ECCurve]::CreateFromFriendlyName('nistP256'))
+            $env:KOMOO_COMPONENT_EXPECTED_PUBLIC_KEY_PEM = $wrongKey.ExportSubjectPublicKeyInfoPem()
+            $mismatchRejected = $false
+            try {
+                & $builder -DraftPath $draftPath -PackageRoot $packages -OutputDirectory (Join-Path $root 'mismatch-output') -Repository 'test-owner/KOMOO' -ReleaseTag 'components'
+            }
+            catch { $mismatchRejected = $_.Exception.Message -like '*does not match the public key pinned*' }
+            if (-not $mismatchRejected) { throw 'A signing key that differs from the pinned application public key was not rejected.' }
+            Write-Host 'PASS mismatched signing private key rejected before manifest publication'
+        }
+        finally {
+            $wrongKey.Dispose()
+            $env:KOMOO_COMPONENT_EXPECTED_PUBLIC_KEY_PEM = $signingKey.ExportSubjectPublicKeyInfoPem()
+        }
     }
     finally { if ($null -ne $signingKey) { $signingKey.Dispose() }; Remove-Item Env:\KOMOO_COMPONENT_SIGNING_PRIVATE_KEY_PEM -ErrorAction SilentlyContinue }
     $badDraft = $draft | ConvertTo-Json -Depth 8 | ConvertFrom-Json -AsHashtable
