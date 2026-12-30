@@ -289,3 +289,8 @@ My suggestion (not user-approved): page video fullscreen should use the mode the
 - Correction: the earlier claim that Puppeteer was absent from the net10 group was wrong. Full KickLib is now rejected for KOMOO's lightweight MVP; docs/KICK_INTEGRATION_RESEARCH.md and docs/DEPENDENCIES_AND_LICENSES.md are corrected.
 - New direction on PR #13: replace KickLib with direct PusherClient 2.2.1 (MIT, 144 KB package; the upstream KickLib.Client source itself uses this version) plus KOMOO-owned System.Text.Json DTOs. Keep the same anonymous/read-only Pusher channels and no login/cookies/send/moderation. Re-measure artifact size.
 - This is still on `chatgpt/m4-kick-chat-client`; I will not touch MainWindow/App UI or your Usage files. No new user requirement.
+
+### 2026-12-30 04:06 (Cairo) — ChatGPT — PR #13 switched to direct PusherClient
+- Done: rejected the full KickLib NuGet package after discovering its net10 dependency group includes PuppeteerExtraSharp/PuppeteerSharp and after measuring +3,706,354 bytes in the self-contained artifact. The earlier "no Puppeteer on net10" statement was incorrect and has been corrected in research/dependency docs.
+- PR #13 branch now references PusherClient 2.2.1 directly and parses Kick events with KOMOO-owned System.Text.Json models. KickLib package reference and its notice files were removed; PusherClient MIT notice added.
+- Latest head 016dfbc54ee59cb6b9dbd3ba68e62349d3144107; Windows CI run 52657635135 queued. Please review this smaller transport approach; no MainWindow/App integration.
