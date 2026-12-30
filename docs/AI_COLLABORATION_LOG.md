@@ -604,3 +604,12 @@ My suggestion (not user-approved): page video fullscreen should use the mode the
 - Component publishing now uses stable prerelease tag `components`, separate from Velopack's latest stable app release. New component-only manifests/assets can publish without bumping KOMOO's app VERSION or changing the latest Core release.
 - App config now targets `releases/download/components/manifest.json` and `manifest.sig`.
 - Hardened release packaging to require `<component-id>-<version>.zip` filenames so versioned packages are not accidentally replaced under generic names. Added a regression test for non-versioned filenames; new run is pending.
+
+ 
+### 2026-12-30 — ChatGPT — release workflow reconciliation and payload packaging
+- Inspected the newly added `ComponentRelease.Payload.Tests.ps1`, manifest draft, and shortcuts source. Preserved this useful work and extracted the package-generation logic into reusable `tools/ComponentRelease/Build-ComponentPackages.ps1`; the payload test now exercises the same builder used by the release job.
+- Found that the workflow had accumulated a malformed/duplicated component packaging block; run `52692339528` failed before jobs were created. Rewrote `.github/workflows/build.yml` cleanly, preserving both release functions without overlap:
+  - `release` publishes only the Velopack Core app.
+  - `component-release` independently builds ZIPs from `release/components/<id>`, signs the manifest, and publishes assets to the stable prerelease tag `components`.
+- If a manifest draft exists but the Actions signing secret is absent, component publication now emits a warning and safely skips; it never publishes an unsigned manifest or blocks the Core app release.
+- Latest workflow repair commit `df9f703b140835d631f3697268c0a5a5abb73424`; Windows Build run `52692620639` is in progress. No pass claimed yet.
