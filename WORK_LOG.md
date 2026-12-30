@@ -87,3 +87,10 @@
 - Merge commit: 299de8c3267288a10a00468c85a9568c6c74c22e; source head: 82d869d23d94d254378e34ae7e03ca1d49a0fbca.
 - Final CI run 52655195349 passed all core tests, Windows self-contained publish, package listing, startup smoke test, and artifact uploads. Release job was skipped.
 - PRs #6/#7/#9 were closed as superseded. No user-PC validation or public release yet.
+
+
+## 2026-12-30 — Integrated M3 browser batch merged
+- PR #8 merged into main as 299de8c3267288a10a00468c85a9568c6c74c22e after review and complete Windows CI pass 52655195349.
+- Integrated features: multi-tab WebView2/session restore, history search, bookmarks, pin/protect, native TrySuspendAsync Memory Saver with 5/10/15/30/60-minute threshold, fullscreen top-edge reveal, safe data-folder migration/cancel, and updater diagnostics.
+- Superseded PRs #2/#4/#6/#7/#9 closed. No release and no user-PC testing yet.
+- Main push CI run 52655458758 in progress.
