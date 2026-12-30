@@ -281,3 +281,10 @@ Checkpoint — 2026-12-29 (Cairo, late evening)
 - First exact-head CI at 850dc9588623dcfe20f08cd7b38365895dbb5f7b: Download engine tests PASS (52730547588); Build and Real app failed only at a brittle aria2 version assertion after the binary printed the expected version. Fixed the assertion in b97185a765eb6a6a6a1c43fc71c17d3cc25c3880.
 - Latest code head before docs-only updates: d0aadee8770ba8b5d84354c77d99c0016a26fa9c. Build run 52735039276 and associated exact-head checks were queued/in progress at last check; no green result claimed.
 - Next: resolve any CI findings, add storage/restore tests, continue Kick Monitor (quality memory + reward/gift/drop detection), and finish integrated downloader/update acceptance. Keep user testing deferred until a stable original-app release and update path exist.
+
+
+## 2026-12-30 — active-tab Kick Monitor safety refinement (PR #32)
+- Updated `MainWindow` so the reward monitor is enabled only for the selected Kick tab. Switching tabs disables popup monitoring in background tabs; selecting the Kick tab again re-applies the saved user preference.
+- The toolbar toggle now updates all open tabs through one helper rather than only the currently active WebView. This prevents a previously enabled background Kick tab from continuing to surface reward dialogs.
+- Added a static acceptance guard to `tests/app-test.ps1` requiring the active-tab gate. Exact-head CI has been triggered by the code/test commits; no pass is claimed yet.
+- No merge, release, or user test requested. Continue with exact-head CI review and the next Kick Augmenter capability batch.
