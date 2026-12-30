@@ -25,10 +25,17 @@ public sealed class MainWindow : Window
     private readonly TextBox _address = new() { FlowDirection = FlowDirection.LeftToRight };
     private readonly Button _back = new() { Content = "◀" }, _forward = new() { Content = "▶" },
         _reload = new() { Content = "⟳" }, _home = new(), _go = new() { Content = "➜" },
+        _fullscreenTaskbar = new() { Content = "▣" }, _fullscreenImmersive = new() { Content = "⛶" },
         _update = new(), _data = new(), _language = new();
     private readonly string _dataFolder;
     private readonly bool _usingFallback, _moveFailed;
     private bool _showingHome;
+    private DockPanel? _toolbar;
+    private FullscreenMode _fullscreenMode;
+    private WindowStyle _savedWindowStyle;
+    private ResizeMode _savedResizeMode;
+    private WindowState _savedWindowState;
+    private Rect _savedBounds;
 
     public MainWindow()
     {
@@ -44,7 +51,8 @@ public sealed class MainWindow : Window
         Background = (Brush)Application.Current.FindResource("Back");
 
         var bar = new DockPanel { Margin = new Thickness(6) };
-        foreach (var button in new[] { _back, _forward, _reload, _home, _go })
+        _toolbar = bar;
+        foreach (var button in new[] { _back, _forward, _reload, _home, _go, _fullscreenTaskbar, _fullscreenImmersive })
         {
             DockPanel.SetDock(button, Dock.Left);
             bar.Children.Add(button);
@@ -66,6 +74,11 @@ public sealed class MainWindow : Window
         _forward.Click += (_, _) => { if (_web.CoreWebView2 is not null) _web.GoForward(); };
         _reload.Click += (_, _) => _web.CoreWebView2?.Reload();
         _home.Click += (_, _) => NavigateHome();
+        _fullscreenTaskbar.Click += (_, _) => SetFullscreenMode(
+            _fullscreenMode == FullscreenMode.AppOnly ? FullscreenMode.Normal : FullscreenMode.AppOnly);
+        _fullscreenImmersive.Click += (_, _) => SetFullscreenMode(
+            _fullscreenMode == FullscreenMode.Immersive ? FullscreenMode.Normal : FullscreenMode.Immersive);
+        PreviewKeyDown += HandleFullscreenKey;
         _go.ToolTip = "Go";
         _go.Click += (_, _) => NavigateAddress();
         _address.KeyDown += (_, e) =>
@@ -112,6 +125,8 @@ public sealed class MainWindow : Window
         _reload.ToolTip = T("reload");
         _home.Content = "⌂";
         _home.ToolTip = T("home");
+        _fullscreenTaskbar.ToolTip = T("fullscreenTaskbar");
+        _fullscreenImmersive.ToolTip = T("fullscreenImmersive");
         _go.ToolTip = _settings.Language == "ar" ? "انتقال" : "Go";
         _update.Content = T("update");
         _data.Content = T("data");
@@ -150,6 +165,13 @@ public sealed class MainWindow : Window
         }
         var core = _web.CoreWebView2;
         core.Profile.PreferredColorScheme = CoreWebView2PreferredColorScheme.Dark;
+        core.ContainsFullScreenElementChanged += (_, _) =>
+        {
+            if (core.ContainsFullScreenElement)
+                SetFullscreenMode(FullscreenMode.AppOnly);
+            else if (_fullscreenMode == FullscreenMode.AppOnly)
+                SetFullscreenMode(FullscreenMode.Normal);
+        };
         core.SourceChanged += (_, _) =>
         {
             if (!_showingHome && !string.IsNullOrWhiteSpace(core.Source))
@@ -209,6 +231,74 @@ public sealed class MainWindow : Window
             _update.IsEnabled = true;
             _update.Content = T("update");
         }
+    }
+
+
+    private enum FullscreenMode { Normal, AppOnly, Immersive }
+
+    private void HandleFullscreenKey(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Escape && _fullscreenMode != FullscreenMode.Normal)
+        {
+            SetFullscreenMode(FullscreenMode.Normal);
+            e.Handled = true;
+        }
+        else if (e.Key == Key.F11)
+        {
+            var appOnly = (Keyboard.Modifiers & ModifierKeys.Shift) != 0;
+            var target = appOnly ? FullscreenMode.AppOnly : FullscreenMode.Immersive;
+            SetFullscreenMode(_fullscreenMode == target ? FullscreenMode.Normal : target);
+            e.Handled = true;
+        }
+    }
+
+    private void SetFullscreenMode(FullscreenMode mode)
+    {
+        if (mode == _fullscreenMode) return;
+
+        if (_fullscreenMode == FullscreenMode.Normal)
+        {
+            _savedWindowStyle = WindowStyle;
+            _savedResizeMode = ResizeMode;
+            _savedWindowState = WindowState;
+            _savedBounds = WindowState == WindowState.Normal ? new Rect(Left, Top, Width, Height) : RestoreBounds;
+        }
+
+        if (mode == FullscreenMode.Normal)
+        {
+            _toolbar!.Visibility = Visibility.Visible;
+            WindowStyle = _savedWindowStyle;
+            ResizeMode = _savedResizeMode;
+            WindowState = WindowState.Normal;
+            Left = _savedBounds.Left;
+            Top = _savedBounds.Top;
+            Width = _savedBounds.Width;
+            Height = _savedBounds.Height;
+            WindowState = _savedWindowState;
+        }
+        else
+        {
+            _toolbar!.Visibility = Visibility.Collapsed;
+            ResizeMode = ResizeMode.NoResize;
+            if (mode == FullscreenMode.Immersive)
+            {
+                // A borderless maximized WPF window still uses the work area (excluding
+                // the taskbar). Use the full primary-screen bounds for true immersive mode.
+                WindowState = WindowState.Normal;
+                WindowStyle = WindowStyle.None;
+                Left = 0;
+                Top = 0;
+                Width = SystemParameters.PrimaryScreenWidth;
+                Height = SystemParameters.PrimaryScreenHeight;
+            }
+            else
+            {
+                WindowStyle = _savedWindowStyle;
+                WindowState = WindowState.Maximized;
+            }
+        }
+
+        _fullscreenMode = mode;
     }
 
     [DllImport("dwmapi.dll")]

@@ -8,6 +8,8 @@ public static class Texts
         ["forward"] = ("للأمام", "Forward"),
         ["reload"] = ("تحديث الصفحة", "Reload"),
         ["home"] = ("Kick", "Kick"),
+        ["fullscreenTaskbar"] = ("ملء الشاشة مع شريط ويندوز", "Fullscreen (keep Windows taskbar)"),
+        ["fullscreenImmersive"] = ("ملء الشاشة بالكامل", "Immersive fullscreen (hide taskbar)"),
         ["update"] = ("تحديث البرنامج", "Update app"),
         ["data"] = ("فولدر البيانات", "Data folder"),
         ["language"] = ("English", "عربي"),
