@@ -56,7 +56,7 @@ const history = {
   replaceState(_state, _title, path) { if (path) location.pathname = path; }
 };
 const sandbox = {
-  window, document, location, history, Storage: FakeStorage, HTMLElement: FakeElement,
+  window, document, location, history, localStorage, sessionStorage, Storage: FakeStorage, HTMLElement: FakeElement,
   setInterval(callback) { timerCallback = callback; return 1; },
   clearInterval() {}, queueMicrotask(callback) { callback(); },
   console, Date, JSON, Math, Number, String, RegExp, Array, Object, Set
