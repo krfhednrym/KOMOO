@@ -572,7 +572,7 @@ public sealed class ComponentUpdateManager(HttpClient httpClient)
         }
     }
 
-    public static void SetComponentEnabled(string componentsRoot, string componentId, bool enabled)
+    private static void SetComponentEnabled(string componentsRoot, string componentId, bool enabled)
     {
         ValidateComponentId(componentId);
         var root = Path.GetFullPath(componentsRoot);
@@ -586,7 +586,7 @@ public sealed class ComponentUpdateManager(HttpClient httpClient)
         WriteActivePointer(pointerPath, new ActiveComponentVersion(pointer.Version, enabled));
     }
 
-    public static void RollbackComponent(
+    private static void RollbackComponent(
         string componentsRoot, string componentId, string targetVersion, string currentAppVersion)
     {
         ValidateComponentId(componentId);
