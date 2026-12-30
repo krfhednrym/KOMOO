@@ -26,7 +26,40 @@ Check(File.Exists(P("data/browser/a.txt")), "old data is not deleted");
 
 s.PendingDataFolder = P("moved/inner");
 r = DataFolder.Resolve(store, s, P("data"), P("fallback"));
-Check(r.MoveFailed && r.Folder == P("moved") && s.PendingDataFolder is null, "nested move is refused");
+Check(r.MoveFailed && r.Folder == P("moved") && s.PendingDataFolder == P("moved/inner"), "nested move is refused and remains pending");
+Check(store.Load().PendingDataFolder == P("moved/inner"), "failed move request is persisted for retry");
+s.PendingDataFolder = null;
+store.Save(s);
+
+// Simulate a crash after promotion but before the new path was saved.
+Directory.CreateDirectory(P("recovery-source"));
+Directory.CreateDirectory(P("recovery-target"));
+File.WriteAllText(P("recovery-source/state.db"), "same-data");
+File.WriteAllText(P("recovery-target/state.db"), "same-data");
+var recovery = new AppSettings
+{
+    DataFolder = P("recovery-source"),
+    PendingDataFolder = P("recovery-target")
+};
+r = DataFolder.Resolve(store, recovery, P("unused"), P("fallback"));
+Check(!r.MoveFailed && r.Folder == P("recovery-target") && recovery.PendingDataFolder is null,
+    "completed migration is recovered after restart");
+
+// Never adopt a non-empty destination whose contents differ from the source.
+Directory.CreateDirectory(P("mismatch-source"));
+Directory.CreateDirectory(P("mismatch-target"));
+File.WriteAllText(P("mismatch-source/state.db"), "source");
+File.WriteAllText(P("mismatch-target/state.db"), "different");
+var mismatch = new AppSettings
+{
+    DataFolder = P("mismatch-source"),
+    PendingDataFolder = P("mismatch-target")
+};
+r = DataFolder.Resolve(store, mismatch, P("unused"), P("fallback"));
+Check(r.MoveFailed && r.Folder == P("mismatch-source")
+    && mismatch.PendingDataFolder == P("mismatch-target")
+    && File.ReadAllText(P("mismatch-target/state.db")) == "different",
+    "mismatched destination is preserved and retry remains pending");
 
 File.WriteAllText(P("blocker"), "");
 s.DataFolder = P("blocker/x");
