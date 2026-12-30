@@ -650,3 +650,11 @@ PR #17 initial Windows CI attempt — compile failure
 - Scenario: first runtime handler call holds the per-component semaphore; a second call queues under a UI-like synchronization context; first call completes on a worker thread; assert second handler starts with the captured context.
 - Result: PENDING. This test targets the dispatcher-thread regression found during review of WebView2 runtime lifecycle compensation.
 - Follow-up / status: await Core test and full Build result.
+
+ 
+### 2026-12-30 — Concurrent same-component update serialization — PENDING CI
+- Tester / reviewer: GitHub Actions Windows runner.
+- Environment / conditions: test commit `3708f72cd8f20103fe873e4038c685f00f33f32e`.
+- Scenario: block the first update after its manifest request while its package download is pending; start a second update for the same store/component; release the first; assert only one package ZIP is downloaded and the active version is correct.
+- Result: PENDING. Per-component in-process serialization was added to prevent version-directory and active-pointer races. Different component IDs use independent gates.
+- Follow-up / status: await Core test and full Windows Build.
