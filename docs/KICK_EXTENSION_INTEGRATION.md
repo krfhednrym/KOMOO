@@ -48,6 +48,7 @@ The store's privacy disclosure says the extension handles personally identifiabl
 ## Reuse and licensing rules
 
 - Do not copy or redistribute Kick Augmenter code/assets unless an explicit license or written permission covering that exact source is verified.
+- The limited quality-memory storage approach is separately attributed in `docs/KICK_QUALITY_LICENSE_NOTICE.md`; KOMOO does not include the referenced projects' broader player-store prototype hook or their UI.
 - Use the listing as a functional reference only until the exact package/source and license are verified.
 - Prefer independent implementation against documented browser/player behavior or verified open-source libraries with compatible licenses.
 - Do not adopt a third-party package just because its feature list is similar.
@@ -58,7 +59,7 @@ The store's privacy disclosure says the extension handles personally identifiabl
 
 - Kick's official help page says the top-bar Daily Rewards button is disabled while progress is incomplete, then changes to `Claim Reward` when the one-hour requirement is reached; opening it shows the claim dialog. KOMOO's monitor follows that visible UI flow and does not call Kick's private reward API or extract a session token.
 - Open-source reference reviewed: [KickLoot](https://github.com/harmiczek/KickLoot), MIT. Its published implementation reads `document.cookie` / `session_token` and calls `web.kick.com` gamification endpoints directly to claim rewards. Do not transplant that credential/API approach into KOMOO; use it only as a feature reference unless a safer, documented integration is proven.
-- Current PR #32 behavior: a visible, persisted toolbar toggle enables/disables the monitor. When enabled, the page script looks only for the exact native `Claim Reward` button and opens the native dialog once per UTC day using tab-local session state. It never presses the in-dialog Claim button. The monitor is currently a best-effort DOM integration and needs exact-head CI plus live Kick validation.
+- Current PR #32 behavior: a visible, persisted toolbar toggle enables/disables the monitor. When enabled, the page script looks only for the exact native `Claim Reward` button and opens the native dialog once per UTC day using tab-local session state. It never presses the in-dialog Claim button. The same page script remembers a trusted quality-menu selection per channel through Kick's `sessionStorage.stream_quality` contract, with the preference saved under a KOMOO-namespaced key in the WebView2 profile on the user's data drive. VOD position/playback rate and per-channel volume are saved in KOMOO's local JSON store. These integrations are best-effort and need exact-head CI plus live Kick validation.
 
 ## Host compatibility
 
