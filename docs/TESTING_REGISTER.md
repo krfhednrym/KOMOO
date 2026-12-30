@@ -416,3 +416,11 @@ This file is the project's durable source of truth for test evidence and feedbac
 - Evidence / source: GitHub Actions run 52690749352.
 - Findings / defects: none.
 - Follow-up / status: this is a CI fixture, not a real installed-old-app network acceptance test. Production public key, Actions secret, published component feed, and actual installed-app byte measurement remain required before release.
+
+ 
+### 2026-12-30 — Bilingual Home page content component — PENDING CI
+- Tester / reviewer: automated Windows Build.
+- Environment / conditions: Home page content test commit `858e887f7bb5d2a2de6701e09ddacd43d3f17aea`; run 52691871193.
+- Scenarios: load enabled bilingual heading/subtitle content; disabled component falls back; overlong content falls back; existing shortcut reader and HomePage rendering compile.
+- Result: PENDING. Core test step is running; await full build and startup smoke.
+- Follow-up / status: later reparse-point metadata/pointer guards are at commit `56b04a07fdf98f9f82e94e07f772ddc31128f93f`, run 52691923850.
