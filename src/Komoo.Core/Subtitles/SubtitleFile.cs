@@ -81,7 +81,13 @@ public static partial class SubtitleFile
         var seconds = parts[^1].Split('.');
         if (!int.TryParse(seconds[0], out var s) || !int.TryParse(parts[^2], out var m) || m > 59 || s > 59) return null;
         var h = 0;
-        if (parts.Length == 3 && (!int.TryParse(parts[0], out h) || h > 999)) return null;
-        return new TimeSpan(0, h, m, s, int.Parse(seconds[1].PadRight(3, '0'), CultureInfo.InvariantCulture));
+        if (parts.Length == 3 && (!int.TryParse(parts[0], NumberStyles.None, CultureInfo.InvariantCulture, out h) || h > 999)) return null;
+        if (parts.Length is < 2 or > 3) return null;
+        var milliseconds = int.Parse(seconds[1].PadRight(3, '0'), CultureInfo.InvariantCulture);
+        // TimeSpan's (days, hours, ...) constructor restricts the hours argument
+        // to 0..23. Subtitle timestamps can legitimately exceed 24 hours.
+        var totalSeconds = checked((long)h * 3600 + (long)m * 60 + s);
+        return TimeSpan.FromTicks(checked(totalSeconds * TimeSpan.TicksPerSecond
+            + milliseconds * TimeSpan.TicksPerMillisecond));
     }
 }
