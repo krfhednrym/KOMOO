@@ -363,7 +363,8 @@ public sealed class MainWindow : Window
         catch (InvalidOperationException) { return; }
 
         var addressFocused = _address.IsKeyboardFocusWithin;
-        var nearTopEdge = local.Y <= 3;
+        var nearTopEdge = local.Y >= -1 && local.Y <= 3
+            && local.X >= 0 && local.X <= ActualWidth;
         var overToolbar = _toolbar.Visibility == Visibility.Visible
             && local.Y >= 0 && local.Y <= _toolbar.ActualHeight + 6
             && local.X >= 0 && local.X <= ActualWidth;
