@@ -716,3 +716,12 @@ PR #17 initial Windows CI attempt — compile failure
 - Failure: the background PowerShell job completed its UI Automation Invoke call, but no updater modal window appeared. The process exposed only its main window. This narrows the issue to the UIA invocation path; it does not yet prove the application click handler is broken.
 - Corrective harness change committed as `7c8200c2e43143b0a9b4193d8dca6049c7765c4d`: inspect visible bounds and send a real Win32 mouse click to the toolbar Update button rather than relying on cross-process UIA InvokePattern. New CI is required to validate this correction.
 - User-PC test remains outstanding; no release or production-ready claim.
+
+
+### 2026-12-30 — Updater modal input routing — FAIL, controller-thread fix PENDING CI
+- Tester / reviewer: GitHub Actions Windows runner.
+- Environment / conditions: runs `52701695971`, `52701916545`, and `52702381601`; the last run used the physical-input fallback.
+- Scenario: invoke the toolbar Update button and verify the owned WPF update dialog plus its Core/Components controls.
+- Findings: process-window diagnostics showed only the main KOMOO window. The background PowerShell job completed after UIA Invoke / synthetic mouse input, but neither input route raised the WPF button click on the hosted desktop. This is an automation-input routing problem, not evidence that the app's updater dialog itself is broken.
+- Change: invoke the Update button from the same controller process/thread used by the passing tab-button UIA checks; run a separate observer job to detect the modal, validate all required AutomationIds and populated feed status, then close it so the synchronous ShowDialog call can return.
+- Result: PENDING. New commit `1c03d8ab12c4bd1e6a4de41d6b3de449ea6646c8`; await the new Build and Real app test workflows.
