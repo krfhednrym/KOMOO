@@ -150,6 +150,7 @@ public sealed class ComponentUpdateManager(HttpClient httpClient)
 
         var root = Path.GetFullPath(componentsRoot);
         Directory.CreateDirectory(root);
+        EnsureNotReparsePoint(root);
         var results = new List<ComponentUpdateResult>();
 
         foreach (var component in selectedComponents)
@@ -157,6 +158,7 @@ public sealed class ComponentUpdateManager(HttpClient httpClient)
             cancellationToken.ThrowIfCancellationRequested();
             var componentRoot = SafeChild(root, component.Id);
             Directory.CreateDirectory(componentRoot);
+            EnsureNotReparsePoint(componentRoot);
             var activePointer = Path.Combine(componentRoot, "active.json");
             var previousPointer = ReadActivePointer(activePointer);
             var previousVersion = previousPointer?.Version;
@@ -379,11 +381,15 @@ public sealed class ComponentUpdateManager(HttpClient httpClient)
         string componentsRoot, string componentId)
     {
         ValidateComponentId(componentId);
-        var componentRoot = SafeChild(Path.GetFullPath(componentsRoot), componentId);
+        var root = Path.GetFullPath(componentsRoot);
+        EnsureNotReparsePoint(root);
+        var componentRoot = SafeChild(root, componentId);
+        EnsureNotReparsePoint(componentRoot);
         if (!Directory.Exists(componentRoot)) return [];
         var history = new List<ComponentVersionInfo>();
         foreach (var versionDirectory in Directory.GetDirectories(componentRoot))
         {
+            EnsureNotReparsePoint(versionDirectory);
             var version = Path.GetFileName(versionDirectory);
             if (!Version.TryParse(version, out _)) continue;
             var metadataPath = Path.Combine(versionDirectory, "component.json");
@@ -411,7 +417,10 @@ public sealed class ComponentUpdateManager(HttpClient httpClient)
     public static ComponentInstalledState GetComponentState(string componentsRoot, string componentId)
     {
         ValidateComponentId(componentId);
-        var componentRoot = SafeChild(Path.GetFullPath(componentsRoot), componentId);
+        var root = Path.GetFullPath(componentsRoot);
+        EnsureNotReparsePoint(root);
+        var componentRoot = SafeChild(root, componentId);
+        EnsureNotReparsePoint(componentRoot);
         var pointer = ReadActivePointer(Path.Combine(componentRoot, "active.json"));
         var versions = Directory.Exists(componentRoot)
             ? Directory.GetDirectories(componentRoot)
@@ -428,7 +437,10 @@ public sealed class ComponentUpdateManager(HttpClient httpClient)
     public static void SetComponentEnabled(string componentsRoot, string componentId, bool enabled)
     {
         ValidateComponentId(componentId);
-        var componentRoot = SafeChild(Path.GetFullPath(componentsRoot), componentId);
+        var root = Path.GetFullPath(componentsRoot);
+        EnsureNotReparsePoint(root);
+        var componentRoot = SafeChild(root, componentId);
+        EnsureNotReparsePoint(componentRoot);
         var pointerPath = Path.Combine(componentRoot, "active.json");
         var pointer = ReadActivePointer(pointerPath)
             ?? throw new InvalidOperationException($"Component '{componentId}' has no active version.");
@@ -442,8 +454,12 @@ public sealed class ComponentUpdateManager(HttpClient httpClient)
         if (!Version.TryParse(targetVersion, out _)
             || !Version.TryParse(currentAppVersion, out var appVersion))
             throw new ArgumentException("Component or application version is invalid.");
-        var componentRoot = SafeChild(Path.GetFullPath(componentsRoot), componentId);
+        var root = Path.GetFullPath(componentsRoot);
+        EnsureNotReparsePoint(root);
+        var componentRoot = SafeChild(root, componentId);
+        EnsureNotReparsePoint(componentRoot);
         var versionRoot = SafeChild(componentRoot, targetVersion);
+        EnsureNotReparsePoint(versionRoot);
         var metadataPath = Path.Combine(versionRoot, "component.json");
         var contentPath = Path.Combine(versionRoot, "content");
         if (!File.Exists(metadataPath) || !Directory.Exists(contentPath))
@@ -469,7 +485,9 @@ public sealed class ComponentUpdateManager(HttpClient httpClient)
         ArgumentException.ThrowIfNullOrWhiteSpace(componentId);
         ValidateComponentId(componentId);
         var root = Path.GetFullPath(componentsRoot);
+        EnsureNotReparsePoint(root);
         var componentRoot = SafeChild(root, componentId);
+        EnsureNotReparsePoint(componentRoot);
         var pointer = ReadActivePointer(Path.Combine(componentRoot, "active.json"));
         if (pointer is null || !(pointer.Enabled ?? true)) return null;
         var activeVersion = pointer.Version;
@@ -477,8 +495,20 @@ public sealed class ComponentUpdateManager(HttpClient httpClient)
             throw new InvalidDataException("Active component version is invalid.");
 
         var versionRoot = SafeChild(componentRoot, activeVersion);
+        EnsureNotReparsePoint(versionRoot);
         var contentRoot = Path.Combine(versionRoot, "content");
         return Directory.Exists(contentRoot) ? contentRoot : null;
+    }
+
+    private static void EnsureNotReparsePoint(string path)
+    {
+        try
+        {
+            if ((File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0)
+                throw new InvalidDataException("Component store paths cannot be reparse points: " + path);
+        }
+        catch (FileNotFoundException) { }
+        catch (DirectoryNotFoundException) { }
     }
 
     private static void ValidateComponentId(string componentId)
