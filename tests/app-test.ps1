@@ -30,8 +30,9 @@ if ($LASTEXITCODE -ne 0) { throw 'Kick playback-memory JavaScript syntax validat
 & $node.Source (Join-Path $PSScriptRoot 'kick-playback-memory.test.js') $kickScriptPath
 if ($LASTEXITCODE -ne 0) { throw 'Kick playback-memory behavior tests failed.' }
 Write-Host 'PASS Kick playback-memory script is syntactically valid and local-only'
-if ($kickScript -notmatch 'claim reward' -or $kickScript -notmatch 'sessionStorage') {
-    throw 'Kick Monitor must detect the native Claim Reward entry point and limit auto-open to once per UTC day.'
+if ($kickScript -notmatch 'claim reward' -or $kickScript -notmatch "localStorage\.getItem\('__komooKickRewardOpenedDay'\)"
+    -or $kickScript -notmatch 'toISOString\(\)\.slice\(0, 10\)') {
+    throw 'Kick Monitor must detect the native Claim Reward entry point and enforce a shared, persistent once-per-UTC-day limit.'
 }
 Write-Host 'PASS Kick Monitor only opens the native reward dialog; it does not auto-claim'
 $mainWindowSource = Get-Content -LiteralPath (Join-Path $PSScriptRoot '..\src\Komoo.App\MainWindow.cs') -Raw
