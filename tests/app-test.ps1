@@ -6,6 +6,85 @@ $diagnosticsPath = Join-Path $env:LOCALAPPDATA 'KOMOO\logs\update-diagnostics.lo
 Remove-Item $diagnosticsPath -Force -ErrorAction SilentlyContinue
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
 $AE = [System.Windows.Automation.AutomationElement]
+Add-Type -TypeDefinition @'
+using System;
+using System.IO;
+using System.Net;
+using System.Net.Sockets;
+using System.Text;
+using System.Threading;
+
+public sealed class KomooUsageTestServer : IDisposable
+{
+    private readonly TcpListener listener;
+    private readonly Thread worker;
+    private volatile bool running = true;
+    public int Port { get; }
+
+    public KomooUsageTestServer()
+    {
+        listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        Port = ((IPEndPoint)listener.LocalEndpoint).Port;
+        worker = new Thread(ServeLoop) { IsBackground = true };
+        worker.Start();
+    }
+
+    private void ServeLoop()
+    {
+        while (running)
+        {
+            try
+            {
+                var client = listener.AcceptTcpClient();
+                ThreadPool.QueueUserWorkItem(_ => Serve(client));
+            }
+            catch (SocketException) { if (!running) return; }
+            catch (ObjectDisposedException) { return; }
+        }
+    }
+
+    private static void Serve(TcpClient client)
+    {
+        try
+        {
+            using (client)
+            using (var stream = client.GetStream())
+            {
+                var request = new MemoryStream();
+                var buffer = new byte[1024];
+                while (request.Length < 8192)
+                {
+                    var read = stream.Read(buffer, 0, buffer.Length);
+                    if (read <= 0) break;
+                    request.Write(buffer, 0, read);
+                    var text = Encoding.ASCII.GetString(request.ToArray());
+                    if (text.Contains("\r\n\r\n", StringComparison.Ordinal)) break;
+                }
+
+                var bodyText = "<html><head><title>KOMOO Usage Test Page</title></head><body><script>const payload='"
+                    + new string('x', 32768) + "';</script>Usage telemetry test</body></html>";
+                var body = Encoding.UTF8.GetBytes(bodyText);
+                var header = Encoding.ASCII.GetBytes(
+                    "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: "
+                    + body.Length + "\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n");
+                stream.Write(header, 0, header.Length);
+                stream.Write(body, 0, body.Length);
+                stream.Flush();
+            }
+        }
+        catch (IOException) { }
+        catch (SocketException) { }
+    }
+
+    public void Dispose()
+    {
+        running = false;
+        listener.Stop();
+        worker.Join(1000);
+    }
+}
+'@
 
 # Validate the first-party Kick playback-memory injection without visiting Kick or using credentials.
 $kickMemorySource = Get-Content -LiteralPath (Join-Path $PSScriptRoot '..\src\Komoo.App\KickPlaybackMemory.cs') -Raw
@@ -136,6 +215,35 @@ Write-Host 'PASS app closes'
 Start-Sleep 5
 $app = Start-Process $Exe -PassThru
 Wait-For { PageShown $app } 'page loads again after restart'
+
+# Verify the Network-domain adapter with a controlled local HTTP payload.
+$usageServer = [KomooUsageTestServer]::new()
+try {
+    $usageUrl = "http://127.0.0.1:$($usageServer.Port)/usage-$([guid]::NewGuid().ToString('N'))"
+    $address = (Find-ByAutomationId $app 'KOMOO.AddressBar')[0]
+    $address.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue($usageUrl)
+    Click (Find-ByAutomationId $app 'KOMOO.GoButton')[0]
+    Start-Sleep 2
+    Click (Find-ByAutomationId $app 'KOMOO.UsageMonitorButton')[0]
+    Wait-For { (Find-TopWindowsByAutomationId $app.Id 'KOMOO.UsageMonitorWindow').Count -eq 1 } 'Usage Monitor opens from the toolbar'
+    $usageWindow = (Find-TopWindowsByAutomationId $app.Id 'KOMOO.UsageMonitorWindow')[0]
+    foreach ($id in @('KOMOO.UsageSession', 'KOMOO.UsageToday', 'KOMOO.UsageWeek', 'KOMOO.UsageMonth', 'KOMOO.UsageLifetime', 'KOMOO.UsageClearButton')) {
+        Wait-For { (Find-InWindowByAutomationId $usageWindow $id).Count -eq 1 } "Usage Monitor exposes $id"
+    }
+    Wait-For {
+        $value = Find-InWindowByAutomationId $usageWindow 'KOMOO.UsageSession'
+        $value.Count -eq 1 -and $value[0].Current.Name -ne '0 B'
+    } 'local HTTP payload is counted as actual network usage'
+    Wait-For {
+        $rows = Find-InWindowByAutomationId $usageWindow 'KOMOO.UsageSiteRow'
+        $rows.Count -ge 1 -and (($rows | ForEach-Object { $_.Current.Name }) -join ' ') -match '127\.0\.0\.1'
+    } 'Usage Monitor groups transferred bytes by host only'
+    $usageWindow.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).Close()
+    Wait-For { (Find-TopWindowsByAutomationId $app.Id 'KOMOO.UsageMonitorWindow').Count -eq 0 } 'Usage Monitor closes cleanly'
+}
+finally {
+    $usageServer.Dispose()
+}
 
 # Verify the in-app updater surface without requiring a production signing key or network feed.
 # ShowDialog is synchronous; invoke the toolbar button in a background job so this
