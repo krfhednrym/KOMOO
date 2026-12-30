@@ -66,9 +66,7 @@ public sealed class ComponentUpdateManager(HttpClient httpClient)
         if (manifestUri.Scheme != Uri.UriSchemeHttps)
             throw new InvalidDataException("The component manifest must use HTTPS.");
 
-        var manifestBytes = await httpClient.GetByteArrayAsync(manifestUri, cancellationToken);
-        if (manifestBytes.Length is 0 or > MaximumManifestBytes)
-            throw new InvalidDataException("The component manifest size is invalid.");
+        var manifestBytes = await DownloadManifestAsync(manifestUri, cancellationToken);
 
         VerifySignature(manifestBytes, signatureBase64, publicKeyPem);
         var manifest = JsonSerializer.Deserialize<ComponentUpdateManifest>(manifestBytes, JsonOptions)
@@ -147,6 +145,30 @@ public sealed class ComponentUpdateManager(HttpClient httpClient)
         }
 
         return results;
+    }
+
+    private async Task<byte[]> DownloadManifestAsync(Uri uri, CancellationToken cancellationToken)
+    {
+        using var response = await httpClient.GetAsync(uri, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+        response.EnsureSuccessStatusCode();
+        if (response.Content.Headers.ContentLength is long length && length > MaximumManifestBytes)
+            throw new InvalidDataException("The component manifest exceeds the allowed size.");
+
+        await using var input = await response.Content.ReadAsStreamAsync(cancellationToken);
+        using var output = new MemoryStream();
+        var buffer = new byte[32 * 1024];
+        while (true)
+        {
+            var read = await input.ReadAsync(buffer, cancellationToken);
+            if (read == 0) break;
+            if (output.Length + read > MaximumManifestBytes)
+                throw new InvalidDataException("The component manifest exceeds the allowed size.");
+            output.Write(buffer, 0, read);
+        }
+
+        if (output.Length == 0)
+            throw new InvalidDataException("The component manifest is empty.");
+        return output.ToArray();
     }
 
     private async Task<long> DownloadAndVerifyAsync(
