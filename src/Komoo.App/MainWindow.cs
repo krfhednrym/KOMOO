@@ -806,6 +806,7 @@ public sealed class MainWindow : Window
 
     private Task UpdateAsync()
     {
+        WriteUpdateDiagnostic("Updater window construction started.");
         var appVersion = typeof(MainWindow).Assembly.GetName().Version?.ToString(3) ?? "0.0.0";
         var window = new ComponentUpdatesWindow(
             appVersion,
@@ -819,7 +820,9 @@ public sealed class MainWindow : Window
         {
             Owner = this
         };
+        WriteUpdateDiagnostic("Updater window constructed; ShowDialog starting.");
         window.ShowDialog();
+        WriteUpdateDiagnostic("Updater ShowDialog returned.");
         return Task.CompletedTask;
     }
 
