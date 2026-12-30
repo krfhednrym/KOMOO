@@ -9,6 +9,7 @@ using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using Komoo.Core;
+using Komoo.App.Controls;
 using Komoo.Core.Updates;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.Wpf;
@@ -36,7 +37,7 @@ public sealed class MainWindow : Window
     private readonly Button _back = new() { Content = "◀" }, _forward = new() { Content = "▶" },
         _reload = new() { Content = "⟳" }, _home = new(), _go = new() { Content = "➜" }, _bookmarks = new() { Content = "★" }, _history = new() { Content = "◷" }, _shortcuts = new() { Content = "＋★" },
         _fullscreenTaskbar = new() { Content = "▣" }, _fullscreenImmersive = new() { Content = "⛶" },
-        _update = new(), _data = new(), _language = new(), _cancelMove = new(), _memorySaver = new();
+        _update = new(), _data = new(), _language = new(), _cancelMove = new(), _memorySaver = new(), _kickChat = new();
     private readonly string _dataFolder;
     private readonly bool _usingFallback, _moveFailed;
     private bool _showingHome;
@@ -55,6 +56,7 @@ public sealed class MainWindow : Window
     private WebView2ExtensionRuntimeHandler? _adblockRuntimeHandler;
     private bool _toolbarRevealRequested;
     private bool _pageFullscreenOwnsMode;
+    private KickChatWindow? _kickChatWindow;
 
     public MainWindow()
     {
@@ -70,7 +72,7 @@ public sealed class MainWindow : Window
         Background = (Brush)Application.Current.FindResource("Back");
 
         var bar = new DockPanel { Margin = new Thickness(6) };
-        foreach (var button in new[] { _back, _forward, _reload, _home, _bookmarks, _history, _shortcuts, _memorySaver, _fullscreenTaskbar, _fullscreenImmersive })
+        foreach (var button in new[] { _back, _forward, _reload, _home, _bookmarks, _history, _shortcuts, _kickChat, _memorySaver, _fullscreenTaskbar, _fullscreenImmersive })
         {
             DockPanel.SetDock(button, Dock.Left);
             bar.Children.Add(button);
@@ -122,6 +124,7 @@ public sealed class MainWindow : Window
         _bookmarks.Click += (_, _) => ShowBookmarksManager();
         _shortcuts.Click += (_, _) => ShowShortcutManager();
         _history.Click += (_, _) => ShowHistoryDialog();
+        _kickChat.Click += (_, _) => ShowKickChat();
         _memorySaver.Click += (_, _) =>
         {
             _settings.MemorySaverEnabled = !_settings.MemorySaverEnabled;
@@ -226,6 +229,25 @@ public sealed class MainWindow : Window
         };
     }
 
+    private void ShowKickChat()
+    {
+        if (_kickChatWindow is { IsVisible: true } existing)
+        {
+            existing.SetLanguage(_settings.Language);
+            if (existing.WindowState == WindowState.Minimized) existing.WindowState = WindowState.Normal;
+            existing.Activate();
+            return;
+        }
+
+        var window = new KickChatWindow(_settings.Language) { Owner = this };
+        _kickChatWindow = window;
+        window.Closed += (_, _) =>
+        {
+            if (ReferenceEquals(_kickChatWindow, window)) _kickChatWindow = null;
+        };
+        window.Show();
+    }
+
     private string T(string key) => Texts.Get(key, _settings.Language);
 
     private void ApplyLanguage()
@@ -249,6 +271,10 @@ public sealed class MainWindow : Window
         _bookmarks.ToolTip = T("bookmarks");
         _history.ToolTip = T("history");
         _shortcuts.ToolTip = _settings.Language == "ar" ? "إدارة اختصارات الرئيسية" : "Manage home shortcuts";
+        _kickChat.Content = "K";
+        _kickChat.ToolTip = _settings.Language == "ar" ? "دردشة Kick العامة للقراءة فقط" : "Public read-only Kick chat";
+        System.Windows.Automation.AutomationProperties.SetAutomationId(_kickChat, "KOMOO.KickChatButton");
+        _kickChatWindow?.SetLanguage(_settings.Language);
         _memorySaver.Content = _settings.MemorySaverEnabled ? "M✓" : "M×";
         _memorySaver.ToolTip = _settings.MemorySaverEnabled ? T("memorySaverOn") : T("memorySaverOff");
         RenderTabs();
