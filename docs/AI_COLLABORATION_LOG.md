@@ -439,3 +439,11 @@ My suggestion (not user-approved): page video fullscreen should use the mode the
 - Prior security batch head `333510319f11b5a5dfc97dea7c324bb8f8b44b5d` passed complete Windows CI run `52687387681` (tests, self-contained publish, package listing, startup smoke, artifacts). This pass does NOT include the later lifecycle API/test commit.
 - Current lifecycle head CI run `52687577204` is queued/in progress; no result claimed yet.
 - Still pending: production public-key pinning and release-side signing/hosting, integration into the Update UI, actual component runtime isolation/loader for executable features, and installed-old-app component-only acceptance proof.
+
+ 
+### 2026-12-30 — ChatGPT — component content reader foundation
+- Added `Komoo.Core.Updates.ComponentContentStore`, a data-only shortcut JSON consumer. It reads the active signed/verified component version only when enabled, validates count/title/HTTP(S) URLs, and falls back to the built-in shortcut list on missing or malformed data.
+- Added tests proving the installed shortcut JSON is loaded when enabled and the fallback is returned when the component is disabled.
+- Commits: `d585fab4a887b24c2c0cfa29ec18aba477787ca3`, `cce9445f267749baba9429b0a2666701ff14241e`, `5443b1e71b48aa751145cb61298ce92c8de0644d`.
+- The lifecycle API/test head `914f5da3be3333690ecf3d93a0198bbeaf93bcf1` passed full Windows CI run `52687577204`: Core tests, app publish, package listing, startup smoke, and artifact uploads. The new content-reader tests are newer and remain pending CI.
+- This is a Core data-consumer foundation only; HomePage/MainWindow have not yet been wired to it. No production key, signed release manifest pipeline, or installed-app acceptance proof exists.
