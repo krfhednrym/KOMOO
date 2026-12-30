@@ -46,8 +46,19 @@ public static class DataFolder
             SHA256.HashData(a), SHA256.HashData(b));
     }
 
+    private static string[] RelativeDirectories(string root) =>
+        Directory.EnumerateDirectories(root, "*", SearchOption.AllDirectories)
+            .Select(path => Path.GetRelativePath(root, path))
+            .OrderBy(path => path, StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+
     private static bool TreesMatch(string source, string target)
     {
+        var sourceDirs = RelativeDirectories(source);
+        var targetDirs = RelativeDirectories(target);
+        if (!sourceDirs.SequenceEqual(targetDirs, StringComparer.OrdinalIgnoreCase))
+            return false;
+
         var sourceFiles = RelativeFiles(source);
         var targetFiles = RelativeFiles(target);
         if (!sourceFiles.SequenceEqual(targetFiles, StringComparer.OrdinalIgnoreCase))
@@ -65,6 +76,9 @@ public static class DataFolder
 
     private static void CopyAndVerify(string source, string target)
     {
+        foreach (var directory in Directory.EnumerateDirectories(source, "*", SearchOption.AllDirectories))
+            Directory.CreateDirectory(Path.Combine(target, Path.GetRelativePath(source, directory)));
+
         foreach (var file in Directory.EnumerateFiles(source, "*", SearchOption.AllDirectories))
         {
             var destination = Path.Combine(target, Path.GetRelativePath(source, file));
