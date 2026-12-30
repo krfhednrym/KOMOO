@@ -12,10 +12,12 @@ namespace Komoo.App;
 public sealed class WebView2ExtensionRuntimeHandler(
     CoreWebView2Profile profile,
     string componentId,
-    string expectedExtensionName) : IComponentRuntimeHandler
+    string expectedExtensionName,
+    string? initialActiveContentDirectory = null) : IComponentRuntimeHandler
 {
     private readonly SemaphoreSlim _gate = new(1, 1);
-    private string? _activeContentDirectory;
+    private string? _activeContentDirectory = string.IsNullOrWhiteSpace(initialActiveContentDirectory)
+        ? null : Path.GetFullPath(initialActiveContentDirectory);
 
     public string ComponentId { get; } = componentId;
 
