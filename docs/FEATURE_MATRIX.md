@@ -64,3 +64,10 @@ Source availability and license of Mo'Kick, Kick Augmenter and Kick Monitor: **n
 - Tabs/session restore, tab strip, bookmarks, searchable history, pin/protect, and native WebView2 Memory Saver are in PR #8. The latest head is pending Windows CI and final review.
 - Memory Saver defaults on (15 min; configurable 5/10/15/30/60) and uses CoreWebView2.TrySuspendAsync. It preserves page state while the app remains open; after a full restart, sleeping tabs restore from saved URL/title. Audio/video, downloads, pinned/protected tabs, and Kick pages are protected.
 - This is not yet released or tested on the user's PC.
+
+
+## M3 integration status — merged, awaiting user validation
+- Integrated PR #8 merged to main as 299de8c3267288a10a00468c85a9568c6c74c22e.
+- Windows CI run 52655195349 passed tests, publish, package listing, startup smoke, and artifacts.
+- Includes multi-tab/session restore, searchable history, bookmarks, native WebView2 Memory Saver, fullscreen top-edge reveal, migration recovery/cancel, and updater diagnostics.
+- Not released or tested on the user's PC yet; memory reduction and real Kick fullscreen behavior remain user-validation items.
