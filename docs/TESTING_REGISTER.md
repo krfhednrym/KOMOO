@@ -609,3 +609,11 @@ PR #17 initial Windows CI attempt — compile failure
 - Result: PASS. The real WebView2 probe completed successfully.
 - Evidence / source: GitHub Actions run 52697347470.
 - Follow-up / status: this validates live WebView2 adapter behavior; it does not yet prove the signed production feed's installed-old-app network acceptance path. Remaining run steps: package listing, startup smoke, and updater modal UI automation.
+
+ 
+### 2026-12-30 — Updater modal UIA invocation blocking — FAIL, FIX PENDING
+- Tester / reviewer: GitHub Actions Windows UI Automation runner.
+- Environment / conditions: run 52697347470; existing app navigation and tab checks passed; live uBOL WebView2 probe passed.
+- Scenario: open the modal through the Update toolbar button.
+- Result: the UIA Invoke call blocked because the WPF click handler uses synchronous `ShowDialog()`, preventing the test controller from inspecting/closing the modal.
+- Follow-up / status: test now invokes the button in a background PowerShell job while the controller inspects and closes the dialog, then joins the job. App code is unchanged. Fix commit `9b246875610683e37ebf7b822c7924ef99f61e2e`; new run pending.
