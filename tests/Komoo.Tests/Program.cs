@@ -164,9 +164,20 @@ Check(!MemorySaverPolicy.ShouldSuspend(idleTab, Guid.NewGuid(), now, TimeSpan.Fr
 var sessionStore = new BrowserStateStore(P("browser/session.json"));
 var session = new BrowserSessionManager(sessionStore);
 var firstTab = session.State.Tabs[0];
+firstTab.LastActiveUtc = DateTime.UtcNow - TimeSpan.FromHours(1);
+sessionStore.Save(session.State);
+var firstTabLastUseBeforeOpen = firstTab.LastActiveUtc;
 var secondTab = session.OpenTab("https://example.org/", "Example Org");
 Check(secondTab is not null && session.State.ActiveTabIndex == 1,
     "opening a tab selects and persists it");
+Check(firstTab.LastActiveUtc > firstTabLastUseBeforeOpen,
+    "opening a new tab records when the previously active tab was last used");
+secondTab!.LastActiveUtc = DateTime.UtcNow - TimeSpan.FromHours(1);
+sessionStore.Save(session.State);
+var secondTabLastUseBeforeSwitch = secondTab.LastActiveUtc;
+Check(session.SelectTab(firstTab.Id) && secondTab.LastActiveUtc > secondTabLastUseBeforeSwitch,
+    "switching tabs records last activity for the tab being left");
+Check(session.SelectTab(secondTab.Id), "switching back to the second tab succeeds");
 Check(session.UpdateTab(secondTab!.Id, "https://example.org/docs", "Docs"),
     "tab navigation updates its saved URL and title");
 
