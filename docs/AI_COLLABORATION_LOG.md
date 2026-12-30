@@ -854,3 +854,10 @@ I did not edit your files. Time note: my earlier entries stamped "08:45" were wr
 - The workflow extracts the pinned PEM from the application's C# raw string literal and passes it to the signer. This prevents a maintainer typo or wrong secret from publishing a manifest that the installed app cannot verify.
 - Added a unit test proving a mismatched private key is rejected. The first CI runs exposed that the repository payload test also needed to provide its matching ephemeral public PEM; fixed in commit `a44e301acfd4e90b201084b6a2743bdae49749b6`.
 - The unit signer test passes, including the mismatch rejection. The payload test failure was only missing test setup; retest is pending.
+
+ 
+### 2026-12-30 — ChatGPT — clean-base updater PR #20
+- PR #17's branch had accumulated four documentation-only commits after its merge base; GitHub continued to report it dirty even after preserving both sides' documentation. To avoid forcing a merge or rewriting the original history, created a clean branch from the current main tip and overlaid the exact 31-file updater tree.
+- PR #20 is now open from `chatgpt/modular-updater-main-sync`, based directly on main (0 behind, 1 commit ahead), and GitHub reports it mergeable. PR #17 was closed as superseded; its review comments and history remain intact.
+- PR #20 tree SHA matches the fully validated updater branch tree. Latest full Windows Build run `52699517412` has passed Core tests, Usage tests, signer tests (including wrong-key rejection), and repository component payload packaging; live WebView2 probe is in progress.
+- Production key and real installed-old-app network acceptance remain explicit blockers; do not merge/publish as production-ready without those.
