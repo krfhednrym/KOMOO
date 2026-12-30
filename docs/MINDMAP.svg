@@ -23,7 +23,7 @@ text{font-family:Segoe UI,Arial,sans-serif;fill:#18212f}
 <text x="315" y="175" text-anchor="middle" class="head">Browser foundation — P0</text>
 <text x="115" y="220" class="body">• WebView2 is the current implementation</text>
 <text x="115" y="255" class="body">• PR #23: browser acceptance refinements</text>
-<text x="115" y="290" class="body">• Brave v1.101.68 + matching brave-core pinned</text>
+<text x="115" y="290" class="body">• Brave v1.101.68 + brave-core tag pinned</text>
 <text x="115" y="325" class="body">• Dedicated runner build / license / cost review</text>
 <text x="115" y="355" class="body">• No Brave build or integration yet</text>
 <rect x="1050" y="130" width="470" height="250" class="pending"/>
@@ -43,7 +43,7 @@ text{font-family:Segoe UI,Arial,sans-serif;fill:#18212f}
 <rect x="1050" y="630" width="470" height="260" class="current"/>
 <text x="1285" y="675" text-anchor="middle" class="head">Downloads + Remaining</text>
 <text x="1085" y="720" class="body">• aria2 segmented engine in main</text>
-<text x="1085" y="755" class="body">• Saved queue PR #19 open, no UI</text>
+<text x="1085" y="755" class="body">• Saved queue PR #19; review fixes PR #27 in CI</text>
 <text x="1085" y="790" class="body">• Password manager / private mode missing</text>
 <text x="1085" y="825" class="body">• Subtitles / translation not started</text>
 <text x="1085" y="860" class="body">• Upscaling / interpolation not started</text>
