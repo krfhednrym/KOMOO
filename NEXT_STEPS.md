@@ -191,3 +191,11 @@ The project uses non-blocking progress: never wait idle for a pending test. Cont
 - Candidate artifact `KOMOO-integrated-acceptance-5f2c99c.zip` is available from run 52709803636; SHA-256 recorded in `docs/TESTING_REGISTER.md`.
 - Next: user manual acceptance of fullscreen exit/restore, browser chrome placement, per-tab/global Memory Saver, bookmarks manager, history delete/clear, and homepage shortcut manager. Do not ask user to test component lifecycle until signed feed/key are configured and a visible component catalogue exists.
 - Keep PR #23 unmerged until user acceptance and final review; PR #20 and #22 are superseded by #23.
+
+
+## 2026-12-30 — active integrated batch (PR #32)
+1. Finish exact-head Windows Build, Real app, and Download engine CI. Earlier failure in runs 52730547591 / 52730547571 was a brittle aria2 version assertion; corrected by capturing native exit code before comparing the exact version string. The download-engine test run 52730547588 passed.
+2. PR #32 removes the incorrect standalone Kick Chat window and connects the Download Manager to the existing toolbar; do not merge/release until all current checks pass and review is complete.
+3. Complete the uKick-based KOMOO Kick Tools integration in PR #32. The pinned Apache-2.0 package is trimmed to remove background/native-messaging/remote-sync surfaces, installs through WebView2, and has a persisted `K+` enable/disable toggle. KOMOO's own playback bridge handles quality/volume/VOD memory and safe Daily Reward dialog auto-open. Run exact-head Windows validation, then live Kick checks; weekly/event/Drops popup detection remains open.
+4. Keep Kick's native chat as the only chat surface. Do not add a separate chat window, chat service, Pusher transport, or duplicate message UI. Validate the in-page uKick-derived controls on live Kick before claiming completion.
+5. Component updater production signing/feed is still fail-closed pending a pinned public key, Actions private-key secret, and signed feed. No user test until the integrated original app is stable and the update path is proven.

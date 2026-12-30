@@ -1,0 +1,13 @@
+aria2 1.37.0 Windows x64 runtime
+Upstream: https://github.com/aria2/aria2
+Release: https://github.com/aria2/aria2/releases/tag/release-1.37.0
+Binary archive: https://github.com/aria2/aria2/releases/download/release-1.37.0/aria2-1.37.0-win-64bit-build1.zip
+SHA-256: 67d015301eef0b612191212d564c5bb0a14b5b9c4796b76454276a4d28d9b288
+License: GNU General Public License, version 2 or later (GPL-2.0-or-later).
+The unmodified upstream aria2c.exe is bundled as a separate executable and invoked as a separate process. The corresponding upstream license text is in aria2-COPYING.txt.
+
+Corresponding upstream source:
+https://github.com/aria2/aria2/releases/download/release-1.37.0/aria2-1.37.0.tar.gz
+Bundled in the KOMOO distribution as tools/aria2-1.37.0-source.tar.gz.
+Source archive SHA-256: 8e7021c6d5e8f8240c9cc19482e0c8589540836747744724d86bf8af5a21f0e8.
+The source archive is downloaded from the official upstream release and SHA-256 verified during the Windows build. It is included alongside the binary and license notices.

@@ -41,7 +41,7 @@ This is the current snapshot. Older dated notes below are historical records and
 # Historical feature notes (superseded by the current snapshot)
 
 ## Kick addendum comparison (2026-12-29)
-Nothing below is implemented. "Covered" means covered by the master prompt. Sources: MK = Mo'Kick, KA = Kick Augmenter, KM = Kick Monitor.
+This matrix began as a planning snapshot. Current implementation status is recorded in the later dated sections and `docs/PROJECT_STATUS.md`; older rows are not a statement that every feature remains unimplemented.
 | Feature group | Source | vs spec | Module |
 |---|---|---|---|
 | Quality choice, speed, VOD resume, saved position | MK, KA | Already covered | Player |
@@ -62,7 +62,7 @@ Nothing below is implemented. "Covered" means covered by the master prompt. Sour
 | Stream recording with pause/resume | MK | Missing | Downloader |
 | Clip history search, saved VOD search, chat markers on timeline | KA | Missing | Player/Kick |
 
-Source availability and license of Mo'Kick, Kick Augmenter and Kick Monitor: **not verified**. Until verified: feature reference only, no code.
+The exact Kick Augmenter package remains reference-only because its redistribution license is not established. PR #32 instead bundles a trimmed uKick 4.0.0.0 derivative under Apache-2.0, pinned to commit `1f8549494986ee0d1f548dda85ad6c0e45c004cb`; see `release/third-party/uKick-NOTICE.txt`.
 
 
 ## User test notes — v0.1.0 (2026-12-29)
@@ -105,20 +105,17 @@ Source availability and license of Mo'Kick, Kick Augmenter and Kick Monitor: **n
 - Not released or tested on the user's PC yet; memory reduction and real Kick fullscreen behavior remain user-validation items.
 
 
-## M4 Kick chat core status — merged, awaiting UI and live validation
-- PR #13 merged to main as 252c1a3f248f962076cb0630d0b3a60eb7f72ddd.
-- Read-only anonymous Pusher transport, public chatroom resolver/manual ID fallback, message/sender/badge/deleted-message mapping, and emote segmentation are integrated.
-- PusherClient 2.2.1 increased the self-contained win-x64 artifact by 385,689 bytes (~0.59%); full KickLib was rejected due Puppeteer dependencies and +3.7MB footprint.
-- Not UI-integrated, not live-tested against Kick, and not tested on user's PC. No release until these checks are completed.
+## Legacy Kick Chat removal — PR #32
+- The old anonymous Pusher transport, chatroom resolver, message parser, read-only WPF chat panel, live Pusher smoke project/workflow, and `PusherClient` dependency have been removed from the PR #32 product branch.
+- KOMOO does not include a separate Kick Chat window, a duplicate chat UI, or a standalone chat transport. Kick's native chat remains part of the ordinary Kick website.
+- The earlier M4 chat implementation and its CI smoke run are historical only; they are not part of the intended product.
 
 
-## M4 live transport verification — 2026-12-30
-- PR #15 merged as 6c196c94dffe88db478845227d5b679d64700f7b; includes explicit Pusher subscription confirmation.
-- Live smoke run 52658840693 passed against public chatroom 668: all three channels subscribed, 15 messages observed in 10 seconds, no message content logged, clean disconnect.
-- GitHub Windows runner only; Windows 10 user-PC validation and UI integration remain pending.
-
-
-## M4 chat panel component — merged, awaiting MainWindow host
-- PR #16 merged as a131ac2d48dc84e48d6e80cf7475b737c0769899.
-- Reusable bilingual read-only WPF panel is in `src/Komoo.App/Controls/KickChatPanel.cs`; bounded/batched UI updates and theme integration included.
-- Build run 52660294392 passed; +9,559 bytes to artifact. Not yet placed in MainWindow or visually tested; Claude owns host integration.
+## Kick Augmenter clarification and implementation scope — 2026-12-30
+- The intended reference is **Kick Augmenter**, not WesUtil. The user explicitly does not want a separate Kick Chat feature/window or a second chat implementation.
+- PR #32 integrates selected functionality into KOMOO's existing browser/player. The proprietary Kick Augmenter package is not copied. A trimmed Apache-licensed uKick derivative provides in-page chat filtering/quick-block, chat layout, danmaku, active-user display, volume/theme and screenshot controls; KOMOO's own module handles quality/volume/VOD memory and the safe Daily Reward dialog monitor.
+- The exact Kick Augmenter remains reference-only because its source redistribution license is not established and its privacy disclosure includes sensitive authentication/activity/site data. The uKick-based KOMOO Kick Tools package removes its background worker, popup/options pages, native messaging, alarms and broad optional host permissions; only HTTPS Kick domains and `storage` permission remain.
+- PR #32 also wires the Network Usage Monitor to every WebView2 tab using CDP `encodedDataLength`, excluding cache/service-worker responses, and adds a bilingual UI for session/day/week/month/recorded totals and top hosts. Exact-head CI and controlled local HTTP acceptance remain pending.
+- PR #32 removes the standalone Kick Chat module and adds a persisted `K+` toolbar toggle for KOMOO Kick Tools plus the separate Daily Reward monitor toggle. Kick Tools remains inside Kick's native page and adds chat filtering/quick-block, chat layout, danmaku, active-user display, volume/theme and screenshot helpers. KOMOO's playback bridge stores per-channel volume/quality and per-VOD position/playback rate, with a 10-second Undo after resume. Daily Reward auto-open occurs once per UTC day and never presses the Claim button. Node behavior tests cover quality isolation, Auto, synthetic-click rejection, VOD Undo and reward-dialog safety. Weekly/event/Drops popup handling and live Kick validation remain open. The last full CI pass was on earlier code head `7d99189`; the new extension package/runtime changes at the current head still need exact-head Windows validation.
+- PR #32 remains an unmerged candidate. Windows Build, Real app, and Download engine checks are pending on the latest branch commits. No release or user-PC validation.
+- Detailed scope and safety criteria: docs/KICK_EXTENSION_INTEGRATION.md.

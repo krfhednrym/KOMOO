@@ -7,6 +7,45 @@ Remove-Item $diagnosticsPath -Force -ErrorAction SilentlyContinue
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
 $AE = [System.Windows.Automation.AutomationElement]
 
+# Validate the first-party Kick playback-memory injection without visiting Kick or using credentials.
+$kickMemorySource = Get-Content -LiteralPath (Join-Path $PSScriptRoot '..\src\Komoo.App\KickPlaybackMemory.cs') -Raw
+$kickScriptMatch = [regex]::Match($kickMemorySource, '(?s)private const string DocumentCreatedScript = """\r?\n(?<script>.*?)\r?\n\s*""";')
+if (-not $kickScriptMatch.Success) { throw 'Kick playback-memory JavaScript raw string was not found.' }
+$kickScript = $kickScriptMatch.Groups['script'].Value
+if ($kickScript -notmatch 'chrome\.webview\.postMessage' -or $kickScript -notmatch 'host !== ''kick.com''' -or $kickScript -notmatch 'pagehide') {
+    throw 'Kick playback-memory script is missing its WebView2 bridge, Kick-only origin guard, or final-state save.'
+}
+if ($kickScript -match 'document\.cookie|fetch\s*\(') {
+    throw 'Kick playback-memory script must not read cookies or make network requests.'
+}
+if ($kickScript -notmatch 'komoo_kick_quality_v1:' -or $kickScript -notmatch 'stream_quality' -or
+    $kickScript -notmatch 'menuitemradio' -or $kickScript -notmatch 'event\.isTrusted') {
+    throw 'Kick quality memory must use a KOMOO-namespaced preference, Kick native quality key, and trusted user menu selections.'
+}
+$node = Get-Command node -ErrorAction Stop
+$kickScriptPath = Join-Path $env:RUNNER_TEMP 'komoo-kick-playback-memory.js'
+Set-Content -LiteralPath $kickScriptPath -Value $kickScript -NoNewline -Encoding utf8
+& $node.Source --check $kickScriptPath
+if ($LASTEXITCODE -ne 0) { throw 'Kick playback-memory JavaScript syntax validation failed.' }
+& $node.Source (Join-Path $PSScriptRoot 'kick-playback-memory.test.js') $kickScriptPath
+if ($LASTEXITCODE -ne 0) { throw 'Kick playback-memory behavior tests failed.' }
+Write-Host 'PASS Kick playback-memory script is syntactically valid and local-only'
+if ($kickScript -notmatch 'showResumeUndo' -or $kickScript -notmatch 'Undo automatic VOD resume' -or
+    $kickScript -notmatch 'video\.currentTime = previousTime') {
+    throw 'Automatic VOD resume must expose a working Undo action.'
+}
+Write-Host 'PASS Kick VOD auto-resume includes a user-visible Undo action'
+if ($kickScript -notmatch 'claim reward' -or $kickScript -notmatch "localStorage\.getItem\('__komooKickRewardOpenedDay'\)" -or
+    $kickScript -notmatch 'toISOString\(\)\.slice\(0, 10\)') {
+    throw 'Kick Monitor must detect the native Claim Reward entry point and enforce a shared, persistent once-per-UTC-day limit.'
+}
+Write-Host 'PASS Kick Monitor only opens the native reward dialog; it does not auto-claim'
+$mainWindowSource = Get-Content -LiteralPath (Join-Path $PSScriptRoot '..\src\Komoo.App\MainWindow.cs') -Raw
+if ($mainWindowSource -notmatch 'KickMonitorEnabled\s*&&\s*pair\.Key\s*==\s*_activeTabId') {
+    throw 'Kick Monitor must be enabled only for the selected tab; background Kick tabs must not surface dialogs.'
+}
+Write-Host 'PASS Kick Monitor is gated to the active browser tab'
+
 function Find($app, $property, $value) {
     $app.Refresh()
     if ($app.HasExited) { throw "KOMOO exited with code $($app.ExitCode)" }
@@ -52,6 +91,13 @@ function TopWindowsForProcess($processId) {
     $all = $AE::RootElement.FindAll(
         [System.Windows.Automation.TreeScope]::Children,
         [System.Windows.Automation.Condition]::TrueCondition)
+    @($all | Where-Object {
+        try { $_.Current.ProcessId -eq $processId } catch { $false }
+    })
+}
+function Find-TopWindowsByAutomationId($processId, $id) {
+    $c = New-Object System.Windows.Automation.PropertyCondition $AE::AutomationIdProperty, $id
+    $all = $AE::RootElement.FindAll([System.Windows.Automation.TreeScope]::Descendants, $c)
     @($all | Where-Object {
         try { $_.Current.ProcessId -eq $processId } catch { $false }
     })
@@ -200,6 +246,156 @@ if ($updateWatchJob.State -ne 'Completed') {
 $watchOutput = Receive-Job $updateWatchJob -ErrorAction Stop
 $watchOutput | ForEach-Object { Write-Host $_ }
 Remove-Job $updateWatchJob -Force
+
+
+# Verify the bundled aria2 runtime and persistent Download Manager UI.
+$aria2 = Join-Path (Split-Path -Parent $Exe) 'tools\aria2c.exe'
+if (-not (Test-Path -LiteralPath $aria2 -PathType Leaf)) { throw "Bundled aria2 runtime missing: $aria2" }
+$aria2Output = & $aria2 --version 2>&1
+$aria2ExitCode = $LASTEXITCODE
+$aria2Version = [string]($aria2Output | Select-Object -First 1)
+if ($aria2ExitCode -ne 0 -or $aria2Version.Trim() -ne 'aria2 version 1.37.0') {
+    throw "Bundled aria2 runtime version check failed (exit $aria2ExitCode): $aria2Version"
+}
+Write-Host 'PASS bundled aria2 1.37.0 runtime starts'
+$aria2Source = Join-Path (Split-Path -Parent $Exe) 'tools\aria2-1.37.0-source.tar.gz'
+if (-not (Test-Path -LiteralPath $aria2Source -PathType Leaf)) {
+    throw 'Corresponding aria2 1.37.0 source archive is missing from the distribution.'
+}
+$sourceHash = (Get-FileHash -LiteralPath $aria2Source -Algorithm SHA256).Hash.ToLowerInvariant()
+if ($sourceHash -ne '8e7021c6d5e8f8240c9cc19482e0c8589540836747744724d86bf8af5a21f0e8') {
+    throw "Corresponding aria2 source archive hash mismatch: $sourceHash"
+}
+Write-Host 'PASS corresponding aria2 source archive is bundled and verified'
+$downloadButtons = Find-ByAutomationId $app 'KOMOO.DownloadManagerButton'
+if ($downloadButtons.Count -ne 1 -or -not $downloadButtons[0].Current.IsEnabled) {
+    throw "Expected one enabled Download Manager toolbar button; found $($downloadButtons.Count)."
+}
+Click $downloadButtons[0]
+$downloadWindow = $null
+Wait-For {
+    $windows = @(Find-TopWindowsByAutomationId $app.Id 'KOMOO.DownloadManagerWindow')
+    if ($windows.Count -eq 1) { $script:downloadWindow = $windows[0]; return $true }
+    return $false
+} 'Download Manager window opens from toolbar'
+$downloadWindow = $script:downloadWindow
+$downloadSource = Get-Content -LiteralPath (Join-Path $PSScriptRoot '..\src\Komoo.App\DownloadManagerWindow.cs') -Raw
+if ($downloadSource -notmatch 'KOMOO\.DownloadProgress' -or $downloadSource -notmatch 'progress\.Connections' -or
+    $downloadSource -notmatch 'DifferentSource' -or $downloadSource -notmatch 'DiskFull' -or
+    $downloadSource -notmatch 'progressText \+= outcomeText') {
+    throw 'Download Manager must expose progress, segmented connection counts, and actionable failure reasons.'
+}
+Write-Host 'PASS Download Manager source exposes progress bars and connection counts'
+foreach ($id in @('KOMOO.DownloadUrl', 'KOMOO.DownloadFileName', 'KOMOO.DownloadFolder', 'KOMOO.AddDownload', 'KOMOO.DownloadQueue', 'KOMOO.DownloadStatus')) {
+    $elements = Find-InWindowByAutomationId $downloadWindow $id
+    if ($elements.Count -lt 1) { throw "Download Manager is missing UI element '$id'." }
+    Write-Host "PASS Download Manager contains $id"
+}
+$kickMonitorButtons = Find-ByAutomationId $app 'KOMOO.KickMonitorButton'
+if ($kickMonitorButtons.Count -ne 1 -or -not $kickMonitorButtons[0].Current.IsEnabled) {
+    throw "Expected one enabled Kick Monitor toggle; found $($kickMonitorButtons.Count)."
+}
+Write-Host 'PASS Kick Monitor toggle is available in the browser toolbar'
+$kickToolsDirectory = Join-Path (Split-Path -Parent $Exe) 'tools\kick-tools'
+$kickToolsManifestPath = Join-Path $kickToolsDirectory 'manifest.json'
+if (-not (Test-Path -LiteralPath $kickToolsManifestPath) -or
+    -not (Test-Path -LiteralPath (Join-Path $kickToolsDirectory 'UPSTREAM-LICENSE.txt')) -or
+    -not (Test-Path -LiteralPath (Join-Path $kickToolsDirectory 'KOMOO-MODIFICATIONS.txt'))) {
+    throw 'Bundled KOMOO Kick Tools package or Apache license/modification notices are missing.'
+}
+$kickToolsManifest = Get-Content -LiteralPath $kickToolsManifestPath -Raw | ConvertFrom-Json
+if ($kickToolsManifest.name -ne 'KOMOO Kick Tools' -or $kickToolsManifest.background -or
+    $kickToolsManifest.action -or $kickToolsManifest.options_page -or
+    $kickToolsManifest.optional_permissions -or $kickToolsManifest.optional_host_permissions -or
+    $kickToolsManifest.permissions.Count -ne 1 -or $kickToolsManifest.permissions[0] -ne 'storage' -or
+    $kickToolsManifest.host_permissions.Count -ne 2 -or
+    $kickToolsManifest.host_permissions -notcontains 'https://kick.com/*' -or
+    $kickToolsManifest.host_permissions -notcontains 'https://*.kick.com/*' -or
+    $kickToolsManifest.host_permissions -contains '<all_urls>' -or
+    $kickToolsManifest.content_scripts[0].matches.Count -ne 2 -or
+    $kickToolsManifest.web_accessible_resources[0].matches.Count -ne 2) {
+    throw 'KOMOO Kick Tools manifest is not restricted to the sanitized, in-page extension surface.'
+}
+$kickToolFeatures = @('chat.js', 'chatlayout.js', 'danmaku.js', 'activeusers.js', 'volume.js')
+foreach ($feature in $kickToolFeatures) {
+    if (-not (Test-Path -LiteralPath (Join-Path $kickToolsDirectory "modules\features\$feature"))) {
+        throw "KOMOO Kick Tools is missing its in-page feature module: $feature"
+    }
+}
+$kickToolsButtons = Find-ByAutomationId $app 'KOMOO.KickToolsButton'
+if ($kickToolsButtons.Count -ne 1 -or $kickToolsButtons[0].Current.HelpText -notin @('Enabled', 'مفعّل')) {
+    throw 'Expected the bundled KOMOO Kick Tools extension to be installed and enabled in the WebView2 profile.'
+}
+Write-Host 'PASS bundled Apache-licensed Kick Tools package is sanitized and enabled'
+Click $kickToolsButtons[0]
+Wait-For {
+    $button = (Find-ByAutomationId $app 'KOMOO.KickToolsButton')[0]
+    $button.Current.HelpText -in @('Disabled', 'متوقف')
+} 'Kick Tools extension can be disabled independently'
+Click (Find-ByAutomationId $app 'KOMOO.KickToolsButton')[0]
+Wait-For {
+    $button = (Find-ByAutomationId $app 'KOMOO.KickToolsButton')[0]
+    $button.Current.HelpText -in @('Enabled', 'مفعّل')
+} 'Kick Tools extension can be re-enabled independently'
+Write-Host 'PASS Kick Tools extension enable/disable lifecycle'
+$usageButtons = Find-ByAutomationId $app 'KOMOO.UsageMonitorButton'
+if ($usageButtons.Count -ne 1 -or -not $usageButtons[0].Current.IsEnabled) {
+    throw "Expected one enabled Network Usage toolbar button; found $($usageButtons.Count)."
+}
+Click $usageButtons[0]
+$usageWindow = $null
+Wait-For {
+    $windows = @(Find-TopWindowsByAutomationId $app.Id 'KOMOO.UsageMonitorWindow')
+    if ($windows.Count -eq 1) { $script:usageWindow = $windows[0]; return $true }
+    return $false
+} 'Network Usage Monitor opens from the browser toolbar'
+$usageWindow = $script:usageWindow
+if ((Find-InWindowByAutomationId $usageWindow 'KOMOO.ClearUsage').Count -ne 1) {
+    throw 'Network Usage Monitor is missing its clear-history control.'
+}
+$usageWindow.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).Close()
+Wait-For {
+    (Find-TopWindowsByAutomationId $app.Id 'KOMOO.UsageMonitorWindow').Count -eq 0
+} 'Network Usage Monitor closes cleanly'
+Write-Host 'PASS Network Usage Monitor UI and clear-history action are available'
+$urlInput = (Find-InWindowByAutomationId $downloadWindow 'KOMOO.DownloadUrl')[0]
+$urlInput.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue('ftp://example.com/file.bin')
+Click (Find-InWindowByAutomationId $downloadWindow 'KOMOO.AddDownload')[0]
+Wait-For {
+    $status = Find-InWindowByAutomationId $downloadWindow 'KOMOO.DownloadStatus'
+    $status.Count -eq 1 -and $status[0].Current.Name -match 'HTTP|HTTPS'
+} 'Download Manager rejects unsupported protocols without starting a transfer'
+
+# Add a local loopback URL (the transfer may fail, but the entry must persist safely).
+$urlInput.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue('http://127.0.0.1:9/komoo-ui-smoke.bin')
+Click (Find-InWindowByAutomationId $downloadWindow 'KOMOO.AddDownload')[0]
+Wait-For {
+    (Find-InWindowByAutomationId $downloadWindow 'KOMOO.DownloadItem').Count -eq 1
+} 'Download Manager adds a valid HTTP URL to the persistent queue'
+Wait-For {
+    (Find-InWindowByAutomationId $downloadWindow 'KOMOO.DownloadPauseResume').Count -eq 1 -and
+    (Find-InWindowByAutomationId $downloadWindow 'KOMOO.DownloadRemove').Count -eq 1
+} 'Download Manager exposes pause/resume and remove actions for the queued item'
+$downloadWindow.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).Close()
+Wait-For {
+    (Find-TopWindowsByAutomationId $app.Id 'KOMOO.DownloadManagerWindow').Count -eq 0
+} 'Download Manager closes cleanly and pauses its queue'
+
+$downloadButtons = Find-ByAutomationId $app 'KOMOO.DownloadManagerButton'
+Click $downloadButtons[0]
+Wait-For {
+    $windows = @(Find-TopWindowsByAutomationId $app.Id 'KOMOO.DownloadManagerWindow')
+    if ($windows.Count -eq 1) { $script:downloadWindow = $windows[0]; return $true }
+    return $false
+} 'Download Manager reopens after closing'
+$downloadWindow = $script:downloadWindow
+Wait-For {
+    (Find-InWindowByAutomationId $downloadWindow 'KOMOO.DownloadItem').Count -eq 1
+} 'Download queue entry survives closing and reopening the manager'
+$downloadWindow.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).Close()
+Wait-For {
+    (Find-TopWindowsByAutomationId $app.Id 'KOMOO.DownloadManagerWindow').Count -eq 0
+} 'Download Manager closes after persistence verification'
 
 
 Stop-Process $app

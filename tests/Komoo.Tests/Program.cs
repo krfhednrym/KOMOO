@@ -1,6 +1,5 @@
 using Komoo.Core;
 using Komoo.Core.Updates;
-using Komoo.Core.Kick;
 
 var failed = 0;
 void Check(bool ok, string name) { Console.WriteLine((ok ? "PASS " : "FAIL ") + name); if (!ok) failed++; }
@@ -13,8 +12,11 @@ Check(store.Load().Language == "ar", "default language is Arabic");
 var defaultSettings = new AppSettings();
 Check(defaultSettings.MemorySaverEnabled && defaultSettings.MemorySaverIdleMinutes == 15,
     "memory saver is enabled by default with a conservative 15-minute idle threshold");
-store.Save(new AppSettings { Language = "en" });
-Check(store.Load().Language == "en", "settings round-trip");
+Check(defaultSettings.KickMonitorEnabled, "Kick Monitor is enabled by default");
+Check(defaultSettings.KickEnhancerEnabled, "KOMOO Kick Tools is enabled by default");
+store.Save(new AppSettings { Language = "en", KickMonitorEnabled = false, KickEnhancerEnabled = false });
+Check(store.Load().Language == "en" && !store.Load().KickMonitorEnabled
+    && !store.Load().KickEnhancerEnabled, "Kick Monitor and Kick Tools preferences round-trip");
 File.WriteAllText(P("cfg/settings.json"), "{broken");
 Check(store.Load().Language == "ar" && File.Exists(P("cfg/settings.json.broken")), "broken settings are kept aside");
 
@@ -268,100 +270,6 @@ Check(session.CloseTab(secondTab.Id) && session.State.Tabs.Count == 1
 var reopenedSession = new BrowserSessionManager(sessionStore);
 Check(reopenedSession.State.Tabs.Count == 1 && reopenedSession.State.Tabs[0].Url == "about:blank",
     "browser session survives a manager restart");
-
-
-// M4 Kick public chat: resolve only the chatroom.id field and provide a manual fallback.
-using (var kickV2Handler = new QueueHttpMessageHandler(
-    new HttpResponseMessage(System.Net.HttpStatusCode.OK)
-    {
-        Content = new StringContent("{\"chatroom\":{\"id\":12345},\"id\":999}")
-    }))
-using (var kickV2Http = new HttpClient(kickV2Handler))
-{
-    var resolver = new KickChatroomResolver(kickV2Http);
-    Check(await resolver.ResolveAsync("sample_channel") == 12345 && kickV2Handler.Requests == 1,
-        "Kick resolver reads chatroom.id rather than the channel's top-level id");
-}
-
-using (var kickFallbackHandler = new QueueHttpMessageHandler(
-    new HttpResponseMessage(System.Net.HttpStatusCode.Forbidden),
-    new HttpResponseMessage(System.Net.HttpStatusCode.OK)
-    {
-        Content = new StringContent("{\"chatroom\":{\"id\":\"67890\"}}")
-    }))
-using (var kickFallbackHttp = new HttpClient(kickFallbackHandler))
-{
-    var resolver = new KickChatroomResolver(kickFallbackHttp);
-    Check(await resolver.ResolveAsync("sample_channel") == 67890 && kickFallbackHandler.Requests == 2,
-        "Kick resolver falls back from v2 to v1 and accepts string chatroom IDs");
-}
-
-using (var manualHandler = new QueueHttpMessageHandler())
-using (var manualHttp = new HttpClient(manualHandler))
-{
-    var resolver = new KickChatroomResolver(manualHttp);
-    Check(await resolver.ResolveAsync("sample_channel", 24680) == 24680 && manualHandler.Requests == 0,
-        "manual Kick chatroom ID avoids public endpoint requests");
-}
-
-var invalidKickSlugRejected = false;
-try
-{
-    using var invalidHttp = new HttpClient(new QueueHttpMessageHandler());
-    await new KickChatroomResolver(invalidHttp).ResolveAsync("../not-a-channel");
-}
-catch (ArgumentException) { invalidKickSlugRejected = true; }
-Check(invalidKickSlugRejected, "Kick channel slug validation rejects path traversal");
-
-var kickResolutionFailed = false;
-try
-{
-    using var blockedHttp = new HttpClient(new QueueHttpMessageHandler(
-        new HttpResponseMessage(System.Net.HttpStatusCode.Forbidden),
-        new HttpResponseMessage(System.Net.HttpStatusCode.Forbidden)));
-    await new KickChatroomResolver(blockedHttp).ResolveAsync("sample_channel");
-}
-catch (KickChatroomResolutionException) { kickResolutionFailed = true; }
-Check(kickResolutionFailed, "Kick resolver reports a manual-ID fallback when public endpoints are blocked");
-
-var kickSegments = KickChatContentParser.Parse("Hello [emote:123:Kappa] world!");
-Check(kickSegments.Count == 3
-    && kickSegments[0].Kind == KickChatSegmentKind.Text
-    && kickSegments[1].Kind == KickChatSegmentKind.Emote
-    && kickSegments[1].EmoteId == 123
-    && kickSegments[1].EmoteName == "Kappa"
-    && kickSegments[2].Text == " world!",
-    "Kick chat content is split into text and emote segments");
-var malformedKickSegments = KickChatContentParser.Parse("[emote:nope:Kappa]");
-Check(malformedKickSegments.Count == 1 && malformedKickSegments[0].Kind == KickChatSegmentKind.Text,
-    "malformed Kick emote tokens remain visible as text");
-
-const string kickMessageJson = """
-{
-  "id": "message-1",
-  "chatroom_id": 12345,
-  "content": "Hi [emote:99:Wave]",
-  "created_at": "2026-12-30T12:00:00Z",
-  "sender": {
-    "id": 77,
-    "username": "viewer",
-    "slug": "viewer",
-    "identity": {
-      "color": "#aabbcc",
-      "badges": [{ "type": "subscriber", "text": "Gifted", "count": 2 }]
-    }
-  }
-}
-""";
-var mappedKickMessage = KickChatMessageParser.ParseMessage(kickMessageJson);
-Check(mappedKickMessage is not null && mappedKickMessage.Username == "viewer"
-    && mappedKickMessage.ChatroomId == 12345 && mappedKickMessage.Color == "#aabbcc"
-    && mappedKickMessage.Badges.Count == 1 && mappedKickMessage.Badges[0].Count == 2
-    && mappedKickMessage.Segments.Count == 2,
-    "Kick JSON mapping preserves sender identity, badges, and emote segments");
-Check(KickChatMessageParser.ParseDeletedMessageId(
-    "{\"id\":\"event-id\",\"message\":{\"id\":\"deleted-message-id\"}}") == "deleted-message-id",
-    "Kick deleted-message events expose the nested message ID");
 
 
 // Signed, manifest-driven component update: no app package replacement is involved.
