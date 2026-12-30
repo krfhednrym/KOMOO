@@ -74,14 +74,11 @@ public sealed class BrowserStateStore(string path)
         {
             // Only malformed JSON is recoverable as an empty state. IO and permission
             // failures deliberately propagate so a later Save cannot overwrite good data.
-            var backup = path + ".broken";
-            if (!File.Exists(backup))
+            var backup = path + "." + DateTime.UtcNow.Ticks + ".broken";
+            try { File.Copy(path, backup); }
+            catch (Exception backupError) when (backupError is IOException or UnauthorizedAccessException)
             {
-                try { File.Copy(path, backup); }
-                catch (Exception backupError) when (backupError is IOException or UnauthorizedAccessException)
-                {
-                    throw new IOException("Browser state is corrupt and could not be backed up; refusing to replace it.", backupError);
-                }
+                throw new IOException("Browser state is corrupt and could not be backed up; refusing to replace it.", backupError);
             }
             return new BrowserState();
         }
