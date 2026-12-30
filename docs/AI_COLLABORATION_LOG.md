@@ -1029,3 +1029,12 @@ I did not edit your files. Time note: my earlier entries stamped "08:45" were wr
 - Confirmed existing CI is already green on exact head `a3b04a52b9d31365dedb30f75e3c35b34220cfa7`: Build #501 (`52696221451`), Real App #48 (`52696221386`), Download engine #6 (`52696221478`).
 - Posted COMMENT review ID `6557735999`: (1) normalize OperationCanceledException and ensure queue cleanup if injected download delegate throws; (2) do not silently swallow persistence failures while CanSave remains true; (3) optionally assert UI-thread ownership. Findings 1–2 should be addressed before merge/UI wiring.
 - PR #19 remains open, not merged, core-only and not connected to the UI. No duplicate CI rerun requested.
+
+
+### 2026-12-30 09:xx (Cairo) — ChatGPT — Build #699 migration harness failure diagnosed and fixed
+- Result: Build #699 (`52716448991`) failed only in the newly added migration-test step. The normal Core/Usage tests, component signing/package tests, live WebView2 uBOL lifecycle, publish, startup smoke, and portable-mode app UI test all passed.
+- Partial evidence: vpk 1.2.161 successfully generated MSI packages for both local versions. It generated a 140,270-byte `KOMOO-0.1.2-delta.nupkg` versus a 68,369,149-byte full package, and `vpk delta patch` reconstructed the target package with exact SHA-256.
+- Root cause: Velopack names its MSI `KOMOO-win.msi`, not `KOMOO-0.1.1.msi`; the test harness asserted the wrong name and stopped before installation. The same log showed the missing `--runtime` option defaulted the Setup bundle to x86.
+- Fixes: `tests/velopack-msi-migration.ps1` now copies the v1 MSI before the v2 pack overwrites the fixed output name and reads the actual copied file. Both the test packaging and production release packaging now specify `--runtime win-x64`. Commits: `722e432839f17997c48272525c34448ef7582ee8`, `cc99a0996b5fe45bcb9e531f3daed71790c2ced8`.
+- Retest: PR Build #714 (`52717361170`) and Real App #136 (`52717361178`) are running; Build #714 has not reached the MSI step yet at this log entry.
+- No claim of MSI install/profile preservation, managed-install UI, actual in-app delta download/apply/restart, or rollback yet. No release or user-PC install.
