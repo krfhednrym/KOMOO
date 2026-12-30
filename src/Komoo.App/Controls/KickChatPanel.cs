@@ -45,6 +45,12 @@ public sealed class KickChatPanel : UserControl, IAsyncDisposable
 
     public int? ConnectedChatroomId => _chat.ConnectedChatroomId;
     public bool IsConnected => _chat.IsConnected;
+
+    public void SetChannel(string? channelSlug)
+    {
+        if (_disposed) return;
+        _channelInput.Text = channelSlug?.Trim().Trim('/') ?? "";
+    }
     public bool IsSubscribed => _chat.IsSubscribed;
 
     public KickChatPanel()
