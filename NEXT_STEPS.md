@@ -71,3 +71,11 @@ The project uses non-blocking progress: never wait idle for a pending test. Cont
 4. Integrate a distinct "component updates" step into the existing in-app Update action. Keep Velopack for genuine application-core updates; do not claim component updates are Velopack deltas.
 5. Add acceptance CI proving an older app receives a new shortcut/extension package only, measure exact bytes, and verify settings/browser data remain untouched.
 6. Only after CI and release pipeline pass, publish one integrated update to the current installed version and ask the user for one end-to-end in-app test.
+
+
+## Modular updater — current implementation status (2026-12-30)
+1. PR #17 now includes the component engine and host update window. Velopack remains the separate Core update path.
+2. The component manager can verify a signed manifest, enumerate installed/available versions without downloading ZIPs, update one selected component only, disable/re-enable without deleting files, and roll back to a compatible retained version.
+3. Home page shortcuts now read from the active enabled component under the selected data folder, with HTML encoding and built-in fallback. Latest test run 52690465244 is pending.
+4. Release tooling creates exact size/SHA-256 metadata, signs exact UTF-8 manifest bytes with ECDSA-SHA256, and release workflow uploads manifest/signature/component ZIPs when a draft exists.
+5. Remaining blockers: generate/pin production public key, add matching private PEM Actions secret, add real component package/draft, publish signed feed, then prove an installed older build downloads only the selected component and preserves settings/browser data. No user test until all are ready.
