@@ -211,3 +211,13 @@ This file is the project's durable source of truth for test evidence and feedbac
 - Evidence / source: GitHub Actions run 52657635135.
 - Findings / defects: previous full KickLib prototype passed CI but added 3,706,354 bytes and brought Puppeteer dependencies; rejected. New direct PusherClient footprint not yet measured.
 - Follow-up / status: await CI and compare artifact size against 65,663,517-byte baseline. No live Kick connection or user-PC test.
+
+
+### 2026-12-30 — PR #13 direct PusherClient prototype — FINAL PASS
+- Tester / reviewer: GitHub Actions Windows runner.
+- Environment / conditions: PR #13 head 016dfbc54ee59cb6b9dbd3ba68e62349d3144107; run 52657635135; merge commit 252c1a3f248f962076cb0630d0b3a60eb7f72ddd.
+- Scenario: Kick chatroom resolver tests (v2/v1/manual fallback, slug validation, blocked endpoint), JSON message/deletion mapping, emote segmentation, Core tests, self-contained win-x64 publish, package listing, startup smoke, artifact uploads.
+- Result: PASS. All CI steps succeeded.
+- Evidence / source: GitHub Actions run 52657635135.
+- Findings / defects: direct PusherClient artifact is 66,049,206 bytes vs 65,663,517 baseline (+385,689 bytes / ~0.59%). Full KickLib was rejected due Puppeteer dependencies and +3,706,354 bytes.
+- Follow-up / status: merged; no live Kick connection test or user-PC validation. PusherClient 2.2.1 TLS/reconnect and chat UI remain pre-release work.
