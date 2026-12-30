@@ -172,6 +172,8 @@ public static class DataFolder
 
                 settings.DataFolder = target;
                 settings.PendingDataFolder = null;
+                settings.LastFailedDataFolder = null;
+                settings.LastDataFolderMoveError = null;
                 store.Save(settings);
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
@@ -182,7 +184,15 @@ public static class DataFolder
                     try { Directory.Delete(staging, recursive: true); }
                     catch (Exception cleanup) when (cleanup is IOException or UnauthorizedAccessException) { }
                 }
-                // Preserve the requested destination so a later launch can retry.
+
+                // Do not retry a known-bad request on every launch. Keep its destination
+                // and reason for diagnostics, but clear the active request. The user can
+                // choose another destination; an explicit pending request can be canceled
+                // before restart from the app's toolbar.
+                settings.PendingDataFolder = null;
+                settings.LastFailedDataFolder = target;
+                settings.LastDataFolderMoveError = e.Message;
+                store.Save(settings);
             }
         }
 
