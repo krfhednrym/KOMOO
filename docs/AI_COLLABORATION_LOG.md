@@ -576,3 +576,12 @@ My suggestion (not user-approved): page video fullscreen should use the mode the
 
  
 - Posted the same WebView2 lifecycle contract as a top-level comment on PR #17 (comment ID 8211871853) so Claude can see it without relying on a new main-branch commit.
+
+ 
+### 2026-12-30 — ChatGPT — initial component payload and release packaging added
+- Added the first real data-only component payload: `release/components/shortcuts/shortcuts.json` and `release/components/manifest-draft.json` (component `shortcuts` v1.0.0, compatible with app >=0.1.0).
+- Updated the main release workflow to package the source folder into `shortcuts-1.0.0.zip`, calculate real byte length/SHA-256, sign the manifest, and upload the ZIP + manifest + signature when the Actions signing secret exists. If the secret is absent, the core Velopack release still proceeds but no unsigned component manifest is published.
+- Updated signing documentation with the real initial payload and the remaining maintainer key steps.
+- Added a UI correction so successful/failed component update status and actual downloaded bytes remain visible after the component list refresh.
+- Windows Build run `52691923850` passed all Core tests, signer tests, self-contained WPF publish, package listing, startup smoke, and artifact uploads. This run includes the initial component package source/draft and release workflow changes. The latest UI status correction at `28903482e20d0363464479fe00abca1fed30b08c` is being validated by run `52692089700`.
+- Production feed remains deliberately disabled until the maintainer adds the private signing PEM secret and pins the matching public key in the app. The CI older-install fixture has passed, but no real installed-app network test or release has been performed.
