@@ -9,7 +9,7 @@ Shell is built and user-tested at the v0.1.x level. The integrated browser/migra
 | Passwords, privacy, eye comfort, diagnostics | Not started |
 
 ## Kick addendum comparison (2026-12-29)
-Nothing below is implemented. "Covered" means covered by the master prompt. Sources: MK = Mo'Kick, KA = Kick Augmenter, KM = Kick Monitor.
+This matrix began as a planning snapshot. Current implementation status is recorded in the later dated sections and `docs/PROJECT_STATUS.md`; older rows are not a statement that every feature remains unimplemented.
 | Feature group | Source | vs spec | Module |
 |---|---|---|---|
 | Quality choice, speed, VOD resume, saved position | MK, KA | Already covered | Player |
@@ -30,7 +30,7 @@ Nothing below is implemented. "Covered" means covered by the master prompt. Sour
 | Stream recording with pause/resume | MK | Missing | Downloader |
 | Clip history search, saved VOD search, chat markers on timeline | KA | Missing | Player/Kick |
 
-Source availability and license of Mo'Kick, Kick Augmenter and Kick Monitor: **not verified**. Until verified: feature reference only, no code.
+The exact Kick Augmenter package remains reference-only because its redistribution license is not established. PR #32 instead bundles a trimmed uKick 4.0.0.0 derivative under Apache-2.0, pinned to commit `1f8549494986ee0d1f548dda85ad6c0e45c004cb`; see `release/third-party/uKick-NOTICE.txt`.
 
 
 ## User test notes — v0.1.0 (2026-12-29)
@@ -80,10 +80,10 @@ Source availability and license of Mo'Kick, Kick Augmenter and Kick Monitor: **n
 
 
 ## Kick Augmenter clarification and implementation scope — 2026-12-30
-- The intended browser add-on reference is **Kick Augmenter** (Chrome Web Store, approx. 1.78 MiB at version 0.0.39), not WesUtil. The user explicitly does not want a separate Kick Chat feature/window or a second chat implementation.
-- The user wants selected Kick Augmenter capabilities integrated into KOMOO's existing browser/player, not the extension copied wholesale. Priority is Kick Monitor (surface gift/daily-reward/drop popups; optional user-controlled claim behavior), local VOD position/resume, and per-channel quality/volume memory. Other player/chat conveniences are later and must not duplicate Kick's native chat.
-- Kick Augmenter is currently a functional reference only. Its store privacy disclosure includes authentication information, location, user activity, personally identifiable information, and website content. No package/code is being redistributed until exact license/source and privacy behavior are verified.
+- The intended reference is **Kick Augmenter**, not WesUtil. The user explicitly does not want a separate Kick Chat feature/window or a second chat implementation.
+- PR #32 integrates selected functionality into KOMOO's existing browser/player. The proprietary Kick Augmenter package is not copied. A trimmed Apache-licensed uKick derivative provides in-page chat filtering/quick-block, chat layout, danmaku, active-user display, volume/theme and screenshot controls; KOMOO's own module handles quality/volume/VOD memory and the safe Daily Reward dialog monitor.
+- The exact Kick Augmenter remains reference-only because its source redistribution license is not established and its privacy disclosure includes sensitive authentication/activity/site data. The uKick-based KOMOO Kick Tools package removes its background worker, popup/options pages, native messaging, alarms and broad optional host permissions; only HTTPS Kick domains and `storage` permission remain.
 - PR #32 also wires the Network Usage Monitor to every WebView2 tab using CDP `encodedDataLength`, excluding cache/service-worker responses, and adds a bilingual UI for session/day/week/month/recorded totals and top hosts. Exact-head CI and controlled local HTTP acceptance remain pending.
-- PR #32 removes the standalone Kick Chat module and adds a first-party Kick Monitor toggle. It auto-opens Kick's native Daily Reward dialog once per UTC day across tabs/restarts when the top-bar button becomes `Claim Reward`; it never presses the Claim button. The same branch stores per-channel volume and per-VOD position/playback rate locally, with a 10-second Undo affordance after VOD resume. Per-channel quality preference is implemented as a namespaced WebView2-profile localStorage value and Kick's native `sessionStorage.stream_quality` contract; only trusted native quality-menu selections are saved. Node behavior tests cover channel isolation, switching back, Auto, and synthetic-click rejection. Attribution is recorded in `docs/KICK_QUALITY_LICENSE_NOTICE.md`. Weekly/event/drop popup handling remains open. All new behavior awaits exact-head CI and live Kick validation.
+- PR #32 removes the standalone Kick Chat module and adds a persisted `K+` toolbar toggle for KOMOO Kick Tools plus the separate Daily Reward monitor toggle. Kick Tools remains inside Kick's native page and adds chat filtering/quick-block, chat layout, danmaku, active-user display, volume/theme and screenshot helpers. KOMOO's playback bridge stores per-channel volume/quality and per-VOD position/playback rate, with a 10-second Undo after resume. Daily Reward auto-open occurs once per UTC day and never presses the Claim button. Node behavior tests cover quality isolation, Auto, synthetic-click rejection, VOD Undo and reward-dialog safety. Weekly/event/Drops popup handling and live Kick validation remain open. The last full CI pass was on earlier code head `7d99189`; the new extension package/runtime changes at the current head still need exact-head Windows validation.
 - PR #32 remains an unmerged candidate. Windows Build, Real app, and Download engine checks are pending on the latest branch commits. No release or user-PC validation.
 - Detailed scope and safety criteria: docs/KICK_EXTENSION_INTEGRATION.md.
