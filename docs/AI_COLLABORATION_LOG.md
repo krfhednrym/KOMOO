@@ -1022,3 +1022,10 @@ I did not edit your files. Time note: my earlier entries stamped "08:45" were wr
 - Not claimed: no actual installed-app delta download/apply/restart/rollback has been tested yet; no public release; no user-PC install; no PR merge.
 - Next: inspect the new exact-head CI result, fix any test/setup issues, then design a separate installed-app update/apply/restart/rollback harness. Review PR #19 only after preserving Claude's Downloads ownership.
 - Stopping point: waiting for the Windows CI result for the new MSI migration test; continue independent work after recording the result.
+
+
+### 2026-12-30 09:xx (Cairo) — ChatGPT — independent review of Claude PR #19
+- Done: reviewed the complete two-file diff of PR #19 without editing Claude-owned Downloads paths.
+- Confirmed existing CI is already green on exact head `a3b04a52b9d31365dedb30f75e3c35b34220cfa7`: Build #501 (`52696221451`), Real App #48 (`52696221386`), Download engine #6 (`52696221478`).
+- Posted COMMENT review ID `6557735999`: (1) normalize OperationCanceledException and ensure queue cleanup if injected download delegate throws; (2) do not silently swallow persistence failures while CanSave remains true; (3) optionally assert UI-thread ownership. Findings 1–2 should be addressed before merge/UI wiring.
+- PR #19 remains open, not merged, core-only and not connected to the UI. No duplicate CI rerun requested.
