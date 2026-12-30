@@ -69,7 +69,9 @@ foreach ($item in $draft.components) {
     $relative = [string]$item.packageFile
     if ([System.IO.Path]::IsPathRooted($relative) -or
         [System.IO.Path]::GetFileName($relative) -ne $relative -or
-        $relative -notmatch '^[A-Za-z0-9._-]+\.zip
+        $relative -notmatch '^[A-Za-z0-9._-]+\.zip$') {
+        throw "Unsafe component package filename for '$($item.id)'."
+    }
     $packagePath = [System.IO.Path]::GetFullPath((Join-Path $root $relative))
     $rootPrefix = $root.TrimEnd([System.IO.Path]::DirectorySeparatorChar) + [System.IO.Path]::DirectorySeparatorChar
     if (-not $packagePath.StartsWith($rootPrefix, [System.StringComparison]::OrdinalIgnoreCase) -or
