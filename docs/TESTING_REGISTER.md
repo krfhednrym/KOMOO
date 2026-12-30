@@ -958,3 +958,12 @@ PR #17 initial Windows CI attempt — compile failure
 - Correction: commit `722e432839f17997c48272525c34448ef7582ee8` now copies the v1 `KOMOO-win.msi` before v2 overwrites it and uses the actual emitted name; commit `cc99a0996b5fe45bcb9e531f3daed71790c2ced8` pins `--runtime win-x64` in the release workflow. The test pack command also specifies `--runtime win-x64`.
 - Evidence / source: Build #699 log; Velopack CLI output explicitly reported `MSI created 'KOMOO-win.msi'`, delta output `KOMOO-0.1.2-delta.nupkg`, and exact delta reconstruction completion.
 - Follow-up / status: retest the corrected branch head. MSI installation, existing profile preservation, managed-install UI, and D: install-path override remain untested because the first run stopped before MSI install. Actual installed-app delta download/apply/restart/rollback remains a separate gate.
+
+
+### 2026-12-30 — PR #26 managed-mode UI automation harness correction
+- Tester / reviewer: static review of the new PowerShell UI Automation test; Build #714 was already running on the prior test script.
+- Environment / conditions: `tests/app-test.ps1` managed-mode branch.
+- Scenario: pass the expected install mode into the background PowerShell job that discovers and inspects the updater modal.
+- Result: harness defect found and corrected before accepting Build #714. The outer script's `$ManagedInstall` switch was not automatically visible inside `Start-Job`'s isolated script block, so the observer would incorrectly execute the portable assertions for an MSI-installed app.
+- Evidence / source: commit `738e552c667e6a00c74c04f389f2587d40f2d872` passes `[bool]$ManagedInstall` as an explicit job argument and checks `$isManagedInstall` inside the observer.
+- Follow-up / status: Build #714 still runs the earlier script revision; record its exact result, then use the next exact-head CI run to validate this correction. No MSI/user installation or release.
