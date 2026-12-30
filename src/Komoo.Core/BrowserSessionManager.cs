@@ -67,6 +67,15 @@ public sealed class BrowserSessionManager
         return true;
     }
 
+    public bool SetMemorySaverEnabled(Guid tabId, bool enabled)
+    {
+        var tab = State.Tabs.FirstOrDefault(item => item.Id == tabId);
+        if (tab is null) return false;
+        tab.MemorySaverEnabled = enabled;
+        Save();
+        return true;
+    }
+
     public bool SetSuspended(Guid tabId, bool isSuspended)
     {
         var tab = State.Tabs.FirstOrDefault(item => item.Id == tabId);
@@ -139,6 +148,34 @@ public sealed class BrowserSessionManager
         });
         Save();
         return true;
+    }
+
+    public bool UpdateBookmark(Guid bookmarkId, string title, string url, string folder = "")
+    {
+        if (!IsWebUrl(url) || State.Bookmarks.Any(item => item.Id != bookmarkId
+            && string.Equals(item.Url, url, StringComparison.OrdinalIgnoreCase)))
+            return false;
+        var bookmark = State.Bookmarks.FirstOrDefault(item => item.Id == bookmarkId);
+        if (bookmark is null) return false;
+        bookmark.Title = string.IsNullOrWhiteSpace(title) ? url : title[..Math.Min(title.Length, 500)];
+        bookmark.Url = url;
+        bookmark.Folder = string.IsNullOrWhiteSpace(folder) ? "" : folder[..Math.Min(folder.Length, 200)];
+        Save();
+        return true;
+    }
+
+    public bool RemoveHistoryEntry(Guid historyId)
+    {
+        var removed = State.History.RemoveAll(item => item.Id == historyId) > 0;
+        if (removed) Save();
+        return removed;
+    }
+
+    public void ClearHistory()
+    {
+        if (State.History.Count == 0) return;
+        State.History.Clear();
+        Save();
     }
 
     public bool RemoveBookmark(Guid bookmarkId)
