@@ -144,7 +144,7 @@ assert.equal(video.currentTime, 0, 'Undo restores the pre-resume playhead');
 document.visibilityState = 'hidden';
 documentListeners.get('visibilitychange')();
 const savedState = postedMessages.filter(message => message.type === 'state').at(-1);
-assert.equal(savedState.currentTime, 90);
+assert.equal(savedState.currentTime, 0, 'state saved after Undo reflects the restored playhead');
 assert.equal(savedState.volume, 0.8);
 assert.equal(savedState.playbackRate, 1.25);
 
