@@ -172,3 +172,12 @@ This file is the project's durable source of truth for test evidence and feedbac
 - Evidence / source: GitHub Actions run 52654716973.
 - Findings / defects: earlier run 52654567786 had a compile failure from a missing activity parameter; fixed in e540903 and the full rerun passed.
 - Follow-up / status: PR #8 is clean/mergeable and supersedes PRs #6/#7/#9. Await Claude final review before merge. No user-PC validation or release.
+
+
+### 2026-12-30 — PR #8 merged — final Windows CI PASS
+- Tester / reviewer: GitHub Actions Windows runner.
+- Integrated source head: 82d869d23d94d254378e34ae7e03ca1d49a0fbca; merge commit: 299de8c3267288a10a00468c85a9568c6c74c22e.
+- Workflow run: 52655195349.
+- Result: PASS. Core tests, Windows self-contained win-x64 publish, package listing, app startup smoke test, and artifact uploads all succeeded. Release job was skipped.
+- Findings: final branch included duplicate-ID normalization and Memory Saver suspend-race hardening. Earlier intermediate CI run 52654567786 failed publish, corrected and superseded by green runs.
+- Follow-up: PR #8 merged. PRs #6/#7/#9 closed as superseded. No user-PC testing and no distributable release produced by this workflow.
