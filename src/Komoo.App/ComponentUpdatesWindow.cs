@@ -478,17 +478,27 @@ public sealed class ComponentUpdatesWindow : Window
         });
     }
 
-    private string DisplayComponentName(string id) =>
-        id.Equals("ubol", StringComparison.OrdinalIgnoreCase)
-            ? Text("Ad & tracker blocker (uBlock Origin Lite)", "مانع الإعلانات والتتبع (uBlock Origin Lite)")
-            : id;
+    private string DisplayComponentName(string id) => id.ToLowerInvariant() switch
+    {
+        "adblock" => Text("Ad & tracker blocker (uBlock Origin Lite)", "مانع الإعلانات والتتبع (uBlock Origin Lite)"),
+        "shortcuts" => Text("Home page shortcuts", "اختصارات الصفحة الرئيسية"),
+        "homepage" => Text("Home page content", "محتوى الصفحة الرئيسية"),
+        _ => id
+    };
 
-    private string DisplayComponentDescription(string id) =>
-        id.Equals("ubol", StringComparison.OrdinalIgnoreCase)
-            ? Text(
-                "Lightweight content filtering that blocks many ads, trackers and unwanted requests. Some sites may need an exception.",
-                "فلترة خفيفة للمحتوى تحجب كثيرًا من الإعلانات وأدوات التتبع والطلبات غير المرغوبة. قد تحتاج بعض المواقع إلى استثناء.")
-            : "";
+    private string DisplayComponentDescription(string id) => id.ToLowerInvariant() switch
+    {
+        "adblock" => Text(
+            "uBlock Origin Lite is a lightweight content filter that blocks many ads, trackers and unwanted requests. Some sites may need an exception.",
+            "uBlock Origin Lite أداة خفيفة لفلترة المحتوى وحجب كثير من الإعلانات وأدوات التتبع والطلبات غير المرغوبة. قد تحتاج بعض المواقع إلى استثناء."),
+        "shortcuts" => Text(
+            "Quick links shown on the KOMOO home page. You can edit the shortcuts without reinstalling the browser.",
+            "روابط سريعة تظهر في الصفحة الرئيسية لـKOMOO ويمكن تعديلها دون إعادة تثبيت المتصفح."),
+        "homepage" => Text(
+            "Bilingual home page text and content, managed separately from the browser executable.",
+            "نصوص ومحتوى الصفحة الرئيسية باللغتين، وتُدار بشكل مستقل عن ملف تشغيل المتصفح."),
+        _ => ""
+    };
 
     private async Task ToggleComponentAsync(string componentId, bool enabled)
     {
