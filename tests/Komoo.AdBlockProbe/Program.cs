@@ -112,7 +112,7 @@ var thread = new Thread(() =>
             form.Close();
         }
     };
-    Application.Run(form);
+    System.Windows.Forms.Application.Run(form);
 });
 thread.SetApartmentState(ApartmentState.STA);
 thread.Start();
