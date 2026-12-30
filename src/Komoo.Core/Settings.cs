@@ -17,7 +17,7 @@ public sealed class AppSettings
     public bool MemorySaverEnabled { get; set; } = true;
     /// <summary>Minutes of inactivity before an eligible background tab is suspended.</summary>
     public int MemorySaverIdleMinutes { get; set; } = 15; // legacy setting; the UI now uses a fixed safe idle threshold.
-    public List<HomeShortcut> HomeShortcuts { get; set; } = HomeShortcut.Defaults();
+    public List<HomeShortcut> HomeShortcuts { get; set; } = [];
 }
 
 public sealed class HomeShortcut
@@ -42,7 +42,7 @@ public sealed class SettingsStore(string path)
         try
         {
             var settings = JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(path)) ?? new AppSettings();
-            settings.HomeShortcuts ??= HomeShortcut.Defaults();
+            settings.HomeShortcuts ??= [];
             settings.HomeShortcuts = settings.HomeShortcuts
                 .Where(item => item is not null && Uri.TryCreate(item.Url, UriKind.Absolute, out var uri)
                     && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps))
