@@ -698,3 +698,9 @@ My suggestion (not user-approved): page video fullscreen should use the mode the
 - It validates the active root `manifest.json`, compares extension version, derives Chrome extension ID from the manifest public key when present, and falls back to the configured extension name when disabled or no key exists.
 - This file is separate from Claude's `AdBlock.cs` / `ExtensionFiles.cs`; Claude can use this handler for the `adblock` component or adapt it if the probe reveals additional WebView2 requirements. MainWindow registration/wiring remains reserved until the handler/profile integration is reviewed.
 - Build validation is pending.
+
+ 
+### 2026-12-30 — ChatGPT — WebView2 adapter duplicate reconciled
+- A parallel implementation added `src/Komoo.App/WebView2ExtensionRuntimeHandler.cs` and MainWindow registration via `EnsureAdblockRuntimeHandlerAsync`. This is the integrated adapter path; it registers the `adblock` handler against the shared profile and applies persisted enabled state on first WebView initialization.
+- Removed my duplicate `src/Komoo.App/Updates/WebView2ExtensionRuntimeHandler.cs` file after the Build detected duplicate type/method definitions. Retained the root-level adapter and its MainWindow wiring; no functionality was removed.
+- Build run 52695331504 exposed the duplicate type and is recorded as a failed intermediate run; the duplicate file is removed. A new build/UI run is pending.
