@@ -211,6 +211,28 @@ public sealed class ComponentUpdateManager(HttpClient httpClient)
                     if (File.Exists(pointerTemp)) File.Delete(pointerTemp);
                 }
 
+                try
+                {
+                    var enabled = previousPointer?.Enabled ?? true;
+                    await ComponentRuntimeRegistry.ApplyAsync(
+                        component.Id,
+                        enabled,
+                        enabled ? Path.Combine(installedPath, "content") : null,
+                        cancellationToken);
+                }
+                catch
+                {
+                    if (previousPointer is null)
+                    {
+                        if (File.Exists(activePointer)) File.Delete(activePointer);
+                    }
+                    else
+                    {
+                        WriteActivePointer(activePointer, previousPointer);
+                    }
+                    throw;
+                }
+
                 results.Add(new ComponentUpdateResult(component.Id, component.Version, downloaded,
                     Path.Combine(installedPath, "content")));
             }
@@ -435,6 +457,72 @@ public sealed class ComponentUpdateManager(HttpClient httpClient)
             : [];
         return new ComponentInstalledState(componentId, pointer?.Version,
             pointer is not null && (pointer.Enabled ?? true), versions);
+    }
+
+    public static async Task SetComponentEnabledAsync(
+        string componentsRoot,
+        string componentId,
+        bool enabled,
+        CancellationToken cancellationToken = default)
+    {
+        ValidateComponentId(componentId);
+        var root = Path.GetFullPath(componentsRoot);
+        EnsureNotReparsePoint(root);
+        var componentRoot = SafeChild(root, componentId);
+        EnsureNotReparsePoint(componentRoot);
+        var pointerPath = Path.Combine(componentRoot, "active.json");
+        EnsureNotReparsePoint(pointerPath);
+        var previous = ReadActivePointer(pointerPath)
+            ?? throw new InvalidOperationException($"Component '{componentId}' has no active version.");
+        WriteActivePointer(pointerPath, new ActiveComponentVersion(previous.Version, enabled));
+        try
+        {
+            await ComponentRuntimeRegistry.ApplyAsync(
+                componentId,
+                enabled,
+                enabled ? GetActiveComponentDirectory(root, componentId) : null,
+                cancellationToken).ConfigureAwait(false);
+        }
+        catch
+        {
+            WriteActivePointer(pointerPath, previous);
+            throw;
+        }
+    }
+
+    public static async Task RollbackComponentAsync(
+        string componentsRoot,
+        string componentId,
+        string targetVersion,
+        string currentAppVersion,
+        CancellationToken cancellationToken = default)
+    {
+        var root = Path.GetFullPath(componentsRoot);
+        var componentRoot = SafeChild(root, componentId);
+        var pointerPath = Path.Combine(componentRoot, "active.json");
+        var previous = ReadActivePointer(pointerPath);
+        RollbackComponent(root, componentId, targetVersion, currentAppVersion);
+        try
+        {
+            var enabled = previous?.Enabled ?? true;
+            await ComponentRuntimeRegistry.ApplyAsync(
+                componentId,
+                enabled,
+                enabled ? GetActiveComponentDirectory(root, componentId) : null,
+                cancellationToken).ConfigureAwait(false);
+        }
+        catch
+        {
+            if (previous is null)
+            {
+                if (File.Exists(pointerPath)) File.Delete(pointerPath);
+            }
+            else
+            {
+                WriteActivePointer(pointerPath, previous);
+            }
+            throw;
+        }
     }
 
     public static void SetComponentEnabled(string componentsRoot, string componentId, bool enabled)
