@@ -9,6 +9,7 @@ public sealed class KickChatWindow : Window
 
     public KickChatWindow(string language)
     {
+        System.Windows.Automation.AutomationProperties.SetAutomationId(this, "KOMOO.KickChatWindow");
         _panel = new KickChatPanel();
         SetLanguage(language);
         Title = language == "ar" ? "دردشة Kick" : "Kick Chat";
