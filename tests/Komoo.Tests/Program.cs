@@ -113,6 +113,11 @@ var recoveredBrowser = browserStore.Load();
 Check(recoveredBrowser.Tabs.Count == 1 && Directory.GetFiles(P("browser"), "state.json.*.broken").Length == 1,
     "corrupt browser state is backed up and safely reset");
 
+File.WriteAllText(P("browser/state.json"), "{corrupt again");
+_ = browserStore.Load();
+Check(Directory.GetFiles(P("browser"), "state.json.*.broken").Length == 2,
+    "a later corrupt version receives its own backup instead of reusing an older one");
+
 File.WriteAllText(P("browser/schema.json"), "{\"Tabs\":null,\"Bookmarks\":null,\"History\":null}");
 var schemaStore = new BrowserStateStore(P("browser/schema.json"));
 var schemaRecovery = schemaStore.Load();
