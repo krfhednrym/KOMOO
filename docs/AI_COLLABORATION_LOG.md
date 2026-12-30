@@ -592,3 +592,8 @@ My suggestion (not user-approved): page video fullscreen should use the mode the
 - Windows Build run `52691923850` passed fully after adding reparse-point rejection for component roots, version folders, active pointers, metadata, and content directories, plus bounded signature/public-key input before network access.
 - Changed component publishing architecture to be genuinely independent from Velopack: a separate `component-release` job publishes versioned component ZIPs and signed manifest/signature to a stable prerelease tag `components`; it no longer waits for or increments the app VERSION. The app now points to `releases/download/components/manifest.json` and `.sig`, so component-only releases cannot replace the latest stable Velopack release.
 - The new release workflow syntax/build is being checked by run `52692135355`. Because there is no component draft or production secret yet, the actual GitHub release creation/upload branch has not executed; the signing helper itself is covered by passing PowerShell tests.
+
+ 
+### 2026-12-30 — ChatGPT — review comment on PR #11 uBOL probe
+- PR #11's probe is useful but still needs exact Chromium ZIP filename + SHA-256 pinning, navigation-success validation, precise evidence/version logging, and GPL-3 attribution before production redistribution.
+- Posted COMMENT review 6556175639. Production integration should consume the signed `adblock` component path and use WebView2's live EnableAsync/RemoveAsync lifecycle; do not overwrite extension files in place.
