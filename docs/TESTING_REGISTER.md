@@ -929,3 +929,22 @@ PR #17 initial Windows CI attempt — compile failure
 - Evidence / source: GitHub Actions run records and job-step summaries for runs `52714226599` and `52714226801`.
 - Findings / defects: Release and component-release jobs were skipped as expected for pull requests. These workflows do not exercise MSI installation, preservation of a pre-existing profile, a real two-version delta upgrade, applying/restarting the update, or rollback after a failed update.
 - Follow-up / status: PR #26's current branch head is CI-green, but the migration remains PARTIAL until a dedicated isolated Windows MSI install/profile-preservation/delta-update test passes. No public release and no installation on the user's PC.
+
+
+### 2026-12-30 — Cross-session audit and new PR #26 MSI migration test
+- Tester / reviewer: ChatGPT repository audit; no CI result for the newly added test yet.
+- Environment / conditions: branch `chatgpt/portable-to-velopack-transition`; new code commit chain after previously passing Build #692 / Real App #119.
+- Scenario: Extend real-app automation to distinguish portable from managed installs. Add a Windows CI scenario that packages two local Velopack versions, installs v1 MSI into an isolated path, checks managed-install updater UI, preserves the existing portable run's AppData settings/data folder with a SHA-256 marker, generates a v2 delta, applies the delta to reconstruct the full package, and verifies exact SHA-256 equality.
+- Result: PENDING CI. Implementation has been added to `tests/app-test.ps1`, `tests/velopack-msi-migration.ps1`, and `.github/workflows/build.yml`; exact-head CI must complete before any pass is recorded.
+- Evidence / source: GitHub commits `3a309a66886612f5a2d8634fead6e2d1490c2b14`, `a96038608dc87587ca562b65e6348a234b6432a6`, and `dc43f4289d1a7cd2b4fe60bb2cc1fd74169e9396`.
+- Findings / defects: This test deliberately does not claim actual installed-app delta download/apply/restart/rollback. Delta reconstruction is a package-integrity test, not a live UpdateManager test.
+- Follow-up / status: Inspect exact branch-head Windows CI; fix issues without publishing a release or installing on the user's PC. Keep the remaining live update/apply/restart/rollback gate open.
+
+### 2026-12-30 — PR #19 Claude saved download queue — cross-session status confirmation
+- Tester / reviewer: GitHub Actions Windows runner; PR #19 is Claude-owned.
+- Environment / conditions: PR #19 head `a3b04a52b9d31365dedb30f75e3c35b34220cfa7`.
+- Scenario: Build, dedicated real-app test, and Download engine tests.
+- Result: PASS — Build run `52696221451`; Real App run `52696221386`; Download engine run `52696221478`.
+- Evidence / source: GitHub Actions workflow run records for the exact PR head.
+- Findings / defects: Saved queue core and tests are not wired to the UI; PR remains open/unmerged and reviews list is empty.
+- Follow-up / status: Review the diff and integration design before merging; do not rerun identical green workflows without a code change or explicit reason.
