@@ -69,7 +69,24 @@ $app = Start-Process $Exe -PassThru
 Wait-For { PageShown $app } 'page loads again after restart'
 
 # Verify the in-app updater surface without requiring a production signing key or network feed.
-Click (Find-ByAutomationId $app 'KOMOO.UpdateButton')[0]
+# ShowDialog is synchronous; invoke the toolbar button in a background job so this
+# controller can inspect and close the modal while the UIA Invoke call is blocked.
+$updateClickJob = Start-Job -ArgumentList $app.Id -ScriptBlock {
+    param($targetProcessId)
+    Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+    $automationElement = [System.Windows.Automation.AutomationElement]
+    $process = Get-Process -Id $targetProcessId
+    for ($attempt = 0; $attempt -lt 30 -and $process.MainWindowHandle -eq 0; $attempt++) {
+        Start-Sleep -Milliseconds 500
+        $process.Refresh()
+    }
+    if ($process.MainWindowHandle -eq 0) { throw 'KOMOO main window handle was not available for updater click.' }
+    $root = $automationElement::FromHandle([IntPtr]$process.MainWindowHandle)
+    $condition = New-Object System.Windows.Automation.PropertyCondition $automationElement::AutomationIdProperty, 'KOMOO.UpdateButton'
+    $button = $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $condition)
+    if ($null -eq $button) { throw 'Toolbar Update button AutomationId was not found.' }
+    $button.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+}
 Wait-For { (TopWindow 'KOMOO Updates').Count -eq 1 -or (TopWindow 'تحديثات KOMOO').Count -eq 1 } 'Update button opens the update manager'
 $updateDialog = if ((TopWindow 'KOMOO Updates').Count -eq 1) { (TopWindow 'KOMOO Updates')[0] } else { (TopWindow 'تحديثات KOMOO')[0] }
 Wait-For { (Find-InWindowByAutomationId $updateDialog 'KOMOO.CoreUpdateHeader').Count -ge 1 } 'Core update section is visible'
@@ -83,6 +100,9 @@ Wait-For {
     $statusElements.Count -ge 1 -and -not [string]::IsNullOrWhiteSpace($statusElements[0].Current.Name)
 } 'component feed status is visible and populated'
 $updateDialog.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).Close()
+Wait-Job $updateClickJob -Timeout 20 | Out-Null
+if ($updateClickJob.State -eq 'Failed') { Receive-Job $updateClickJob -ErrorAction Stop }
+Remove-Job $updateClickJob -Force
 Write-Host 'PASS updater modal closes and returns to the browser'
 
 Stop-Process $app
