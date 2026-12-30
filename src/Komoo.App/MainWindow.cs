@@ -1,4 +1,5 @@
 using System.IO;
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
@@ -236,22 +237,75 @@ public sealed class MainWindow : Window
         MessageBox.Show(this, T("restartToMove"), "KOMOO");
     }
 
+    private static void WriteUpdateDiagnostic(string message)
+    {
+        try
+        {
+            var directory = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "KOMOO", "logs");
+            Directory.CreateDirectory(directory);
+            var path = Path.Combine(directory, "update-diagnostics.log");
+            if (File.Exists(path) && new FileInfo(path).Length > 512 * 1024)
+            {
+                var previous = path + ".1";
+                if (File.Exists(previous)) File.Delete(previous);
+                File.Move(path, previous);
+            }
+            File.AppendAllText(path, $"[{DateTimeOffset.Now:O}] {message}{Environment.NewLine}");
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+    }
+
     private async Task UpdateAsync()
     {
         _update.IsEnabled = false;
+        var timer = Stopwatch.StartNew();
         try
         {
             var manager = new UpdateManager(new GithubSource(Repository, null, false));
-            if (!manager.IsInstalled) { MessageBox.Show(this, T("notInstalled"), "KOMOO"); return; }
+            WriteUpdateDiagnostic($"Check started; installed={manager.IsInstalled}; portable={manager.IsPortable}; current={manager.CurrentVersion}");
+            if (!manager.IsInstalled)
+            {
+                WriteUpdateDiagnostic("Check stopped: this build is not a Velopack installation.");
+                MessageBox.Show(this, T("notInstalled"), "KOMOO");
+                return;
+            }
+
             var update = await manager.CheckForUpdatesAsync();
-            if (update is null) { MessageBox.Show(this, T("upToDate"), "KOMOO"); return; }
+            if (update is null)
+            {
+                WriteUpdateDiagnostic("No update available.");
+                MessageBox.Show(this, T("upToDate"), "KOMOO");
+                return;
+            }
+
+            var deltas = update.DeltasToTarget;
+            var deltaBytes = deltas.Sum(asset => asset.Size);
+            var deltaDescription = deltas.Length == 0
+                ? "none"
+                : string.Join("; ", deltas.Select(asset => $"{asset.FileName} ({asset.Size} bytes)"));
+            var baseDescription = update.BaseRelease is null
+                ? "installed-version candidate"
+                : $"{update.BaseRelease.FileName} ({update.BaseRelease.Version})";
+            WriteUpdateDiagnostic(
+                $"Update plan: target={update.TargetFullRelease.Version}; full={update.TargetFullRelease.FileName} ({update.TargetFullRelease.Size} bytes); base={baseDescription}; deltaCount={deltas.Length}; deltaBytes={deltaBytes}; deltas={deltaDescription}; downgrade={update.IsDowngrade}");
+
             await manager.DownloadUpdatesAsync(update,
                 percent => Dispatcher.BeginInvoke(() => _update.Content = $"{T("updating")} {percent}%"));
+
+            timer.Stop();
+            var pending = manager.UpdatePendingRestart;
+            WriteUpdateDiagnostic(
+                $"Download completed in {timer.Elapsed}; pendingRestart={(pending is null ? "none" : $"{pending.FileName} ({pending.Size} bytes)")}. Check the Velopack log for whether a delta fallback occurred.");
+
             if (MessageBox.Show(this, T("updateReady"), "KOMOO", MessageBoxButton.YesNo) == MessageBoxResult.Yes)
                 manager.ApplyUpdatesAndRestart(update.TargetFullRelease);
         }
         catch (Exception e)
         {
+            timer.Stop();
+            WriteUpdateDiagnostic($"Update failed after {timer.Elapsed}: {e}");
             MessageBox.Show(this, T("updateFailed") + "\n\n" + e.Message, "KOMOO");
         }
         finally
