@@ -367,11 +367,12 @@ public sealed class ComponentUpdatesWindow : Window
 
     private async Task ToggleComponentAsync(string componentId, bool enabled)
     {
+        string outcome;
         try
         {
             await ComponentUpdateManager.SetComponentEnabledAsync(
                 _componentsRoot, componentId, enabled);
-            _status.Text = !ComponentRuntimeRegistry.IsRegistered(componentId)
+            outcome = !ComponentRuntimeRegistry.IsRegistered(componentId)
                 ? Text("State saved; no live runtime adapter is registered, so the change applies when the component next loads or the app restarts: ",
                     "تم حفظ الحالة؛ لا يوجد محوّل تشغيل مباشر، لذلك سيُطبّق التغيير عند تحميل المكوّن مجددًا أو إعادة تشغيل البرنامج: ") + componentId
                 : enabled
@@ -381,29 +382,32 @@ public sealed class ComponentUpdatesWindow : Window
         }
         catch (Exception e)
         {
-            _status.Text = Text("Component state change failed; recovery was attempted: ",
+            outcome = Text("Component state change failed; recovery was attempted: ",
                 "فشل تغيير حالة المكوّن وتمت محاولة استعادة الحالة السابقة: ") + e.Message;
         }
         await RefreshAsync();
+        _status.Text = outcome;
     }
 
     private async Task RollbackComponentAsync(string componentId, string targetVersion)
     {
+        string outcome;
         try
         {
             await ComponentUpdateManager.RollbackComponentAsync(
                 _componentsRoot, componentId, targetVersion, _appVersion);
-            _status.Text = !ComponentRuntimeRegistry.IsRegistered(componentId)
+            outcome = !ComponentRuntimeRegistry.IsRegistered(componentId)
                 ? Text("Rollback saved; runtime reload will occur when the component next loads or the app restarts: ",
                     "تم حفظ الرجوع؛ سيُعاد تحميل المكوّن عند استخدامه مجددًا أو إعادة التشغيل: ") + targetVersion
                 : Text("Rolled back and applied in the running app: ", "تم الرجوع للإصدار السابق وتفعيله مباشرة: ") + targetVersion;
         }
         catch (Exception e)
         {
-            _status.Text = Text("Rollback failed; recovery was attempted: ",
+            outcome = Text("Rollback failed; recovery was attempted: ",
                 "فشل الرجوع وتمت محاولة استعادة الإصدار السابق: ") + e.Message;
         }
         await RefreshAsync();
+        _status.Text = outcome;
     }
 
     private async Task ApplyComponentAsync(string componentId)
