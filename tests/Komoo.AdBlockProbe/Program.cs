@@ -69,7 +69,10 @@ var thread = new Thread(() =>
                 if (await Loads(url)) reachable.Add(url);
             if (reachable.Count == 0)
                 throw new InvalidOperationException("No ad test script was reachable before installing the extension.");
-            Console.WriteLine($"Baseline: {reachable.Count}/{adScripts.Length} ad scripts reachable.");
+            var normalBaseline = await Loads(NormalScript);
+            if (!normalBaseline)
+                throw new InvalidOperationException("The ordinary-script control was not reachable before installing the extension.");
+            Console.WriteLine($"Baseline: {reachable.Count}/{adScripts.Length} ad scripts and the ordinary-script control are reachable.");
 
             var handler = new WebView2ExtensionRuntimeHandler(core.Profile, "adblock", "uBlock Origin Lite");
             await handler.ApplyAsync(true, extension);
