@@ -316,3 +316,12 @@ This file is the project's durable source of truth for test evidence and feedbac
 - Result: PASS (run 52833480737).
 - Findings / defects: no failures in the feature-core test job. This does not yet validate Windows app publish/startup or the final PR checks.
 - Follow-up / status: Build run 52833480768 and Real app run 52833480764 were still in progress at the time of this entry; keep PR #34 unmerged until they complete and review the final head.
+
+
+### 2026-12-30 — PR #34 app-test UI Automation transient failure — fix queued
+- Tester: GitHub Actions Windows Real App runner; ChatGPT review.
+- Environment / conditions: PR #34 merge test at head `b61749a1a13043632a9fb1e06e2d493243bbb693`; Real App run 52833480764.
+- Scenario: app startup, first tab, add/close tab UI automation.
+- Result: FAIL after the first-tab and one-tab checks passed; AutomationElement.FindAll threw COMException "Unrecognized error" during subsequent UI tree query.
+- Findings / defects: this is a transient UI Automation provider error while WebView2 controls are attaching/detaching; the app remained alive. It is not a vault-feature test failure.
+- Follow-up / status: added bounded four-attempt COMException retry to tests/app-test.ps1 in commit `9720d4c6e5119a0757b0f15fbf34b01ec90da6e3`. Await fresh exact-head Build/Real App CI; do not mark resolved until the rerun passes.
