@@ -504,6 +504,25 @@ public sealed class MainWindow : Window
         var core = web.CoreWebView2;
         if (core is null) return new TabRuntimeActivity { IsPlayingMedia = true };
 
+        var isAudible = true;
+        try { isAudible = core.IsDocumentPlayingAudio; }
+        catch (Exception) { }
+        if (isAudible) return new TabRuntimeActivity { IsAudible = true };
+
+        var hasDownload = false;
+        if (_activeDownloads.TryGetValue(tabId, out var downloads))
+        {
+            try { hasDownload = downloads.Any(item => item.State == CoreWebView2DownloadState.InProgress); }
+            catch (Exception) { hasDownload = true; }
+        }
+        if (hasDownload) return new TabRuntimeActivity { HasActiveDownload = true };
+
+        // Kick embeds may host a cross-origin player iframe; conservatively keep those tabs alive.
+        if (Uri.TryCreate(core.Source, UriKind.Absolute, out var uri)
+            && (uri.Host.Equals("kick.com", StringComparison.OrdinalIgnoreCase)
+                || uri.Host.EndsWith(".kick.com", StringComparison.OrdinalIgnoreCase)))
+            return new TabRuntimeActivity { IsPlayingMedia = true };
+
         var playingMedia = true; // Fail safe: never suspend if the renderer cannot be inspected.
         try
         {
@@ -514,27 +533,7 @@ public sealed class MainWindow : Window
         }
         catch (Exception) { playingMedia = true; }
 
-        // Kick embeds may host a cross-origin player iframe; conservatively keep those tabs alive.
-        if (Uri.TryCreate(core.Source, UriKind.Absolute, out var uri)
-            && (uri.Host.Equals("kick.com", StringComparison.OrdinalIgnoreCase)
-                || uri.Host.EndsWith(".kick.com", StringComparison.OrdinalIgnoreCase)))
-            playingMedia = true;
-
-        var hasDownload = false;
-        if (_activeDownloads.TryGetValue(tabId, out var downloads))
-        {
-            try { hasDownload = downloads.Any(item => item.State == CoreWebView2DownloadState.InProgress); }
-            catch (Exception) { hasDownload = true; }
-        }
-        var isAudible = true;
-        try { isAudible = core.IsDocumentPlayingAudio; }
-        catch (Exception) { }
-        return new TabRuntimeActivity
-        {
-            IsAudible = isAudible,
-            IsPlayingMedia = playingMedia,
-            HasActiveDownload = hasDownload
-        };
+        return new TabRuntimeActivity { IsPlayingMedia = playingMedia };
     }
 
     private void SuspendTab(Guid tabId, WebView2 web)
