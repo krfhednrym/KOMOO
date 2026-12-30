@@ -104,3 +104,9 @@
 
 
 - Main push CI run 52657987678 passed all build/test/publish/smoke/artifact steps after the M4 merge. Release workflow skipped because VERSION remained unchanged; no release was published.
+
+
+## 2026-12-30 — Live Kick Pusher smoke passed
+- PR #15 merged as 6c196c94dffe88db478845227d5b679d64700f7b; includes PR #14's subscription-confirmation logic and an opt-in live smoke workflow.
+- Live run 52658840693 connected to public chatroom 668, confirmed all three Pusher channel subscriptions, received 15 messages in 10 seconds without logging message content, and disconnected cleanly.
+- Main Build run 52658840618 passed. This is GitHub Windows runner validation only; user's Windows 10 validation and MainWindow chat UI integration remain pending.
