@@ -937,3 +937,10 @@ I did not edit your files. Time note: my earlier entries stamped "08:45" were wr
 - The published app passed startup/home, tab add/remove and renderer cleanup, shutdown/restart, then the actual toolbar Update click opened the owned updater modal. The observer found the Core/Components sections, installed Core version, Core check/install actions, component check action, and populated component feed status, and closed the modal successfully.
 - The successful observer uses Win32 EnumWindows to find process-owned HWNDs and UI Automation to inspect the dialog; it closes in finally to release ShowDialog.
 - Paired Build run `52703409778`: Core and Usage tests, manifest signer, component payload/signing tests passed; live WebView2 probe was still running at the time of this entry. No production feed or old-installed-app byte acceptance test yet.
+
+
+### 2026-12-30 — ChatGPT — shared component lifecycle gate and regression test
+- Code review identified a concurrency gap: Apply used a per-component gate, while SetComponentEnabledAsync and RollbackComponentAsync did not. An in-flight update could restore a stale enabled flag after a user disabled the component.
+- Updated ComponentUpdateManager so apply, enable/disable, and rollback share one gate keyed by the normalized component store path. Rollback now validates the retained content hash before activation.
+- Added regression coverage: block a 1.2.0→1.3.0 package download, issue disable concurrently, then assert it waits and the resulting 1.3.0 state remains disabled.
+- Commits: `1be1b586dbecde2c61914dcfd770317f0a244441` (implementation), `720938f14dfcb02dd5241891839518b251969331` (test). Build `52703973607` and Real app `52703973698` pending.
