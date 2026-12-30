@@ -7,6 +7,8 @@ using Komoo.Core.Updates;
 
 namespace Komoo.App;
 
+public sealed record CoreUpdateStatus(string? AvailableVersion, long FullPackageBytes, long DeltaBytes, bool IsDowngrade);
+
 public sealed class ComponentUpdatesWindow : Window
 {
     private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(20) };
@@ -16,11 +18,14 @@ public sealed class ComponentUpdatesWindow : Window
     private readonly Uri? _manifestUri;
     private readonly Uri? _signatureUri;
     private readonly string? _publicKeyPem;
-    private readonly Func<Task> _updateCore;
+    private readonly Func<Task<CoreUpdateStatus>> _checkCoreUpdate;
+    private readonly Func<Task> _installCoreUpdate;
+    private readonly TextBlock _coreStatus = new() { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 8) };
     private readonly StackPanel _componentList = new() { Margin = new Thickness(0, 8, 0, 8) };
     private readonly TextBlock _status = new() { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 8) };
     private readonly Button _refresh = new();
     private readonly Button _coreUpdate = new();
+    private readonly Button _coreInstall = new();
 
     public ComponentUpdatesWindow(
         string appVersion,
@@ -29,7 +34,8 @@ public sealed class ComponentUpdatesWindow : Window
         Uri? manifestUri,
         Uri? signatureUri,
         string? publicKeyPem,
-        Func<Task> updateCore)
+        Func<Task<CoreUpdateStatus>> checkCoreUpdate,
+        Func<Task> installCoreUpdate)
     {
         _appVersion = appVersion;
         _componentsRoot = componentsRoot;
@@ -37,7 +43,8 @@ public sealed class ComponentUpdatesWindow : Window
         _manifestUri = manifestUri;
         _signatureUri = signatureUri;
         _publicKeyPem = publicKeyPem;
-        _updateCore = updateCore;
+        _checkCoreUpdate = checkCoreUpdate;
+        _installCoreUpdate = installCoreUpdate;
 
         Title = _language == "ar" ? "تحديثات KOMOO" : "KOMOO Updates";
         Width = 760;
@@ -85,10 +92,40 @@ public sealed class ComponentUpdatesWindow : Window
         _coreUpdate.Click += async (_, _) =>
         {
             _coreUpdate.IsEnabled = false;
-            try { await _updateCore(); }
+            _coreStatus.Text = Text("Checking for a core update…", "جارٍ فحص تحديث التطبيق الأساسي…");
+            try
+            {
+                var status = await _checkCoreUpdate();
+                _coreStatus.Text = status.AvailableVersion is null
+                    ? Text("KOMOO is up to date.", "البرنامج محدّث بالفعل.")
+                    : Text("Update available: ", "يتوفر تحديث: ") + status.AvailableVersion
+                        + Text(" | Full package: ", " | الحزمة الكاملة: ") + status.FullPackageBytes.ToString("N0")
+                        + Text(" bytes | Delta: ", " بايت | التحديث التفاضلي: ") + status.DeltaBytes.ToString("N0")
+                        + Text(" bytes", " بايت")
+                        + (status.IsDowngrade ? Text(" | Downgrade candidate", " | إصدار أقدم") : "");
+                _coreInstall.IsEnabled = status.AvailableVersion is not null;
+            }
+            catch (Exception e)
+            {
+                _coreStatus.Text = Text("Core update check failed: ", "فشل فحص تحديث التطبيق: ") + e.Message;
+                _coreInstall.IsEnabled = false;
+            }
             finally { _coreUpdate.IsEnabled = true; }
         };
+        _coreInstall.Content = _language == "ar" ? "تنزيل وتثبيت تحديث البرنامج" : "Download and install core update";
+        _coreInstall.IsEnabled = false;
+        _coreInstall.HorizontalAlignment = HorizontalAlignment.Left;
+        _coreInstall.Margin = new Thickness(0, 0, 0, 6);
+        _coreInstall.Click += async (_, _) =>
+        {
+            _coreInstall.IsEnabled = false;
+            try { await _installCoreUpdate(); }
+            catch (Exception e) { _coreStatus.Text = Text("Core update failed: ", "فشل تحديث التطبيق: ") + e.Message; }
+            finally { _coreInstall.IsEnabled = true; }
+        };
         coreStack.Children.Add(_coreUpdate);
+        coreStack.Children.Add(_coreStatus);
+        coreStack.Children.Add(_coreInstall);
         corePanel.Child = coreStack;
         header.Children.Add(corePanel);
 
