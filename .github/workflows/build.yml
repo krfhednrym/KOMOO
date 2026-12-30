@@ -2,7 +2,7 @@ name: Build
 on:
   push:
     branches: [main, 'claude/**', 'chatgpt/**']
-    paths: ['src/**', 'tests/**', 'VERSION', '.github/workflows/**']
+    paths: ['src/**', 'tests/**', 'tools/**', 'release/**', 'VERSION', '.github/workflows/**']
   pull_request:
   workflow_dispatch:
 permissions:
@@ -51,6 +51,7 @@ jobs:
       contents: write
     env:
       GH_TOKEN: ${{ github.token }}
+      KOMOO_COMPONENT_SIGNING_PRIVATE_KEY_PEM: ${{ secrets.KOMOO_COMPONENT_SIGNING_PRIVATE_KEY_PEM }}
     steps:
       - uses: actions/checkout@v4
       - id: v
@@ -76,4 +77,13 @@ jobs:
           # Previous release is needed to build the small delta package.
           if (gh release list --limit 1) { vpk download github --repoUrl $repo --token $env:GH_TOKEN }
           vpk pack --packId KOMOO --packVersion $v --packDir publish --mainExe KOMOO.exe --msi --instLocation Either
+          if (Test-Path 'release/components/manifest-draft.json') {
+            ./tools/ComponentRelease/New-SignedManifest.ps1 -DraftPath 'release/components/manifest-draft.json' -PackageRoot 'release/components/packages' -OutputDirectory 'release/components/signed' -Repository $env:GITHUB_REPOSITORY -ReleaseTag "v$v"
+          }
           vpk upload github --repoUrl $repo --token $env:GH_TOKEN --publish --releaseName "KOMOO $v" --tag "v$v" --targetCommitish $env:GITHUB_SHA
+          if (Test-Path 'release/components/signed/manifest.json') {
+            $assets = @(Get-ChildItem 'release/components/packages' -File | ForEach-Object { $_.FullName })
+            $assets += (Resolve-Path 'release/components/signed/manifest.json').Path
+            $assets += (Resolve-Path 'release/components/signed/manifest.sig').Path
+            gh release upload "v$v" @assets --clobber
+          }
