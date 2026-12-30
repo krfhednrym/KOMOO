@@ -314,3 +314,12 @@ Checkpoint — 2026-12-29 (Cairo, late evening)
 - Download Manager rows now show actionable reasons for failed aria2 transfers (existing file, wrong partial source, disk full, cannot resume, missing engine, etc.) instead of a generic Failed label.
 - The real-app static acceptance guard now requires the progress bar, segmented connection count, and key failure reasons.
 - Exact-head Build / Real App / Download engine validation is pending; no user test requested.
+
+
+## 2026-12-30 — Current integrated work checkpoint
+- PR #26 managed updater acceptance: Windows run 52736194282 PASS on tested commit b64a86baf46b07a5b384e44072d37c040ae63915. v1 MSI install preserved AppData settings and D:\KOMOO-Data; v1→v2 bootstrap used the expected full package; v2→v3 used a real 141,136-byte delta instead of a 68,722,186-byte full package, applied/restarted successfully; manual downgrade/restart to v1 passed. Latest-head retest after the PowerShell diagnostic parser fix is still pending. Failed/corrupt-package recovery remains untested; signed component feed still needs key/secret/feed configuration.
+- PR #32 candidate removes all standalone Kick Chat/Pusher code and adds the persistent Download Manager UI/aria2 runtime plus Kick Monitor, per-channel quality memory, per-channel volume, per-VOD resume/playback-rate, and a visible Undo affordance. Kick Monitor opens the native Daily Reward dialog once per UTC day and never auto-claims. Exact-head Windows CI/live Kick validation is pending; no release or user test.
+- PR #35 (branch claude/usage-monitor-ui) adds actual WebView2 CDP usage tracking on every tab, a testable Core NetworkUsageTracker, and a bilingual Usage Monitor panel. It stores host/bytes/timestamps only, excludes cache/service-worker/prefetch, and does not include aria2 or OS-wide usage. Core tests and a local HTTP real-app test are added; Windows CI is pending.
+- A deterministic V8 harness manually exercised the embedded Kick script's per-channel quality memory, trusted selection, reward toggle/once-per-day flag, VOD restore/save, and Undo behavior. This is development validation only, not a replacement for Windows CI or live Kick acceptance.
+- No merge, public release, or installation on the user's PC has been performed. The only published release remains v0.1.1.
+- Next: obtain exact-head Windows Build/Real App results for PR #26, #32, and #35; fix failures without asking the user to test partial builds; then complete the integrated original app and prepare one release candidate for the user's first test.
