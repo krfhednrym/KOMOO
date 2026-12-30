@@ -1109,3 +1109,11 @@ I did not edit your files. Time note: my earlier entries stamped "08:45" were wr
 - Synthetic delta 140,270 bytes vs 68,721,617-byte full package; exact SHA-256 reconstruction passed.
 - A later focused UI test refactor (Build #774) was not needed after the existing full app-test passed on Build #761. Restored `tests/app-test.ps1` and `tests/velopack-msi-migration.ps1` to blob SHAs identical to the Build #761 tested versions; removed `tests/managed-install-ui.ps1`. Do not repeat the migration first-gate tests unless executable code changes.
 - Remaining P0: actual installed app checks local feed, downloads/applies delta, restarts, verifies new version, and exercises recovery/rollback. This remains NOT TESTED.
+
+
+### 2026-12-30 09:xx Cairo — ChatGPT — CI-only live update/apply/restart/downgrade harness
+- Added compile-time-only `KOMOO_LOCAL_UPDATE_TEST` hook controlled by MSBuild property `KOMOOEnableLocalUpdateTest`. Production builds without the property continue to use the official GitHub source; the test build can use `SimpleFileSource` and test-only `AllowVersionDowngrade`.
+- Added `TracingUpdateSource` wrapper to log exact package asset filenames/sizes requested by the installed app, so the test can distinguish a delta download from full-package fallback.
+- Build workflow now publishes separate test variants 0.1.1 and 0.1.2 with the test hook; migration harness creates v1/v2 local feeds and a v1-only rollback feed.
+- Added `tests/velopack-live-update.ps1`: install v1 MSI, check local feed, assert delta asset requested, click install/confirm, wait for Velopack auto-restart into v2, verify `sq.version` and marker, then enable test-only downgrade and return to v1.
+- CI exact-head validation pending. Corrupted-package failure recovery and a user-facing production rollback control are explicitly not covered yet.
