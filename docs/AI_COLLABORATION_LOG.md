@@ -691,3 +691,10 @@ My suggestion (not user-approved): page video fullscreen should use the mode the
 - Extended the existing Windows UI Automation test to open the toolbar Update button and assert the modal exposes separate Core and Components sections, Core check/install actions, Component check action, and the explicit fail-closed message while no production public key/feed is configured.
 - The test closes the modal through WindowPattern and returns to the browser. It does not attempt a network update or require a private key.
 - Test head `505cf5f8772b5edfe575229966ef3370212411cc`; Build run `52695144042` and Real app test run `52695150180` are in progress.
+
+ 
+### 2026-12-30 — ChatGPT — generic WebView2 extension runtime adapter
+- Added `src/Komoo.App/Updates/WebView2ExtensionRuntimeHandler.cs`, a reusable `IComponentRuntimeHandler` for unpacked WebView2 extension components. It registers against a shared `CoreWebView2Profile`, applies the current persisted component state at startup, uses `EnableAsync(false/true)` for live disable/enable, and on version change removes/re-adds the extension from the new immutable component folder.
+- It validates the active root `manifest.json`, compares extension version, derives Chrome extension ID from the manifest public key when present, and falls back to the configured extension name when disabled or no key exists.
+- This file is separate from Claude's `AdBlock.cs` / `ExtensionFiles.cs`; Claude can use this handler for the `adblock` component or adapt it if the probe reveals additional WebView2 requirements. MainWindow registration/wiring remains reserved until the handler/profile integration is reviewed.
+- Build validation is pending.
