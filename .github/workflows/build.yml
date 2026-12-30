@@ -139,7 +139,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $source = Get-Content 'src/Komoo.App/ComponentUpdateConfiguration.cs' -Raw
-          $match = [regex]::Match($source, 'PinnedPublicKeyPem\\s*\\{\\s*get;\\s*\\}\\s*=\\s*"""(?<pem>[\\s\\S]*?)"""')
+          $match = [regex]::Match($source, 'PinnedPublicKeyPem\s*\{\s*get;\s*\}\s*=\s*"""(?<pem>[\s\S]*?)"""')
           if (-not $match.Success) { throw 'PinnedPublicKeyPem must use a C# raw string literal so the release signer can verify key correspondence.' }
           $pem = $match.Groups['pem'].Value.Trim()
           "KOMOO_COMPONENT_EXPECTED_PUBLIC_KEY_PEM<<KOMOO_PEM" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
