@@ -1122,3 +1122,10 @@ I did not edit your files. Time note: my earlier entries stamped "08:45" were wr
 ### 2026-12-30 09:xx Cairo — ChatGPT — Production build remains green with test-only updater hook
 - Real App #214 (`52721713217`) PASS: normal self-contained publish and portable app UI automation succeeded while the local update source hook is guarded by a compile-time symbol not set in the production build.
 - This is evidence that production still defaults to GithubSource; the test-symbol build and live local-feed path remain under Build workflow validation.
+
+
+### 2026-12-30 09:xx Cairo — ChatGPT — PR #27 download queue review fixes passed CI
+- PR #27 remains stacked on Claude's PR #19 branch; no edits were made to `claude/download-queue`.
+- Download engine #8 (`52724097607`) passed all prior tests and new cases: cancellation through Pause, cancellation through CloseAsync, unexpected OperationCanceledException → Failed, persistence error exposure, last-good JSON preservation, and successful retry; log ends `ALL PASSED`.
+- Build #850 (`52724097603`) and Real App #238 (`52724097615`) also PASS.
+- PR #27 remains Draft pending combined-diff review and user approval; downloader UI wiring is not included.
