@@ -475,6 +475,7 @@ public sealed class ComponentUpdateManager(HttpClient httpClient)
         {
             EnsureNotReparsePoint(componentDirectory);
             var componentId = Path.GetFileName(componentDirectory);
+            if (string.IsNullOrWhiteSpace(componentId)) continue;
             try { ValidateComponentId(componentId); }
             catch (ArgumentException) { continue; }
 
