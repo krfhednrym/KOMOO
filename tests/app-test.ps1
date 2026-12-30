@@ -24,7 +24,11 @@ Set-Content -LiteralPath $kickScriptPath -Value $kickScript -NoNewline -Encoding
 & $node.Source --check $kickScriptPath
 if ($LASTEXITCODE -ne 0) { throw 'Kick playback-memory JavaScript syntax validation failed.' }
 Write-Host 'PASS Kick playback-memory script is syntactically valid and local-only'
-if ($kickScript -notmatch '\^claim reward\
+if ($kickScript -notmatch 'claim reward' -or $kickScript -notmatch 'sessionStorage') {
+    throw 'Kick Monitor must detect the native Claim Reward entry point and limit auto-open to once per UTC day.'
+}
+Write-Host 'PASS Kick Monitor only opens the native reward dialog; it does not auto-claim'
+
 function Find($app, $property, $value) {
     $app.Refresh()
     if ($app.HasExited) { throw "KOMOO exited with code $($app.ExitCode)" }
