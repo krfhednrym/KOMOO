@@ -15,7 +15,7 @@ This is the single current-state source of truth. `CHECKPOINT.md` is chronologic
 |---|---|---|
 | [#23](https://github.com/krfhednrym/KOMOO/pull/23) | Integrated browser/update candidate | Open, Draft, unmerged; base `main`; head `1b94c22`. |
 | [#26](https://github.com/krfhednrym/KOMOO/pull/26) | One-time portable ZIP → managed MSI migration and updater validation | Open, Draft, unmerged; stacked on PR #23; head `dc8d752`. The three-version MSI/delta/rollback workflow passed on earlier code SHA `cc5...`; latest head changes after that were documentation-only. |
-| [#32](https://github.com/krfhednrym/KOMOO/pull/32) | Download Manager + Network Usage Monitor + Kick Tools; remove standalone Kick Chat | Open, Draft, unmerged; stacked on PR #23; code-bearing head `9365bf2`; latest branch head `d468ded` is documentation-only. |
+| [#32](https://github.com/krfhednrym/KOMOO/pull/32) | Download Manager + Network Usage Monitor + Kick Tools; remove standalone Kick Chat | Open, Draft, unmerged; stacked on PR #23; code-bearing head `9365bf2`; subsequent branch commits are documentation-only. |
 
 ## PR #32 — current feature contents
 
