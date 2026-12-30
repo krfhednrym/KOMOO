@@ -1036,3 +1036,11 @@ I did not edit your files. Time note: my earlier entries stamped "08:45" were wr
 - Updated `release/third-party/aria2-NOTICE.txt`; added corresponding-source presence/hash assertion in `tests/app-test.ps1`.
 - Commits: `d96e393860530cfc33389e71826598302d65d330`, `d25685f9cafdb1862bc5ec09e6d4938fc431e333`, `093629e3d13bab58359a8ec2be220a3cb8830a60`, `f398b1e06cabf29c94efa88c2f225a3fb6876ebe`.
 - Exact-head CI pending. No release/merge claimed.
+
+
+### 2026-12-30 — ChatGPT — remove legacy standalone Kick Chat code
+- Removed `src/Komoo.App/Controls/KickChatPanel.cs`, `src/Komoo.Core/Kick/*`, `tests/Komoo.Kick.LiveProbe/*`, `.github/workflows/kick-live-smoke.yml`, and the vendored PusherClient notices.
+- Removed PusherClient 2.2.1 from `Komoo.Core.csproj` and removed all old resolver/parser tests from `tests/Komoo.Tests/Program.cs`.
+- Corrected stale documentation that incorrectly claimed per-channel `stream_quality` memory was implemented. The current `KickPlaybackMemory.cs` has no such code; feature matrix and known issues now state it is still open. Removed the unused MIT attribution note until a real implementation is integrated.
+- This is a full removal of the unwanted old chat transport/panel, not only a hidden toolbar control. Native Kick chat stays in the normal Kick website.
+- Validation: exact-head Build and Real app tests pending; no release or merge.
