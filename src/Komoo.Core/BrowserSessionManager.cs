@@ -15,7 +15,10 @@ public sealed class BrowserSessionManager
     {
         if (State.Tabs.Count >= 30 || !IsAllowedTabUrl(url)) return null;
 
-        var tab = new BrowserTabState { Url = url, Title = title, LastActiveUtc = DateTime.UtcNow };
+        var now = DateTime.UtcNow;
+        if (State.ActiveTabIndex >= 0 && State.ActiveTabIndex < State.Tabs.Count)
+            State.Tabs[State.ActiveTabIndex].LastActiveUtc = now;
+        var tab = new BrowserTabState { Url = url, Title = title, LastActiveUtc = now };
         State.Tabs.Add(tab);
         State.ActiveTabIndex = State.Tabs.Count - 1;
         Save();
@@ -26,8 +29,11 @@ public sealed class BrowserSessionManager
     {
         var index = State.Tabs.FindIndex(tab => tab.Id == tabId);
         if (index < 0) return false;
+        var now = DateTime.UtcNow;
+        if (State.ActiveTabIndex >= 0 && State.ActiveTabIndex < State.Tabs.Count)
+            State.Tabs[State.ActiveTabIndex].LastActiveUtc = now;
         State.ActiveTabIndex = index;
-        State.Tabs[index].LastActiveUtc = DateTime.UtcNow;
+        State.Tabs[index].LastActiveUtc = now;
         Save();
         return true;
     }
