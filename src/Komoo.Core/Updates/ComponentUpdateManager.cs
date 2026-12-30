@@ -346,8 +346,9 @@ public sealed class ComponentUpdateManager(HttpClient httpClient)
         ValidateComponentId(componentId);
         var root = Path.GetFullPath(componentsRoot);
         var componentRoot = SafeChild(root, componentId);
-        var activeVersion = ReadActiveVersion(Path.Combine(componentRoot, "active.json"));
-        if (activeVersion is null) return null;
+        var pointer = ReadActivePointer(Path.Combine(componentRoot, "active.json"));
+        if (pointer is null || !(pointer.Enabled ?? true)) return null;
+        var activeVersion = pointer.Version;
         if (!Version.TryParse(activeVersion, out _))
             throw new InvalidDataException("Active component version is invalid.");
 
