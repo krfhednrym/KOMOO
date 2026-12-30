@@ -21,6 +21,12 @@ var raw = Encoding.Latin1.GetString(File.ReadAllBytes(vaultPath));
 Check(!raw.Contains("newer-pass") && !raw.Contains("kareem") && !raw.Contains("kick.com"), "nothing is readable in the file");
 Check(Throws<VaultLockedException>(() => PasswordVault.Unlock(vaultPath, "wrong password!!")), "wrong master password is refused");
 var opened = PasswordVault.Unlock(vaultPath, Master);
+(opened.Entries as ICollection<Credential>)?.Let(c => { try { c.Clear(); } catch (NotSupportedException) { } });
+Check(opened.Entries.Count == 1, "callers cannot change the vault through the returned list");
+Directory.CreateDirectory(vaultPath + ".tmp"); // makes the next save fail
+Check(Throws<UnauthorizedAccessException>(() => opened.Add(page, "second", "another-pass!")) || Throws<IOException>(() => opened.Add(page, "second", "another-pass!")), "a failed save is reported");
+Check(opened.Entries.Count == 1, "a failed save leaves the open vault as it is on disk");
+Directory.Delete(vaultPath + ".tmp");
 Check(opened.FindForPage(new("https://kick.com/other")).Count == 1, "same origin fills");
 Check(new[] { "http://kick.com/", "https://evil-kick.com/", "https://kick.com.evil.net/", "https://sub.kick.com/", "https://kick.com:8443/", "https://k\u0456ck.com/" }
     .All(u => opened.FindForPage(new(u)).Count == 0), "http, look-alike, subdomain and other ports get nothing");
@@ -42,6 +48,11 @@ var shifted = SubtitleFile.Shift(cues, TimeSpan.FromSeconds(-2.7));
 Check(shifted.Count == 1 && shifted[0].Start == TimeSpan.FromMilliseconds(300), "delay moves cues and drops those before zero");
 Check(SubtitleFile.Parse("junk\n00:99:00,000 --> 00:99:01,000\nx\n").Count == 0, "damaged timing is skipped");
 
+var blocks = "WEBVTT\n\nNOTE draft\n00:00:09.000 --> 00:00:10.000\nhidden\n\nSTYLE\n00:00:11.000 --> 00:00:12.000\n::cue {}\n\n00:00:01.000 --> 00:00:02.000\nshown\n";
+var kept = SubtitleFile.Parse(blocks);
+Check(kept.Count == 1 && kept[0].Text == "shown", "timing-like lines inside NOTE and STYLE are not cues");
 Directory.Delete(root, true);
 Console.WriteLine(failed == 0 ? "ALL PASSED" : $"{failed} FAILED");
 return failed;
+
+static class Ext { public static void Let<T>(this T value, Action<T> action) => action(value); }

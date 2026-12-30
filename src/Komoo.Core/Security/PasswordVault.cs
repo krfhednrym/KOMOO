@@ -22,13 +22,14 @@ public sealed class PasswordVault : IDisposable
     private readonly string _path;
     private readonly byte[] _salt;
     private readonly byte[] _key;
-    private readonly List<Credential> _entries;
+    private List<Credential> _entries;
     private bool _locked;
 
     private PasswordVault(string path, byte[] salt, byte[] key, List<Credential> entries) =>
         (_path, _salt, _key, _entries) = (path, salt, key, entries);
 
-    public IReadOnlyList<Credential> Entries { get { Open(); return _entries; } }
+    /// <summary>A copy: changing it does not change the vault.</summary>
+    public IReadOnlyList<Credential> Entries { get { Open(); return Array.AsReadOnly(_entries.ToArray()); } }
 
     public static PasswordVault Create(string path, string master)
     {
@@ -37,7 +38,7 @@ public sealed class PasswordVault : IDisposable
         if (File.Exists(path)) throw new IOException("A vault already exists; it is never overwritten.");
         var salt = RandomNumberGenerator.GetBytes(SaltSize);
         var vault = new PasswordVault(path, salt, Derive(master, salt), []);
-        vault.Save();
+        vault.Save(vault._entries);
         return vault;
     }
 
@@ -72,17 +73,16 @@ public sealed class PasswordVault : IDisposable
         var origin = OriginOf(page) ?? throw new ArgumentException("Only web pages can have saved passwords.");
         if (password.Length == 0) throw new ArgumentException("The password is empty.");
         var entry = new Credential(Guid.NewGuid(), origin, username, password, notes, DateTime.UtcNow);
-        _entries.RemoveAll(e => e.Origin == origin && e.Username == username);
-        _entries.Add(entry);
-        Save();
+        Commit([.. _entries.Where(e => e.Origin != origin || e.Username != username), entry]);
         return entry;
     }
 
     public bool Remove(Guid id)
     {
         Open();
-        if (_entries.RemoveAll(e => e.Id == id) == 0) return false;
-        Save();
+        var next = _entries.Where(e => e.Id != id).ToList();
+        if (next.Count == _entries.Count) return false;
+        Commit(next);
         return true;
     }
 
@@ -118,11 +118,18 @@ public sealed class PasswordVault : IDisposable
 
     private void Open() => ObjectDisposedException.ThrowIf(_locked, this);
 
-    private void Save()
+    // Memory changes only after the file does, so a failed save leaves both alike.
+    private void Commit(List<Credential> next)
+    {
+        Save(next);
+        _entries = next;
+    }
+
+    private void Save(List<Credential> entries)
     {
         var header = Magic.Concat(_salt).ToArray();
         var nonce = RandomNumberGenerator.GetBytes(NonceSize);
-        var plain = JsonSerializer.SerializeToUtf8Bytes(_entries);
+        var plain = JsonSerializer.SerializeToUtf8Bytes(entries);
         var cipher = new byte[plain.Length];
         var tag = new byte[TagSize];
         using (var aes = new AesGcm(_key, TagSize)) aes.Encrypt(nonce, plain, cipher, tag, header);

@@ -12,13 +12,23 @@ public static partial class SubtitleFile
     [GeneratedRegex(@"^\s*((?:\d+:)?\d{1,2}:\d{2}[.,]\d{1,3})\s*-->\s*((?:\d+:)?\d{1,2}:\d{2}[.,]\d{1,3})")]
     private static partial Regex Timing();
 
+    [GeneratedRegex(@"^(NOTE|STYLE|REGION)(\s|$)")]
+    private static partial Regex BlockStart();
+
     /// <summary>Accepts both formats. Damaged blocks, NOTE and STYLE blocks are skipped.</summary>
     public static IReadOnlyList<SubtitleCue> Parse(string content)
     {
         var lines = content.TrimStart('\uFEFF').Replace("\r\n", "\n").Replace('\r', '\n').Split('\n');
         var cues = new List<SubtitleCue>();
+        var vtt = lines[0].StartsWith("WEBVTT", StringComparison.Ordinal);
         for (var i = 0; i < lines.Length; i++)
         {
+            // NOTE and STYLE blocks may hold anything, so skip them up to their blank line.
+            if (vtt && (i == 0 || lines[i - 1].Trim().Length == 0) && BlockStart().IsMatch(lines[i]))
+            {
+                while (i + 1 < lines.Length && lines[i + 1].Trim().Length > 0) i++;
+                continue;
+            }
             var match = Timing().Match(lines[i]);
             if (!match.Success || Time(match.Groups[1].Value) is not { } start || Time(match.Groups[2].Value) is not { } end)
                 continue;
