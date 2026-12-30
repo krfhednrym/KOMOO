@@ -741,3 +741,11 @@ PR #17 initial Windows CI attempt — compile failure
 - Failure: the controller-thread UIA Invoke call did not result in the observer completing within its 20-second wait. The observer was stopped before its 60-second discovery timeout, so this run does not yet establish whether the app click handler ran or whether the modal was missed by window enumeration.
 - App diagnostics were added around the toolbar click handler and `ShowDialog` lifecycle. Follow-up test commit `c264d0565aef8957d1dc5db1fff4ad30b2cfc50f` clears the diagnostic log before launch, waits for the observer's full timeout, and includes app-side diagnostic lines in the failure report.
 - Result: PENDING CI. Do not claim updater modal verification until the observer finds the dialog, validates all required AutomationIds and populated feed status, and closes it successfully.
+
+
+### 2026-12-30 — Updater modal observer hardening — PENDING CI
+- Test follow-up commit: `aa5e02e58b32d52b74afb4d2d8f0a5a7cea34208`.
+- Replaced UIA desktop-child enumeration with Win32 `EnumWindows` + `GetWindowThreadProcessId` to find every visible top-level HWND owned by KOMOO, then inspect each via UI Automation. This avoids relying on the provider's desktop tree to expose WPF owned modal windows.
+- Passed the diagnostic-log path explicitly into the observer job (the prior version referenced it from a child job without passing it).
+- Wrapped control verification in `finally` so a discovered modal is closed even if a required AutomationId is missing, releasing the synchronous `ShowDialog` call.
+- CI runs: Build `52703409778`, Real app test `52703409815`. Result pending. Do not mark the updater UI test passing until all controls/status are found and the modal closes.
