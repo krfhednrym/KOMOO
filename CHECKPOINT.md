@@ -1,7 +1,7 @@
 # نقطة الوقوف الحالية — 2026-12-30 — المصدر المعتمد: docs/PROJECT_STATUS.md
 
 - لا تعتمد نسبة 25% من هذه النقطة؛ التقدير القديم غير موثوق لأن ملفات الخريطة والحالة كانت متأخرة عن PRs ودمج Claude.
-- `main` = `3252fe71a3884908b5fb0d0f7a57fcfb889297ea`; آخر إصدار عام = `v0.1.1`.
+- `main` HEAD = `d56a706a23b65b2cec760bb70f8369c0a4c2c362`; tree مطابق تمامًا للـparent `b0402caeb6bbd72e3fc162930f0f5d38b1be5e7c` بعد إضافة/حذف ملف اختبار بالخطأ على main؛ الملف غير موجود الآن ولا يوجد net code change. آخر إصدار عام = `v0.1.1`.
 - PR #23 مفتوح Draft على main، وPR #26 مفتوح Draft فوق #23. آخر دفعة #26 تضم اختبار MSI migration جديدًا لم تصله نتيجة CI بعد.
 - PR #19 من Claude مفتوح: DownloadQueue محفوظة مع pause/resume/concurrency؛ Build وReal App وDownload tests PASS، لكنه غير مدمج وغير موصول بالواجهة.
 - PR #11 مفتوح كاختبار uBOL فقط؛ ليس حجب إعلانات إنتاجيًا.
