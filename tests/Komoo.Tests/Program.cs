@@ -630,6 +630,43 @@ Check(symbolicLinkRejected
     && ComponentUpdateManager.GetActiveComponentDirectory(P("symbolic-link-component-store"), "shortcuts") is null,
     "component ZIP symbolic links are rejected before activation");
 
+// Windows device aliases with superscript digits are reserved even when suffixed.
+byte[] reservedNamePackage;
+using (var reservedNameStream = new MemoryStream())
+{
+    using (var reservedNameZip = new System.IO.Compression.ZipArchive(
+        reservedNameStream, System.IO.Compression.ZipArchiveMode.Create, true))
+    {
+        var reservedEntry = reservedNameZip.CreateEntry("COM¹.txt");
+        using var reservedWriter = new StreamWriter(reservedEntry.Open());
+        reservedWriter.Write("must not install");
+    }
+    reservedNamePackage = reservedNameStream.ToArray();
+}
+var reservedNameHash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(reservedNamePackage));
+var reservedNameManifest = MakeComponentManifest("0.1.0", reservedNameHash, reservedNamePackage.LongLength);
+var reservedNameSignature = Convert.ToBase64String(
+    componentSigningKey.SignData(reservedNameManifest, System.Security.Cryptography.HashAlgorithmName.SHA256));
+var reservedNameRejected = false;
+using (var reservedNameHttp = new HttpClient(new QueueHttpMessageHandler(
+    new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new ByteArrayContent(reservedNameManifest) },
+    new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new ByteArrayContent(reservedNamePackage) })))
+{
+    try
+    {
+        await new ComponentUpdateManager(reservedNameHttp).ApplyAsync(
+            new Uri("https://updates.example/manifest.json"),
+            reservedNameSignature,
+            componentSigningKey.ExportSubjectPublicKeyInfoPem(),
+            "0.1.1",
+            P("reserved-name-component-store"));
+    }
+    catch (InvalidDataException) { reservedNameRejected = true; }
+}
+Check(reservedNameRejected
+    && ComponentUpdateManager.GetActiveComponentDirectory(P("reserved-name-component-store"), "shortcuts") is null,
+    "component ZIP Windows reserved device aliases are rejected before activation");
+
 // Malformed signed manifests with null component collections must fail as data errors.
 var nullComponentsManifest = System.Text.Encoding.UTF8.GetBytes(
     """{"schemaVersion":1,"appId":"KOMOO","minimumAppVersion":"0.1.0","components":null}""");
