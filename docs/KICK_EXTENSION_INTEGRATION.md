@@ -41,9 +41,12 @@ The store's privacy disclosure says the extension handles personally identifiabl
 - Add quality/FPS/stream statistics only if measured reliably and without a heavy polling loop.
 - Clip/VOD download actions must route through KOMOO's own downloader, preserve the site's access controls, and not bypass DRM or authentication restrictions.
 
-### Priority 3 — selected chat usability only
-- Avoid recreating Kick chat. Consider only small, non-duplicative conveniences such as local keyword highlights/alerts, chat pause/scrollback, and compact font/width preferences if they can be added without breaking native chat.
-- Do not implement a second message transport, moderation client, chat history service, or separate chat window as part of this scope.
+### Priority 3 — selected chat usability inside the native page
+- PR #32 now packages a trimmed Apache-2.0-licensed uKick derivative as **KOMOO Kick Tools** rather than rebuilding chat enhancements from scratch.
+- It retains in-page chat filtering and quick-block controls, chat layout, danmaku, active-user display, volume/theme helpers, and screenshot tools.
+- Kick's native chat remains the only chat surface. No second message transport, Pusher client, chat history service, standalone chat window, or separate browser process is added.
+- KOMOO's own KickPlaybackMemory continues to own per-channel quality memory, VOD resume/Undo, per-channel volume, and the safe Daily Reward dialog monitor.
+
 
 ## Reuse and licensing rules
 
@@ -61,10 +64,14 @@ The store's privacy disclosure says the extension handles personally identifiabl
 - Open-source reference reviewed: [KickLoot](https://github.com/harmiczek/KickLoot), MIT. Its published implementation reads `document.cookie` / `session_token` and calls `web.kick.com` gamification endpoints directly to claim rewards. Do not transplant that credential/API approach into KOMOO; use it only as a feature reference unless a safer, documented integration is proven.
 - Current PR #32 behavior: a visible, persisted toolbar toggle enables/disables the monitor. When enabled, the page script looks only for the exact native `Claim Reward` button and opens the native dialog once per UTC day using a shared `localStorage` UTC-day marker across Kick tabs and browser restarts. It never presses the in-dialog Claim button. The same page script remembers a trusted quality-menu selection per channel through Kick's `sessionStorage.stream_quality` contract, with the preference saved under a KOMOO-namespaced key in the WebView2 profile on the user's data drive. VOD position/playback rate and per-channel volume are saved in KOMOO's local JSON store. Automatic VOD resume now displays a small Undo action for 10 seconds, allowing the viewer to return to the pre-resume position. These integrations are best-effort and need exact-head CI plus live Kick validation.
 
-## Open-source extension candidate review
+## Bundled open-source extension integration — PR #32
 
-- The exact Kick Augmenter Chrome Web Store package is 1.78 MiB at version 0.0.39 (updated 2026-12-23), but the public listing does not provide a reusable source license. Its privacy disclosure includes authentication information, location, activity, and website content, and describes an account-linking flow that sends a Kick session to its developer service. Do not redistribute or embed that package without an explicit license/permission and a separate privacy decision.
-- Reviewed `berkaygediz/uKick` as an Apache-2.0 alternative. It provides in-page Kick chat filtering, danmaku, active-user stats, quality/volume controls, themes, and screenshot tools. It also contains optional Meshranium/native-messaging and remote-list-sync surfaces, so it must be trimmed and reviewed before any KOMOO bundling. No claim that it is currently integrated or tested.
+- The exact Kick Augmenter Chrome Web Store package is not redistributed: its public listing does not provide a reusable source license, and its privacy disclosure includes authentication information, location, activity, and website content. It also describes account linking that sends a Kick session to the developer service.
+- Instead, PR #32 packages **uKick 4.0.0.0** by berkaygediz, pinned to commit `1f8549494986ee0d1f548dda85ad6c0e45c004cb`, under Apache License 2.0. The upstream license and attribution are included in `release/third-party/uKick-APACHE-2.0.txt` and `release/third-party/uKick-NOTICE.txt`.
+- The reproducible builder is `tools/KickExtension/Build-KickTools.ps1`. It preserves upstream source/README/manifest in the package, restricts host access and injection to HTTPS Kick domains, and removes the background worker, popup/options pages, native-messaging/alarms permissions, broad optional host permissions, Meshranium integration, and remote-list subscription surface.
+- KOMOO disables uKick's TV redirect and auto-quality controller because KOMOO's own KickPlaybackMemory owns quality selection. The uKick DOM observer debounce is raised from 50ms to 100ms to reduce repeated work on busy pages.
+- The extension is installed from the local package through WebView2's extension runtime handler. A visible `K+` toolbar toggle independently enables/disables it; the installed path is persisted under the KOMOO data folder so disable/re-enable survives app restarts. No standalone Kick Chat window or second chat implementation is added.
+- Package validation and real-app install/enable/disable acceptance checks have been added. Exact-head Windows CI for the new package and live Kick-page validation are still required before release.
 
 ## Host compatibility
 
@@ -76,9 +83,9 @@ For the selected Kick Monitor features, prefer a small first-party KOMOO module 
 
 - No standalone Kick Chat button/window is present.
 - Kick opens as the normal site in the KOMOO browser.
-- Reward/gift/drop monitor is optional and only acts on the visible, user-authorized reward flow.
+- KOMOO Kick Tools loads only on HTTPS Kick pages and its toolbar toggle can disable/enable it independently; the native reward monitor only opens the visible Daily Reward dialog and never auto-claims.
 - VOD resume, quality and volume preferences persist locally and are isolated per VOD/channel.
 - The monitor does not send authentication information, cookies, chat messages, or page content to KOMOO servers.
-- No heavy background polling or material idle-RAM increase.
+- No background service worker, native-messaging host, remote-list sync, or heavy background polling is packaged; the DOM observer debounce is 100ms. Low-memory behavior still needs measurement.
 - Windows 10 / low-memory target behavior is measured.
 - Build, real-app UI tests, and browser runtime tests pass on the exact commit.
