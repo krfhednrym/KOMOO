@@ -592,6 +592,44 @@ Check(traversalRejected && !File.Exists(P("malicious-component-store/escape.txt"
     && ComponentUpdateManager.GetActiveComponentDirectory(P("malicious-component-store"), "shortcuts") is null,
     "component ZIP path traversal is rejected before activation");
 
+// Unix-mode symbolic links must never be materialized as ordinary files on Windows.
+byte[] symbolicLinkPackage;
+using (var symbolicLinkStream = new MemoryStream())
+{
+    using (var symbolicLinkZip = new System.IO.Compression.ZipArchive(
+        symbolicLinkStream, System.IO.Compression.ZipArchiveMode.Create, true))
+    {
+        var linkEntry = symbolicLinkZip.CreateEntry("shortcut-link");
+        linkEntry.ExternalAttributes = unchecked((int)(0xA000 << 16));
+        using var linkWriter = new StreamWriter(linkEntry.Open());
+        linkWriter.Write("target.txt");
+    }
+    symbolicLinkPackage = symbolicLinkStream.ToArray();
+}
+var symbolicLinkHash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(symbolicLinkPackage));
+var symbolicLinkManifest = MakeComponentManifest("0.1.0", symbolicLinkHash, symbolicLinkPackage.LongLength);
+var symbolicLinkSignature = Convert.ToBase64String(
+    componentSigningKey.SignData(symbolicLinkManifest, System.Security.Cryptography.HashAlgorithmName.SHA256));
+var symbolicLinkRejected = false;
+using (var symbolicLinkHttp = new HttpClient(new QueueHttpMessageHandler(
+    new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new ByteArrayContent(symbolicLinkManifest) },
+    new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new ByteArrayContent(symbolicLinkPackage) })))
+{
+    try
+    {
+        await new ComponentUpdateManager(symbolicLinkHttp).ApplyAsync(
+            new Uri("https://updates.example/manifest.json"),
+            symbolicLinkSignature,
+            componentSigningKey.ExportSubjectPublicKeyInfoPem(),
+            "0.1.1",
+            P("symbolic-link-component-store"));
+    }
+    catch (InvalidDataException) { symbolicLinkRejected = true; }
+}
+Check(symbolicLinkRejected
+    && ComponentUpdateManager.GetActiveComponentDirectory(P("symbolic-link-component-store"), "shortcuts") is null,
+    "component ZIP symbolic links are rejected before activation");
+
 // Malformed signed manifests with null component collections must fail as data errors.
 var nullComponentsManifest = System.Text.Encoding.UTF8.GetBytes(
     """{"schemaVersion":1,"appId":"KOMOO","minimumAppVersion":"0.1.0","components":null}""");
