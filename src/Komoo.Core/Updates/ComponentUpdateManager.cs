@@ -180,24 +180,39 @@ public sealed class ComponentUpdateManager(HttpClient httpClient)
             var packagePath = Path.Combine(componentRoot, $".download-{Guid.NewGuid():N}.zip");
             var stagingPath = Path.Combine(componentRoot, $".staging-{Guid.NewGuid():N}");
             var installedPath = SafeChild(componentRoot, component.Version);
+            var createdInstalledVersion = false;
+            var reusedInstalledVersion = IsReusableInstalledVersion(installedPath, component);
             try
             {
-                var downloaded = await DownloadAndVerifyAsync(
-                    packageUri, packagePath, component.PackageSize, component.Sha256, cancellationToken);
+                long downloaded = 0;
+                if (!reusedInstalledVersion)
+                {
+                    // A non-active version directory may be left behind by a prior
+                    // failed activation or a crash between staging and pointer switch.
+                    // Remove only that inactive version, then recreate it from the
+                    // signed package; never overwrite the currently active directory.
+                    if (Directory.Exists(installedPath))
+                        Directory.Delete(installedPath, recursive: true);
 
-                if (Directory.Exists(installedPath))
-                    throw new IOException($"Component version directory already exists: {component.Id}/{component.Version}");
+                    downloaded = await DownloadAndVerifyAsync(
+                        packageUri, packagePath, component.PackageSize, component.Sha256, cancellationToken);
 
-                Directory.CreateDirectory(stagingPath);
-                var contentPath = Path.Combine(stagingPath, "content");
-                ExtractZipSafely(packagePath, contentPath);
-                var metadata = JsonSerializer.Serialize(component, JsonOptions);
-                await File.WriteAllTextAsync(
-                    Path.Combine(stagingPath, "component.json"), metadata, new UTF8Encoding(false), cancellationToken);
-                Directory.Move(stagingPath, installedPath);
+                    Directory.CreateDirectory(stagingPath);
+                    var contentPath = Path.Combine(stagingPath, "content");
+                    await Task.Run(() => ExtractZipSafely(packagePath, contentPath), cancellationToken);
+                    var contentHash = ComputeContentSha256(contentPath);
+                    var metadata = JsonSerializer.Serialize(component, JsonOptions);
+                    await File.WriteAllTextAsync(
+                        Path.Combine(stagingPath, "component.json"), metadata, new UTF8Encoding(false), cancellationToken);
+                    await File.WriteAllTextAsync(
+                        Path.Combine(stagingPath, "content.sha256"), contentHash, new UTF8Encoding(false), cancellationToken);
+                    Directory.Move(stagingPath, installedPath);
+                    createdInstalledVersion = true;
+                }
 
                 // A single small pointer file is the activation boundary. The prior
-                // version remains on disk until a later cleanup policy is introduced.
+                // version remains available for rollback, and a previously verified
+                // inactive version can be reused without downloading its ZIP again.
                 var pointerTemp = activePointer + "." + Guid.NewGuid().ToString("N") + ".tmp";
                 try
                 {
@@ -255,8 +270,10 @@ public sealed class ComponentUpdateManager(HttpClient httpClient)
             catch
             {
                 if (Directory.Exists(stagingPath)) Directory.Delete(stagingPath, true);
-                // Do not change active.json on failure. If activation succeeded, the
-                // operation has already returned through the success path.
+                // A failed activation must not leave a poisoned version directory that
+                // makes every retry fail. Reused, previously verified versions are kept.
+                if (createdInstalledVersion && Directory.Exists(installedPath))
+                    Directory.Delete(installedPath, recursive: true);
                 throw;
             }
             finally
@@ -497,7 +514,7 @@ public sealed class ComponentUpdateManager(HttpClient httpClient)
                 componentId,
                 enabled,
                 enabled ? GetActiveComponentDirectory(root, componentId) : null,
-                cancellationToken).ConfigureAwait(false);
+                cancellationToken);
         }
         catch (Exception activationError)
         {
@@ -541,7 +558,7 @@ public sealed class ComponentUpdateManager(HttpClient httpClient)
                 componentId,
                 enabled,
                 enabled ? GetActiveComponentDirectory(root, componentId) : null,
-                cancellationToken).ConfigureAwait(false);
+                cancellationToken);
         }
         catch (Exception activationError)
         {
@@ -703,6 +720,81 @@ public sealed class ComponentUpdateManager(HttpClient httpClient)
         if (!fullChild.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
             throw new InvalidDataException("Component path escapes its installation directory.");
         return fullChild;
+    }
+
+    private static bool IsReusableInstalledVersion(string installedPath, ComponentUpdatePackage expected)
+    {
+        if (!Directory.Exists(installedPath)) return false;
+        try
+        {
+            EnsureNotReparsePoint(installedPath);
+            var metadataPath = Path.Combine(installedPath, "component.json");
+            var contentPath = Path.Combine(installedPath, "content");
+            var hashPath = Path.Combine(installedPath, "content.sha256");
+            EnsureNotReparsePoint(metadataPath);
+            EnsureNotReparsePoint(contentPath);
+            EnsureNotReparsePoint(hashPath);
+            if (!File.Exists(metadataPath) || !Directory.Exists(contentPath) || !File.Exists(hashPath))
+                return false;
+
+            var installed = JsonSerializer.Deserialize<ComponentUpdatePackage>(
+                File.ReadAllText(metadataPath), JsonOptions);
+            if (installed is null
+                || installed.Id != expected.Id
+                || installed.Version != expected.Version
+                || installed.PackageSize != expected.PackageSize
+                || !string.Equals(installed.Sha256, expected.Sha256, StringComparison.OrdinalIgnoreCase)
+                || installed.MinimumAppVersion != expected.MinimumAppVersion
+                || installed.MaximumAppVersion != expected.MaximumAppVersion)
+                return false;
+
+            var expectedContentHash = File.ReadAllText(hashPath).Trim();
+            if (!Regex.IsMatch(expectedContentHash, "^[A-Fa-f0-9]{64}$")) return false;
+            var actualContentHash = ComputeContentSha256(contentPath);
+            return CryptographicOperations.FixedTimeEquals(
+                Convert.FromHexString(expectedContentHash), Convert.FromHexString(actualContentHash));
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException
+            or JsonException or InvalidDataException or ArgumentException)
+        {
+            return false;
+        }
+    }
+
+    private static string ComputeContentSha256(string contentRoot)
+    {
+        var root = Path.GetFullPath(contentRoot);
+        EnsureNotReparsePoint(root);
+        if (!Directory.Exists(root))
+            throw new InvalidDataException("Installed component content directory is missing.");
+
+        var files = new List<string>();
+        var pending = new Stack<string>();
+        pending.Push(root);
+        while (pending.Count > 0)
+        {
+            var directory = pending.Pop();
+            EnsureNotReparsePoint(directory);
+            foreach (var entry in Directory.EnumerateFileSystemEntries(directory))
+            {
+                EnsureNotReparsePoint(entry);
+                if (Directory.Exists(entry)) pending.Push(entry);
+                else if (File.Exists(entry)) files.Add(entry);
+            }
+        }
+
+        using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        foreach (var file in files.OrderBy(path => Path.GetRelativePath(root, path), StringComparer.Ordinal))
+        {
+            var relative = Path.GetRelativePath(root, file).Replace('\\', '/');
+            hash.AppendData(Encoding.UTF8.GetBytes(relative + "\\0"));
+            using var input = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.Read);
+            var buffer = new byte[81920];
+            int read;
+            while ((read = input.Read(buffer, 0, buffer.Length)) > 0)
+                hash.AppendData(buffer, 0, read);
+        }
+        return Convert.ToHexString(hash.GetHashAndReset()).ToLowerInvariant();
     }
 
     private static void ExtractZipSafely(string archivePath, string destination)
