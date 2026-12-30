@@ -674,3 +674,11 @@ PR #17 initial Windows CI attempt — compile failure
 - Scenario: require the signer to compare the public key derived from the private PEM with the app-pinned public key before writing a signed manifest.
 - Result: signer unit test passed, including rejection of a mismatched private key. The payload test failed because its ephemeral test key setup supplied the private PEM but omitted the expected public PEM.
 - Follow-up / status: payload test now supplies the matching ephemeral public key and clears it after test completion (commit `a44e301acfd4e90b201084b6a2743bdae49749b6`). Retest pending. No production secret or key was added.
+
+ 
+### 2026-12-30 — Clean-base PR #20 and signer key matching — PARTIAL PASS
+- Tester / reviewer: GitHub Actions Windows runner.
+- Environment / conditions: PR #20 head tree; run 52699517412.
+- Scenarios completed: Core tests PASS (including component concurrency and UI-context regressions); Usage tests PASS; signer tests PASS including rejection of a private key that does not match the pinned public key; repository component packaging and signed-manifest payload tests PASS.
+- Result: PARTIAL PASS. Live WebView2 lifecycle probe is running; publish, startup smoke, and real-app updater UI test remain queued.
+- Follow-up / status: PR #20 is based directly on current main and mergeable. PR #17 was closed as superseded. Production key provisioning and real installed-old-app byte acceptance remain outstanding.
