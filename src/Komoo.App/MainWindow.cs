@@ -962,9 +962,10 @@ public sealed class MainWindow : Window
 
     private void ShowShortcutManager()
     {
-        var manager = new ShortcutManagerWindow(this, _settings.HomeShortcuts, _settings.Language);
-        manager.ShowDialog();
-        _settings.HomeShortcutsCustomized = true;
+        var defaults = HomePage.DefaultShortcuts(Path.Combine(_dataFolder, "components"));
+        var edited = _settings.BeginShortcutEdit(defaults);
+        new ShortcutManagerWindow(this, edited, _settings.Language).ShowDialog();
+        if (!_settings.EndShortcutEdit(defaults, edited)) return;
         _store.Save(_settings);
         if (_showingHome) NavigateHome();
     }

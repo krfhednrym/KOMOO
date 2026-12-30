@@ -23,6 +23,20 @@ public sealed class AppSettings
     public int MemorySaverIdleMinutes { get; set; } = 15; // legacy setting; the UI now uses a fixed safe idle threshold.
     public List<HomeShortcut> HomeShortcuts { get; set; } = [];
     public bool HomeShortcutsCustomized { get; set; }
+
+    /// <summary>A working copy for the shortcut manager, starting with what the home page shows now.</summary>
+    public List<HomeShortcut> BeginShortcutEdit(IReadOnlyList<HomeShortcut> defaults) =>
+        (HomeShortcutsCustomized ? HomeShortcuts : defaults).Select(x => new HomeShortcut { Title = x.Title, Url = x.Url }).ToList();
+
+    /// <summary>Applies the edited list only if it differs, so just opening the manager changes nothing.</summary>
+    public bool EndShortcutEdit(IReadOnlyList<HomeShortcut> defaults, List<HomeShortcut> edited)
+    {
+        var before = HomeShortcutsCustomized ? HomeShortcuts : defaults;
+        if (before.Select(x => (x.Title, x.Url)).SequenceEqual(edited.Select(x => (x.Title, x.Url)))) return false;
+        HomeShortcuts = edited;
+        HomeShortcutsCustomized = true;
+        return true;
+    }
 }
 
 public sealed class HomeShortcut

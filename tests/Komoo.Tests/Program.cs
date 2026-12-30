@@ -387,6 +387,21 @@ using (var newerComponentHttp = new HttpClient(new QueueHttpMessageHandler(
         "component version history exposes retained versions and signed release notes in newest-first order");
 }
 
+// Opening the shortcut manager must not wipe the home page shortcuts.
+var fresh = new AppSettings();
+var shown = HomeShortcut.Defaults();
+var editing = fresh.BeginShortcutEdit(shown);
+Check(editing.Select(x => x.Url).SequenceEqual(shown.Select(x => x.Url)), "the manager starts with the shortcuts the home page shows");
+Check(!fresh.EndShortcutEdit(shown, editing) && !fresh.HomeShortcutsCustomized, "closing without changes keeps the defaults");
+editing.Add(new() { Title = "Extra", Url = "https://example.org/" });
+Check(fresh.EndShortcutEdit(shown, editing) && fresh.HomeShortcutsCustomized && fresh.HomeShortcuts.Count == shown.Count + 1,
+    "adding a shortcut keeps the ones already shown");
+var again = fresh.BeginShortcutEdit(shown);
+again[0].Title = "Renamed";
+Check(fresh.HomeShortcuts[0].Title == "YouTube", "editing works on a copy until it is applied");
+again.Clear();
+Check(fresh.EndShortcutEdit(shown, again) && fresh.BeginShortcutEdit(shown).Count == 0, "deleting every shortcut on purpose is respected");
+
 var installedComponents = ComponentUpdateManager.GetInstalledComponents(P("component-store"));
 Check(installedComponents.Count == 1
     && installedComponents[0].Id == "shortcuts"

@@ -6,25 +6,23 @@ namespace Komoo.App;
 
 internal static class HomePage
 {
+    /// <summary>The shortcuts shown until the user edits them: built-in, or supplied by an installed component.</summary>
+    public static List<HomeShortcut> DefaultShortcuts(string? componentsRoot)
+    {
+        var builtIn = HomeShortcut.Defaults().Select(x => new ComponentShortcut(x.Title, x.Url)).ToArray();
+        var list = componentsRoot is null ? builtIn : ComponentContentStore.LoadShortcuts(componentsRoot, builtIn);
+        return list.Select(x => new HomeShortcut { Title = x.Title, Url = x.Url }).ToList();
+    }
+
     public static string Build(string language, string? componentsRoot = null, IReadOnlyList<HomeShortcut>? userShortcuts = null, bool useUserShortcuts = false)
     {
         var arabic = language == "ar";
-        ComponentShortcut[] defaults =
-        [
-            new("YouTube", "https://www.youtube.com/"),
-            new("Kick", "https://kick.com/"),
-            new("Google", "https://www.google.com/"),
-            new("GitHub", "https://github.com/")
-        ];
-        var componentDefaults = componentsRoot is null
-            ? defaults
-            : ComponentContentStore.LoadShortcuts(componentsRoot, defaults);
         // Explicit user choices always win over defaults supplied by signed components.
         var shortcuts = useUserShortcuts && userShortcuts is not null
             ? userShortcuts!.Where(item => Uri.TryCreate(item.Url, UriKind.Absolute, out var uri)
                 && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps))
                 .Take(100).Select(item => new ComponentShortcut(item.Title, item.Url)).ToArray()
-            : componentDefaults;
+            : DefaultShortcuts(componentsRoot).Select(x => new ComponentShortcut(x.Title, x.Url)).ToArray();
         var defaultContent = new HomePageContent(
             "Welcome to KOMOO",
             "Search the web or open one of your favorite sites",
