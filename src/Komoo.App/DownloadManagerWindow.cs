@@ -139,7 +139,7 @@ public sealed class DownloadManagerWindow : Window
     {
         if (_closing || !Dispatcher.CheckAccess())
         {
-            if (!_closing) Dispatcher.BeginInvoke(RefreshItems);
+            if (!_closing) Dispatcher.BeginInvoke(new Action(RefreshItems));
             return;
         }
 
