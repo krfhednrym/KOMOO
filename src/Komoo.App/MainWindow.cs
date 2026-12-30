@@ -594,7 +594,15 @@ public sealed class MainWindow : Window
             if (currentTab is null) return;
 
             var currentThreshold = TimeSpan.FromMinutes(Math.Clamp(_settings.MemorySaverIdleMinutes, 5, 60));
-            var stillEligible = _settings.MemorySaverEnabled
+            var downloadActiveNow = false;
+            if (_activeDownloads.TryGetValue(tabId, out var currentDownloads))
+            {
+                try { downloadActiveNow = currentDownloads.Any(item => item.State == CoreWebView2DownloadState.InProgress); }
+                catch (Exception) { downloadActiveNow = true; }
+            }
+            var audibleNow = true;
+            try { audibleNow = core.IsDocumentPlayingAudio; } catch (Exception) { }
+            var stillEligible = _settings.MemorySaverEnabled && !downloadActiveNow && !audibleNow
                 && MemorySaverPolicy.ShouldSuspend(currentTab, _activeTabId, DateTime.UtcNow, currentThreshold, activity);
             var suspended = core.IsSuspended && stillEligible;
             if (!suspended && core.IsSuspended) core.Resume();
