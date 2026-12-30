@@ -28,7 +28,7 @@ public sealed class MainWindow : Window
     private readonly Button _back = new() { Content = "◀" }, _forward = new() { Content = "▶" },
         _reload = new() { Content = "⟳" }, _home = new(), _go = new() { Content = "➜" },
         _fullscreenTaskbar = new() { Content = "▣" }, _fullscreenImmersive = new() { Content = "⛶" },
-        _update = new(), _data = new(), _language = new();
+        _update = new(), _data = new(), _language = new(), _cancelMove = new();
     private readonly string _dataFolder;
     private readonly bool _usingFallback, _moveFailed;
     private bool _showingHome;
@@ -64,7 +64,7 @@ public sealed class MainWindow : Window
             DockPanel.SetDock(button, Dock.Left);
             bar.Children.Add(button);
         }
-        foreach (var button in new[] { _language, _data, _update })
+        foreach (var button in new[] { _language, _data, _update, _cancelMove })
         {
             DockPanel.SetDock(button, Dock.Right);
             bar.Children.Add(button);
@@ -115,6 +115,14 @@ public sealed class MainWindow : Window
             if (_showingHome) NavigateHome();
         };
         _data.Click += (_, _) => ChooseDataFolder();
+        _cancelMove.Click += (_, _) =>
+        {
+            if (string.IsNullOrWhiteSpace(_settings.PendingDataFolder)) return;
+            _settings.PendingDataFolder = null;
+            _store.Save(_settings);
+            _cancelMove.Visibility = Visibility.Collapsed;
+            MessageBox.Show(this, T("moveCanceled"), "KOMOO");
+        };
         _update.Click += async (_, _) => await UpdateAsync();
 
         ApplyLanguage();
@@ -138,6 +146,9 @@ public sealed class MainWindow : Window
         _update.Content = T("update");
         _data.Content = T("data");
         _data.ToolTip = _dataFolder;
+        _cancelMove.Content = T("cancelMove");
+        _cancelMove.Visibility = string.IsNullOrWhiteSpace(_settings.PendingDataFolder)
+            ? Visibility.Collapsed : Visibility.Visible;
         _language.Content = T("language");
     }
 
