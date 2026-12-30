@@ -17,6 +17,8 @@ public sealed class BrowserTabState
     public string Title { get; set; } = "New tab";
     public bool IsPinned { get; set; }
     public bool IsProtected { get; set; }
+    /// <summary>Whether this tab participates in the global Memory Saver.</summary>
+    public bool MemorySaverEnabled { get; set; } = true;
     public bool IsSuspended { get; set; }
     public DateTime LastActiveUtc { get; set; } = DateTime.UtcNow;
 
