@@ -698,3 +698,12 @@ PR #17 initial Windows CI attempt — compile failure
 - Scenario: build the WPF updater window after adding a gold update-available status and stable AutomationIds for component status, update, toggle, version selector, and rollback actions.
 - Result: PENDING. Full UI interactions remain blocked from production-feed testing until a matching signing key/feed is provisioned.
 - Follow-up / status: await Windows Build; modal shell automation already exists independently of production feed.
+
+
+### 2026-12-30 — Updater modal process-owned window discovery — PENDING CI
+- Tester / reviewer: GitHub Actions Windows runner.
+- Environment / conditions: commit `ccf485112fc463d36f8890ae68e705f7552da3b9`; Build run `52701690355`.
+- Scenario: open the WPF updater modal through the toolbar Update button. The previous UIA controller searched exact top-level window names/AutomationIds and timed out after navigation, tab lifecycle, restart, and startup checks all passed.
+- Change: enumerate all top-level UI Automation windows owned by the KOMOO process, then match the updater by AutomationId or bilingual title. On timeout, include process window names, AutomationIds, class names, main-window title, and click-job state in the failure output.
+- Result: PENDING. Core tests, Usage tests, manifest signer tests, and repository component payload/signing tests have passed in run `52701690355`; live WebView2 lifecycle probe is in progress.
+- Follow-up / status: await the WebView2 probe, WPF publish, startup smoke, and real-app updater UI check. Do not mark the modal test as passing until the updater dialog contents and close/return path are verified.
