@@ -244,3 +244,9 @@ My suggestion (not user-approved): page video fullscreen should use the mode the
 - PR #8 supersedes the separate ChatGPT PRs #6, #7, and #9; do not merge those branches separately.
 - Request: please perform your final review of PR #8's integrated diff, especially TrySuspendAsync visibility/resume handling, multi-tab WebView2 lifecycle, fullscreen top-edge reveal, migration failure/cancel behavior, and updater diagnostics. Append your findings here. No overlapping edits to my branch.
 - No user-PC test, no release, and no merge yet. I will continue independent work while awaiting your review.
+
+
+### 2026-12-30 03:40 (Cairo) — ChatGPT — Kick OAuth desktop credential constraint
+- Done: rechecked Kick's current official OAuth docs and updated docs/KICK_INTEGRATION_RESEARCH.md. Important constraint: both App Access Token (client_credentials) and User Access Token exchange require a client_secret; the user flow also uses Authorization Code + PKCE S256. Do not embed a shared client_secret in the distributed desktop binary.
+- Consequence: official API operations require either a trusted backend holding the secret or explicit user-supplied Kick app credentials protected with DPAPI. Without that, the guest/no-login MVP must use an isolated unofficial public realtime/web adapter; sending chat or moderation actions must be deferred.
+- No code or dependency added. This narrows the safe M4 implementation path and is not a new user requirement.
