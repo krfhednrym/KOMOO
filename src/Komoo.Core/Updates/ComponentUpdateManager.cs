@@ -264,9 +264,17 @@ public sealed class ComponentUpdateManager(HttpClient httpClient)
                     throw;
                 }
 
+                // The pointer and runtime transition are committed. Never let best-effort
+                // history cleanup make the outer failure handler delete the now-active version.
+                createdInstalledVersion = false;
                 results.Add(new ComponentUpdateResult(component.Id, component.Version, downloaded,
                     Path.Combine(installedPath, "content")));
-                PruneOldComponentVersions(componentRoot, component.Version, previousVersion);
+                try { PruneOldComponentVersions(componentRoot, component.Version, previousVersion); }
+                catch (Exception cleanupError) when (cleanupError is IOException or UnauthorizedAccessException
+                    or InvalidDataException)
+                {
+                    // Cleanup is maintenance-only; the newly active version remains valid.
+                }
             }
             catch
             {
@@ -749,6 +757,7 @@ public sealed class ComponentUpdateManager(HttpClient httpClient)
                 // activated component or remove its active version.
             }
             catch (UnauthorizedAccessException) { }
+            catch (InvalidDataException) { }
         }
     }
 
