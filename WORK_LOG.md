@@ -116,3 +116,12 @@
 - PR #16 merged as a131ac2d48dc84e48d6e80cf7475b737c0769899.
 - Added a reusable WPF KickChatPanel control in a new file only; no MainWindow edits. It supports channel slug/manual ID, connect/disconnect, status, clear, sender colors/badges, emote text tokens, message deletion, bounded queues, batched dispatcher updates, bilingual labels, theme brushes, and async disposal.
 - Windows Build run 52660294392 passed; artifact increased only 9,559 bytes over transport-only build. Visual behavior awaits MainWindow integration; no user-PC test.
+
+
+## 2026-12-30 — ChatGPT takes updater implementation ownership
+- User appointed ChatGPT project lead and explicitly instructed not to wait for Claude; non-response means treat the agent as unavailable and keep executing.
+- Verified current MainWindow uses Velopack only for whole-app releases and logs the planned delta. No modular component update mechanism exists on main.
+- Started branch `chatgpt/modular-updater-core`.
+- Added `src/Komoo.Core/Updates/ComponentUpdateManager.cs`: signed manifest validation, compatibility guards, HTTPS-only package download, bounded size, SHA-256 verification, safe ZIP extraction, versioned component storage, atomic active pointer.
+- Added tests to `tests/Komoo.Tests/Program.cs` for signed component installation, invalid manifest signature, and incompatible app version.
+- CI and security edge-case tests are pending. No UI integration, signing key, release manifest, or user test yet.
