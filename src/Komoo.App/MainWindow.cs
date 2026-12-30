@@ -193,7 +193,9 @@ public sealed class MainWindow : Window
         _bookmarks.ToolTip = T("bookmarks");
         _history.ToolTip = T("history");
         _memorySaver.Content = _settings.MemorySaverEnabled ? "M✓" : "M×";
-        _memorySaver.ToolTip = T(_settings.MemorySaverEnabled ? "memorySaverOn" : "memorySaverOff");
+        _memorySaver.ToolTip = _settings.MemorySaverEnabled
+            ? T("memorySaverOn").Replace("{minutes}", Math.Clamp(_settings.MemorySaverIdleMinutes, 5, 60).ToString())
+            : T("memorySaverOff");
         RenderTabs();
         _language.Content = T("language");
     }
