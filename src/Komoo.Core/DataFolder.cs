@@ -1,8 +1,9 @@
+using System.Security.Cryptography;
+
 namespace Komoo.Core;
 
 public static class DataFolder
 {
-    /// <summary>True if the folder exists (or can be created) and accepts writes.</summary>
     public static bool IsUsable(string folder)
     {
         try
@@ -14,38 +15,117 @@ public static class DataFolder
             File.Delete(probe);
             return true;
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return false; }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException) { return false; }
+    }
+
+    private static string Normalize(string path)
+    {
+        var fullPath = Path.GetFullPath(path);
+        var root = Path.GetPathRoot(fullPath);
+        if (string.Equals(fullPath, root, StringComparison.OrdinalIgnoreCase))
+            return fullPath;
+        return Path.TrimEndingDirectorySeparator(fullPath) + Path.DirectorySeparatorChar;
     }
 
     private static bool IsInside(string child, string parent)
     {
-        var c = Path.TrimEndingDirectorySeparator(Path.GetFullPath(child)) + Path.DirectorySeparatorChar;
-        var p = Path.TrimEndingDirectorySeparator(Path.GetFullPath(parent)) + Path.DirectorySeparatorChar;
+        var c = Normalize(child);
+        var p = Normalize(parent);
         return c.StartsWith(p, StringComparison.OrdinalIgnoreCase);
     }
 
-    /// <summary>A move target must be usable, empty, and not nested in the source (or the reverse).</summary>
-    public static bool CanMoveTo(string source, string target) =>
-        !IsInside(target, source) && !IsInside(source, target)
-        && IsUsable(target) && !Directory.EnumerateFileSystemEntries(target).Any();
-
-    /// <summary>Copies and verifies sizes. The source is never deleted.</summary>
-    public static void Copy(string source, string target)
+    public static bool CanMoveTo(string source, string target)
     {
+        try
+        {
+            return !IsInside(target, source) && !IsInside(source, target)
+                && IsUsable(target) && !Directory.EnumerateFileSystemEntries(target).Any();
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        {
+            return false;
+        }
+    }
+
+    private static void EnsureNoReparsePoints(string root)
+    {
+        if ((File.GetAttributes(root) & FileAttributes.ReparsePoint) != 0)
+            throw new IOException("Data folders cannot be reparse points.");
+
+        var pending = new Stack<string>();
+        pending.Push(root);
+        while (pending.Count > 0)
+        {
+            var current = pending.Pop();
+            foreach (var entry in Directory.EnumerateFileSystemEntries(current))
+            {
+                var attributes = File.GetAttributes(entry);
+                if ((attributes & FileAttributes.ReparsePoint) != 0)
+                    throw new IOException("Data folders cannot contain reparse points: " + entry);
+                if ((attributes & FileAttributes.Directory) != 0)
+                    pending.Push(entry);
+            }
+        }
+    }
+
+    private static string[] RelativeFiles(string root) =>
+        Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories)
+            .Select(file => Path.GetRelativePath(root, file))
+            .OrderBy(path => path, StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+
+    private static bool HasSameHash(string first, string second)
+    {
+        using var a = File.OpenRead(first);
+        using var b = File.OpenRead(second);
+        return CryptographicOperations.FixedTimeEquals(
+            SHA256.HashData(a), SHA256.HashData(b));
+    }
+
+    private static string[] RelativeDirectories(string root) =>
+        Directory.EnumerateDirectories(root, "*", SearchOption.AllDirectories)
+            .Select(path => Path.GetRelativePath(root, path))
+            .OrderBy(path => path, StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+
+    private static bool TreesMatch(string source, string target)
+    {
+        var sourceDirs = RelativeDirectories(source);
+        var targetDirs = RelativeDirectories(target);
+        if (!sourceDirs.SequenceEqual(targetDirs, StringComparer.OrdinalIgnoreCase))
+            return false;
+
+        var sourceFiles = RelativeFiles(source);
+        var targetFiles = RelativeFiles(target);
+        if (!sourceFiles.SequenceEqual(targetFiles, StringComparer.OrdinalIgnoreCase))
+            return false;
+
+        foreach (var relative in sourceFiles)
+        {
+            var a = Path.Combine(source, relative);
+            var b = Path.Combine(target, relative);
+            if (new FileInfo(a).Length != new FileInfo(b).Length || !HasSameHash(a, b))
+                return false;
+        }
+        return true;
+    }
+
+    private static void CopyAndVerify(string source, string target)
+    {
+        foreach (var directory in Directory.EnumerateDirectories(source, "*", SearchOption.AllDirectories))
+            Directory.CreateDirectory(Path.Combine(target, Path.GetRelativePath(source, directory)));
+
         foreach (var file in Directory.EnumerateFiles(source, "*", SearchOption.AllDirectories))
         {
             var destination = Path.Combine(target, Path.GetRelativePath(source, file));
             Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
             File.Copy(file, destination, overwrite: false);
-            if (new FileInfo(destination).Length != new FileInfo(file).Length)
+            if (new FileInfo(destination).Length != new FileInfo(file).Length
+                || !HasSameHash(file, destination))
                 throw new IOException("Copy verification failed: " + file);
         }
     }
 
-    /// <summary>
-    /// Applies a pending move and returns the folder to use this session.
-    /// If the chosen drive is missing, returns the fallback without forgetting the choice.
-    /// </summary>
     public static (string Folder, bool UsingFallback, bool MoveFailed) Resolve(
         SettingsStore store, AppSettings settings, string preferred, string fallback)
     {
@@ -58,15 +138,52 @@ public static class DataFolder
 
         if (settings.PendingDataFolder is { } target && IsUsable(settings.DataFolder))
         {
+            string? staging = null;
             try
             {
-                if (!CanMoveTo(settings.DataFolder, target)) throw new IOException("Target not empty or not usable");
-                Copy(settings.DataFolder, target);
+                var source = settings.DataFolder;
+                EnsureNoReparsePoints(source);
+                if (Directory.Exists(target)) EnsureNoReparsePoints(target);
+                if (IsInside(target, source) || IsInside(source, target))
+                    throw new IOException("Source and target cannot contain one another.");
+
+                // Recover a previous run that promoted the complete copy but stopped
+                // before saving the new DataFolder setting.
+                if (Directory.Exists(target) &&
+                    Directory.EnumerateFileSystemEntries(target).Any())
+                {
+                    if (!TreesMatch(source, target))
+                        throw new IOException("Target contains data that does not match the source.");
+                }
+                else
+                {
+                    var parent = Path.GetDirectoryName(Path.GetFullPath(target))
+                        ?? throw new IOException("Target has no parent directory");
+                    Directory.CreateDirectory(parent);
+                    staging = Path.Combine(parent, ".komoo-move-" + Guid.NewGuid().ToString("N"));
+                    Directory.CreateDirectory(staging);
+                    CopyAndVerify(source, staging);
+
+                    if (Directory.Exists(target))
+                        Directory.Delete(target);
+                    Directory.Move(staging, target);
+                    staging = null;
+                }
+
                 settings.DataFolder = target;
+                settings.PendingDataFolder = null;
+                store.Save(settings);
             }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { moveFailed = true; }
-            settings.PendingDataFolder = null;
-            store.Save(settings);
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+            {
+                moveFailed = true;
+                if (staging is not null && Directory.Exists(staging))
+                {
+                    try { Directory.Delete(staging, recursive: true); }
+                    catch (Exception cleanup) when (cleanup is IOException or UnauthorizedAccessException) { }
+                }
+                // Preserve the requested destination so a later launch can retry.
+            }
         }
 
         if (IsUsable(settings.DataFolder)) return (settings.DataFolder, false, moveFailed);
