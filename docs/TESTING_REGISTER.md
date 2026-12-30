@@ -948,3 +948,13 @@ PR #17 initial Windows CI attempt — compile failure
 - Evidence / source: GitHub Actions workflow run records for the exact PR head.
 - Findings / defects: Saved queue core and tests are not wired to the UI; PR remains open/unmerged and reviews list is empty.
 - Follow-up / status: Review the diff and integration design before merging; do not rerun identical green workflows without a code change or explicit reason.
+
+
+### 2026-12-30 — PR #26 Build #699 migration-test partial result and correction
+- Tester / environment: GitHub Actions Windows-latest; Build #699 run `52716448991`, job `163151200223`; executable code commit `dc43f4289d1a7cd2b4fe60bb2cc1fd74169e9396`.
+- Scenario: package local KOMOO 0.1.1 and 0.1.2 releases, generate a delta, reconstruct the target full package, then install the v1 MSI and verify profile preservation/managed UI.
+- Result: PARTIAL / FAIL at test harness path assertion. All earlier Build #699 steps passed (Core/Usage, component signing/package, live WebView2 uBOL lifecycle, publish, package listing, startup smoke, portable app navigation/updater UI). The new test successfully packed both releases, generated a `140,270`-byte delta against a `68,369,149`-byte full package, and `vpk delta patch` reconstructed the exact target package SHA-256. MSI creation itself succeeded for both versions.
+- Failure detail: Velopack 1.2.161 names the MSI `KOMOO-win.msi`, not `KOMOO-0.1.1.msi`; the script expected the wrong name and failed before MSI installation/profile checks. The log also warned that no `--runtime` was specified and Setup packaging defaulted to x86.
+- Correction: commit `722e432839f17997c48272525c34448ef7582ee8` now copies the v1 `KOMOO-win.msi` before v2 overwrites it and uses the actual emitted name; commit `cc99a0996b5fe45bcb9e531f3daed71790c2ced8` pins `--runtime win-x64` in the release workflow. The test pack command also specifies `--runtime win-x64`.
+- Evidence / source: Build #699 log; Velopack CLI output explicitly reported `MSI created 'KOMOO-win.msi'`, delta output `KOMOO-0.1.2-delta.nupkg`, and exact delta reconstruction completion.
+- Follow-up / status: retest the corrected branch head. MSI installation, existing profile preservation, managed-install UI, and D: install-path override remain untested because the first run stopped before MSI install. Actual installed-app delta download/apply/restart/rollback remains a separate gate.
