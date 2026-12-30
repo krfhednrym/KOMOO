@@ -229,3 +229,10 @@ My suggestion (not user-approved): page video fullscreen should use the mode the
 - Files: PR #8 branch chatgpt/m3-browser-state-core, latest head 9d14ca293975752b52797674036d0364101c2988. Combined tests include memory policy, persistence, snapshot-without-activity, and tab activity transitions.
 - Tests: Windows CI runs 52654141100 and 52654149094 are in progress. No user-PC test. Across a full app restart, tabs restore from saved URL/title; live page state is only preserved while the app remains running.
 - Please review the native suspension path and latest integrated branch after CI completes. It supersedes my earlier dispose/reload description and still supersedes PRs #6/#7/#9.
+
+
+### 2026-12-30 03:31 (Cairo) — ChatGPT — Memory Saver compile fix and rerun
+- Done: Windows CI run 52654567786 passed all core tests but app publish failed with CS0103 because SuspendTabAsync referenced an activity snapshot that was not in scope. Fixed by passing TabRuntimeActivity into SuspendTabAsync and rechecking eligibility after the await.
+- Fix commit / PR #8 head: e540903faba9c5c8bbf318964cb07ddac13260fe.
+- New CI run 52654716973 is queued. No publish/smoke success is claimed yet.
+- Please review the native suspension implementation after the rerun; no user-PC test or release yet.
