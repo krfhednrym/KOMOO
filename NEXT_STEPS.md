@@ -168,3 +168,12 @@ The project uses non-blocking progress: never wait idle for a pending test. Cont
 4. Merge PR #17 only after code review and all CI checks are green; then publish the first signed component feed to stable prerelease tag `components`.
 5. Test against an actual older installed KOMOO build, measure real network bytes (manifest/signature + selected component ZIP only), verify Core executable/settings/browser profile unchanged, and test disable/re-enable/rollback.
 6. Only after this real acceptance proof, issue one integrated Release Candidate for the user's single end-to-end test.
+
+ 
+## Immediate next steps — PR #20 modular updater
+1. Finish and inspect run 52699517412, especially live WebView2 lifecycle probe, startup smoke, and real-app updater modal automation.
+2. Re-run after any CI correction; do not mark overall Build PASS until every required step completes successfully.
+3. Review PR #20 against current main, including the runtime adapter, per-component concurrency guard, key-match signing gate, and package provenance. Do not merge while production key/feed and installed-old-app acceptance are still unproven.
+4. Maintainer must generate the production P-256 key pair, add private PEM as `KOMOO_COMPONENT_SIGNING_PRIVATE_KEY_PEM`, and pin the matching public PEM as a C# raw string literal in `ComponentUpdateConfiguration.cs`.
+5. Publish the signed component feed, then perform real older-installed-app component-only byte measurement and verify core executable/settings/browser profile are unchanged.
+6. Only after those checks, produce one integrated Release Candidate for the user's single end-to-end test.
