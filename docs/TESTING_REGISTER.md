@@ -690,3 +690,11 @@ PR #17 initial Windows CI attempt — compile failure
 - Scenarios: sign and verify a manifest with matching ephemeral key pair; reject mismatched private/public key; build all repository component ZIPs, sign the generated manifest, verify exact package size and SHA-256.
 - Result: PASS. Both manifest signing tests and repository payload packaging/signing tests passed.
 - Follow-up / status: Core and Usage tests also passed; live WebView2 probe is still in progress, with app publish/smoke/UI checks queued.
+
+ 
+### 2026-12-30 — Component status highlighting and per-component UI Automation IDs — PENDING CI
+- Tester / reviewer: GitHub Actions Windows runner.
+- Environment / conditions: commit `18f402bcf07657977f90a1be34694f4e3559e580`.
+- Scenario: build the WPF updater window after adding a gold update-available status and stable AutomationIds for component status, update, toggle, version selector, and rollback actions.
+- Result: PENDING. Full UI interactions remain blocked from production-feed testing until a matching signing key/feed is provisioned.
+- Follow-up / status: await Windows Build; modal shell automation already exists independently of production feed.
