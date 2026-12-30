@@ -33,3 +33,10 @@ No new modules: features map into Kick, Player and Downloader; chat history/note
 - Player: reuse existing WebView2/libmpv path; no private stream URL scraping or User-Agent spoofing.
 - Chat data: bounded SQLite history, user notes, keyword filters and watchlists; moderation/write actions require explicit user confirmation.
 - Research details and candidates: docs/KICK_INTEGRATION_RESEARCH.md. No package selected yet.
+
+
+## Browser Memory Saver
+- The integrated browser uses CoreWebView2.TrySuspendAsync for inactive hidden WebViews after the configured idle threshold (default 15 minutes; choices 5/10/15/30/60).
+- WebView2 suspension is best effort; it pauses renderer timers/animations and can reduce memory, while preserving page state in the current app session. The WebView resumes when made visible. The app checks audio/video, active downloads, pinned/protected flags, and conservatively excludes Kick pages.
+- If the app is restarted, only the persisted URL/title/session metadata is available for sleeping tabs; the in-memory renderer state is not persisted.
+- The user can toggle Memory Saver from the toolbar; disabling it resumes already suspended in-session tabs.
