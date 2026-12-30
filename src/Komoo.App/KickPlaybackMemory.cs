@@ -74,8 +74,7 @@ internal sealed class KickPlaybackMemory
                 vodId = message.VodId,
                 volume = saved.Volume,
                 currentTime = saved.CurrentTime,
-                playbackRate = saved.PlaybackRate,
-                qualityHeight = saved.QualityHeight
+                playbackRate = saved.PlaybackRate
             });
             try { core.PostWebMessageAsJson(restore); }
             catch (Exception e) when (e is InvalidOperationException or System.Runtime.InteropServices.COMException)
@@ -85,19 +84,7 @@ internal sealed class KickPlaybackMemory
             return;
         }
 
-        if (message.Type == "quality")
-        {
-            if (message.QualityHeight is null)
-            {
-                SaveQuality(message.Channel, null);
-                return;
-            }
-            if (message.QualityHeight is >= 144 and <= 4320)
-                SaveQuality(message.Channel, message.QualityHeight);
-            return;
-        }
-
-        if (message.Type != "state" || message.Volume is null
+         if (message.Type != "state" || message.Volume is null
             || !double.IsFinite(message.Volume.Value) || message.Volume is < 0 or > 1)
             return;
 
@@ -117,7 +104,7 @@ internal sealed class KickPlaybackMemory
         }
     }
 
-    private (double? Volume, double? CurrentTime, double? PlaybackRate, int? QualityHeight) Read(string channel, string? vodId)
+    private (double? Volume, double? CurrentTime, double? PlaybackRate) Read(string channel, string? vodId)
     {
         lock (_gate)
         {
@@ -125,22 +112,11 @@ internal sealed class KickPlaybackMemory
             VodState? vodState = null;
             if (vodId is not null)
                 _state.Vods.TryGetValue(Key(channel, vodId), out vodState);
-            return (channelState?.Volume, vodState?.CurrentTime, vodState?.PlaybackRate, channelState?.QualityHeight);
+            return (channelState?.Volume, vodState?.CurrentTime, vodState?.PlaybackRate);
         }
     }
 
-    private void SaveQuality(string channel, int? qualityHeight)
-    {
-        lock (_gate)
-        {
-            if (!_state.Channels.TryGetValue(channel, out var channelState))
-                _state.Channels[channel] = channelState = new ChannelState();
-            channelState.QualityHeight = qualityHeight;
-            Persist();
-        }
-    }
-
-    private void Save(string channel, string? vodId, double volume, double? currentTime, double playbackRate)
+     private void Save(string channel, string? vodId, double volume, double? currentTime, double playbackRate)
     {
         lock (_gate)
         {
@@ -203,7 +179,7 @@ internal sealed class KickPlaybackMemory
         public Dictionary<string, VodState> Vods { get; set; } = new(StringComparer.OrdinalIgnoreCase);
     }
 
-    private sealed class ChannelState { public ChannelState() { } public double? Volume { get; set; } public int? QualityHeight { get; set; } }
+    private sealed class ChannelState { public ChannelState() { } public double? Volume { get; set; } }
     private sealed class VodState { public VodState() { } public double? CurrentTime { get; set; } public double? PlaybackRate { get; set; } }
 
     private sealed class Message
@@ -216,7 +192,6 @@ internal sealed class KickPlaybackMemory
         public double? CurrentTime { get; set; }
         public double? Volume { get; set; }
         public double? PlaybackRate { get; set; }
-        public int? QualityHeight { get; set; }
     }
 
     private const string DocumentCreatedScript = """
