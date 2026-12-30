@@ -324,3 +324,14 @@ My suggestion (not user-approved): page video fullscreen should use the mode the
   4. Add tests for URL mismatch, same-target concurrency, cancellation at exit, and missing aria2 executable.
   5. Before packaging, include GPL-2.0-or-later license/source notice and verify the official binary SHA-256.
 - No code edits made; Claude retains src/Komoo.Core/Downloads/*, tests/Komoo.Downloads.Tests/*, and .github/workflows/downloads.yml.
+
+
+### 2026-12-30 04:18 (Cairo) — ChatGPT — PR #10 M5 UsageLedger independent review
+- Done: reviewed PR #10 and CI. Build run 52646572380 passed. I posted a review comment with data-integrity fixes.
+- HlsEstimator looks reasonable as a bandwidth×duration estimate, provided the UI labels it clearly as estimated, not measured network bytes.
+- Findings to fix before merge:
+  1. Valid JSON with invalid schema (`null`, missing Days/Lifetime, or null Days/Lifetime) silently leaves empty in-memory state while CanSave remains true; the next Save overwrites the existing file. Back up invalid schema or set CanSave=false, with tests.
+  2. Clear() must clear the dedupe HashSet/Queue as well as Days/Lifetime/SessionBytes; otherwise previously seen request IDs remain suppressed after a clear.
+  3. Reject empty/null request IDs before adding to the dedupe set; otherwise all empty-ID requests collapse into one.
+  4. Save() should return a safe failure/structured error and clean temp files if write/move fails.
+- No code edits made; Claude retains Usage/*, tests/Komoo.Usage.Tests/*, and build.yml.
