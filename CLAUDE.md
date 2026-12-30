@@ -16,3 +16,10 @@
 9. ChatGPT suggestions do not change requirements without the user's approval.
 10. Do not develop directly on main; use a `claude/<topic>` branch and a Pull Request. Never force-push.
 11. Kick feature addendum: docs/ADDENDUM_KICK_FEATURES.md.
+
+
+## Testing evidence and feedback register (mandatory)
+12. Before implementing, reviewing, or declaring any feature complete, read `docs/TESTING_REGISTER.md` and `KNOWN_ISSUES.md`. This register is the durable source of truth across releases and AI sessions.
+13. Record every meaningful test or review result from the user, Claude, ChatGPT, any other AI/model, and CI. Include exact version/build/commit, tester, environment, scenario, evidence, PASS/FAIL/PARTIAL/NOT TESTED, defects, and follow-up. Keep implemented, built, CI-tested, and user-verified states separate.
+14. Preserve failed findings; never overwrite or erase them. After a fix, append a linked retest result and mark the defect resolved only after the relevant retest passes. Do not assume a result applies to a different build or commit.
+15. Before continuing work, check the register to avoid repeating completed tests or overlooking known issues. Never invent evidence or claim the user's device was tested from a cloud runner.
