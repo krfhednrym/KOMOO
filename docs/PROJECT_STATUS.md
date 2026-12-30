@@ -48,9 +48,9 @@
 ## 5. Updater and migration acceptance gates
 Issue #25 remains P0. Separate the gates; passing one does not imply the next:
 1. **Portable UI gate:** PASS — portable build exposes a one-time MSI action and disables the managed Core update button (PR #26 UI automation).
-2. **MSI packaging/install gate:** newly added CI test; PENDING. It will create a local MSI using the same Velopack pack options, install into an isolated runner directory, and inspect the expected managed layout.
+2. **MSI packaging/install gate:** partial evidence from Build #699: vpk successfully generated the MSI twice, but the harness stopped before installation because it expected a versioned MSI filename. Actual Velopack output is `KOMOO-win.msi`; the test now copies v1 before v2 overwrites it. Retest pending.
 3. **Profile preservation gate:** newly added CI test; PENDING. It uses the portable run's real settings file/data-folder selection and a SHA-256 marker, then verifies they survive MSI install and managed-app startup.
-4. **Delta package gate:** newly added CI test; PENDING. It creates two local package versions, requires a smaller delta, applies the delta with `vpk delta patch`, and compares the reconstructed package SHA-256 to the target full package.
+4. **Delta package gate:** PARTIAL PASS in Build #699: generated a 140,270-byte delta for a 68,369,149-byte full package and reconstructed the exact target package SHA-256. This verifies packaging and delta integrity only, not the installed app's download/apply path.
 5. **Actual installed-app update/apply/restart/rollback gate:** NOT YET IMPLEMENTED/TESTED. Delta reconstruction is not the same as the installed KOMOO app downloading/applying the update. Do not claim full updater acceptance until this separate test exists.
 6. **Production component feed gate:** BLOCKED on maintainer-controlled public-key pinning, matching Actions secret, and signed component release.
 
