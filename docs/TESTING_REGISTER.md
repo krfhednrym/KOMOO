@@ -524,3 +524,12 @@ PR #17 initial Windows CI attempt — compile failure
 - Evidence / source: GitHub Actions runs 52694413272, 52694518714, 52694518738.
 - Findings / defects: none in these runs.
 - Follow-up / status: both release jobs skipped on the feature branch. Production signing key/secret and real installed-old-app network-byte acceptance remain release blockers; do not request user testing yet.
+
+ 
+### 2026-12-30 — Transactional runtime failure compensation — PASS
+- Tester / reviewer: GitHub Actions Windows runner.
+- Environment / conditions: run 52694413272.
+- Scenario: fail a live runtime activation once during component update; restore previous active pointer and reapply prior runtime state; then disable/re-enable through async lifecycle APIs; full Usage, signer, package builder, publish, package listing, startup smoke, artifacts.
+- Result: PASS. Full Build succeeded.
+- Evidence / source: GitHub Actions run 52694413272.
+- Follow-up / status: sync lifecycle mutators were made private after this pass; run 52694705754 validates that API cleanup. Real app test 52694708566 is separately exercising tabs/home/restart.
