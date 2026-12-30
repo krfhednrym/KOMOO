@@ -16,6 +16,8 @@ public static class Texts
         ["pickFolder"] = ("اختار فولدر فاضي للبيانات", "Pick an empty folder for data"),
         ["badFolder"] = ("لازم فولدر فاضي تقدر تكتب فيه، ومش جوه الفولدر الحالي.", "Pick an empty, writable folder outside the current one."),
         ["restartToMove"] = ("هيتم النقل لما تقفل البرنامج وتفتحه تاني. الفولدر القديم مش هيتمسح.", "Data moves on the next start. The old folder is not deleted."),
+        ["cancelMove"] = ("إلغاء نقل البيانات", "Cancel data move"),
+        ["moveCanceled"] = ("تم إلغاء نقل البيانات.", "The data-folder move was canceled."),
         ["moveFailed"] = ("نقل البيانات فشل. البرنامج لسه شغال على الفولدر القديم.", "Moving data failed. The old folder is still used."),
         ["fallback"] = ("فولدر البيانات مش متاح. شغال مؤقتًا على فولدر بديل.", "Data folder unavailable. Using a temporary one."),
         ["upToDate"] = ("إنت على آخر نسخة.", "You have the latest version."),
