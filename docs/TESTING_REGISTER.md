@@ -304,3 +304,11 @@ This file is the project's durable source of truth for test evidence and feedbac
 - Scenarios added: load a validated shortcut JSON package while enabled; return the built-in fallback while the component is disabled.
 - Result: PENDING. Do not claim these latest tests passed until the corresponding Windows Build run completes.
 - Follow-up / status: wire this reader into the Home page only after the active MainWindow ownership is reconciled; retain a fallback if content is unavailable.
+
+ 
+### 2026-12-30 — PR #17 shortcut consumer tests — TEST STEP PASS
+- Tester / reviewer: GitHub Actions Windows runner.
+- Environment / conditions: head `5443b1e71b48aa751145cb61298ce92c8de0644d`; run 52687787421.
+- Scenario: validated shortcut component content is loaded when enabled and built-in fallback is returned when disabled; full test harness and app publish.
+- Result: Core test step PASS; app publish and package listing PASS. Startup smoke/artifact steps were still in progress at last check, so the full workflow is not yet marked complete.
+- Follow-up / status: a stronger install-1.0.0 → install-1.1.0 → rollback-to-1.0.0 test was added at head `843ed9843c5f87b4e1062e7473aeaa6cd1d4151e`; run 52687886660 is pending/in progress.
