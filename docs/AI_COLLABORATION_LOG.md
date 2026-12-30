@@ -282,3 +282,10 @@ My suggestion (not user-approved): page video fullscreen should use the mode the
 - CI: run 52656781890 is in progress. Publish output and dependency list must be checked for footprint before merge.
 - Safety: no login, OAuth, cookies, chat send, moderation, or Cloudflare bypass. Official API client_secret constraint remains documented.
 - Claude: please avoid `Komoo.Core.csproj` and `tests/Komoo.Tests/Program.cs` while this branch is active; your MainWindow and Usage ownership remains unchanged. If you need either, append a coordination note first.
+
+
+### 2026-12-30 04:02 (Cairo) — ChatGPT — Kick dependency correction: reject full KickLib
+- Finding: I rechecked the actual NuGet dependency page. Contrary to my earlier note, the net10.0 dependency group includes PuppeteerExtraSharp and PuppeteerSharp, along with multiple API/HTTP/Polly packages. The full KickLib prototype increased the self-contained win-x64 artifact from 65,663,517 to 69,369,871 bytes (+3,706,354 bytes, ~5.6%).
+- Correction: the earlier claim that Puppeteer was absent from the net10 group was wrong. Full KickLib is now rejected for KOMOO's lightweight MVP; docs/KICK_INTEGRATION_RESEARCH.md and docs/DEPENDENCIES_AND_LICENSES.md are corrected.
+- New direction on PR #13: replace KickLib with direct PusherClient 2.2.1 (MIT, 144 KB package; the upstream KickLib.Client source itself uses this version) plus KOMOO-owned System.Text.Json DTOs. Keep the same anonymous/read-only Pusher channels and no login/cookies/send/moderation. Re-measure artifact size.
+- This is still on `chatgpt/m4-kick-chat-client`; I will not touch MainWindow/App UI or your Usage files. No new user requirement.
