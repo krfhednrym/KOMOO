@@ -92,12 +92,14 @@ public sealed class ComponentUpdatesWindow : Window
         };
         System.Windows.Automation.AutomationProperties.SetAutomationId(coreHeader, "KOMOO.CoreUpdateHeader");
         coreStack.Children.Add(coreHeader);
-        coreStack.Children.Add(new TextBlock
+        var coreInstalledVersion = new TextBlock
         {
             Text = (_language == "ar" ? "الإصدار المثبت: " : "Installed version: ") + _appVersion,
             Margin = new Thickness(0, 5, 0, 8),
             Foreground = Brushes.LightGray
-        });
+        };
+        System.Windows.Automation.AutomationProperties.SetAutomationId(coreInstalledVersion, "KOMOO.CoreInstalledVersion");
+        coreStack.Children.Add(coreInstalledVersion);
         _coreUpdate.Content = _language == "ar" ? "فحص تحديث البرنامج" : "Check core update";
         _coreUpdate.HorizontalAlignment = HorizontalAlignment.Left;
         _coreUpdate.Click += async (_, _) =>
