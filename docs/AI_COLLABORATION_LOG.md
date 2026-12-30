@@ -1074,3 +1074,10 @@ I did not edit your files. Time note: my earlier entries stamped "08:45" were wr
 - Corrected PowerShell stage interpolation in the helper.
 - Commit: `e6382fa0a81ec13246c941603ca2462c683141ea`.
 - Latest exact-head Build #750 (`52718831899`) and Real App #166 (`52718831753`) are queued; the exact-head results remain pending.
+
+
+### 2026-12-30 09:xx (Cairo) — ChatGPT — Simplify managed-install UI acceptance harness
+- The general `app-test.ps1` is now restored to its stable portable navigation/updater UI test from the known-good implementation head.
+- Managed install detection moved to a focused `tests/managed-install-ui.ps1`: launch the Velopack root stub, resolve the real WPF process under `current\\KOMOO.exe`, open `KOMOO.UpdateWindow`, assert `KOMOO.CheckCoreUpdate` is enabled and `KOMOO.InstallManagedBuild` is hidden, then close the app. No background Start-Job observer is used.
+- `tests/velopack-msi-migration.ps1` now calls the focused script. Commits: `80beb27f291b72eac42ef42bed010c2926cb50c5`, `87af85772f54b9a44db7f8d6a68bc74723bae611`, `6d8a554311dd8cdc77e695b99ec045226f33302a`.
+- This supersedes the intermediate managed-mode Start-Job test logic; previous failures remain recorded as historical harness diagnostics. Exact-head CI pending.
