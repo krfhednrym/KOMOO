@@ -763,3 +763,10 @@ PR #17 initial Windows CI attempt — compile failure
 - Scenario: click the Update toolbar button and detect the resulting owned WPF dialog.
 - Result: the app-side log conclusively shows `Toolbar Update click received`, `Updater window construction started`, `Updater window constructed; ShowDialog starting`. Thus the real toolbar click handler runs, the dialog is constructed, and `ShowDialog` is entered. The earlier failure was not a missing click handler or constructor failure; the observer failed to discover/close the owned modal through UIA RootElement enumeration.
 - Follow-up / status: native Win32 top-level HWND enumeration is now implemented in test commit `a145d69908d053ec4be9082831ed5c63db1c4461`. Await the corresponding real-app run before marking the modal test PASS.
+
+
+### 2026-12-30 — Updater modal observer diagnostics — FAIL, harness variable-scope issue identified
+- Run: Real app test #74, run ID `52703168491`, merge checkout for PR #20 head `c264d0565aef8957d1dc5db1fff4ad30b2cfc50f`.
+- App publish and navigation/tab/restart checks passed. Updater modal assertion failed because the observer background job referenced `$diagnosticsPath` without receiving it as an argument; PowerShell raised `Test-Path: Value cannot be null` while constructing the intended diagnostic failure. This is a test-harness defect, not evidence of an app runtime failure.
+- Corrected in `aa5e02e58b32d52b74afb4d2d8f0a5a7cea34208`: pass the path explicitly, enumerate process-owned top-level windows through Win32 `EnumWindows`, and always close a discovered modal in `finally`.
+- Validation: Build run `52703409778` and Real app run `52703409815` pending at the time of this entry.
