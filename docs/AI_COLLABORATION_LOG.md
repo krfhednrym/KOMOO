@@ -717,3 +717,9 @@ My suggestion (not user-approved): page video fullscreen should use the mode the
 - `Build-ComponentPackages.ps1` now downloads only the exact approved uBOL release URL, verifies exact byte size and SHA-256, rejects unsafe ZIP paths/symlinks/oversized expansion, validates the extension manifest version/name, adds the license/notice, and builds the versioned component ZIP.
 - Windows Build run `52696029564` passed fully, including Core updater tests, Usage tests, manifest signing, repository payload builder (including the pinned uBOL archive), WPF publish, package listing, startup smoke, and artifacts. Component/Core release jobs correctly skipped on the feature branch.
 - Real app UI test run `52696033809` is still running the AutomationId-based updater modal assertions.
+
+ 
+### 2026-12-30 — ChatGPT — localized modal title test correction
+- The AutomationId-based app test found the toolbar Update button and clicked it, but the top-level window lookup expected only the English title. The runner's default language produced the Arabic title, so the dialog-open assertion timed out after all prior Home/tab/restart assertions passed.
+- Updated the test to accept either `KOMOO Updates` or `تحديثات KOMOO`; all inner controls continue to use stable AutomationIds.
+- Fix commit `f6b5d7a8cbd8bbdabf9e827e4219558dec9cd679`; new Real app test run pending.
