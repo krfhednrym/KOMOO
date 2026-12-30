@@ -73,29 +73,16 @@ Source availability and license of Mo'Kick, Kick Augmenter and Kick Monitor: **n
 - Not released or tested on the user's PC yet; memory reduction and real Kick fullscreen behavior remain user-validation items.
 
 
-## M4 Kick chat core status — merged, awaiting UI and live validation
-- PR #13 merged to main as 252c1a3f248f962076cb0630d0b3a60eb7f72ddd.
-- Read-only anonymous Pusher transport, public chatroom resolver/manual ID fallback, message/sender/badge/deleted-message mapping, and emote segmentation are integrated.
-- PusherClient 2.2.1 increased the self-contained win-x64 artifact by 385,689 bytes (~0.59%); full KickLib was rejected due Puppeteer dependencies and +3.7MB footprint.
-- Not UI-integrated, not live-tested against Kick, and not tested on user's PC. No release until these checks are completed.
-
-
-## M4 live transport verification — 2026-12-30
-- PR #15 merged as 6c196c94dffe88db478845227d5b679d64700f7b; includes explicit Pusher subscription confirmation.
-- Live smoke run 52658840693 passed against public chatroom 668: all three channels subscribed, 15 messages observed in 10 seconds, no message content logged, clean disconnect.
-- GitHub Windows runner only; Windows 10 user-PC validation and UI integration remain pending.
-
-
-## M4 chat panel component — merged, awaiting MainWindow host
-- PR #16 merged as a131ac2d48dc84e48d6e80cf7475b737c0769899.
-- Reusable bilingual read-only WPF panel is in `src/Komoo.App/Controls/KickChatPanel.cs`; bounded/batched UI updates and theme integration included.
-- Build run 52660294392 passed; +9,559 bytes to artifact. Not yet placed in MainWindow or visually tested; Claude owns host integration.
+## Legacy Kick Chat removal — PR #32
+- The old anonymous Pusher transport, chatroom resolver, message parser, read-only WPF chat panel, live Pusher smoke project/workflow, and `PusherClient` dependency have been removed from the PR #32 product branch.
+- KOMOO does not include a separate Kick Chat window, a duplicate chat UI, or a standalone chat transport. Kick's native chat remains part of the ordinary Kick website.
+- The earlier M4 chat implementation and its CI smoke run are historical only; they are not part of the intended product.
 
 
 ## Kick Augmenter clarification and implementation scope — 2026-12-30
 - The intended browser add-on reference is **Kick Augmenter** (Chrome Web Store, approx. 1.78 MiB at version 0.0.39), not WesUtil. The user explicitly does not want a separate Kick Chat feature/window or a second chat implementation.
 - The user wants selected Kick Augmenter capabilities integrated into KOMOO's existing browser/player, not the extension copied wholesale. Priority is Kick Monitor (surface gift/daily-reward/drop popups; optional user-controlled claim behavior), local VOD position/resume, and per-channel quality/volume memory. Other player/chat conveniences are later and must not duplicate Kick's native chat.
 - Kick Augmenter is currently a functional reference only. Its store privacy disclosure includes authentication information, location, user activity, personally identifiable information, and website content. No package/code is being redistributed until exact license/source and privacy behavior are verified.
-- PR #32 removes the separate Kick Chat window and adds a first-party Kick Monitor toggle. It auto-opens Kick's native Daily Reward dialog once per UTC day when the top-bar button becomes `Claim Reward`; it does not press the Claim button. The same branch stores per-channel volume and per-VOD position/playback rate locally. Per-channel quality selection memory has now been added using Kick's native stream_quality storage contract; weekly/event/drop popup handling remains unimplemented. All new behavior awaits exact-head CI and live Kick validation. MIT attribution: docs/KICK_QUALITY_LICENSE_NOTICE.md.
-- Current PR #32 head d0aadee8770ba8b5d84354c77d99c0016a26fa9c; Windows Build, Real app, and Download engine checks are queued/in progress. No release or user-PC validation.
+- PR #32 removes the separate Kick Chat window and adds a first-party Kick Monitor toggle. It auto-opens Kick's native Daily Reward dialog once per UTC day when the top-bar button becomes `Claim Reward`; it does not press the Claim button. The same branch stores per-channel volume and per-VOD position/playback rate locally. Per-channel quality-selection memory is NOT implemented in the current source; weekly/event/drop popup handling also remains open. All new behavior awaits exact-head CI and live Kick validation.
+- PR #32 remains an unmerged candidate. Windows Build, Real app, and Download engine checks are pending on the latest branch commits. No release or user-PC validation.
 - Detailed scope and safety criteria: docs/KICK_EXTENSION_INTEGRATION.md.
