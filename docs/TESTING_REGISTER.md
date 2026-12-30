@@ -274,6 +274,15 @@ This file is the project's durable source of truth for test evidence and feedbac
 - Merged into main: 8235450, ff648d7; main CI PASS. Neither is wired into the UI. Not re-reviewed by ChatGPT after the fixes.
 - Deferred: GPL notice + binary SHA-256 for aria2 (at packaging time).
 
+### 2026-12-30 08:37 — Component updater (PR #17) review by Claude — FAIL (2 reproduced cases)
+- Environment: Linux, .NET 10, ComponentUpdateManager + ComponentRuntimeRegistry from 4c4d5db/7c89173, in-memory signed feed. Not Windows, not the app UI.
+- FAIL: update after rollback; retry after a failed activation (both: "Component version directory already exists").
+- Found by reading only: publish tag rejected ('components' vs ^v); restore path may leave the UI thread. Details in AI_COLLABORATION_LOG.md.
+
+### 2026-12-30 08:47 — Component updater retest at e946c0d (Claude) — PASS (the 2 reproduced cases)
+- Same harness as the FAIL above (Linux, .NET 10, engine only). Update after rollback: PASS. Retry after failed activation: PASS.
+- Not covered: Windows, app UI, real signed feed. PR #17 Windows CI for the newest heads still running at this time.
+
 
 
 
