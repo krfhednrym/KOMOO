@@ -707,3 +707,12 @@ PR #17 initial Windows CI attempt — compile failure
 - Change: enumerate all top-level UI Automation windows owned by the KOMOO process, then match the updater by AutomationId or bilingual title. On timeout, include process window names, AutomationIds, class names, main-window title, and click-job state in the failure output.
 - Result: PENDING. Core tests, Usage tests, manifest signer tests, and repository component payload/signing tests have passed in run `52701690355`; live WebView2 lifecycle probe is in progress.
 - Follow-up / status: await the WebView2 probe, WPF publish, startup smoke, and real-app updater UI check. Do not mark the modal test as passing until the updater dialog contents and close/return path are verified.
+
+
+### 2026-12-30 — Real-app updater UI automation — FAIL, harness correction committed
+- Run: Real app test #64, run ID 52701695971, merge checkout for PR #20 head `ccf485112fc463d36f8890ae68e705f7552da3b9`.
+- Passed before failure: app launch/home page, one-tab startup, second-tab creation, renderer count increase, close-tab renderer cleanup, app shutdown/restart, and page reload.
+- Publish succeeded. Core tests, Usage tests, manifest signer tests, repository package/signing tests, and live uBOL WebView2 lifecycle probe also passed in the paired Build run.
+- Failure: the background PowerShell job completed its UI Automation Invoke call, but no updater modal window appeared. The process exposed only its main window. This narrows the issue to the UIA invocation path; it does not yet prove the application click handler is broken.
+- Corrective harness change committed as `7c8200c2e43143b0a9b4193d8dca6049c7765c4d`: inspect visible bounds and send a real Win32 mouse click to the toolbar Update button rather than relying on cross-process UIA InvokePattern. New CI is required to validate this correction.
+- User-PC test remains outstanding; no release or production-ready claim.
