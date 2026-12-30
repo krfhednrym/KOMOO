@@ -137,9 +137,15 @@ public sealed class PasswordVault : IDisposable
     }
 
     /// <summary>Non-ASCII host names are compared in punycode, so look-alike letters do not match.</summary>
-    public static string? OriginOf(Uri page) =>
-        page.IsAbsoluteUri && page.Scheme is "https" or "http" && page.IdnHost.Length > 0
-            ? $"{page.Scheme}://{page.IdnHost.ToLowerInvariant()}:{page.Port}" : null;
+    public static string? OriginOf(Uri page)
+    {
+        ArgumentNullException.ThrowIfNull(page);
+        if (!page.IsAbsoluteUri
+            || (page.Scheme != Uri.UriSchemeHttps && page.Scheme != Uri.UriSchemeHttp)
+            || page.IdnHost.Length == 0)
+            return null;
+        return $"{page.Scheme}://{page.IdnHost.ToLowerInvariant()}:{page.Port}";
+    }
 
     public void Dispose()
     {
