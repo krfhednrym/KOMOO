@@ -937,3 +937,12 @@ PR #17 initial Windows CI attempt — compile failure
 - Added Arabic/English outcome labels for `FileExists`, `DifferentSource`, `DiskFull`, `CannotResume`, `NotFound`, `Busy`, and `EngineMissing`.
 - Failed rows show the specific outcome after the state label. Completed and paused rows do not show redundant outcome text.
 - Static acceptance guard checks the UI source exposes progress bars, connection count, and representative actionable failures. Exact-head CI pending.
+
+
+### 2026-12-30 — PR #35 — WebView2 Usage Monitor integration — PENDING WINDOWS CI
+- Implementation branch: claude/usage-monitor-ui; stacked on PR #32 candidate.
+- Added Core NetworkUsageTracker tests for per-tab request ID isolation, duplicate suppression, host-only storage, cache/service-worker exclusion, failed requests, redirects, tab cleanup, and clearing in-flight requests.
+- Added real-app test fixture: a local TCP/HTTP server serves a unique 32 KiB payload; the app navigates using its actual address bar; the test opens Usage Monitor and expects non-zero session bytes plus a 127.0.0.1 host row.
+- Added bilingual Usage Monitor UI with session/today/7-day/30-day/lifetime totals, top hosts, and confirmed clear. CDP event receivers are retained for each tab and detached on tab close.
+- Status: PENDING. No Windows Build/Real App workflow result is available for this branch yet. Do not report the WPF build or end-to-end telemetry test as passing until exact-head CI completes.
+- Measurement limits: browser-only CDP bytes; disk-cache/service-worker/prefetch excluded; aria2 and other Windows apps excluded; redirect overhead attributed to final host; HLS estimates remain separate and are not shown as actual usage.
