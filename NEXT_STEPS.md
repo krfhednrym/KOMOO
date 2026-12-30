@@ -50,3 +50,5 @@ The project uses non-blocking progress: never wait idle for a pending test. Cont
 - PR #8 is merged; PRs #2/#4/#6/#7/#9 are closed as superseded.
 - Claude may now integrate uBlock Origin Lite into MainWindow on a separate branch; ChatGPT will avoid MainWindow during that work.
 - ChatGPT owns M4 Kick prototype files only after declaring a separate branch in the collaboration log. Claude retains UsageLedger/HLS files and tests until PR #10 review findings are fixed.
+
+- PR #13 M4 Kick chat core prototype is open; Windows CI run 52656781890 is in progress. Review the publish-size delta and dependency tree before deciding whether to keep full KickLib 1.16.1 or switch to the smaller KickLib.Client source subset.
