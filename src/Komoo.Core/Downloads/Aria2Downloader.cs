@@ -61,7 +61,7 @@ public sealed partial class Aria2Downloader(string aria2Path)
             || Path.IsPathRooted(name);
         var deviceName = name?.Split('.')[0].TrimEnd(' ', '.');
         if (invalidName || deviceName is not null && Regex.IsMatch(deviceName,
-            @"^(CON|PRN|AUX|NUL|CONIN\\$|CONOUT\\$|COM[1-9¹²³]|LPT[1-9¹²³])$",
+            @"^(CON|PRN|AUX|NUL|CONIN[$]|CONOUT[$]|COM[1-9¹²³]|LPT[1-9¹²³])$",
             RegexOptions.IgnoreCase | RegexOptions.CultureInvariant))
             throw new ArgumentException("Not a safe Windows file name: " + name);
         var connections = Math.Clamp(request.Connections, 1, 16).ToString(CultureInfo.InvariantCulture);
