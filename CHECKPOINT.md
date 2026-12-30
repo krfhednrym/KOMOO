@@ -124,3 +124,9 @@
 - Reviewed PR #31. Posted review comment 6558655206: require a deterministic real HTTP transfer test through the UI (pause/resume/completion and queue persistence across restart), and provide GPL-2.0-or-later corresponding source or a compliant written source offer alongside the aria2 binary. The pinned SHA-256 was independently cross-checked against package metadata; checksum matches.
 - Architecture blocker remains: issue #24's Brave-derived Chromium feasibility decision is still P0. Main remains WPF + WebView2; no Brave-derived build has been produced. Do not call this a completed browser foundation.
 - No merge, release, or user-PC install/test was performed. Do not ask the user to test this partial candidate.
+
+
+## 2026-12-30 12:xx — Kick Chat real-app failure isolated to window opening
+- PR #28 Real App run 52728464135 failed at the Kick Chat UI test after app startup, tabs, restart, and updater UI checks passed. The test found and invoked the Kick Chat toolbar button, but no Kick Chat top-level window appeared within 60 seconds; the app remained alive. This is an app/UI behavior failure, not a compile failure.
+- Added diagnostics on `chatgpt/kick-chat-window-integration`: commit `6bbca6ecf59810b16211e97c7eedfd29d069a014` logs click-handler/window-construction/Show/Loaded/Closed stages; commit `f5bd25d2f981a308f98f530ef9ccae056023a4c7` adds the app diagnostic tail to the failing test output. PR review comment 6558674679 records the failure and fix attempt.
+- New Build run 52729199285 is queued. The underlying failure is not yet identified or fixed; do not count Kick Chat as accepted. PR #31 remains stacked on this branch and should not be considered ready until the base integration is green.
