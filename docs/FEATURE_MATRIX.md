@@ -1,9 +1,9 @@
 # Feature status
-Only the shell is implemented.
+Shell is built and user-tested at the v0.1.x level. The integrated browser/migration/fullscreen/update batch is in PR #8 and still requires its combined CI/review and a later user test.
 | Feature | State |
 |---|---|
 | Shell, AR/EN, storage, updates | Built; user tested general shell/browser and reports it works; update not tested |
-| Browser, data monitor, player, Kick | Browser smoke-tested by user (YouTube opened); keyboard Enter navigation works; address-bar Go + home-page UX proposed in PR #3; other Kick/player features not tested |
+| Browser, data monitor, player, Kick | Browser base smoke-tested by user; address/home UX implemented; integrated tabs/history/bookmarks/fullscreen/migration/update work is in PR #8 pending combined CI and user validation. Data monitor core is in Claude PR #10; Kick/player features remain unimplemented |
 | Extension manager, downloader, segmented downloads | Not started |
 | Subtitles/STT/translation, upscaling, interpolation | Not started; user confirms no page translation in v0.1.0 |
 | Passwords, privacy, eye comfort, diagnostics | Not started |
@@ -51,3 +51,42 @@ Source availability and license of Mo'Kick, Kick Augmenter and Kick Monitor: **n
 
 - PR #3: https://github.com/krfhednrym/KOMOO/pull/3; branch `chatgpt/browser-address-home-ux`; commit `bde6c992bbca0329f0ebd64a60461cfb4f0ddc10`. Not yet built or run; Actions had not returned a run at checkpoint time.
 - PR #2 data-migration CI: GitHub Actions Build run #7 passed; PR remains open and unmerged pending review.
+
+
+## Kick integration research — 2026-12-30
+- Official Kick Public API is the preferred source for documented metadata and authenticated actions. Chat posting and webhook events are documented; receiving webhooks requires a public endpoint, so a desktop-only client still needs a read-only realtime chat adapter.
+- KickLib 1.15.0 (MIT, .NET 10 compatible) is the strongest native C# reference for chat/Pusher behavior, but its dependency tree is broad (PuppeteerSharp, PusherClient, WebSocketSharper, RestSharp, Polly, Newtonsoft.Json, etc.). Do not add the whole package until footprint is audited; prefer a narrow isolated transport or selective reviewed reuse.
+- KickNetLib is official API/webhook only and appears low-activity; kick-js is TypeScript and unofficial; Kixo is MIT but Electron-based; Kick Logs is Go/ClickHouse/Docker-heavy; KickFlow license not verified. Treat these as feature/protocol references, not app dependencies.
+- Full comparison and staged plan: docs/KICK_INTEGRATION_RESEARCH.md. No Kick dependency adopted and no new Kick feature is claimed implemented.
+
+
+## M3 integration update — PR #8
+- Tabs/session restore, tab strip, bookmarks, searchable history, pin/protect, and native WebView2 Memory Saver are in PR #8. The latest head is pending Windows CI and final review.
+- Memory Saver defaults on (15 min; configurable 5/10/15/30/60) and uses CoreWebView2.TrySuspendAsync. It preserves page state while the app remains open; after a full restart, sleeping tabs restore from saved URL/title. Audio/video, downloads, pinned/protected tabs, and Kick pages are protected.
+- This is not yet released or tested on the user's PC.
+
+
+## M3 integration status — merged, awaiting user validation
+- Integrated PR #8 merged to main as 299de8c3267288a10a00468c85a9568c6c74c22e.
+- Windows CI run 52655195349 passed tests, publish, package listing, startup smoke, and artifacts.
+- Includes multi-tab/session restore, searchable history, bookmarks, native WebView2 Memory Saver, fullscreen top-edge reveal, migration recovery/cancel, and updater diagnostics.
+- Not released or tested on the user's PC yet; memory reduction and real Kick fullscreen behavior remain user-validation items.
+
+
+## M4 Kick chat core status — merged, awaiting UI and live validation
+- PR #13 merged to main as 252c1a3f248f962076cb0630d0b3a60eb7f72ddd.
+- Read-only anonymous Pusher transport, public chatroom resolver/manual ID fallback, message/sender/badge/deleted-message mapping, and emote segmentation are integrated.
+- PusherClient 2.2.1 increased the self-contained win-x64 artifact by 385,689 bytes (~0.59%); full KickLib was rejected due Puppeteer dependencies and +3.7MB footprint.
+- Not UI-integrated, not live-tested against Kick, and not tested on user's PC. No release until these checks are completed.
+
+
+## M4 live transport verification — 2026-12-30
+- PR #15 merged as 6c196c94dffe88db478845227d5b679d64700f7b; includes explicit Pusher subscription confirmation.
+- Live smoke run 52658840693 passed against public chatroom 668: all three channels subscribed, 15 messages observed in 10 seconds, no message content logged, clean disconnect.
+- GitHub Windows runner only; Windows 10 user-PC validation and UI integration remain pending.
+
+
+## M4 chat panel component — merged, awaiting MainWindow host
+- PR #16 merged as a131ac2d48dc84e48d6e80cf7475b737c0769899.
+- Reusable bilingual read-only WPF panel is in `src/Komoo.App/Controls/KickChatPanel.cs`; bounded/batched UI updates and theme integration included.
+- Build run 52660294392 passed; +9,559 bytes to artifact. Not yet placed in MainWindow or visually tested; Claude owns host integration.

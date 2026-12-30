@@ -102,3 +102,161 @@ This file is the project's durable source of truth for test evidence and feedbac
 - Result: PARTIAL. Extension loads and is enabled; Taboola and Criteo scripts blocked (2 of 5); normal script loads. Google adsbygoogle/show_ads and Amazon apstag still "load" (possibly uBOL stub replacements: not verified).
 - Earlier FAIL (run 52647621215): single-URL probe used adsbygoogle.js; the probe could not tell a stub from the real script.
 - Not tested: YouTube video ads, the app itself, user's PC.
+
+
+### 2026-12-30 — ChatGPT review fixes — PR #6/#7/#8 latest heads
+- Tester / reviewer: ChatGPT code review; GitHub Actions Windows runner.
+- Environment / conditions: PR #6 commit 843d6e25b83130b0c13b6be61954621f99a7d5c1 (run 52651161750); PR #7 commit fdc660b754266113712ef95186766fb344ce1e3a (run 52651132532); PR #8 commit 05970979db73b0f51e84f1d2c8f3eb8f35519fc0.
+- Scenario: preserve user-selected fullscreen modes and reveal toolbar at screen edge; stop repeating failed data-folder moves and permit canceling queued moves; preserve browser state when reads fail.
+- Result: PARTIAL. PR #7 core test step passed; publish/smoke pending. PR #8 core test and publish/package steps passed; smoke pending. PR #6 core test step was still running at the last check. Do not treat any PR as fully CI-passed yet.
+- Evidence / source: GitHub Actions runs 52651132532, 52651062758, and 52651161750.
+- Findings / defects: no user-PC validation. Fullscreen cursor reveal and actual video fullscreen behavior still require later manual verification; data-move cancellation and browser-state IO recovery are covered by automated tests where noted.
+- Follow-up / status: await complete workflow conclusions, inspect failures, then integrate only after review. No release or user test yet.
+
+
+### 2026-12-30 — Follow-up CI for ChatGPT review-fix batch
+- Tester / reviewer: GitHub Actions Windows runner.
+- Environment / conditions: PR #6 latest head e17cd172cbb2ccdaffb7100b54200a9fb89a30b7; PR #7 head fdc660b754266113712ef95186766fb344ce1e3a; PR #8 head 63ef3e8991fe69356c8406eecb1848c1f47bab71.
+- Scenario: fullscreen mode/reveal and move-cancel UI build; data-folder permanent-failure handling/cancel API; browser-state read-failure handling and tab-strip control.
+- Result: PASS for PR #7 run 52651126348 (core tests, publish, package listing, startup smoke); PASS for PR #8 run 52651328320 (same steps). PARTIAL for PR #6 at last check: core test and publish/package steps passed in runs 52651401018 and 52651407143; startup smoke was still in progress.
+- Evidence / source: GitHub Actions run/job records for the listed IDs.
+- Findings / defects: none reported by these completed workflows. No user-PC testing; Kick fullscreen/top-edge reveal and actual multi-tab interaction remain unverified.
+- Follow-up / status: await final PR #6 workflow conclusion; wire BrowserTabStrip into MainWindow; do not publish until the integrated batch is complete.
+
+
+### 2026-12-30 — Integrated PR #8 — browser/fullscreen/migration/update batch
+- Tester / reviewer: GitHub Actions Windows runner.
+- Environment / conditions: integrated head 5f9e0e9ee16ee5c464bace9e2b1c2d796ddc921f; run 52652064092.
+- Scenario: combined migration, browser-state, multi-tab MainWindow, fullscreen chrome, bookmark UI, and updater diagnostics build/test/smoke.
+- Result: NOT TESTED / PENDING at record time; workflow had started but test/build/smoke steps had not completed.
+- Evidence / source: GitHub Actions run 52652064092.
+- Findings / defects: this combined head supersedes the earlier individual PR heads; their previous passing CI results do not validate this combined code.
+- Follow-up / status: await the integrated workflow, fix any failures, and only then close superseded PRs #6, #7, and #9. No user-PC validation or release.
+
+
+### 2026-12-30 — Integrated PR #8 — FINAL CI PASS
+- Tester / reviewer: GitHub Actions Windows runner.
+- Environment / conditions: integrated head 44b4e1e4560f8e1d8e1a89006d41080237852ed2; run 52652222422.
+- Scenario: combined migration, browser-state, multi-tab MainWindow, fullscreen chrome, bookmark UI, and updater diagnostics build/test/smoke.
+- Result: PASS. Core tests, Windows self-contained publish, package listing, app startup smoke test, and artifact uploads all passed.
+- Evidence / source: GitHub Actions run 52652222422.
+- Findings / defects: no CI failures reported. Actual multi-tab behavior, fullscreen interactions, and updater delta selection have not been tested on the user's PC.
+- Follow-up / status: request Claude final review; keep PR #8 open until review. It supersedes PRs #6/#7/#9. No release or user-PC validation yet.
+
+
+### 2026-12-30 — PR #8 native Memory Saver/history integration — PENDING
+- Tester / reviewer: GitHub Actions Windows runner.
+- Environment / conditions: integrated head 3b9912dd8516b392af98394b3d5b6063335980ab; run 52654567786.
+- Scenario: compile/test/publish/smoke for native TrySuspendAsync, searchable history, threshold menu, and tab activity tracking.
+- Result: PENDING at record time; workflow queued/in progress.
+- Evidence / source: GitHub Actions run 52654567786.
+- Findings / defects: no final result yet; previous integrated head 44b4e1e4560f8e1d8e1a89006d41080237852ed2 passed complete CI, but does not include this latest memory saver/history integration.
+- Follow-up / status: wait for CI, then final review; no user-PC test or release.
+
+
+### 2026-12-30 — PR #8 Memory Saver integration — compile failure and fix
+- Tester / reviewer: GitHub Actions Windows runner.
+- Environment / conditions: head 3b9912dd8516b392af98394b3d5b6063335980ab; run 52654567786.
+- Scenario: core tests and WPF app publish after native TrySuspendAsync integration.
+- Result: core tests PASS; app publish FAIL (CS0103: activity snapshot variable was not in scope in SuspendTabAsync). Smoke/package steps skipped.
+- Evidence / source: GitHub Actions job 162947765005 logs.
+- Findings / defects: SuspendTabAsync referenced the activity snapshot without receiving it as a parameter.
+- Follow-up / status: fixed in head e540903faba9c5c8bbf318964cb07ddac13260fe by passing TabRuntimeActivity; rerun 52654716973 is queued. Await full publish/smoke result.
+
+
+### 2026-12-30 — PR #8 native Memory Saver integration — FINAL CI PASS
+- Tester / reviewer: GitHub Actions Windows runner.
+- Environment / conditions: integrated head e540903faba9c5c8bbf318964cb07ddac13260fe; run 52654716973.
+- Scenario: combined migration, browser state, multi-tab MainWindow, history search, native TrySuspendAsync Memory Saver, fullscreen chrome, bookmarks, and updater diagnostics build/test/smoke.
+- Result: PASS. All core tests, Windows self-contained publish, package listing, app startup smoke test, and artifact uploads passed.
+- Evidence / source: GitHub Actions run 52654716973.
+- Findings / defects: earlier run 52654567786 had a compile failure from a missing activity parameter; fixed in e540903 and the full rerun passed.
+- Follow-up / status: PR #8 is clean/mergeable and supersedes PRs #6/#7/#9. Await Claude final review before merge. No user-PC validation or release.
+
+
+### 2026-12-30 — PR #8 merged — final Windows CI PASS
+- Tester / reviewer: GitHub Actions Windows runner.
+- Integrated source head: 82d869d23d94d254378e34ae7e03ca1d49a0fbca; merge commit: 299de8c3267288a10a00468c85a9568c6c74c22e.
+- Workflow run: 52655195349.
+- Result: PASS. Core tests, Windows self-contained win-x64 publish, package listing, app startup smoke test, and artifact uploads all succeeded. Release job was skipped.
+- Findings: final branch included duplicate-ID normalization and Memory Saver suspend-race hardening. Earlier intermediate CI run 52654567786 failed publish, corrected and superseded by green runs.
+- Follow-up: PR #8 merged. PRs #6/#7/#9 closed as superseded. No user-PC testing and no distributable release produced by this workflow.
+
+
+### 2026-12-30 — PR #8 integrated batch — FINAL PASS
+- Tester / reviewer: GitHub Actions Windows runner.
+- Environment / conditions: PR #8 final head 82d869d23d94d254378e34ae7e03ca1d49a0fbca; run 52655195349; merge commit 299de8c3267288a10a00468c85a9568c6c74c22e.
+- Scenario: tests, self-contained Windows publish, package listing, startup smoke test, and artifact upload for the integrated M3/fullscreen/migration/updater batch.
+- Result: PASS. All steps succeeded.
+- Evidence / source: GitHub Actions run 52655195349.
+- Findings / defects: no CI failures on final head. Earlier intermediate compile issue was fixed before this run.
+- Follow-up / status: PR #8 merged. Main push build run 52655458758 is in progress. No user-PC validation or release yet.
+
+
+### 2026-12-30 — PR #13 M4 Kick chat core prototype — PENDING
+- Tester / reviewer: GitHub Actions Windows runner.
+- Environment / conditions: PR #13 head 7832359bfa5f94c13547a141b161403be5fe5633; run 52656781890.
+- Scenario: restore dependencies, run core tests including Kick resolver/emote mapping, self-contained win-x64 publish, package listing, startup smoke test, and artifacts.
+- Result: PENDING at record time; workflow in progress.
+- Evidence / source: GitHub Actions run 52656781890.
+- Findings / defects: no final result yet; incremental KickLib publish footprint not measured until publish/package-list step completes.
+- Follow-up / status: await CI; review transitive dependencies and output-size delta before merge. No live Kick connection or user-PC test.
+
+
+### 2026-12-30 — PR #13 direct PusherClient prototype — PENDING
+- Tester / reviewer: GitHub Actions Windows runner.
+- Environment / conditions: PR #13 head 016dfbc54ee59cb6b9dbd3ba68e62349d3144107; run 52657635135.
+- Scenario: restore PusherClient 2.2.1, run Core tests for Kick resolver/JSON message mapping/emote parser, publish win-x64, inspect package list/artifact size, startup smoke, artifacts.
+- Result: PENDING at record time; workflow queued.
+- Evidence / source: GitHub Actions run 52657635135.
+- Findings / defects: previous full KickLib prototype passed CI but added 3,706,354 bytes and brought Puppeteer dependencies; rejected. New direct PusherClient footprint not yet measured.
+- Follow-up / status: await CI and compare artifact size against 65,663,517-byte baseline. No live Kick connection or user-PC test.
+
+
+### 2026-12-30 — PR #13 direct PusherClient prototype — FINAL PASS
+- Tester / reviewer: GitHub Actions Windows runner.
+- Environment / conditions: PR #13 head 016dfbc54ee59cb6b9dbd3ba68e62349d3144107; run 52657635135; merge commit 252c1a3f248f962076cb0630d0b3a60eb7f72ddd.
+- Scenario: Kick chatroom resolver tests (v2/v1/manual fallback, slug validation, blocked endpoint), JSON message/deletion mapping, emote segmentation, Core tests, self-contained win-x64 publish, package listing, startup smoke, artifact uploads.
+- Result: PASS. All CI steps succeeded.
+- Evidence / source: GitHub Actions run 52657635135.
+- Findings / defects: direct PusherClient artifact is 66,049,206 bytes vs 65,663,517 baseline (+385,689 bytes / ~0.59%). Full KickLib was rejected due Puppeteer dependencies and +3,706,354 bytes.
+- Follow-up / status: merged; no live Kick connection test or user-PC validation. PusherClient 2.2.1 TLS/reconnect and chat UI remain pre-release work.
+
+
+### 2026-12-30 — main after M4 merge — PASS
+- Tester / reviewer: GitHub Actions Windows runner.
+- Environment / conditions: main merge commit 252c1a3f248f962076cb0630d0b3a60eb7f72ddd; push run 52657987678.
+- Scenario: full main Build workflow after merging M4 Kick core; core tests, self-contained publish, package listing, startup smoke, and artifact uploads.
+- Result: PASS. All build/test/publish/smoke/artifact steps succeeded; release job skipped because VERSION did not change.
+- Evidence / source: GitHub Actions run 52657987678.
+- Findings / defects: no CI failures. No release and no user-PC testing.
+
+
+### 2026-12-30 — live Kick Pusher integration smoke — FINAL PASS
+- Tester / reviewer: GitHub Actions Windows runner (windows-latest).
+- Environment / conditions: PR #15 head 41dd77c58bf629c0dc1b1146fd3f9206b6903318; workflow run 52658840693; public Kick chatroom ID 668 (xQc channel).
+- Scenario: connect via PusherClient 2.2.1, confirm all three public channel subscriptions, observe incoming chat for 10 seconds without logging message content, then disconnect.
+- Result: PASS. Pusher connected; all three channels subscribed; 15 chat messages observed; clean disconnect.
+- Evidence / source: GitHub Actions run 52658840693 logs.
+- Findings / defects: no live transport/TLS failure on the GitHub Windows runner. This is not a Windows 10 user-PC test.
+- Follow-up / status: PR #15 merged (6c196c94dffe88db478845227d5b679d64700f7b). Main Build run 52658840618 passed. MainWindow integration and user-PC validation remain pending.
+
+
+### 2026-12-30 — PR #16 Kick chat panel build — FINAL PASS
+- Tester / reviewer: GitHub Actions Windows runner.
+- Environment / conditions: PR #16 head c405df001dff92b146ee0ba0a2e9cf9c7c873df0; run 52660294392; merge commit a131ac2d48dc84e48d6e80cf7475b737c0769899.
+- Scenario: Core test suite, compile/publish WPF app with new KickChatPanel, package listing, startup smoke test, artifact upload.
+- Result: PASS. All workflow steps succeeded.
+- Evidence / source: GitHub Actions run 52660294392.
+- Findings / defects: published artifact 66,058,765 bytes vs 66,049,206 transport-only build (+9,559 bytes). The panel itself was compiled but not instantiated in MainWindow, so visual behavior is not yet tested.
+- Follow-up / status: merged; Claude owns MainWindow integration. No user-PC test requested.
+
+
+### 2026-12-30 — main after KickChatPanel merge — PASS
+- Tester / reviewer: GitHub Actions Windows runner.
+- Environment / conditions: PR #16 merge commit a131ac2d48dc84e48d6e80cf7475b737c0769899; push run 52660585034.
+- Scenario: full main Build workflow after merging KickChatPanel; Core tests, self-contained win-x64 publish, package listing, startup smoke, and artifact uploads.
+- Result: PASS. All workflow steps succeeded.
+- Evidence / source: GitHub Actions run 52660585034.
+- Findings / defects: no CI failures. The panel is compiled but not instantiated in MainWindow yet.
+- Follow-up / status: MainWindow integration remains with Claude; no user-PC test requested.

@@ -11,3 +11,25 @@ Added: Microsoft.Web.WebView2 1.0.4443.33 (Microsoft license), Velopack 1.2.161 
 | yt-dlp / FFmpeg / aria2c | Unlicense / LGPL-GPL / GPL | upstream | downloads |
 If code is copied from a reference, keep its copyright and MIT text here and in the file.
 | Mo'Kick, Kick Augmenter, Kick Monitor | not verified | store pages | feature reference only |
+
+
+## Kick integration candidates reviewed (2026-12-30)
+| Candidate | License / compatibility | Status |
+|---|---|---|
+| Official Kick Public API | Official docs; OAuth 2.1 and documented REST/webhook surface | Authoritative API, but token exchange requires client_secret; desktop use needs a trusted backend or user-supplied credentials; not suitable for anonymous guest chat by itself |
+| KickLib 1.16.1 | MIT; full package includes PuppeteerExtraSharp/PuppeteerSharp and broad API dependencies on net10; prototype increased win-x64 artifact by 3.7 MB | Rejected for lightweight MVP; use only as a research reference, not a dependency |
+| KickNetLib 1.0.1 | MIT; .NET 8/9; low activity, webhook-oriented | Reference only; no direct guest read-chat transport |
+| KickLib.Client subproject | MIT; .NET 10; pinned upstream commit `ec6417211d053dd03cadfe16cb3af05049ab2aa0`; 52 source files, PusherClient 2.2.1 + logging/regex | Lightweight-source fallback if full KickLib publish footprint is unacceptable; requires preserving upstream MIT notice |
+| PusherClient 2.2.1 | MIT; 144 KB NuGet package; .NET Standard 1.3; used by KickLib.Client; last NuGet release 2022-12-20 | Integrated in PR #13 for anonymous read-only Kick Pusher chat; win-x64 artifact +385,689 bytes (~0.59%); live TLS/reconnect validation still required |
+| StreamChatOverlay | MIT; WPF/.NET 9; anonymous read-only Kick chat reference using KickLib 1.10.0 | Reference only; do not reuse its Twitch/overlay UI dependencies |
+| kick-js | MIT; TypeScript/Node; unofficial realtime chat | Protocol reference only; do not add Node runtime |
+| Kixo | MIT; Electron/React | Feature reference only; incompatible with lightweight WPF target |
+| Kick Logs | MIT; Go + ClickHouse + Docker | Data model reference only; too heavy for embedding |
+| KickFlow | License not verified | Feature reference only; no code reuse |
+See docs/KICK_INTEGRATION_RESEARCH.md for sources, limits, and recommendation. Full KickLib was rejected after measuring +3.7 MB and confirming Puppeteer dependencies on net10. PusherClient 2.2.1 is integrated in main via PR #13; it is not yet released, and live Windows 10 TLS/reconnect validation remains required. Do not embed a shared Kick client_secret, scrape browser cookies, or add chat-send/moderation actions to the anonymous MVP.
+
+
+## Download engine alternatives reviewed (2026-12-30)
+- aria2 1.37.0: GPL-2.0-or-later. Used by Claude's downloader proof-of-concept as a separate process; official Windows x64 ZIP is about 5.5 MB in current package listings. Include the license and source link if bundled.
+- aria2-next 3.1.5: GPL-2.0-or-later. Actively maintained alternative; not selected because it uses a persistent state-dir/checkpoint model and does not import the original aria2 .aria2 control files. Windows x64 v3.0.8 asset was listed at about 18.3 MB; exact v3.1.5 size not verified.
+- Comparison and acceptance criteria: docs/DOWNLOAD_ENGINE_COMPARISON.md. No aria2-next binary or dependency has been adopted.

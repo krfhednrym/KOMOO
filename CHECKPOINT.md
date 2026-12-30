@@ -22,3 +22,85 @@
 
 ## 2026-12-30 02:35 — Claude
 - PR #10 (M5 core) open, CI pass; integration check of #6-#9 passes; nothing merged or released. Next: see AI_COLLABORATION_LOG.md.
+
+
+## 2026-12-30 03:06 — ChatGPT review-fix batch and M3 UI foundation
+- Progress remains **10%**; no full milestone or release has been completed.
+- PR #6 latest head: e17cd172cbb2ccdaffb7100b54200a9fb89a30b7. Implements user-selected fullscreen mode preservation, borderless taskbar-visible work-area mode, top-edge animated toolbar reveal, and cancel control for queued data-folder moves. Latest Windows CI runs 52651401018 and 52651407143: core tests and publish/package steps passed; startup smoke was still running at last check. Not tested on the user's PC.
+- PR #7 latest head: fdc660b754266113712ef95186766fb344ce1e3a. Failed moves no longer retry forever; failure destination/reason are persisted and queued moves can be explicitly canceled. Windows CI run 52651126348 passed tests, publish, package listing, and startup smoke. Not tested on the user's PC.
+- PR #8 latest head: 63ef3e8991fe69356c8406eecb1848c1f47bab71. Browser-state read failures no longer return a saveable empty state; added reusable WPF BrowserTabStrip control and persisted pin/protect operations. Windows CI run 52651328320 passed tests, publish, package listing, and startup smoke. MainWindow wiring and actual WebView2 multi-tab lifecycle remain to be done. Not tested on the user's PC.
+- Claude PR #10 M5 usage core and PR #11 uBlock Origin Lite probe both have successful CI; PR #11's dedicated probe workflow passed. Neither is merged or wired into a released app.
+- Claude has declared the isolated downloader engine on branch claude/downloader; ChatGPT will not touch its Downloads files or workflow.
+- No PRs from this batch have been merged and no new release has been published.
+
+
+## 2026-12-30 03:10 — Integrated ChatGPT browser batch
+- PR #8 is now the integrated branch for the ChatGPT-owned browser batch; latest head 5f9e0e9ee16ee5c464bace9e2b1c2d796ddc921f.
+- It combines the earlier fullscreen work, data-folder migration safety, browser-state/tab foundations, updater diagnostics, and MainWindow multi-tab integration. Older PRs #6, #7, and #9 are superseded by this branch but remain open until the integrated CI/review passes.
+- Windows CI run 52652064092 is in progress; no result is claimed yet.
+- No release or user-PC test. Overall progress remains 10%.
+
+
+## 2026-12-30 03:14 — Integrated PR #8 CI complete
+- Integrated head 44b4e1e4560f8e1d8e1a89006d41080237852ed2 passed Windows CI run 52652222422: core tests, Windows publish, package listing, app startup smoke, and artifact uploads all passed.
+- GitHub reports PR #8 clean/mergeable. It supersedes the separate ChatGPT PRs #6, #7, and #9.
+- Still not merged and not tested on the user's PC. No release yet; overall project progress remains 10%.
+
+
+## 2026-12-30 — PR #8 Memory Saver and history integration in progress
+- Latest branch head: 3b9912dd8516b392af98394b3d5b6063335980ab.
+- Memory Saver now uses native CoreWebView2.TrySuspendAsync for hidden eligible tabs, preserving page state during the current app session and resuming when selected. It is best-effort; actual memory reduction is not measured yet.
+- Threshold menu: 5/10/15/30/60 minutes; default 15; toggle on/off. Protects active audio/video, downloads, pinned/protected tabs, and Kick pages.
+- Searchable history dialog is integrated.
+- Windows CI run 52654567786 is queued/in progress; no result claimed. No user-PC test, no release; overall project progress remains 10%.
+
+
+## 2026-12-30 — Memory Saver compile issue found and corrected
+- Windows CI run 52654567786: all core tests passed, but WPF app publish failed with CS0103 because the activity snapshot was not passed into SuspendTabAsync.
+- Fixed in PR #8 head e540903faba9c5c8bbf318964cb07ddac13260fe by passing the TabRuntimeActivity snapshot into the suspend operation.
+- New Windows CI run 52654716973 is queued; do not claim publish/smoke success until it completes.
+
+
+## 2026-12-30 — Integrated PR #8 CI PASS
+- Latest head e540903faba9c5c8bbf318964cb07ddac13260fe passed complete Windows CI run 52654716973: core tests, self-contained win-x64 publish, package listing, startup smoke test, and artifact uploads all passed.
+- GitHub API reports PR #8 mergeable_state=clean. It supersedes separate PRs #6, #7, and #9.
+- Still open pending final review/merge. No user-PC test, no release; overall project progress remains 10%.
+
+
+## 2026-12-30 — PR #8 MERGED; final CI PASS
+- PR #8 merged into main at 2026-12-30 01:33:11 UTC. Merge commit: 299de8c3267288a10a00468c85a9568c6c74c22e. Integrated head: 82d869d23d94d254378e34ae7e03ca1d49a0fbca.
+- Final Windows CI run 52655195349: PASS — core tests, self-contained win-x64 publish, package listing, app startup smoke test, and artifact uploads. Release job was skipped; this did not publish a user-facing release.
+- Superseded PRs #6, #7, and #9 are closed. No user-PC testing yet.
+- Next: continue independent M4 Kick integration planning and M5 network usage work after Claude's PR #10 core is reviewed/merged. Review M6 PR #12 downloader findings before any UI integration. Prepare one integrated release only after the feature group is complete and tested.
+
+
+## 2026-12-30 — PR #8 merged to main
+- Merge commit: 299de8c3267288a10a00468c85a9568c6c74c22e.
+- PR #8 integrated tabs/session, searchable history/bookmarks, native WebView2 Memory Saver, fullscreen reveal, data-folder migration safety/cancel, and updater diagnostics.
+- Final PR head 82d869d23d94d254378e34ae7e03ca1d49a0fbca passed complete Windows CI run 52655195349 (tests, publish, package listing, startup smoke, artifact uploads).
+- Superseded PRs #2, #4, #6, #7, and #9 are closed without separate merges.
+- Main push build run 52655458758 is in progress. No user-PC validation or release; overall completion remains 10% until M3 is user-verified.
+
+
+## 2026-12-30 — M4 Kick chat core merged
+- PR #13 merged to main as 252c1a3f248f962076cb0630d0b3a60eb7f72ddd.
+- Adds anonymous read-only PusherClient 2.2.1 transport, public chatroom resolver with v2/v1/manual fallback, message/sender/badge/deleted-message parsing, and emote token segmentation.
+- Windows CI run 52657635135 passed all tests, publish, package listing, startup smoke, and artifact uploads. Artifact size 66,049,206 bytes vs 65,663,517 baseline (+385,689 / ~0.59%).
+- No UI integration or live Kick connection test yet. Main push build run 52657987678 is in progress. Do not release until Pusher TLS/reconnect is validated on Windows 10 and chat UI is integrated.
+
+
+- Main push build run 52657987678 passed after PR #13 merge (core tests, self-contained publish, package listing, startup smoke, artifacts). Release job was correctly skipped because VERSION did not change; no new release was published.
+
+
+## 2026-12-30 — Live Kick Pusher verified on GitHub Windows runner
+- PR #15 merged as 6c196c94dffe88db478845227d5b679d64700f7b; it includes PR #14's confirmed-subscription change. PR #14 is marked merged as part of this branch.
+- Live smoke run 52658840693 passed against public Kick chatroom 668: Pusher connected, all three channels subscribed, 15 messages received in 10 seconds (content not logged), clean disconnect.
+- Normal Windows Build run 52658840618 passed tests, publish, package listing, startup smoke, and artifacts.
+- This validates the transport on a GitHub Windows runner, not on the user's Windows 10 PC. Chat UI integration remains pending; no user test requested.
+
+
+## 2026-12-30 — reusable Kick chat panel merged
+- PR #16 merged as a131ac2d48dc84e48d6e80cf7475b737c0769899.
+- Added `src/Komoo.App/Controls/KickChatPanel.cs`: bilingual, read-only WPF panel wrapping KickChatroomResolver/KickChatService; manual Chatroom ID fallback; sender colors/badges; emote-name text; deleted-message removal; bounded 300 visible + 500 pending messages; 40-message/100ms UI batching; dark theme resources; async disposal.
+- Windows Build run 52660294392 passed. Artifact size 66,058,765 bytes, +9,559 bytes versus the transport-only build.
+- The control is compiled but not instantiated in MainWindow yet; Claude owns MainWindow integration. No visual test or user-PC test yet.
