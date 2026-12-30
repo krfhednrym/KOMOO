@@ -18,6 +18,7 @@ public sealed class AppSettings
     /// <summary>Minutes of inactivity before an eligible background tab is suspended.</summary>
     public int MemorySaverIdleMinutes { get; set; } = 15; // legacy setting; the UI now uses a fixed safe idle threshold.
     public List<HomeShortcut> HomeShortcuts { get; set; } = [];
+    public bool HomeShortcutsCustomized { get; set; }
 }
 
 public sealed class HomeShortcut
