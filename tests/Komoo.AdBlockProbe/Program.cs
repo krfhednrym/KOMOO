@@ -4,7 +4,15 @@
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 
-const string Ad = "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js";
+// uBO may swap some well-known ad scripts for empty stubs (which still "load"), so try several.
+string[] ads =
+[
+    "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js",
+    "https://pagead2.googlesyndication.com/pagead/show_ads.js",
+    "https://cdn.taboola.com/libtrc/unip/1/tfa.js",
+    "https://static.criteo.net/js/ld/ld.js",
+    "https://c.amazon-adsystem.com/aax2/apstag.js",
+];
 const string Normal = "https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js";
 var extension = Path.GetFullPath(args[0]);
 var exit = 1;
@@ -39,20 +47,24 @@ var thread = new Thread(() =>
                 return System.Text.Json.JsonDocument.Parse(json).RootElement.GetProperty("result").GetProperty("value").GetBoolean();
             }
 
-            var before = await Loads(Ad);
-            Console.WriteLine($"Without extension: ad loads = {before}");
+            var reachable = new List<string>();
+            foreach (var ad in ads)
+                if (await Loads(ad)) reachable.Add(ad);
+            Console.WriteLine($"Without extension: {reachable.Count}/{ads.Length} ad scripts load");
 
             var added = await core.Profile.AddBrowserExtensionAsync(extension);
             Console.WriteLine($"Added extension: {added.Name}, enabled = {added.IsEnabled}");
-            var blocked = false;
-            for (var i = 0; i < 10 && !blocked; i++)
+            await Task.Delay(15000);
+            var blocked = 0;
+            foreach (var ad in reachable)
             {
-                await Task.Delay(3000);
-                blocked = !await Loads(Ad);
+                var loads = await Loads(ad);
+                if (!loads) blocked++;
+                Console.WriteLine($"With extension: {(loads ? "loads  " : "BLOCKED")} {ad}");
             }
             var normal = await Loads(Normal);
-            Console.WriteLine($"With extension: ad blocked = {blocked}, normal script loads = {normal}");
-            exit = before && blocked && normal ? 0 : 1;
+            Console.WriteLine($"Blocked {blocked}/{reachable.Count}, normal script loads = {normal}");
+            exit = blocked > 0 && normal ? 0 : 1;
         }
         catch (Exception e) { Console.WriteLine(e); }
         finally { form.Close(); }
