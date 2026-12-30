@@ -308,7 +308,8 @@ internal sealed class KickPlaybackMemory
       const maybeOpenReward = () => {
         if (!monitorEnabled || rewardAutoOpened || document.visibilityState === 'hidden' || rewardDialogOpen()) return;
         const day = new Date().toISOString().slice(0, 10);
-        try { if (sessionStorage.getItem('__komooKickRewardOpenedDay') === day) return; } catch (e) {}
+        // localStorage is shared by Kick tabs in this WebView2 profile and survives restarts.
+        try { if (localStorage.getItem('__komooKickRewardOpenedDay') === day) return; } catch (e) {}
         const button = [...document.querySelectorAll('button,[role="button"]')].find(element => {
           if (!(element instanceof HTMLElement) || element.hasAttribute('disabled')
               || element.getAttribute('aria-disabled') === 'true') return false;
@@ -320,7 +321,7 @@ internal sealed class KickPlaybackMemory
         // Never press the Claim button inside the dialog: claiming remains the user's action.
         button.click();
         rewardAutoOpened = true;
-        try { sessionStorage.setItem('__komooKickRewardOpenedDay', day); } catch (e) {}
+        try { localStorage.setItem('__komooKickRewardOpenedDay', day); } catch (e) {}
       };
 
       const send = (type) => {
