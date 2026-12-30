@@ -1,5 +1,5 @@
 # Instructions for any AI session working on KOMOO
-1. Read CHECKPOINT.md, then NEXT_STEPS.md, KNOWN_ISSUES.md. Check `git log`. Do not redo finished work.
+1. Read `docs/PROJECT_STATUS.md` first (authoritative reconciled cross-session snapshot), then CHECKPOINT.md, NEXT_STEPS.md, KNOWN_ISSUES.md, `docs/TESTING_REGISTER.md`, and `docs/AI_COLLABORATION_LOG.md`. Check open PRs/branches and `git log`. Do not redo finished work or trust stale historical checkpoints over PROJECT_STATUS.
 2. Full spec: docs/MASTER_PROMPT.txt. User decisions after it (they override it):
    - No previous KOMOO code exists. Start fresh. Base reference: lechixy/Kicker 1.3.3 (e9c5e4d, 2026-12-27), NOT the user's Android 10 fork.
    - UI: Arabic + English with a switch (RTL/LTR).
