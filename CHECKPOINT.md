@@ -87,3 +87,6 @@
 - Adds anonymous read-only PusherClient 2.2.1 transport, public chatroom resolver with v2/v1/manual fallback, message/sender/badge/deleted-message parsing, and emote token segmentation.
 - Windows CI run 52657635135 passed all tests, publish, package listing, startup smoke, and artifact uploads. Artifact size 66,049,206 bytes vs 65,663,517 baseline (+385,689 / ~0.59%).
 - No UI integration or live Kick connection test yet. Main push build run 52657987678 is in progress. Do not release until Pusher TLS/reconnect is validated on Windows 10 and chat UI is integrated.
+
+
+- Main push build run 52657987678 passed after PR #13 merge (core tests, self-contained publish, package listing, startup smoke, artifacts). Release job was correctly skipped because VERSION did not change; no new release was published.
