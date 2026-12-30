@@ -46,11 +46,24 @@ public sealed partial class Aria2Downloader(string aria2Path)
 
     public static IReadOnlyList<string> Arguments(DownloadRequest request)
     {
-        if (request.Url.Scheme != Uri.UriSchemeHttp && request.Url.Scheme != Uri.UriSchemeHttps)
-            throw new ArgumentException("Only http and https downloads are supported.");
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(request.Url);
+        ArgumentException.ThrowIfNullOrWhiteSpace(request.Folder);
+        if (!request.Url.IsAbsoluteUri
+            || (request.Url.Scheme != Uri.UriSchemeHttp && request.Url.Scheme != Uri.UriSchemeHttps))
+            throw new ArgumentException("Only absolute http and https downloads are supported.");
         var name = request.FileName;
-        if (string.IsNullOrWhiteSpace(name) || name is "." or ".." || name.IndexOfAny(['/', '\\', ':', '*', '?', '"', '<', '>', '|']) >= 0)
-            throw new ArgumentException("Not a plain file name: " + name);
+        var invalidName = string.IsNullOrWhiteSpace(name) || name is "." or ".."
+            || name.Length > 255 || name.EndsWith(' ') || name.EndsWith('.')
+            || name.Any(char.IsControl)
+            || name.IndexOfAny(['/', '\\', ':', '*', '?', '"', '<', '>', '|']) >= 0
+            || name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0
+            || Path.IsPathRooted(name);
+        var deviceName = name?.Split('.')[0].TrimEnd(' ', '.');
+        if (invalidName || deviceName is not null && Regex.IsMatch(deviceName,
+            @"^(CON|PRN|AUX|NUL|CONIN\\$|CONOUT\\$|COM[1-9¹²³]|LPT[1-9¹²³])$",
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant))
+            throw new ArgumentException("Not a safe Windows file name: " + name);
         var connections = Math.Clamp(request.Connections, 1, 16).ToString(CultureInfo.InvariantCulture);
         return
         [
