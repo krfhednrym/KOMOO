@@ -105,14 +105,8 @@ function Invoke-AccessibleElement($element, [string]$description) {
         return
     }
 
-    $legacy = $null
-    if ($element.TryGetCurrentPattern([System.Windows.Automation.LegacyIAccessiblePattern]::Pattern, [ref]$legacy)) {
-        $legacy.DoDefaultAction()
-        Write-Host "Invoked $description with LegacyIAccessiblePattern."
-        return
-    }
-
-    # WebView2-hosted DOM buttons can expose AutomationIds without an InvokePattern.
+    # WebView2-hosted DOM buttons and native confirmation controls may not expose
+    # InvokePattern; focusing the exact element and pressing Enter activates it.
     $element.SetFocus()
     [System.Windows.Forms.SendKeys]::SendWait('{ENTER}')
     Start-Sleep -Milliseconds 250
