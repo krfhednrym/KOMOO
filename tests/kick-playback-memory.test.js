@@ -42,7 +42,7 @@ const postedMessages = [];
 let timerCallback = null;
 const rewardButton = new FakeElement('Claim Reward');
 const rewardDialog = new FakeElement('Daily Rewards');
-const claimInsideDialog = new FakeElement('Claim');
+const claimInsideDialog = new FakeElement('Claim Reward');
 let rewardDialogVisible = false;
 const video = { isConnected: true, readyState: 1, currentTime: 0, duration: 300, volume: 1, playbackRate: 1, seekable: { length: 1, end() { return 300; } }, addEventListener() {} };
 const location = { hostname: 'kick.com', pathname: '/channel-a' };
@@ -66,7 +66,7 @@ const document = {
   querySelector(selector) { return selector === 'video' && location.pathname.includes('/videos/') ? video : null; },
   querySelectorAll(selector) {
     if (selector === '[role="dialog"]') return rewardDialogVisible ? [rewardDialog] : [];
-    if (selector === 'button,[role="button"]') return [rewardButton];
+    if (selector === 'button,[role="button"]') return rewardDialogVisible ? [claimInsideDialog, rewardButton] : [rewardButton];
     return [];
   }
 };
