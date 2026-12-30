@@ -98,7 +98,8 @@ timerCallback();
 assert.equal(rewardButton.clicked, 1, 'native Claim Reward button opens once');
 timerCallback();
 assert.equal(rewardButton.clicked, 1, 'reward dialog does not repeatedly reopen');
-assert.ok(sessionStorage.getItem('__komooKickRewardOpenedDay'));
+assert.ok(localStorage.getItem('__komooKickRewardOpenedDay'));
+assert.equal(sessionStorage.getItem('__komooKickRewardOpenedDay'), null);
 
 // VOD position, volume and playback rate are restored through the WebView2 bridge.
 history.pushState({}, '', '/channel-b/videos/vod-123');
