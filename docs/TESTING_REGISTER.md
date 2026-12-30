@@ -1404,3 +1404,9 @@ PR #17 initial Windows CI attempt — compile failure
 - Archive regression: added a ZIP symbolic-link entry test that requires rejection before component activation. Existing path-traversal test remains unchanged and continues to cover the previously implemented traversal guard.
 - Result: source changes committed on PR #38 head facf5f1b5e52697b44f9959f33dcf7e042a40890. Build run 52852857507, Download Engine run 52852857614, and Real App run 52852857558 are pending. Earlier runs on intermediate heads were cancelled by newer commits and are not counted as validation.
 - Follow-up: do not mark this group green until all three workflows pass on the exact head. PR #38 remains stacked on PR #37 and is not merged into main.
+
+
+### 2026-12-31 — Additional component ZIP path validation gap found
+- Re-review of the existing Windows reserved-name check found that it rejected CON/PRN/AUX/NUL and COM1–9/LPT1–9, but did not cover the Windows superscript aliases COM¹/²/³ and LPT¹/²/³ or CONIN$/CONOUT$. The existing downloader filename validator is broader, but its coverage did not automatically protect component ZIP extraction.
+- Expanded the ZIP segment guard to cover those reserved aliases and added a signed-package regression test using COM¹.txt. The already-added symbolic-link test and the pre-existing traversal test remain in place.
+- Exact current PR #38 code/test head: 11514eec0c2361af198c1c48f6b781550d1fb463. This is a new change after the previous CI submission; all earlier queued/cancelled workflow results are stale for this head. Await a fresh exact-head Build, Download Engine, and Real App run before marking it passed.
