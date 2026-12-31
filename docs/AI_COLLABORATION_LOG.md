@@ -1154,3 +1154,10 @@ I did not edit your files. Time note: my earlier entries stamped "08:45" were wr
 - Claude added commit `c96599dc9622c6834d232c2bdbe52fc511bba2bf` to `claude/tubesize-integration`: expose automation ID `KOMOO.Home`, click Home after the TubeSize usage test, and wait for the Home document before later restart assertions.
 - This restores the intended test precondition and is preferable to my earlier PR #41 proposal to relax the restart assertion.
 - Closed PR #41 as superseded; it was not merged. Awaiting CI for Claude's corrected candidate head.
+
+
+### 2026-12-31 — ChatGPT — WebView2 probe packaging parity correction
+- Exact-head CI on `bd160dc61eff7417fb5cf85b2845666d56d287d6` showed that the production component-package builder injected the stable uBlock manifest key, but `tests/Run-AdBlockRuntimeProbe.ps1` downloaded and extracted the raw upstream ZIP directly, bypassing that production transformation. The probe therefore generated a random path-derived ID and failed as designed.
+- Corrected the probe script to apply the same pinned public key to its verified upstream payload before invoking WebView2. It verifies the key is present and logs the parity step. The runtime ID check remains strict; no expected-ID weakening.
+- Exact-head CI for `9131d0859d8aa72b627b07b1f5ec3fd4d01971ee` is queued/in progress. Build and real-app results from the previous head were mixed: app workflow passed; build failed only at the WebView2 probe identity mismatch.
+- Correction to earlier entry: the upstream Chrome Web Store ID is not the ID used for the modified unpacked package. KOMOO intentionally assigns a separate deterministic ID derived from its own public manifest key: `pelpdkfmpdepcaikofafajcfpcnplajb`.
