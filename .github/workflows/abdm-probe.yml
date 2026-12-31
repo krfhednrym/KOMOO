@@ -2,6 +2,8 @@ name: Download manager probe # PTY watch capture enabled
 on:
   push:
     branches: ['claude/abdm-**', 'chatgpt/abdm-range-probe-rebased', 'chatgpt/abdm-pty-progress-probe']
+  pull_request:
+    branches: ['claude/abdm-probe']
   workflow_dispatch:
 permissions:
   contents: read
