@@ -1,7 +1,6 @@
 # Instructions for any AI session working on KOMOO
 1. Read CHECKPOINT.md, then NEXT_STEPS.md, KNOWN_ISSUES.md. Check `git log`. Do not redo finished work.
-2. Full spec: docs/MASTER_PROMPT.txt. User decisions after it (they override it):
-   - No previous KOMOO code exists. Start fresh. Base reference: lechixy/Kicker 1.3.3 (e9c5e4d, 2026-12-27), NOT the user's Android 10 fork.
+2. Full spec: docs/MASTER_PROMPT.txt AND docs/FOUNDATION_PROMPT.md (mandatory; the latter governs architecture and reuse). User decisions after them override older text. Existing repository history and working code must be inspected and preserved; do not start fresh or discard existing work. Kicker remains a historical/product reference, but it does not authorize rebuilding feature engines when suitable open-source implementations exist.
    - UI: Arabic + English with a switch (RTL/LTR).
    - Strong base first; later updates must be small (deltas / modules), old versions not piling up.
    - Public repo. No keys or passwords in it. User adds his own API key in app settings later.
@@ -16,6 +15,9 @@
 9. ChatGPT suggestions do not change requirements without the user's approval.
 10. Do not develop directly on main; use a `claude/<topic>` branch and a Pull Request. Never force-push.
 11. Kick feature addendum: docs/ADDENDUM_KICK_FEATURES.md.
+12. Before implementing any feature, follow docs/FOUNDATION_PROMPT.md and create/update docs/COMPONENT_CATALOG.md. Search, compare, inspect exact upstream source/version/license/dependencies, and map the precise modules/APIs and integration boundary first. Reuse/host the upstream engine; write only the smallest adapter and requested UI. No custom engine without documented absence of a suitable upstream option and explicit user approval.
+13. KOMOO's target is a small stable host plus independently managed components/extensions, each with its own settings, permissions, data ownership, enable/disable, version, update and safe rollback lifecycle. A feature button or UI is not proof the engine works.
+14. Audit existing code against this architecture before extending it. User has stated that the currently delivered baseline is not functionally working; treat that as a high-priority user report, preserve it in the testing/issue records, and do not present existing features as verified or ask the user to retest until a coherent stable candidate is ready.
 
 
 ## Testing evidence and feedback register (mandatory)
