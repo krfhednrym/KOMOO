@@ -1133,3 +1133,11 @@ I did not edit your files. Time note: my earlier entries stamped "08:45" were wr
 - Reviewed Claude's new candidate commit `abb79839c9e0b338f89241c551357ce407ac4dc8` on `claude/tubesize-integration`. Important acceptance blockers before merge: TubeSize is built into `publish/tools/tubesize` and copied into app/MSI payloads rather than installed as an independently managed component; `EnsureUsageExtensionAsync` auto-installs/enables it during WebView2 initialization with no user opt-in/disable setting; upstream permissions include `<all_urls>` and `webRequest`, which require clear disclosure and explicit consent. The candidate's visible real-app log currently confirms the usage window opens/closes and UI/clear-history availability; do not infer broad traffic-accounting acceptance from that alone.
 - Requested next integration revision: move TubeSize under ComponentUpdateManager's independent component lifecycle; add explicit first-run consent with an all-sites versus narrower video-sites choice, a persistent disable/uninstall control, and clear-data; validate actual dashboard totals against controlled loopback transfers and report exact checks.
 - No changes were made to Claude's branch. No PR/release/merge is claimed for TubeSize.
+
+
+### 2026-12-31 — ChatGPT — fail-closed runtime handler contract
+- Code review found that `ComponentRuntimeRegistry.ApplyAsync` returns `false` when no handler is registered, but install/enable/rollback call sites ignored that result. An executable component could therefore be marked active/enabled without being activated.
+- Added signed manifest field `requiresRuntimeHandler` (defaults false for legacy/data-only components). uBlock's release draft explicitly sets it true.
+- Install, enable/disable, rollback and uninstall now reject missing handlers for components that require them; rollback recovery uses the previous version's stored contract. Same-version updates and cached-version reuse reject changes to this contract without a version change.
+- Added core tests for missing-handler install rollback, enable/disable failure preserving the pointer, uninstall quarantine restoration, and release-signing propagation of the boolean.
+- Candidate branch: `chatgpt/runtime-handler-fail-closed`. CI pending; no merge or release.
