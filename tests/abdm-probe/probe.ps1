@@ -90,10 +90,9 @@ if (-not $cliExe) { throw 'ABDownloadManagerCli.exe is missing from the portable
 Write-Host 'PASS portable package includes the supported CLI/IPC client'
 $cliOutput = & $cliExe.FullName download add http --link 'http://127.0.0.1:8777/file.bin' --folder "$work/out" --name 'cli-file.bin' --start 2>&1 | Out-String
 if ($LASTEXITCODE -ne 0) { throw "ABDM CLI add failed: $cliOutput" }
-if ($cliOutput -notmatch '(?m)^\s*(\d+)\s*Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue
-Stop-Process -Id $server.Id -Force -ErrorAction SilentlyContinue
-) { throw "ABDM CLI did not return a parseable download ID: $cliOutput" }
-$cliId = [long]$Matches[1]
+$idLine = $cliOutput -split "`n" | ForEach-Object { $_.Trim() } | Where-Object { $_ -match '^[0-9]+$' } | Select-Object -Last 1
+if (-not $idLine) { throw "ABDM CLI did not return a parseable download ID: $cliOutput" }
+$cliId = [long]$idLine
 Write-Host "PASS CLI created download ID $cliId"
 $cliFinished = $false
 foreach ($i in 1..120) {
@@ -108,7 +107,7 @@ if (-not (Test-Path "$work/out/cli-file.bin")) { throw 'CLI-reported Finished it
 Write-Host 'PASS CLI can add and inspect download state through the upstream IPC layer'
 $removeOutput = & $cliExe.FullName download remove $cliId 2>&1 | Out-String
 if ($LASTEXITCODE -ne 0) { throw "ABDM CLI remove failed: $removeOutput" }
-if (-not (Test-Path "$work/out/cli-file.bin")) { throw 'CLI remove unexpectedly deleted the downloaded file without --remove-file.' }
+if (-not (Test-Path "$work/out/cli-file.bin")) { throw 'CLI remove unexpectedly deleted the completed file without --remove-file.' }
 Write-Host 'PASS CLI removes queue entry while preserving completed file by default'
 Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue
 Stop-Process -Id $server.Id -Force -ErrorAction SilentlyContinue
