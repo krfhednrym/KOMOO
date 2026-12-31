@@ -85,5 +85,30 @@ if ($dataFiles.Count -eq 0) { throw 'portable data folder was not used' }
 Write-Host "PASS portable data written to the chosen folder ($($dataFiles.Count) files)"
 Get-CimInstance Win32_Process -Filter "name='ABDownloadManager.exe'" | ForEach-Object { Write-Host "MEMORY MB $([int]($_.WorkingSetSize/1MB))" }
 Write-Host "INSTALLED MB $([int]((Get-ChildItem "$work/app" -Recurse -File | Measure-Object Length -Sum).Sum/1MB))"
+$cliExe = Get-ChildItem "$work/app" -Recurse -Filter 'ABDownloadManagerCli.exe' | Select-Object -First 1
+if (-not $cliExe) { throw 'ABDownloadManagerCli.exe is missing from the portable package.' }
+Write-Host 'PASS portable package includes the supported CLI/IPC client'
+$cliOutput = & $cliExe.FullName download add http --link 'http://127.0.0.1:8777/file.bin' --folder "$work/out" --name 'cli-file.bin' --start 2>&1 | Out-String
+if ($LASTEXITCODE -ne 0) { throw "ABDM CLI add failed: $cliOutput" }
+if ($cliOutput -notmatch '(?m)^\s*(\d+)\s*Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue
+Stop-Process -Id $server.Id -Force -ErrorAction SilentlyContinue
+) { throw "ABDM CLI did not return a parseable download ID: $cliOutput" }
+$cliId = [long]$Matches[1]
+Write-Host "PASS CLI created download ID $cliId"
+$cliFinished = $false
+foreach ($i in 1..120) {
+    $showOutput = & $cliExe.FullName download show $cliId 2>&1 | Out-String
+    if ($LASTEXITCODE -ne 0) { throw "ABDM CLI show failed: $showOutput" }
+    if ($showOutput -match 'Finished') { $cliFinished = $true; break }
+    if ($showOutput -match 'Error') { throw "ABDM CLI reports a failed download: $showOutput" }
+    Start-Sleep -Seconds 1
+}
+if (-not $cliFinished) { throw "ABDM CLI download did not reach Finished: $showOutput" }
+if (-not (Test-Path "$work/out/cli-file.bin")) { throw 'CLI-reported Finished item has no output file.' }
+Write-Host 'PASS CLI can add and inspect download state through the upstream IPC layer'
+$removeOutput = & $cliExe.FullName download remove $cliId 2>&1 | Out-String
+if ($LASTEXITCODE -ne 0) { throw "ABDM CLI remove failed: $removeOutput" }
+if (-not (Test-Path "$work/out/cli-file.bin")) { throw 'CLI remove unexpectedly deleted the downloaded file without --remove-file.' }
+Write-Host 'PASS CLI removes queue entry while preserving completed file by default'
 Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue
 Stop-Process -Id $server.Id -Force -ErrorAction SilentlyContinue
