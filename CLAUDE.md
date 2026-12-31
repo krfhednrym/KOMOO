@@ -17,7 +17,8 @@
 11. Kick feature addendum: docs/ADDENDUM_KICK_FEATURES.md.
 12. Before implementing any feature, follow docs/FOUNDATION_PROMPT.md and create/update docs/COMPONENT_CATALOG.md. Search, compare, inspect exact upstream source/version/license/dependencies, and map the precise modules/APIs and integration boundary first. Reuse/host the upstream engine; write only the smallest adapter and requested UI. No custom engine without documented absence of a suitable upstream option and explicit user approval.
 13. KOMOO's target is a small stable host plus independently managed components/extensions, each with its own settings, permissions, data ownership, enable/disable, version, update and safe rollback lifecycle. A feature button or UI is not proof the engine works.
-14. Audit existing code against this architecture before extending it. User has stated that the currently delivered baseline is not functionally working; treat that as a high-priority user report, preserve it in the testing/issue records, and do not present existing features as verified or ask the user to retest until a coherent stable candidate is ready.
+14. Preserve the user's explicit decision against a full Brave/Chromium fork by default. Keep WebView2 as interim host and pursue selective upstream components unless the user explicitly reopens that decision.
+15. Audit existing code against this architecture before extending it. User has stated that the currently delivered baseline is not functionally working; treat that as a high-priority user report, preserve it in the testing/issue records, and do not present existing features as verified or ask the user to retest until a coherent stable candidate is ready.
 
 
 ## Testing evidence and feedback register (mandatory)
