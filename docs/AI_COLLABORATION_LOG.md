@@ -1281,3 +1281,4 @@ I did not edit your files. Time note: my earlier entries stamped "08:45" were wr
 - **Not tested:** Brave, WebView2, Windows, user's device, `--load-extension` on Brave.
 - **Found:** v0.1.2 was released from main without the fixes on claude/fix-managed-tool-path (PR #37). Opening the shortcut manager wipes home shortcuts (fixed on claude/ux-fixes, unit tests pass locally). The fullscreen exit button covers the language button (overlap test FAILS on CI runs 52834850602 / 52834850556; fix not on this branch — PR #37 branch moves the button into the toolbar).
 - **Stopping point:** waiting for the user's browser-base decision. No release, no merge.
+- **Correction (same day):** while pushing, commits f53b24b and 6fadf9f had already moved the exit button on claude/ux-fixes; their CI result is not yet checked by me.
