@@ -24,7 +24,7 @@ $bytes = [byte[]]::new(32MB); [Random]::new(7).NextBytes($bytes)
 $rangeLog = Join-Path $work 'range-requests.log'
 $rangeServerScript = Join-Path $PSScriptRoot 'range-server.ps1'
 $pwsh = (Get-Command pwsh).Source
-$serverArguments = "-NoProfile -File `"$rangeServerScript`" -FilePath `"$work/www/file.bin`" -LogPath `"$rangeLog`" -Port 8777 -DelayMilliseconds 8"
+$serverArguments = "-NoProfile -File `"$rangeServerScript`" -FilePath `"$work/www/file.bin`" -LogPath `"$rangeLog`" -Port 8777 -DelayMilliseconds 25"
 $server = Start-Process -FilePath $pwsh -ArgumentList $serverArguments -PassThru
 $serverReady = $false
 foreach ($i in 1..20) {
