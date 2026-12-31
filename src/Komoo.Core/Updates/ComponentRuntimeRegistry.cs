@@ -8,6 +8,10 @@ public interface IComponentRuntimeHandler
 {
     string ComponentId { get; }
     Task ApplyAsync(bool enabled, string? activeContentDirectory, CancellationToken cancellationToken = default);
+
+    // Runtime adapters with external registrations should override this to remove them.
+    // The default preserves compatibility for data-only handlers.
+    Task UninstallAsync(CancellationToken cancellationToken = default) => ApplyAsync(false, null, cancellationToken);
 }
 
 /// <summary>
@@ -40,6 +44,28 @@ public static class ComponentRuntimeRegistry
 
     public static bool IsRegistered(string componentId) =>
         !string.IsNullOrWhiteSpace(componentId) && Handlers.ContainsKey(componentId);
+
+    public static async Task<bool> UninstallAsync(
+        string componentId,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(componentId);
+        var gate = Gates.GetOrAdd(componentId, static _ => new SemaphoreSlim(1, 1));
+        await gate.WaitAsync(cancellationToken);
+        try
+        {
+            if (!Handlers.TryGetValue(componentId, out var handler))
+                return false;
+
+            await handler.UninstallAsync(cancellationToken);
+            return ((ICollection<KeyValuePair<string, IComponentRuntimeHandler>>)Handlers)
+                .Remove(new KeyValuePair<string, IComponentRuntimeHandler>(componentId, handler));
+        }
+        finally
+        {
+            gate.Release();
+        }
+    }
 
     public static async Task<bool> ApplyAsync(
         string componentId,

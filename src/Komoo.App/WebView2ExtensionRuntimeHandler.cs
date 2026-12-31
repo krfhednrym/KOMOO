@@ -21,6 +21,25 @@ public sealed class WebView2ExtensionRuntimeHandler(
 
     public string ComponentId { get; } = componentId;
 
+
+    public async Task UninstallAsync(CancellationToken cancellationToken = default)
+    {
+        await _gate.WaitAsync(cancellationToken);
+        try
+        {
+            var extensions = await profile.GetBrowserExtensionsAsync();
+            var installed = extensions.FirstOrDefault(extension =>
+                string.Equals(extension.Name, expectedExtensionName, StringComparison.OrdinalIgnoreCase));
+            if (installed is not null)
+                await installed.RemoveAsync();
+            _activeContentDirectory = null;
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
     public async Task ApplyAsync(
         bool enabled,
         string? activeContentDirectory,

@@ -310,6 +310,8 @@ public sealed class ComponentUpdatesWindow : Window
             await ToggleComponentAsync(item.Package.Id, !item.Enabled);
         };
         actions.Children.Add(toggle);
+        if (item.InstalledVersion is not null)
+            AddUninstallButton(actions, item.Package.Id);
 
         if (item.VersionHistory.Count > 0)
         {
@@ -437,6 +439,7 @@ public sealed class ComponentUpdatesWindow : Window
             await ToggleComponentAsync(item.Id, !item.Enabled);
         };
         actions.Children.Add(toggle);
+        AddUninstallButton(actions, item.Id);
 
         if (item.VersionHistory.Count > 0)
         {
@@ -476,6 +479,58 @@ public sealed class ComponentUpdatesWindow : Window
             Margin = new Thickness(0, 0, 0, 10),
             Child = panel
         });
+    }
+
+    private void AddUninstallButton(WrapPanel actions, string componentId)
+    {
+        var uninstall = new Button
+        {
+            Content = Text("Uninstall", "إلغاء التثبيت"),
+            Margin = new Thickness(0, 0, 8, 0),
+            Padding = new Thickness(10, 4, 10, 4)
+        };
+        System.Windows.Automation.AutomationProperties.SetAutomationId(
+            uninstall, "KOMOO.UninstallComponent." + componentId);
+        uninstall.Click += async (_, _) =>
+        {
+            var answer = MessageBox.Show(
+                this,
+                Text(
+                    "Remove the component's installed files and browser registration? Its data and logs will be kept so you can reinstall it later.",
+                    "هل تريد إزالة ملفات المكوّن وتسجيله في المتصفح؟ سيتم الاحتفاظ ببياناته وسجلاته لتتمكن من تثبيته مرة أخرى لاحقًا."),
+                Text("Uninstall component", "إلغاء تثبيت المكوّن"),
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Warning);
+            if (answer != MessageBoxResult.Yes)
+                return;
+
+            uninstall.IsEnabled = false;
+            var runtimeWasRegistered = ComponentRuntimeRegistry.IsRegistered(componentId);
+            string outcome;
+            try
+            {
+                var removed = await ComponentUpdateManager.UninstallComponentAsync(
+                    _componentsRoot, componentId);
+                outcome = removed
+                    ? Text(
+                        "Component uninstalled. User data and logs were preserved: ",
+                        "تم إلغاء تثبيت المكوّن مع الاحتفاظ ببيانات المستخدم والسجلات: ") + componentId
+                    : Text("No installed component payload was found: ", "لم يتم العثور على ملفات مكوّن مثبتة: ") + componentId;
+                if (!runtimeWasRegistered)
+                    outcome += Text(
+                        " No live runtime adapter was registered; restart KOMOO if an old browser registration remains.",
+                        " لم يكن محوّل التشغيل المباشر مسجلًا؛ أعد تشغيل KOMOO إذا ظل تسجيل قديم للإضافة في المتصفح.");
+            }
+            catch (Exception e)
+            {
+                outcome = Text("Uninstall failed; the component state was retained where possible: ",
+                    "فشل إلغاء التثبيت؛ تم الحفاظ على حالة المكوّن قدر الإمكان: ") + e.Message;
+            }
+
+            await RefreshAsync();
+            _status.Text = outcome;
+        };
+        actions.Children.Add(uninstall);
     }
 
     private string DisplayComponentName(string id) => id.ToLowerInvariant() switch

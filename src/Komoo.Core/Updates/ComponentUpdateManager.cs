@@ -549,6 +549,82 @@ public sealed class ComponentUpdateManager(HttpClient httpClient)
             pointer is not null && (pointer.Enabled ?? true), versions);
     }
 
+    /// <summary>
+    /// Removes a component's installed payload and live runtime registration.
+    /// The component's data/ and logs/ folders are deliberately retained.
+    /// </summary>
+    public static async Task<bool> UninstallComponentAsync(
+        string componentsRoot,
+        string componentId,
+        CancellationToken cancellationToken = default)
+    {
+        ValidateComponentId(componentId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(componentsRoot);
+        var root = Path.GetFullPath(componentsRoot);
+        EnsureNotReparsePoint(root);
+        var componentRoot = SafeChild(root, componentId);
+        EnsureNotReparsePoint(componentRoot);
+        if (!Directory.Exists(componentRoot))
+            return false;
+
+        var gate = GetComponentUpdateGate(root, componentId);
+        await gate.WaitAsync(cancellationToken);
+        try
+        {
+            var pointerPath = Path.Combine(componentRoot, "active.json");
+            EnsureNotReparsePoint(pointerPath);
+            var pointerExists = File.Exists(pointerPath);
+            if (pointerExists)
+                _ = ReadActivePointer(pointerPath); // Refuse destructive cleanup if state is corrupt.
+
+            var versionDirectories = Directory.GetDirectories(componentRoot)
+                .Where(path => Version.TryParse(Path.GetFileName(path), out _))
+                .ToArray();
+            foreach (var directory in versionDirectories)
+                EnsureNotReparsePoint(directory);
+
+            // Quarantine payloads first. If live runtime removal fails, restore the
+            // original version directory names and leave the active pointer untouched.
+            var quarantined = new List<(string Original, string Quarantine)>();
+            try
+            {
+                foreach (var directory in versionDirectories)
+                {
+                    var quarantine = Path.Combine(componentRoot,
+                        ".uninstall-" + Path.GetFileName(directory) + "-" + Guid.NewGuid().ToString("N"));
+                    Directory.Move(directory, quarantine);
+                    quarantined.Add((directory, quarantine));
+                }
+
+                await ComponentRuntimeRegistry.UninstallAsync(componentId, cancellationToken);
+            }
+            catch
+            {
+                foreach (var item in quarantined.AsEnumerable().Reverse())
+                {
+                    if (Directory.Exists(item.Quarantine) && !Directory.Exists(item.Original))
+                        Directory.Move(item.Quarantine, item.Original);
+                }
+                throw;
+            }
+
+            if (pointerExists)
+                File.Delete(pointerPath);
+
+            // Only version payloads are removed. User data, settings and logs remain
+            // untouched for a later reinstall or manual cleanup by the user.
+            foreach (var item in quarantined)
+                if (Directory.Exists(item.Quarantine))
+                    Directory.Delete(item.Quarantine, recursive: true);
+
+            return pointerExists || versionDirectories.Length > 0;
+        }
+        finally
+        {
+            gate.Release();
+        }
+    }
+
     public static async Task SetComponentEnabledAsync(
         string componentsRoot,
         string componentId,

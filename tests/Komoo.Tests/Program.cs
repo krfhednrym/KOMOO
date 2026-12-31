@@ -752,6 +752,51 @@ Check(runtimeEnabled && runtimeDisabled && runtimeUnregistered && !noRuntimeHand
     && registryHandler.LastDirectory is null,
     "component runtime registry dispatches live enable/disable and safely reports missing adapters");
 
+// Uninstall removes version payloads and runtime registration while preserving user data/logs.
+var uninstallRoot = P("uninstall-store");
+var uninstallComponentRoot = Path.Combine(uninstallRoot, "demo.component");
+var uninstallVersionRoot = Path.Combine(uninstallComponentRoot, "1.0.0");
+Directory.CreateDirectory(Path.Combine(uninstallVersionRoot, "content"));
+Directory.CreateDirectory(Path.Combine(uninstallComponentRoot, "data"));
+Directory.CreateDirectory(Path.Combine(uninstallComponentRoot, "logs"));
+File.WriteAllText(Path.Combine(uninstallVersionRoot, "content", "payload.txt"), "payload");
+File.WriteAllText(Path.Combine(uninstallComponentRoot, "active.json"), """{"version":"1.0.0","enabled":true}""");
+File.WriteAllText(Path.Combine(uninstallComponentRoot, "data", "settings.json"), "keep-me");
+File.WriteAllText(Path.Combine(uninstallComponentRoot, "logs", "component.log"), "keep-log");
+var uninstallHandler = new TestComponentRuntimeHandler("demo.component");
+ComponentRuntimeRegistry.Register(uninstallHandler);
+var uninstallResult = await ComponentUpdateManager.UninstallComponentAsync(uninstallRoot, "demo.component");
+Check(uninstallResult
+    && !Directory.Exists(uninstallVersionRoot)
+    && !File.Exists(Path.Combine(uninstallComponentRoot, "active.json"))
+    && File.ReadAllText(Path.Combine(uninstallComponentRoot, "data", "settings.json")) == "keep-me"
+    && File.ReadAllText(Path.Combine(uninstallComponentRoot, "logs", "component.log")) == "keep-log"
+    && uninstallHandler.UninstallCalls == 1
+    && !ComponentRuntimeRegistry.IsRegistered("demo.component"),
+    "component uninstall removes payload and live runtime registration while preserving data and logs");
+
+// If the live runtime refuses removal, restore quarantined payloads and keep the active pointer.
+var failedUninstallRoot = P("failed-uninstall-store");
+var failedUninstallComponentRoot = Path.Combine(failedUninstallRoot, "demo.component");
+var failedUninstallVersionRoot = Path.Combine(failedUninstallComponentRoot, "1.0.0");
+Directory.CreateDirectory(Path.Combine(failedUninstallVersionRoot, "content"));
+File.WriteAllText(Path.Combine(failedUninstallComponentRoot, "active.json"), """{"version":"1.0.0","enabled":true}""");
+var failedUninstallHandler = new TestComponentRuntimeHandler("demo.component") { FailWhenUninstalling = true };
+ComponentRuntimeRegistry.Register(failedUninstallHandler);
+var uninstallFailureObserved = false;
+try
+{
+    await ComponentUpdateManager.UninstallComponentAsync(failedUninstallRoot, "demo.component");
+}
+catch (InvalidOperationException) { uninstallFailureObserved = true; }
+var failedUninstallState = ComponentUpdateManager.GetComponentState(failedUninstallRoot, "demo.component");
+Check(uninstallFailureObserved
+    && Directory.Exists(failedUninstallVersionRoot)
+    && failedUninstallState.ActiveVersion == "1.0.0"
+    && ComponentRuntimeRegistry.IsRegistered("demo.component"),
+    "failed runtime uninstall restores the active payload and retains its registration");
+ComponentRuntimeRegistry.Unregister("demo.component", failedUninstallHandler);
+
 var transactionHandler = new TestComponentRuntimeHandler("shortcuts");
 ComponentRuntimeRegistry.Register(transactionHandler);
 try
@@ -905,6 +950,8 @@ sealed class TestComponentRuntimeHandler(string componentId) : IComponentRuntime
 {
     public string ComponentId { get; } = componentId;
     public bool FailWhenEnabled { get; set; }
+    public bool FailWhenUninstalling { get; set; }
+    public int UninstallCalls { get; private set; }
     public bool? LastEnabled { get; private set; }
     public string? LastContentDirectory { get; private set; }
 
@@ -917,6 +964,14 @@ sealed class TestComponentRuntimeHandler(string componentId) : IComponentRuntime
             FailWhenEnabled = false;
             throw new InvalidOperationException("Synthetic one-time runtime activation failure.");
         }
+        return Task.CompletedTask;
+    }
+
+    public Task UninstallAsync(CancellationToken cancellationToken = default)
+    {
+        UninstallCalls++;
+        if (FailWhenUninstalling)
+            throw new InvalidOperationException("Synthetic runtime uninstall failure.");
         return Task.CompletedTask;
     }
 }
