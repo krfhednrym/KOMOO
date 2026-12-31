@@ -14,6 +14,11 @@ $exe = Get-ChildItem "$work/app" -Recurse -Filter 'ABDownloadManager.exe' | Sele
 if (-not $exe) { Get-ChildItem "$work/app" -Recurse -Filter '*.exe' | ForEach-Object FullName; throw 'no executable' }
 Set-Content -LiteralPath (Join-Path $exe.DirectoryName '.portable') -Value "$work/data" -NoNewline
 
+# Its API requires a local key for silent downloads: KOMOO seeds one in the app's own settings file.
+$key = -join ((1..24) | ForEach-Object { 'abcdefghijklmnopqrstuvwxyz0123456789'[(Get-Random -Maximum 36)] })
+New-Item -ItemType Directory -Force "$work/data/config" | Out-Null
+@{ apiAuthKey = $key } | ConvertTo-Json | Set-Content -LiteralPath "$work/data/config/appSettings.json"
+
 $bytes = [byte[]]::new(8MB); [Random]::new(7).NextBytes($bytes)
 [IO.File]::WriteAllBytes("$work/www/file.bin", $bytes)
 $server = Start-Process python -ArgumentList '-m', 'http.server', '8777', '--bind', '127.0.0.1', '--directory', "$work/www" -PassThru
@@ -27,7 +32,7 @@ if ($null -eq $queues) { throw 'local API never answered' }
 Write-Host 'PASS local API answers while running in the background'
 
 $body = @{ downloadSource = @{ link = 'http://127.0.0.1:8777/file.bin' }; folder = "$work/out".Replace('\', '/'); name = 'file.bin'; startDownload = $true } | ConvertTo-Json -Depth 4
-Invoke-RestMethod http://127.0.0.1:15151/start-headless-download -Method Post -ContentType 'application/json' -Body $body | Write-Host
+Invoke-RestMethod http://127.0.0.1:15151/start-headless-download -Method Post -ContentType 'application/json' -Headers @{ 'X-API-Key' = $key } -Body $body | Write-Host
 $expected = (Get-FileHash "$work/www/file.bin").Hash
 $done = $false
 foreach ($i in 1..60) {
@@ -39,6 +44,7 @@ foreach ($i in 1..60) {
 }
 if (-not $done) { throw 'download did not complete' }
 Write-Host 'PASS downloaded file matches the source'
+Get-ChildItem "$work/data" -Recurse -File | ForEach-Object { Write-Host "DATA $($_.FullName.Substring($work.Length))" }
 $dataFiles = @(Get-ChildItem "$work/data" -Recurse -File)
 if ($dataFiles.Count -eq 0) { throw 'portable data folder was not used' }
 Write-Host "PASS portable data written to the chosen folder ($($dataFiles.Count) files)"
