@@ -170,6 +170,9 @@ public sealed class ComponentUpdateManager(HttpClient httpClient)
                 var activePointer = Path.Combine(componentRoot, "active.json");
                 var previousPointer = ReadActivePointer(activePointer);
                 var previousVersion = previousPointer?.Version;
+                var previousMetadata = previousVersion is null
+                    ? null
+                    : ReadInstalledComponentMetadata(root, component.Id, previousVersion);
                 if (previousVersion is not null)
                 {
                     if (!Version.TryParse(previousVersion, out var previous))
@@ -178,7 +181,12 @@ public sealed class ComponentUpdateManager(HttpClient httpClient)
                     if (requested < previous)
                         throw new InvalidDataException($"Downgrade refused for component '{component.Id}'.");
                     if (requested == previous)
+                    {
+                        if (previousMetadata!.RequiresRuntimeHandler != component.RequiresRuntimeHandler)
+                            throw new InvalidDataException(
+                                $"Component '{component.Id}' changed its runtime-handler contract without a version change.");
                         continue;
+                    }
                 }
     
                 var packageUri = new Uri(component.PackageUrl, UriKind.Absolute);
@@ -263,7 +271,7 @@ public sealed class ComponentUpdateManager(HttpClient httpClient)
                                 : null;
                             await ApplyRuntimeHandlerAsync(
                                 component.Id, restoreEnabled, restoreDirectory,
-                                component.RequiresRuntimeHandler, CancellationToken.None);
+                                previousMetadata?.RequiresRuntimeHandler ?? false, CancellationToken.None);
                         }
                         catch (Exception restoreError)
                         {
@@ -984,7 +992,8 @@ public sealed class ComponentUpdateManager(HttpClient httpClient)
                 || installed.PackageSize != expected.PackageSize
                 || !string.Equals(installed.Sha256, expected.Sha256, StringComparison.OrdinalIgnoreCase)
                 || installed.MinimumAppVersion != expected.MinimumAppVersion
-                || installed.MaximumAppVersion != expected.MaximumAppVersion)
+                || installed.MaximumAppVersion != expected.MaximumAppVersion
+                || installed.RequiresRuntimeHandler != expected.RequiresRuntimeHandler)
                 return false;
 
             var expectedContentHash = File.ReadAllText(hashPath).Trim();
