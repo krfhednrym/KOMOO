@@ -234,3 +234,11 @@ These are source-inspection findings, not a claim of reproduced defects on the u
 - App UI automation passed: first/second tabs and home page, close-tab behavior and renderer count, page reload after restart, updater UI automation IDs and feed status, Download Manager opening and controls, Kick Monitor toolbar toggle, Kick Tools independently disabled/re-enabled, Network Usage Monitor open/close and clear-history UI.
 - Download Manager performed a real loopback HTTP transfer through the UI, compared the downloaded file SHA-256 with the local source, removed the completed item, closed/reopened the app and manager, and verified completed download/progress persisted. This is much stronger than a static control check, though still not a public internet download or a user-PC test.
 - App startup smoke reported window title KOMOO 0.1.2. The self-contained win-x64 publish artifact uploaded by CI was 72,276,166 bytes (~69 MiB). This is a CI artifact, not a public release; it does not demonstrate delta update behavior.
+
+
+### Acceptance interpretation guardrails
+- The TubeSize probe confirms one synthetic 5 MiB transfer is attributed in its dashboard. It does not establish complete traffic accounting for every browser request, every media site or every user environment.
+- The uBlock test uses five known ad-script URLs plus one ordinary-script control. It blocked 2/5 in the enabled case and restored all 5/5 when disabled; record this exact result rather than calling it comprehensive ad blocking.
+- The app test logs verify local Kick playback-memory logic and toolbar UI, not a live Kick account/session or real Kick stream behavior. Live Kick acceptance remains outstanding.
+- The Download Manager did complete a real loopback HTTP transfer and SHA-256 comparison, then persisted completed state through app restart. This is stronger than UI-only evidence but does not yet prove external-site downloads, segmentation behavior, pause/resume under network interruption, or long-run queue stability.
+- The update window and updater controls are present in the tested app, but production component update download/verification/rollback against a published signed feed remains blocked until a reviewed public key is pinned and a feed is published. The CI uBOL probe exercises a test/runtime path, not that production feed.
