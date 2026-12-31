@@ -93,6 +93,7 @@ foreach ($item in $draft.components) {
         minimumAppVersion = [string]$item.minimumAppVersion
         maximumAppVersion = $item.maximumAppVersion
         releaseNotes = $item.releaseNotes
+        requiresRuntimeHandler = [bool]$item.requiresRuntimeHandler
         packageUrl = "$baseUrl/$relative"
         packageSize = [long]$file.Length
         sha256 = $hash
