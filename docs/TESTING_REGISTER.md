@@ -1015,3 +1015,10 @@ PR #17 initial Windows CI attempt — compile failure
 - Build run `52871030867`: success. New uninstall tests explicitly logged PASS for preserving user data/logs and restoring payload after runtime removal failure.
 - Real app run `52871031219`: success.
 - CI evidence only; not yet user-device acceptance, merge, or release.
+
+
+## 2026-12-31 — stable WebView2 extension identity hardening (pending CI)
+- Candidate branch: `chatgpt/stable-webview-extension-ids`.
+- Runtime adapter supports pinned ID lookup/verification and fails closed on mismatch.
+- WebView2 probe adds: wrong ID rejected; same-name different-ID extension remains untouched; correct official uBlock ID is installed; uninstall removes only that ID and leaves duplicate-name extension intact.
+- Build and extension-probe CI required before acceptance. Kick Tools still uses legacy display-name lookup pending a stable manifest key.
