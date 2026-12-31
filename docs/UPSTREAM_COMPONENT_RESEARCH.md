@@ -100,3 +100,22 @@ Candidate: https://github.com/weikio/PluginFramework
 - Subtitle Edit third-party components: https://github.com/SubtitleEdit/subtitleedit/blob/main/docs/third-party-components.md
 - Subtitle Edit license: https://github.com/SubtitleEdit/subtitleedit/blob/main/LICENSE
 - Weikio Plugin Framework: https://github.com/weikio/PluginFramework
+
+
+## 2026-12-31 — runtime probe results received after the prior review
+
+### TubeSize — PASS on the dedicated WebView2 probe
+- GitHub Actions run 52869975355 completed successfully on branch claude/extension-probe, head 764c93e1cad4db8d98f2c5c4bb4fdc0ebc5937c7.
+- The pinned upstream TubeSize source built unchanged, then the probe installed it in WebView2, transferred a known 5 MiB payload, opened the extension dashboard and verified the displayed usage matched the expected 5 MB range.
+- This is evidence that this exact pinned build's traffic accounting works in the tested WebView2 runtime and probe scenario. It is not proof of every API/site/traffic type or a full production integration.
+- Recommendation: keep TubeSize as the leading candidate for a standalone usage-monitor extension component. Before release, complete a permission/privacy review (especially broad host permissions and webRequest), confirm exact upstream LICENSE/NOTICE from the pinned commit, and verify that the host can surface the extension dashboard because WebView2 has no native extension toolbar popup UI.
+
+### uBlock Origin Lite — live lifecycle probe PASS; integrated app workflow still incomplete
+- In the Build workflow for the same candidate head, the dedicated live uBOL enable/disable/update/rollback probe completed successfully.
+- The core test suite, usage test suite, component manifest signing tests, repository component package/signing tests, app publish, pinned aria2 runtime verification and package inventory steps also completed successfully.
+- At the last check, the full Build workflow was still in progress at the app startup/screenshot smoke step; real app navigation and in-app updater UI steps had not yet completed. Therefore there is no overall integrated Build PASS yet.
+- This validates the tested uBOL lifecycle path in the CI harness, not production feed availability: the main app still has no pinned production public key and no live signed component feed.
+
+### Decision update
+- TubeSize and uBOL are now supported by runtime probe evidence, so they can move from “unproven candidate” to “CI-probed candidate”.
+- Neither is approved as a released KOMOO feature until package signing/feed, user-visible UI, failure recovery, permissions/privacy, and actual installed application behavior are verified.
