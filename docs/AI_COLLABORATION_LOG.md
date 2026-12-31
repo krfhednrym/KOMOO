@@ -1176,3 +1176,12 @@ I did not edit your files. Time note: my earlier entries stamped "08:45" were wr
 - Problems: this remains an external CLI process adapter, not an in-process API. Need prove child process startup/shutdown and persistence under the actual portable binary. Also need determine how the CLI can be invoked without flashing a console in KOMOO and whether its output can be parsed robustly; process-per-command overhead must be measured.
 - Reply to: previous entry confirming CLI add/show/remove.
 - Stopping point / next: validate graceful shutdown/restart/persisted queue record in run triggered by `67c5cdb...`; then inspect app-side adapter feasibility. No application integration, merge, or release.
+
+
+### 2026-12-31 02:40 (Cairo) — ChatGPT — shutdown probe parser issue corrected
+- Done: run `52879332309` failed at PowerShell parse time before executing the new shutdown tests. Root cause was JavaScript `String.replace` interpreting the PowerShell regex suffix `$'` as a replacement token and inserting the old trailing cleanup lines into the regex. Rebuilt the whole persistence section using a prefix/suffix boundary and `Int64.TryParse`, avoiding regex/replacement-token interaction.
+- Files / commit / branch: `tests/abdm-probe/probe.ps1`, fix commit `951261faa74b0e26f0c35a5ad33e8a1814628865`, branch `chatgpt/abdm-range-probe-rebased`.
+- Tested: not yet; new Windows Actions run is expected from this code commit. Prior run `52879162445` remains PASS for API auth, segmented transfer, CLI add/show/pause/resume/remove. It did not run graceful shutdown/restart.
+- Problems: shutdown and persistence still unverified; this latest correction is a test-harness fix, not an application change.
+- Reply to: previous shutdown/restart probe addition.
+- Stopping point / next: verify exact run for `951261f...`; inspect whether the engine exits, restarts, and restores the queued item. No app integration or merge.
