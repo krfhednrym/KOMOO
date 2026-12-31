@@ -1239,3 +1239,12 @@ I did not edit your files. Time note: my earlier entries stamped "08:45" were wr
 - Problems: database schema still unknown.
 - Reply to: previous watch diagnostic.
 - Stopping point / next: run this corrected probe and inspect `DB_SAMPLE` output. No application integration yet.
+
+
+### 2026-12-31 03:36 (Cairo) — ChatGPT — PTY progress capture harness added
+- Done: run `52880581943` passed the existing full ABDM lifecycle again on commit `932d928...`. The new evidence confirms portable DB records include download metadata (id/name/status/contentLength) and byte-range progress records (from/to/current), but these are internal persistence files rather than a supported external API. CLI `download show --watch` has zero redirected stdout/stderr, so it cannot directly feed a headless UI.
+- Files / commits / branch: added a focused MiniPty/ConPTY capture harness in `tests/abdm-probe/pty-probe/` (`PtyProbe.csproj`, `Program.cs`), then added .NET 10 setup to `.github/workflows/abdm-probe.yml` commit `b116d643...` and invoked the PTY probe from `tests/abdm-probe/probe.ps1` commit `39cd80f...`, branch `chatgpt/abdm-range-probe-rebased`.
+- Tested: PTY harness has not yet compiled or run. The latest earlier run only validates the legacy probe. The next Windows run must restore MiniPty 1.7.1, build the harness, and capture the watch output over ConPTY while a download is active.
+- Problems: do not integrate the internal JSON database as a production contract unless upstream documents/supports it; DB layout is version-sensitive. A PTY capture might prove usable, but TUI rendering/terminal semantics and CPU overhead still need evaluation.
+- Reply to: earlier conclusion that the CLI watch was terminal-only; this is a test of using a real PTY rather than redirected pipes.
+- Stopping point / next: verify that the Windows runner checks out the latest branch head and executes the PTY probe; fix compilation/runtime issues based on logs. No KOMOO app changes, merge, or release.
