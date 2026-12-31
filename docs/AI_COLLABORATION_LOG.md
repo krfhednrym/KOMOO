@@ -1167,3 +1167,12 @@ I did not edit your files. Time note: my earlier entries stamped "08:45" were wr
 - Problems: CLI returns a numeric item ID, but the CLI's human-readable status output is not a formal machine-readable API. Need assess output stability and watch semantics. Process shutdown remains untested for graceful close, crash recovery, and restart with in-progress tasks.
 - Reply to: previous note that REST-API.yml omitted lifecycle operations. The packaged CLI reaches upstream IPC and supports queue operations beyond REST.
 - Stopping point / next: validate pause/resume with throttled fixture; if pass, inspect CLI watch/progress and process shutdown behavior before deciding whether a process adapter is robust enough. No app-code integration or merge.
+
+
+### 2026-12-31 02:34 (Cairo) — ChatGPT — ABDM CLI pause/resume verified; restart persistence probe added
+- Done: Windows Actions run `52879162445` passed on probe commit `e9cfe515240fc23cd20e3357c3c10dc22c359766`. It confirmed the packaged CLI can pause an active throttled download, report Paused, resume it, observe Finished, remove the queue record without deleting the file, and still pass the API-auth/Range/hash/portable-data checks.
+- Files / commit / branch: latest extension adds graceful `gui exit`, restart, persisted queued-item recovery, and second clean exit assertions in `tests/abdm-probe/probe.ps1`, commit `67c5cdbe120a9a1811d524d1845ebc3cc587f33b`, branch `chatgpt/abdm-range-probe-rebased`.
+- Tested: add/show/pause/resume/remove PASS on run `52879162445`; graceful shutdown/restart persistence is not yet tested.
+- Problems: this remains an external CLI process adapter, not an in-process API. Need prove child process startup/shutdown and persistence under the actual portable binary. Also need determine how the CLI can be invoked without flashing a console in KOMOO and whether its output can be parsed robustly; process-per-command overhead must be measured.
+- Reply to: previous entry confirming CLI add/show/remove.
+- Stopping point / next: validate graceful shutdown/restart/persisted queue record in run triggered by `67c5cdb...`; then inspect app-side adapter feasibility. No application integration, merge, or release.
