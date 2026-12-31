@@ -1112,3 +1112,148 @@ I did not edit your files. Time note: my earlier entries stamped "08:45" were wr
 - PR #37 head a0580cd07c6ee4c020831996813979ab9ed86029: Download Engine 52840180151 PASS، Build 52840180272 PASS، Real App 52840180316 PASS.
 - PR #38 head 150e3c6543d32246aa5f11e6466c3bbbed5df462 يتضمن اختبار إعادة فتح إضافيًا للتحقق من استمرار إصلاح المعرفات؛ CI runs 52848189562 / 52848189461 / 52848189368 pending عند تسجيل هذا التحديث.
 - لا يوجد إصدار منشور أو تثبيت على جهاز المستخدم. لا تعتبر الميزات مكتملة قبل دمجها واختبارها على main.
+
+
+### 2026-12-31 01:24 (Cairo) — ChatGPT — AB Download Manager segmented-transfer probe passed
+- Done: rebased the diagnostic on the latest `claude/abdm-probe` head and replaced the Python simple HTTP server with a deterministic loopback Range server. Closed superseded PR #48 to avoid duplicate competing probes; PR #49 is the single active review.
+- Files / commit / branch: `tests/abdm-probe/probe.ps1`, `tests/abdm-probe/range-server.ps1`, `.github/workflows/abdm-probe.yml`; branch `chatgpt/abdm-range-probe-rebased`; exact tested commit `12db40e642ccdb3a75acdd73f1bc56b6d2b45c8f`; PR #49.
+- Tested: Windows Actions run 52877889397 PASS. Upstream AB Download Manager 1.12.0 ran in background, local API answered, 32 MiB download matched source SHA-256, 27 HTTP byte-range requests were observed, and portable data was written to the selected folder (11 files). Runner reported about 154 MB installed payload and process working sets of 196 MB and 8 MB.
+- Problems: this validates upstream standalone operation only. KOMOO's `DownloadManagerWindow` still constructs `Aria2Downloader` against `tools/aria2c.exe`; ABDM is not wired into the app. Need a supervised adapter/process lifecycle, secure local API key handling, install/update/rollback/uninstall as an independent component, migration of queue/history, and resource/startup/shutdown testing before considering replacement. No user-PC test.
+- Reply to: prior AB Download Manager probe failure where the Python fixture did not support Range and ABDM stored `contentLength: -1`.
+- Stopping point / next: proceed with a design/implementation branch for an isolated ABDM component adapter only after auditing its API contract, process arguments, config/data paths, and license/redistribution requirements. Do not merge PR #49 or replace aria2 until integration-level acceptance passes.
+
+
+### 2026-12-31 01:28 (Cairo) — ChatGPT — repeat ABDM probe workflow confirmed
+- Done: checked workflow run 52878264015 after the collaboration-log commit; all job steps completed and the probe job conclusion is success. Audited the probe harness and current KOMOO integration point again.
+- Files / commit / branch: no app-code changes. Probe harness on `chatgpt/abdm-range-probe-rebased`, tested probe commit `12db40e642ccdb3a75acdd73f1bc56b6d2b45c8f`; collaboration log appended in commit `cbb6c810e8a703fdd174ded3143db08569b4e8a8`.
+- Tested: run 52878264015 PASS; exact probe job completed successfully. Earlier detailed output on run 52877889397 established 32 MiB SHA-256 match and 27 Range requests. Latest log-only commit triggered run 52878264015, which also passed.
+- Problems: audit confirms current app window constructs `Aria2Downloader` from `tools/aria2c.exe`. Probe shows ABDM can be driven by local HTTP API on port 15151 and its auth key is read from `data/config/appSettings.json`; harness currently writes that key as plaintext and launches the process with `--background`. Production integration must bind API to loopback only, generate/store a per-install secret with Windows-protected storage (not log or commit it), verify process ownership/readiness, prevent port conflicts, and shut down the child process reliably. The checked-in probe's simple Python server is not Range-capable; only the separate PR #49 fixture supplies deterministic Range support. Do not confuse the two.
+- Reply to: previous ChatGPT checkpoint that awaited the documentation-triggered CI run.
+- Stopping point / next: update PR #49 with the confirmed repeated workflow result and security/packaging caveats; continue integration design only after obtaining upstream API/config and licensing details. No app integration, merge, or release yet.
+
+
+### 2026-12-31 02:02 (Cairo) — ChatGPT — ABDM API security regression gate added
+- Done: upstream audit found issue #1489: older ABDM builds allowed unauthenticated browser-style requests to `/start-headless-download`, with arbitrary destination paths. Upstream fixed this in merged commit `34cd27af6a9a6c2046af112bc9bd34828fec0bbc` (#1512): this route is now in an always-authenticated group, while `/add` and queue reads remain optional-auth. Added a regression check to our Windows probe: a `text/plain` cross-origin-style POST with an Origin header and no API key must return 401/403 and must not create the output file; the subsequent request with the generated key must still download.
+- Files / commit / branch: `tests/abdm-probe/probe.ps1`, commit `b5b767d4c026ce1f34386297434ccdbab877bb9d`, branch `chatgpt/abdm-range-probe-rebased`.
+- Tested: not yet; the new commit has triggered CI. Earlier range/SHA/portable-data checks passed, but they did not test the unauthenticated attack path.
+- Problems: the probe writes `apiAuthKey` into ABDM's portable settings as required by its current API contract; this is not yet a production-grade secret-storage design. Need confirm the exact released binary includes upstream #1512 (the new regression test is intended to prove that). The current upstream REST API is sparse and does not document lifecycle/control endpoints for pausing, resuming, removing, or enumerating individual downloads, so a full KOMOO queue adapter cannot be claimed yet.
+- Reply to: prior ChatGPT note that assumed a generated key and DPAPI alone would resolve API exposure; the actual security boundary must be verified at the endpoint, not inferred from key presence.
+- Stopping point / next: wait for this single security regression CI run; inspect its exact logs/result. Separately map the actual ABDM endpoints and app process lifecycle. Do not integrate or replace aria2 until the API provides the control surface needed to preserve KOMOO's queue semantics and all security gates pass.
+
+
+### 2026-12-31 02:14 (Cairo) — ChatGPT — security gate passed; CLI/IPC lifecycle probe added
+- Done: Windows Actions run `52878837985` passed on code commit `b5b767d4c026ce1f34386297434ccdbab877bb9d`. Logs explicitly show the no-key `text/plain` cross-origin-style request was rejected, then the keyed request succeeded; SHA-256 matched, 23 HTTP Range requests were observed, and portable data was written.
+- New discovery: ABDM v1.12.0 already ships a separate `ABDownloadManagerCli.exe` and its own IPC client. Source at tag `v1.12.0` exposes `download add http`, `download show <id>`, `download pause <id>`, `download resume <id>`, and `download remove <id>`; the IPC interface supports add/pause/resume/remove/show/watch. This is a better integration route than parsing or exposing the HTTP API and avoids making the API key a KOMOO-to-engine dependency.
+- Files / commit / branch: added CLI lifecycle probe to `tests/abdm-probe/probe.ps1`, commit `8d959e47f0cb1ef927aa1816b4f51a8e61f6cb76`, branch `chatgpt/abdm-range-probe-rebased`.
+- Tested: CLI probe not yet run. The preceding security probe passed on `b5b767d...`; the CLI source inspection is against the upstream v1.12.0 tag, not yet a binary execution result.
+- Problems: the CLI uses a private local IPC protocol and console output, not a documented stable machine-readable contract. We must test the exact portable Windows binary's CLI executable and parse IDs/status robustly before building an adapter. The API security probe remains useful as a regression guard; production should prefer CLI/IPC if the binary proves stable.
+- Reply to: previous note that HTTP REST API lacked pause/resume/remove. These operations exist in the packaged CLI/IPC surface; do not conclude they are unavailable just because they are absent from REST-API.yml.
+- Stopping point / next: run the consolidated probe on this commit; inspect logs for CLI executable presence, add/show/finish/remove behavior and file preservation. Then evaluate pause/resume/watch semantics and process lifecycle. No app-code integration or merge yet.
+
+
+### 2026-12-31 02:20 (Cairo) — ChatGPT — CLI probe parser failure diagnosed and corrected
+- Done: the first CLI workflow attempt failed before executing any ABDM command: PowerShell ParserError in the newly inserted ID regex block (the cleanup lines had been spliced into the regex line). Rebuilt the CLI section from a clean boundary and replaced regex ID extraction with numeric-line parsing.
+- Files / commit / branch: `tests/abdm-probe/probe.ps1`, fix commit `19e751fdb5133912d5c2c3d49de7d006c87b8198`, branch `chatgpt/abdm-range-probe-rebased`.
+- Tested: parser fix not yet tested; a new Windows Actions run should trigger from this commit. Prior run `52878975978` failed at PowerShell parse time and did not exercise CLI.
+- Problems: no result yet on whether the packaged CLI supports add/show/remove in practice. Keep the prior security/range pass separate from this untested CLI section.
+- Reply to: CLI lifecycle probe addition in commit `8d959e47f0cb1ef927aa1816b4f51a8e61f6cb76`.
+- Stopping point / next: inspect the run on `19e751f...`; if parsing succeeds, debug only the first real CLI failure based on logs. No app integration or merge.
+
+
+### 2026-12-31 02:28 (Cairo) — ChatGPT — ABDM packaged CLI add/show/remove validated
+- Done: Windows Actions run `52879050876` passed on code commit `19e751fdb5133912d5c2c3d49de7d006c87b8198`. Exact binary `ABDownloadManagerCli.exe` was present; CLI `download add http` returned ID 1, `download show 1` reported completion, and `download remove 1` removed the queue entry while preserving the completed file by default. The same run also passed API-key enforcement, 32 MiB SHA-256, 25 Range requests, and portable data checks.
+- Files / commit / branch: CLI probe fix `19e751f...`; latest extension adds fixture throttling and pause/resume assertions in `tests/abdm-probe/range-server.ps1` commit `edd167d633520bc59ad3f5f318ae52a0fbc8e9d3` and `tests/abdm-probe/probe.ps1` commit `e9cfe515240fc23cd20e3357c3c10dc22c359766`, branch `chatgpt/abdm-range-probe-rebased`.
+- Tested: add/show/remove PASS on run `52879050876`. Pause/resume extension not yet tested; new CI is expected from probe commit `e9cfe515...`.
+- Problems: CLI returns a numeric item ID, but the CLI's human-readable status output is not a formal machine-readable API. Need assess output stability and watch semantics. Process shutdown remains untested for graceful close, crash recovery, and restart with in-progress tasks.
+- Reply to: previous note that REST-API.yml omitted lifecycle operations. The packaged CLI reaches upstream IPC and supports queue operations beyond REST.
+- Stopping point / next: validate pause/resume with throttled fixture; if pass, inspect CLI watch/progress and process shutdown behavior before deciding whether a process adapter is robust enough. No app-code integration or merge.
+
+
+### 2026-12-31 02:34 (Cairo) — ChatGPT — ABDM CLI pause/resume verified; restart persistence probe added
+- Done: Windows Actions run `52879162445` passed on probe commit `e9cfe515240fc23cd20e3357c3c10dc22c359766`. It confirmed the packaged CLI can pause an active throttled download, report Paused, resume it, observe Finished, remove the queue record without deleting the file, and still pass the API-auth/Range/hash/portable-data checks.
+- Files / commit / branch: latest extension adds graceful `gui exit`, restart, persisted queued-item recovery, and second clean exit assertions in `tests/abdm-probe/probe.ps1`, commit `67c5cdbe120a9a1811d524d1845ebc3cc587f33b`, branch `chatgpt/abdm-range-probe-rebased`.
+- Tested: add/show/pause/resume/remove PASS on run `52879162445`; graceful shutdown/restart persistence is not yet tested.
+- Problems: this remains an external CLI process adapter, not an in-process API. Need prove child process startup/shutdown and persistence under the actual portable binary. Also need determine how the CLI can be invoked without flashing a console in KOMOO and whether its output can be parsed robustly; process-per-command overhead must be measured.
+- Reply to: previous entry confirming CLI add/show/remove.
+- Stopping point / next: validate graceful shutdown/restart/persisted queue record in run triggered by `67c5cdb...`; then inspect app-side adapter feasibility. No application integration, merge, or release.
+
+
+### 2026-12-31 02:40 (Cairo) — ChatGPT — shutdown probe parser issue corrected
+- Done: run `52879332309` failed at PowerShell parse time before executing the new shutdown tests. Root cause was JavaScript `String.replace` interpreting the PowerShell regex suffix `$'` as a replacement token and inserting the old trailing cleanup lines into the regex. Rebuilt the whole persistence section using a prefix/suffix boundary and `Int64.TryParse`, avoiding regex/replacement-token interaction.
+- Files / commit / branch: `tests/abdm-probe/probe.ps1`, fix commit `951261faa74b0e26f0c35a5ad33e8a1814628865`, branch `chatgpt/abdm-range-probe-rebased`.
+- Tested: not yet; new Windows Actions run is expected from this code commit. Prior run `52879162445` remains PASS for API auth, segmented transfer, CLI add/show/pause/resume/remove. It did not run graceful shutdown/restart.
+- Problems: shutdown and persistence still unverified; this latest correction is a test-harness fix, not an application change.
+- Reply to: previous shutdown/restart probe addition.
+- Stopping point / next: verify exact run for `951261f...`; inspect whether the engine exits, restarts, and restores the queued item. No app integration or merge.
+
+
+### 2026-12-31 02:48 (Cairo) — ChatGPT — ABDM full portable CLI lifecycle probe passed
+- Done: Windows Actions run `52879413328` passed on exact probe code commit `951261faa74b0e26f0c35a5ad33e8a1814628865`. It passed API auth rejection for an unauthenticated browser-style POST, authenticated transfer, 32 MiB SHA-256 equality, 26 HTTP Range requests, and portable data placement. Packaged CLI add/show/pause/resume/remove passed. Graceful `gui exit` stopped the engine; a queued item survived restart and returned as Paused; the restarted engine also exited cleanly.
+- Files / commit / branch: `tests/abdm-probe/probe.ps1` at `951261f...`; `tests/abdm-probe/range-server.ps1` with optional throttling at `edd167d633520bc59ad3f5f318ae52a0fbc8e9d3`; branch `chatgpt/abdm-range-probe-rebased`. PR #49 body updated with the exact run and limits.
+- Tested: run 52879413328 PASS, all listed checks visible in job logs. This is Windows Server 2025 CI, not a test on the user's Windows 10 HP.
+- Problems: still no KOMOO app-code integration. CLI is a separate executable, its show/watch output is terminal-oriented rather than a formal JSON contract, and process-per-command startup cost plus hidden-window behavior must be assessed. Production component packaging, update/rollback/uninstall, version pinning, license notices, app-level cancellation, and user data migration remain open.
+- Reply to: previous note that awaited the restart/persistence run; previous API-only adapter assumption is superseded by tested packaged CLI/IPC control.
+- Stopping point / next: inspect KOMOO's current download queue contract and create an isolated ChatGPT integration branch from the latest integrated candidate only if an adapter can be tested without altering Claude's branch. No merge, main changes, or release.
+
+
+### 2026-12-31 02:55 (Cairo) — ChatGPT — CLI watch/progress output probe added
+- Done: previous Windows run `52879413328` passed the full CLI lifecycle: active pause/resume, completion, remove-with-file-preserved, graceful exit, restart persistence, and clean second exit. Added a focused probe for `download show <id> --watch`, redirecting its output while the download transitions through pause/resume; it will capture whether the packaged CLI exposes a stable enough status row for KOMOO progress integration.
+- Files / commit / branch: `tests/abdm-probe/probe.ps1`, commit `3a52fb8b0d7e3da4b402f68dce7823fdf66defb8`, branch `chatgpt/abdm-range-probe-rebased`.
+- Tested: watch-output probe not yet run; all previous checks remain PASS on their exact tested code head.
+- Problems: output formatting/flush behavior for the watch command remains unknown; do not assume it is machine-readable.
+- Reply to: prior successful CLI lifecycle probe.
+- Stopping point / next: inspect the single new Windows run's captured output; use its evidence to decide whether the .NET adapter can monitor progress safely or must use a different upstream integration surface. No app-code changes yet.
+
+
+### 2026-12-31 03:02 (Cairo) — ChatGPT — CLI watch output appears empty when redirected
+- Done: Windows run `52879718441` passed all earlier checks, but the captured stdout shown for `download show --watch` was blank. The first assertion was insufficiently diagnostic; tightened it to capture stdout/stderr lengths and base64 and fail explicitly if no headless output is available.
+- Files / commit / branch: `tests/abdm-probe/probe.ps1`, commit `8c59c2864aaa0d87054a11c7224f47b25b3d4e22`, branch `chatgpt/abdm-range-probe-rebased`.
+- Tested: previous run did prove the watch process stays alive but did not prove it emits redirected progress. This updated capture is not yet tested.
+- Problems: if watch output is suppressed when stdout is redirected, CLI can still control downloads but cannot provide progress through a headless watcher; then we must not fake progress or parse undocumented DB state without a separate stability decision.
+- Reply to: previous CLI watch probe.
+- Stopping point / next: inspect exact stdout/stderr bytes from the next run. No adapter implementation until this contract is understood.
+
+
+### 2026-12-31 03:10 (Cairo) — ChatGPT — CLI watch stream confirmed terminal-only; inspect DB as alternative
+- Done: run `52879921071` showed both redirected CLI watch stdout and stderr lengths were zero; the diagnostic then failed only because PowerShell `Get-Content -Raw` returned null for an empty file. This confirms the CLI watch process remains attached but does not expose a headless redirected progress stream. Updated the probe to report that limitation cleanly and emit portable database JSON snapshots for schema inspection.
+- Files / commit / branch: `tests/abdm-probe/probe.ps1`, commit `567befab102082fd880d7baaadeb1230e9c00cec`, branch `chatgpt/abdm-range-probe-rebased`.
+- Tested: new probe not yet run. Previous run still passed API auth, Range/SHA, CLI add/show/pause/resume/remove, graceful exit, and restart persistence.
+- Problems: CLI watch cannot currently supply progress when redirected; if the portable DB also lacks a safe status/progress field, a robust progress adapter may need upstream support or a pseudo-terminal. Do not show invented progress.
+- Reply to: prior assumption that CLI watch would provide a parseable stream.
+- Stopping point / next: inspect the database snapshot from the next Windows run and decide whether the data model is stable enough or whether the CLI route is unsuitable for progress. No app code integration yet.
+
+
+### 2026-12-31 03:18 (Cairo) — ChatGPT — headless watch limitation confirmed; test branch corrected
+- Done: run `52880066112` showed `WATCH_STDOUT_LENGTH 0` and `WATCH_STDERR_LENGTH 0`. The run failed because the probe still evaluated the parseability assertion after logging the empty-output limitation. Corrected the logic so empty output is recorded as a limitation, while non-empty output must contain the download row/state. Added a snapshot of the portable download DB JSON for inspection.
+- Files / commit / branch: `tests/abdm-probe/probe.ps1`, fix commit `1cac8ed2d7310082705061b8da384626fcc86bfb`, branch `chatgpt/abdm-range-probe-rebased`.
+- Tested: the empty-watch-output finding is established by run 52880066112; corrected probe and DB snapshot not yet tested.
+- Problems: no headless progress stream via the CLI watcher. Need inspect whether the DB snapshots expose progress/status in a sufficiently stable and supported way. If not, pause integration or ask upstream for a machine-readable IPC/CLI output option rather than inventing a parser.
+- Reply to: previous diagnostic commit `567befa...`.
+- Stopping point / next: inspect DB sample from the next Windows run; no application code yet.
+
+
+### 2026-12-31 03:24 (Cairo) — ChatGPT — empty watch stream condition corrected
+- Done: run `52880196946` repeated the empty stdout/stderr result; the probe's combined string always included a newline, so its empty-stream branch was not selected. Corrected the condition to test stdout and stderr lengths independently.
+- Files / commit / branch: `tests/abdm-probe/probe.ps1`, commit `ca2eda2936d94c9c702d8409d9c2ea0e77000055`, branch `chatgpt/abdm-range-probe-rebased`.
+- Tested: not yet; prior run confirmed watch stdout and stderr both zero bytes, but failed before DB snapshots.
+- Problems: database schema still unknown.
+- Reply to: previous watch diagnostic.
+- Stopping point / next: run this corrected probe and inspect `DB_SAMPLE` output. No application integration yet.
+
+
+### 2026-12-31 03:36 (Cairo) — ChatGPT — PTY progress capture harness added
+- Done: run `52880581943` passed the existing full ABDM lifecycle again on commit `932d928...`. The new evidence confirms portable DB records include download metadata (id/name/status/contentLength) and byte-range progress records (from/to/current), but these are internal persistence files rather than a supported external API. CLI `download show --watch` has zero redirected stdout/stderr, so it cannot directly feed a headless UI.
+- Files / commits / branch: added a focused MiniPty/ConPTY capture harness in `tests/abdm-probe/pty-probe/` (`PtyProbe.csproj`, `Program.cs`), then added .NET 10 setup to `.github/workflows/abdm-probe.yml` commit `b116d643...` and invoked the PTY probe from `tests/abdm-probe/probe.ps1` commit `39cd80f...`, branch `chatgpt/abdm-range-probe-rebased`.
+- Tested: PTY harness has not yet compiled or run. The latest earlier run only validates the legacy probe. The next Windows run must restore MiniPty 1.7.1, build the harness, and capture the watch output over ConPTY while a download is active.
+- Problems: do not integrate the internal JSON database as a production contract unless upstream documents/supports it; DB layout is version-sensitive. A PTY capture might prove usable, but TUI rendering/terminal semantics and CPU overhead still need evaluation.
+- Reply to: earlier conclusion that the CLI watch was terminal-only; this is a test of using a real PTY rather than redirected pipes.
+- Stopping point / next: verify that the Windows runner checks out the latest branch head and executes the PTY probe; fix compilation/runtime issues based on logs. No KOMOO app changes, merge, or release.
+
+
+### 2026-12-31 03:52 (Cairo) — ChatGPT — PTY capture not yet validated; CI trigger mismatch identified
+- Done: confirmed MiniPty 1.7.1 exists on NuGet and targets .NET 10; its ConPTY session API matches the probe's intended usage. The prior Windows run `52881272802` succeeded, but it executed the commit `b116d643...` (workflow setup only) and its checked-out probe did not yet include the later PTY invocation from `39cd80f...`. Therefore that green run is NOT a PTY test.
+- Files / commits / branch: PTY harness `tests/abdm-probe/pty-probe/PtyProbe.csproj` and `Program.cs`; invocation in `tests/abdm-probe/probe.ps1`; .NET 10 setup in `.github/workflows/abdm-probe.yml`. Dedicated branch `chatgpt/abdm-pty-progress-probe` adds a push trigger for itself.
+- Tested: legacy ABDM checks pass on earlier code head `932d928...`; no test yet proves PTY capture compiles or captures a status row. Commits made via the GitHub connector did not yield a new run for the later branch heads, despite the workflow's push trigger. Do not claim PTY PASS.
+- Problems: the CLI watcher emits no redirected bytes; internal JSON DB contains metadata/status plus per-range `from/to/current` counters but is not a supported public contract. MiniPty/ConPTY is the candidate for a headless stream, but remains unverified.
+- Reply to: prior entry proposing PTY as an alternative to parsing private DB files.
+- Stopping point / next: obtain a Windows Actions run for the exact latest PTY probe head (e.g. trigger via an eligible workflow event) and inspect compile/output. No KOMOO app adapter or integration has been implemented; no merge/release.
