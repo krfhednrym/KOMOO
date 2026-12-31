@@ -1,3 +1,109 @@
+KOMOO — OVERRIDING ARCHITECTURE DIRECTIVE (2026-12-31)
+======================================================================
+
+THIS SECTION IS BINDING AND TAKES PRECEDENCE OVER ANY CONTRADICTORY
+INSTRUCTION ELSEWHERE IN THIS FILE, OLD ROADMAP, CHECKPOINT, OR BRANCH.
+
+PRODUCT MODEL
+KOMOO is a small stable host/core plus independently managed extensions
+(components), like a browser and its separately installed extensions.
+Each extension owns its function, UI entry points, settings, permissions,
+data/background behavior, version, health, and independent lifecycle.
+The host provides shared shell, contracts, storage/path services, logging,
+security, component catalog, and update orchestration—not duplicate feature
+engines.
+
+ABSOLUTE UPSTREAM-FIRST / NO-FROM-SCRATCH RULE
+Do NOT build a substantial feature engine from zero when a suitable,
+maintained, legally reusable open-source implementation exists. This
+includes browser foundations, download engines, media players/extraction,
+codecs, subtitles, translation, privacy/ad blocking, usage analytics,
+extension frameworks, and other complex capabilities.
+
+For EVERY feature, the required sequence is:
+1. Search open-source repositories, official SDKs/packages/APIs and mature
+   standalone applications.
+2. Compare best candidates for actual capability, maintenance, Windows 10
+   compatibility, runtime/dependency footprint, security, license and
+   redistribution/source obligations, and component isolation/update fit.
+3. Inspect real source, build scripts, release/package contents and dependency
+   graph. A README, marketing page or feature list is not source inspection.
+4. Pin the exact upstream tag/release/commit and record exact reusable
+   directories/files, classes/modules, APIs/CLI, assets and dependencies.
+5. Prefer embedding/hosting the upstream component, then its official
+   package/API/CLI, then selectively adapting separable source.
+6. Write only the minimum adapter/glue, host contract, settings bridge and
+   user-requested UI. Do not reimplement the engine.
+7. Preserve licenses, copyright notices, attribution and source delivery
+   obligations. Never copy proprietary code or bypass access controls.
+8. Record the complete map in docs/COMPONENT_CATALOG.md BEFORE coding.
+9. If no suitable upstream option exists, document the candidates/search
+   evidence and why they fail. Ask the user for explicit approval before
+   creating a custom engine. No silent exception.
+
+EXTENSION LIFECYCLE — REQUIRED PRODUCT BEHAVIOR
+Each extension must be independently discoverable/installable, configurable,
+enableable/disableable, removable, versioned and updateable; rollback to a
+compatible previous version where safe; and isolated so its failure does
+not crash the host or unrelated extensions. Each declares its ID, source,
+pinned upstream version, license, host API compatibility, dependencies,
+permissions, UI contribution, settings/data paths, health and update channel.
+Core updates and extension updates are separate. Preserve data/settings
+through disable/update/rollback unless user explicitly requests deletion.
+Validate signatures/integrity and compatibility. Never claim an update,
+rollback, isolation or delta path works without testing the exact installed
+application path.
+
+BROWSER FOUNDATION DECISION
+The user explicitly chose selective open-source reuse on 2026-12-30 and rejected a full Brave/Chromium fork as the default path. Keep WebView2 as the interim host while evaluating independent components. Do not launch a full Brave/Chromium source build or migration unless a concrete requirement cannot be met and the user explicitly approves reopening that decision.
+
+HOST VS COMPONENT RESPONSIBILITIES
+Core: shell/navigation/tabs/localization/settings; stable extension SDK and
+lifecycle manager; selected data-root/path service; logs/diagnostics and
+secure storage; catalog, dependency/compatibility checks, package integrity
+and update orchestration; shared UI extension points.
+Components: actual feature engines and their feature-specific UI/settings/
+background work/data. Heavy or failure-prone engines should use separate
+process/runtime isolation when practical. Do not let extensions silently
+modify each other's data or settings.
+
+CURRENT REPOSITORY IS NOT A CLEAN SLATE
+Inspect current main, tags, all relevant branches/PRs, source and historical
+records before changes. Preserve history and working user data. The user's
+assessment on 2026-12-31 is that the delivered baseline has no functionally
+working features; record this as user-reported evidence, not as a cloud
+machine test. Do not represent code presence, a visible button, successful
+compilation, or CI as proof of user-visible functionality. Existing code
+must be audited and either reused as integration glue, isolated as a
+component, replaced by an upstream implementation, or retired only after
+a documented migration decision. Do not blindly delete code.
+
+MANDATORY PROJECT RECORDS
+- docs/FOUNDATION_PROMPT.md: complete binding engineering charter.
+- docs/ARCHITECTURE.md: target host/component architecture and contracts.
+- docs/COMPONENT_CATALOG.md: exact upstream provenance and integration map.
+- docs/PROJECT_STATUS.md: factual current state and blockers.
+- docs/TESTING_REGISTER.md: durable evidence, with user/CI/automated results
+  kept distinct.
+- KNOWN_ISSUES.md and CHECKPOINT.md: defect and handoff history.
+Keep all synchronized. Preserve old entries; append dated corrections.
+
+DEFINITION OF DONE
+A component is not complete because a button, window, stub, mock or manifest
+exists. Completion requires a pinned upstream implementation, actual engine
+invocation through the component contract, working enable/disable and failure
+isolation, persistent settings/data, license/provenance notices, truthful
+update/rollback status, exact-head build/tests, and separately recorded user
+verification. No test build requests for incomplete incremental changes.
+
+CONFLICT RULE
+This directive and docs/FOUNDATION_PROMPT.md override all older statements
+that imply blank-slate development or custom engine implementation. Where
+records conflict, preserve their history but follow this directive for all
+future engineering decisions.
+
+======================================================================
+
 KOMOO — MASTER PROJECT PROMPT
 Version: 1.0 | Prepared: 2026-12-29
 For: Claude Code (Claude Free) + GitHub Free

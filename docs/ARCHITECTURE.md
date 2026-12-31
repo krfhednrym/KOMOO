@@ -1,42 +1,61 @@
-# Architecture (proposal — awaiting approval)
+# KOMOO Architecture — Open-Source Component Host
+
+**Mandatory:** Read docs/FOUNDATION_PROMPT.md before implementation. KOMOO is an integration platform, not a collection of feature engines reimplemented from scratch.
+
+## Product shape
+KOMOO consists of a small stable host and independently managed feature components, analogous to a browser plus its extensions.
+
 ```mermaid
-flowchart TD
-  UI["Shell: WPF (AR/EN, dark)"] --> Core["Core: settings, storage on D:, logs, module contracts"]
-  Core --> Br["Browser: WebView2"]
-  Core --> Kick["Kick module"]
-  Core --> Play["Player: libmpv"]
-  Core --> Dl["Downloader: yt-dlp, FFmpeg, aria2c"]
-  Core --> Net["Data monitor: DevTools protocol + SQLite"]
-  Core --> Sub["Subtitles: captions, then STT + translation"]
-  Core --> Sec["Passwords (DPAPI) + ad blocking"]
-  Up["Velopack + GitHub Releases"] --> UI
-  Br --> Net
-  Kick --> Play
-  Play --> Sub
+flowchart TB
+  User[User] --> Shell[KOMOO Host / Shell]
+  Shell --> Manager[Component Manager]
+  Shell --> Contracts[Stable Component SDK / Contracts]
+  Manager --> Catalog[Catalog + Signed Manifests]
+  Manager --> Lifecycle[Install / Enable / Disable / Update / Rollback]
+  Contracts --> Browser[Browser component]
+  Contracts --> Player[Media player component]
+  Contracts --> Downloader[Download component]
+  Contracts --> Kick[Kick integration component]
+  Contracts --> Privacy[Ad & privacy component]
+  Contracts --> Subtitles[Subtitles / translation component]
+  Contracts --> Usage[Network usage component]
+  Lifecycle --> Browser
+  Lifecycle --> Player
+  Lifecycle --> Downloader
+  Lifecycle --> Kick
+  Lifecycle --> Privacy
+  Lifecycle --> Subtitles
+  Lifecycle --> Usage
 ```
-## Updates (user requirement)
-- Velopack: in-app update button; downloads delta packages; installs per-user in a chosen folder; old packages cleaned up.
-- Third-party tools and AI models live in the D: data folder, updated separately, only on request.
-- Manual fallback: download the release file from GitHub. Dropping a loose zip into the program folder is NOT planned (no integrity check, easy to break).
-## Kicker reuse
-Kotlin/Compose/Media3 code cannot run natively here. Reuse: feature list, endpoint and chat-socket knowledge, MIT notice. Do not copy its app User-Agent spoofing; use the user's own WebView2 session.
-## TubeSize reuse
-TubeSize counts Content-Length via webRequest and skips cached responses. KOMOO: DevTools `Network` events give encoded bytes per request (to verify in M5); port HLS bandwidth estimation. Measured and estimated are shown separately. Only KOMOO traffic is counted.
 
-## Kick addendum
-No new modules: features map into Kick, Player and Downloader; chat history/notes use the SQLite store. Each extra is individually switchable.
+This is the target architecture, not a claim every component/lifecycle action is implemented.
 
+## Host responsibilities
+The host owns only the WPF shell, navigation, tabs, localization, settings and component manager; stable component SDK/contracts, lifecycle orchestration and capability permissions; data-root/path abstraction, logging/diagnostics and secure storage; catalog, compatibility/dependency checks, package verification and update orchestration; shared UI extension points. It must not own duplicated feature engines.
 
-## Kick integration implementation direction (research only)
-- Official API adapter: HttpClient + OAuth 2.1 with minimal scopes; token material protected with DPAPI; use only documented endpoints for authenticated actions.
-- Guest chat: isolated read-only realtime transport behind a module interface; current public Centrifugo/Pusher behavior is unofficial and may change. Add reconnect/backoff, bounded queues and fixtures; do not make it a hard dependency of browser/player startup.
-- Player: reuse existing WebView2/libmpv path; no private stream URL scraping or User-Agent spoofing.
-- Chat data: bounded SQLite history, user notes, keyword filters and watchlists; moderation/write actions require explicit user confirmation.
-- Research details and candidates: docs/KICK_INTEGRATION_RESEARCH.md. No package selected yet.
+## Component contract
+Each component declares ID/name/purpose; upstream repository and pinned version/commit; license/notices/modifications/redistribution obligations; host API version, entry point, runtime/dependencies and permissions; UI contributions and commands; owned settings/data paths and migration rules; enabled state, installed/available versions, health and update channel; install/update/disable/enable/rollback/uninstall capabilities. Prefer process isolation for heavy or failure-prone engines. Optional component failure must not crash the host or unrelated components.
 
+## Upstream-first integration workflow
+1. Search mature open-source projects, official SDKs and libraries.
+2. Compare features, maintenance, Windows/runtime compatibility, footprint, security and license.
+3. Inspect source, build scripts, package contents and dependency graph.
+4. Pin exact upstream version/commit and identify exact modules/APIs/assets.
+5. Embed/host upstream engine or consume official package/API/CLI; selectively adapt source only if necessary.
+6. Write only adapters, host integration and requested UI. Never reimplement the engine while a suitable upstream option exists.
+7. Preserve notices and comply with redistribution/source obligations.
+8. Record the map in docs/COMPONENT_CATALOG.md before coding.
 
-## Browser Memory Saver
-- The integrated browser uses CoreWebView2.TrySuspendAsync for inactive hidden WebViews after the configured idle threshold (default 15 minutes; choices 5/10/15/30/60).
-- WebView2 suspension is best effort; it pauses renderer timers/animations and can reduce memory, while preserving page state in the current app session. The WebView resumes when made visible. The app checks audio/video, active downloads, pinned/protected flags, and conservatively excludes Kick pages.
-- If the app is restarted, only the persisted URL/title/session metadata is available for sleeping tabs; the in-memory renderer state is not persisted.
-- The user can toggle Memory Saver from the toolbar; disabling it resumes already suspended in-session tabs.
+If no suitable upstream implementation exists, document the search and request explicit user approval before creating a custom engine.
+
+## Component lifecycle
+Each extension is independently installed/discovered, configured, permissioned, enabled/disabled, removed, updated and rolled back where safe. Preserve data/settings. Validate compatibility/dependencies and package integrity. Core updates and component updates are separate. Production packages fail closed unless signature verification is configured and valid. Do not claim lifecycle readiness without exact installed-path validation.
+
+## Storage and performance
+All components/models/caches/downloads use the configured data root; D: is preferred for the current setup. Components own declared subdirectories; no hard-coded user paths. Keep host lightweight; avoid bundling duplicate applications; lazy-load heavy engines and shut them down cleanly.
+
+## Current implementation status
+This document defines the target architecture only. Actual status/blockers/evidence are in docs/PROJECT_STATUS.md, docs/COMPONENT_CATALOG.md and docs/TESTING_REGISTER.md.
+
+## Legacy notes
+Older proposals describing direct feature modules are capability boundaries only, not permission to build engines from scratch. The upstream-first component rule takes precedence.

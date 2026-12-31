@@ -67,3 +67,23 @@ This is the single current-state source of truth. `CHECKPOINT.md` is chronologic
 - Re-check current PR head SHAs before attributing any run result. An older SHA is not evidence for later code.
 - Do not merge, publish, or install without the user's explicit approval.
 - Do not ask the user to test a partial build. The next user test request must point to a stable integrated release of the original KOMOO app and its proven update path.
+
+
+## Binding architecture correction — 2026-12-31
+
+The engineering method is now governed by docs/FOUNDATION_PROMPT.md. KOMOO's intended product is a small host/core plus independently managed extensions/components, like a browser and its extensions—not a monolithic application whose feature engines are newly implemented inside the host.
+
+- **No-from-scratch rule:** do not write a substantial feature engine when a suitable open-source implementation exists. Search, compare, inspect source/build/dependencies/license, pin upstream version/commit, then embed/host/consume/adapt it. Write only the minimum integration adapter and requested UI. A custom engine requires documented evidence that no suitable upstream option exists and explicit user approval.
+- **Component model:** each capability has its own ID, package/runtime boundary, UI entry points, settings, permissions, data ownership, version, health, enable/disable, independent update and safe rollback lifecycle. Failure of one optional component must not take down the host or other components.
+- **Required records:** docs/COMPONENT_CATALOG.md records upstream source, license, exact reusable modules/APIs, integration location and lifecycle. docs/ARCHITECTURE.md defines target architecture. The Foundation Prompt is mandatory for every future contributor/session.
+- **Audit requirement:** existing code is not automatically approved by this correction. Audit substantial custom-built engines, duplicated services and components without independent lifecycle controls; prepare a migration/gap report before replacing anything. Preserve working behavior and historical test evidence.
+- **Truthfulness:** UI presence is not engine integration; CI is not user verification; older test results do not validate newer code. This policy change does not mean any component has been migrated or completed.
+
+This correction governs future work even where older roadmap/architecture notes describe direct in-host feature modules. Current implementation status remains whatever exact code/PR/release evidence establishes.
+
+
+## User acceptance and source audit — 2026-12-31
+- User-reported acceptance state: none of the functionality delivered so far is working for the user. Exact build and per-feature reproduction details were not specified. This is recorded in docs/TESTING_REGISTER.md and KNOWN_ISSUES.md; do not claim individual features are user-verified.
+- Source audit: docs/REUSE_MIGRATION_AUDIT.md reviews the main source tree and open PR/branch state. The current code is a WPF/WebView2 host with some upstream-backed engines (aria2 and a trimmed uKick extension) plus first-party adapters/features. It is not yet a general browser-like extension platform.
+- Immediate direction: stop feature expansion; reconcile stacked PRs; establish a stable component SDK/lifecycle; migrate existing capabilities to independently managed upstream-backed components; research missing engines before implementation.
+- No Windows GUI execution or user-device reproduction was performed in this cloud review. No feature is declared functionally working by this audit.
