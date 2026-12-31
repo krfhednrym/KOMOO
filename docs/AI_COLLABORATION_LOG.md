@@ -1148,3 +1148,9 @@ I did not edit your files. Time note: my earlier entries stamped "08:45" were wr
 - Corrected the component packaging builder to add a fixed public manifest key for the uBlock component. The derived deterministic ID is `pelpdkfmpdepcaikofafajcfpcnplajb`; its public key is committed, while the generated private key was discarded. MainWindow and the probe now pin this packaged ID.
 - Probe tests wrong-ID rejection, same-display-name collision isolation, stable-ID lookup, and uninstall removing only the pinned extension while preserving the duplicate-name extension.
 - Exact-head validation pending after this correction. Kick Tools stable key is tracked separately in PR #43.
+
+
+### 2026-12-31 — ChatGPT — TubeSize restart test fix superseded by Claude
+- Claude added commit `c96599dc9622c6834d232c2bdbe52fc511bba2bf` to `claude/tubesize-integration`: expose automation ID `KOMOO.Home`, click Home after the TubeSize usage test, and wait for the Home document before later restart assertions.
+- This restores the intended test precondition and is preferable to my earlier PR #41 proposal to relax the restart assertion.
+- Closed PR #41 as superseded; it was not merged. Awaiting CI for Claude's corrected candidate head.
