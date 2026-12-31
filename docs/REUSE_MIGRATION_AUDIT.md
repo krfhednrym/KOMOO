@@ -141,3 +141,20 @@ CEF is not automatically equivalent to Chrome/Brave extension support. The offic
 - whisper.cpp: https://github.com/ggml-org/whisper.cpp
 - TubeSize: https://github.com/MohamedSayed0573/TubeSize_Extension
 - uBlock Origin Lite: https://github.com/uBlockOrigin/uBOL-home
+
+
+## Reconciled prior browser decision and CI evidence
+
+### Browser decision must be preserved
+A prior user decision recorded on 2026-12-30 explicitly rejected a full Brave/Chromium fork as the default because of its large source/build/storage burden. The chosen direction was selective reuse of independent components while retaining WebView2 as the interim host. The PR #37 branch contains `docs/SELECTIVE_BROWSER_COMPONENTS.md` and an updated `docs/BROWSER_FOUNDATION_ASSESSMENT.md` recording this decision. This audit therefore does **not** recommend starting a full Brave source build. It recommends proving the exact extension/API support required under the existing host, and only reopening the browser foundation if a concrete requirement cannot be met and the user approves.
+
+### Existing CI evidence discovered on stacked branches
+These results are useful engineering evidence but do not override the user's report that the delivered baseline does not work for them. They also do not validate the code currently in main unless the exact source head is identical.
+
+- PR #37 Build run `52837226655`: GitHub Actions reports success for core/usage tests, component signing/packaging tests, a live WebView2 uBOL enable/disable/update/rollback probe, publish, aria2 packaging, app smoke, in-app updater UI, and MSI migration/delta integrity. The component-release and release jobs were skipped. PR #37 is not merged to main and is stacked on PR #26.
+- PR #37 Real App run `52837226928`: GitHub Actions reports success for app publish, aria2 runtime packaging, and `tests/app-test.ps1`. This is automated Windows-runner evidence, not the user's device.
+- PR #26 run `52736194282`: Build job success, including MSI migration/profile preservation and delta package integrity. A parallel run `52736179891` failed at the MSI migration/delta integrity step. These runs are not a blanket pass for the current PR #26 head; the PR is a 280-commit stacked branch and must be reviewed at exact head.
+- PR #34 explicitly says its password vault and subtitle files are not wired to the app UI; do not treat those source files as user-facing features.
+- PR #11 is an adblock probe-only PR and does not change the application.
+
+The correct conclusion is: some isolated CI probes pass on particular unmerged branch heads, but the integrated product has not achieved user acceptance. Preserve the successful tests as narrow evidence; do not label the delivered app functional.
