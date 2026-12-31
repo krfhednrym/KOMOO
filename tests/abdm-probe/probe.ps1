@@ -24,7 +24,7 @@ $bytes = [byte[]]::new(32MB); [Random]::new(7).NextBytes($bytes)
 $rangeLog = Join-Path $work 'range-requests.log'
 $rangeServerScript = Join-Path $PSScriptRoot 'range-server.ps1'
 $pwsh = (Get-Command pwsh).Source
-$serverArguments = "-NoProfile -File `"$rangeServerScript`" -FilePath `"$work/www/file.bin`" -LogPath `"$rangeLog`" -Port 8777"
+$serverArguments = "-NoProfile -File `"$rangeServerScript`" -FilePath `"$work/www/file.bin`" -LogPath `"$rangeLog`" -Port 8777 -DelayMilliseconds 8"
 $server = Start-Process -FilePath $pwsh -ArgumentList $serverArguments -PassThru
 $serverReady = $false
 foreach ($i in 1..20) {
@@ -94,6 +94,21 @@ $idLine = $cliOutput -split "`n" | ForEach-Object { $_.Trim() } | Where-Object {
 if (-not $idLine) { throw "ABDM CLI did not return a parseable download ID: $cliOutput" }
 $cliId = [long]$idLine
 Write-Host "PASS CLI created download ID $cliId"
+$pauseOutput = & $cliExe.FullName download pause $cliId 2>&1 | Out-String
+if ($LASTEXITCODE -ne 0) { throw "ABDM CLI pause failed: $pauseOutput" }
+$paused = $false
+foreach ($i in 1..15) {
+    $pausedOutput = & $cliExe.FullName download show $cliId 2>&1 | Out-String
+    if ($LASTEXITCODE -ne 0) { throw "ABDM CLI show after pause failed: $pausedOutput" }
+    if ($pausedOutput -match 'Paused') { $paused = $true; break }
+    if ($pausedOutput -match 'Finished') { throw 'Download finished before pause could be verified; fixture throttling is insufficient.' }
+    Start-Sleep -Milliseconds 200
+}
+if (-not $paused) { throw "ABDM CLI did not report Paused after pause command: $pausedOutput" }
+Write-Host 'PASS CLI pause command changes the active download state'
+$resumeOutput = & $cliExe.FullName download resume $cliId 2>&1 | Out-String
+if ($LASTEXITCODE -ne 0) { throw "ABDM CLI resume failed: $resumeOutput" }
+Write-Host 'PASS CLI resume command accepted'
 $cliFinished = $false
 foreach ($i in 1..120) {
     $showOutput = & $cliExe.FullName download show $cliId 2>&1 | Out-String
