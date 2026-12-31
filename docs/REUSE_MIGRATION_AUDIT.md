@@ -191,3 +191,26 @@ Inspected the complete relevant paths in `ComponentUpdateManager.cs` on `main` (
 - Generate/pin production signing material only through a controlled release secret process; never commit a private key or accept a public key from the manifest itself.
 
 These are source-inspection findings, not a claim of reproduced defects on the user's device. No application code was changed in this audit.
+
+
+## 2026-12-31 — deeper review of existing component UI, package notices and live probes
+
+### What is already present (do not rebuild)
+- The current update window already displays locally installed components when the signed feed is unavailable, and exposes enable/disable and rollback controls while preserving installed files. It explicitly explains that changes without a registered runtime adapter take effect on next use/restart. Do not rebuild this UI from scratch.
+- The signed feed remains deliberately unavailable in production because ComponentUpdateConfiguration.PinnedPublicKeyPem is null. This is a safety gate, not a reason to ship an unpinned key. A release signing private key must remain outside the repository; pin only its reviewed matching public key.
+- Component release scripts already test ECDSA key-pair generation, exact manifest-byte signing, package size/hash metadata, stable release URLs, key mismatch rejection and unsafe package paths. Keep these safeguards and extend the suite rather than replacing them.
+- Main currently contains the uBlock Origin Lite GPL-3.0 license text under release/components/adblock/LICENSE, plus a NOTICE file. The existing bundled package therefore has an explicit copyleft compliance obligation; preserve the license, notices, source availability and corresponding distribution obligations for the exact pinned upstream revision/build.
+- Main contains a uKick Apache-2.0 notice pinned to upstream commit 1f8549494986ee0d1f548dda85ad6c0e45c004cb. The documented build trims native messaging, popup/options/background worker and broad optional host permissions, and narrows Kick hosts. Keep that transformation script and source attribution; verify the produced extension manifest and permissions against the exact built package.
+
+### Confirmed gaps / risks
+- ComponentUpdatesWindow has no uninstall/remove action. Disable and rollback are not equivalent to uninstall. Add a separate uninstall lifecycle only after defining data retention: remove executable payload and profile registration, preserve user data by default, and require explicit confirmation for data deletion.
+- The update UI's local-only path is active while the public key is null; users can manage installed components but cannot fetch updates. Do not imply that independent component updates are live until the public key is safely pinned and a real signed feed is published.
+- The current runtime registry has a boolean return for “handler found”, but the update manager ignores that boolean after changing the active pointer. This can report an executable extension update as installed even if it was never activated. A runtime-type-aware schema and fail-closed executable activation are required before enabling generic executable components. Do not solve this with a global “handler required” rule because data packs legitimately have no runtime handler.
+- The WebView2 extension handler identifies an installed extension by display Name, not stable extension ID. Display names may be localized/manifest-derived and can collide. Before multiple third-party extensions are supported, bind the handler to the expected manifest ID, verify the installed ID and source folder, and test same-name/different-ID and same-ID/reinstall cases.
+- WebView2 does not copy extension contents into its profile; it loads from the supplied source folder. Mutating an installed version folder can cause the extension to be removed. Use immutable version directories and register the exact active path. Update must stage a new immutable path and safely replace the installed extension only after validation.
+- Current component manager has no dependency graph/resolver, permission grant model, helper-process supervisor, generic UI contribution API or explicit uninstall/data-retention API. The proposed contract documents these as missing; it does not mean they exist.
+
+### Current CI evidence — Claude's extension-probe branch
+- At the latest review, TubeSize's upstream checkout and build step completed successfully on the Windows runner. The actual WebView2 runtime probe step was still running; this is not a pass.
+- A separate integrated Build workflow was also still running its live uBlock Origin Lite enable/disable/update/rollback probe. Earlier core and usage test steps plus signing/package script tests had completed successfully, but publish, aria2 runtime verification and application smoke/navigation had not yet run.
+- Do not close either test as successful until the final workflow conclusion and the relevant probe output/artifacts are inspected. The extension source building successfully alone does not prove WebView2 runtime compatibility or useful traffic accounting.
