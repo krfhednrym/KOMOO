@@ -217,11 +217,16 @@ static async Task ProbeKickToolsAsync(CoreWebView2 core, string sourceDirectory,
     using var serverCancellation = new CancellationTokenSource(TimeSpan.FromSeconds(120));
     var serverTask = ServeProbePagesAsync(listener, serverCancellation.Token);
     var pageUrl = $"http://127.0.0.1:{port}/";
-    var handler = new WebView2ExtensionRuntimeHandler(core.Profile, "kick-tools-probe", "KOMOO Kick Tools");
+    var handler = new WebView2ExtensionRuntimeHandler(core.Profile, "kick-tools-probe", "KOMOO Kick Tools", expectedExtensionId: "ceaempogoocdhdmhnnmpeppelgmfnbbn");
 
     try
     {
         await handler.ApplyAsync(true, testDirectory);
+        var installedKickTools = (await core.Profile.GetBrowserExtensionsAsync())
+            .SingleOrDefault(item => item.Id == "ceaempogoocdhdmhnnmpeppelgmfnbbn");
+        if (installedKickTools is null || installedKickTools.Name != "KOMOO Kick Tools")
+            throw new InvalidOperationException("KOMOO Kick Tools did not resolve to its pinned stable extension ID.");
+        Console.WriteLine("PASS: KOMOO Kick Tools resolved by its pinned stable extension ID.");
         if (!await NavigateProbePageAsync(core, pageUrl + "?phase=enabled"))
             throw new InvalidOperationException("The local Kick Tools probe page did not load.");
         if (!await WaitForKickToolsStyleAsync(core, expected: true))
@@ -247,7 +252,7 @@ static async Task ProbeKickToolsAsync(CoreWebView2 core, string sourceDirectory,
         listener.Stop();
         try { await serverTask; } catch (OperationCanceledException) { } catch (SocketException) { } catch (IOException) { }
         var installed = (await core.Profile.GetBrowserExtensionsAsync())
-            .FirstOrDefault(x => x.Name == "KOMOO Kick Tools");
+            .FirstOrDefault(x => x.Id == "ceaempogoocdhdmhnnmpeppelgmfnbbn");
         if (installed is not null)
             await installed.RemoveAsync();
     }
