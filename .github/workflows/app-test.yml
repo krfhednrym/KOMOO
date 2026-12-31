@@ -43,5 +43,6 @@ jobs:
           if ($sourceActual -ne $sourceHash) { throw "aria2 source archive SHA-256 mismatch: $sourceActual" }
           Write-Host "Verified corresponding aria2 1.37.0 source archive: $sourceActual"
           & ./tools/KickExtension/Build-KickTools.ps1 -Destination (Join-Path $tools 'kick-tools')
+          & ./tools/TubeSize/Build-TubeSize.ps1 -Destination (Join-Path $tools 'tubesize')
       - run: ./tests/app-test.ps1 publish/KOMOO.exe
         shell: pwsh

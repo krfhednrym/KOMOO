@@ -201,7 +201,8 @@ public sealed class LoopbackHttpServer : IDisposable {
                 int length = Math.Max(0, end - start + 1);
                 var response = new StringBuilder();
                 response.Append(status == 206 ? "HTTP/1.1 206 Partial Content\r\n" : "HTTP/1.1 200 OK\r\n");
-                response.Append("Content-Type: application/octet-stream\r\n");
+                bool html = request.Split(' ')[1].EndsWith(".html", StringComparison.Ordinal);
+                response.Append(html ? "Content-Type: text/html\r\n" : "Content-Type: application/octet-stream\r\n");
                 response.Append("Accept-Ranges: bytes\r\n");
                 response.Append("Content-Length: ").Append(length).Append("\r\n");
                 if (status == 206) response.Append("Content-Range: bytes ").Append(start).Append('-').Append(end).Append('/').Append(payload.Length).Append("\r\n");
@@ -507,26 +508,31 @@ Wait-For {
     $button.Current.HelpText -in @('Enabled', 'مفعّل')
 } 'Kick Tools extension can be re-enabled independently'
 Write-Host 'PASS Kick Tools extension enable/disable lifecycle'
-$usageButtons = Find-ByAutomationId $app 'KOMOO.UsageMonitorButton'
-if ($usageButtons.Count -ne 1 -or -not $usageButtons[0].Current.IsEnabled) {
-    throw "Expected one enabled Network Usage toolbar button; found $($usageButtons.Count)."
+# Network usage comes from the unmodified TubeSize extension: browse one page, then read its dashboard.
+function Test-UsageDashboard($what) {
+    $buttons = Find-ByAutomationId $app 'KOMOO.UsageMonitorButton'
+    if ($buttons.Count -ne 1) { throw "Expected one Network Usage toolbar button; found $($buttons.Count)." }
+    Click $buttons[0]
+    Wait-For {
+        $windows = @(Find-TopWindowsByAutomationId $app.Id 'KOMOO.UsageMonitorWindow')
+        if ($windows.Count -ne 1) { return $false }
+        $script:usageWindow = $windows[0]
+        $all = $script:usageWindow.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition)
+        @($all | Where-Object { $_.Current.Name -match '^\s*[1-9][\d.,]*\s*[KMG]B\s*$' }).Count -ge 1
+    } $what
+    $script:usageWindow.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).Close()
+    Wait-For { @(Find-TopWindowsByAutomationId $app.Id 'KOMOO.UsageMonitorWindow').Count -eq 0 } 'usage window closes cleanly'
 }
-Click $usageButtons[0]
-$usageWindow = $null
-Wait-For {
-    $windows = @(Find-TopWindowsByAutomationId $app.Id 'KOMOO.UsageMonitorWindow')
-    if ($windows.Count -eq 1) { $script:usageWindow = $windows[0]; return $true }
-    return $false
-} 'Network Usage Monitor opens from the browser toolbar'
-$usageWindow = $script:usageWindow
-if ((Find-InWindowByAutomationId $usageWindow 'KOMOO.ClearUsage').Count -ne 1) {
-    throw 'Network Usage Monitor is missing its clear-history control.'
-}
-$usageWindow.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).Close()
-Wait-For {
-    (Find-TopWindowsByAutomationId $app.Id 'KOMOO.UsageMonitorWindow').Count -eq 0
-} 'Network Usage Monitor closes cleanly'
-Write-Host 'PASS Network Usage Monitor UI and clear-history action are available'
+$pageServer = [KomooCi.LoopbackHttpServer]::new('<p>KOMOO usage acceptance</p>' * 4096)
+$address = (Find-ByAutomationId $app 'KOMOO.Address')[0]
+$address.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue(($pageServer.Url -replace 'komoo-ui-smoke\.bin', 'usage.html'))
+Click (Find-ByAutomationId $app 'KOMOO.Go')[0]
+Start-Sleep 8
+Test-UsageDashboard 'TubeSize dashboard shows the traffic of the visited page'
+$pageServer.Dispose()
+# The session restores open tabs, so leave the test page before later restarts.
+Click (Find-ByAutomationId $app 'KOMOO.Home')[0]
+Wait-For { PageShown $app } 'home page returns after the usage test'
 $urlInput = (Find-InWindowByAutomationId $downloadWindow 'KOMOO.DownloadUrl')[0]
 $urlInput.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue('ftp://example.com/file.bin')
 Click (Find-InWindowByAutomationId $downloadWindow 'KOMOO.AddDownload')[0]
@@ -602,6 +608,7 @@ Wait-For {
     @($items | Where-Object { $_.Current.Name -eq $fileName }).Count -eq 1 -and
     (Find-InWindowByAutomationId $downloadWindow 'KOMOO.DownloadProgress').Count -ge 1
 } 'Completed download and its progress survive closing and reopening the manager'
+Test-UsageDashboard 'TubeSize usage history survives an app restart'
 $downloadWindow.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).Close()
 Wait-For {
     (Find-TopWindowsByAutomationId $app.Id 'KOMOO.DownloadManagerWindow').Count -eq 0
