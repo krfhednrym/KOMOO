@@ -1022,3 +1022,10 @@ PR #17 initial Windows CI attempt — compile failure
 - Runtime adapter supports pinned ID lookup/verification and fails closed on mismatch.
 - WebView2 probe adds: wrong ID rejected; same-name different-ID extension remains untouched; correct official uBlock ID is installed; uninstall removes only that ID and leaves duplicate-name extension intact.
 - Build and extension-probe CI required before acceptance. Kick Tools still uses legacy display-name lookup pending a stable manifest key.
+
+
+## 2026-12-31 — KOMOO Kick Tools stable identity (pending CI)
+- Builder adds a pinned public manifest key and validates that it remains in the generated manifest.
+- MainWindow runtime registration and WebView2 probe use pinned ID `ceaempogoocdhdmhnnmpeppelgmfnbbn`.
+- Probe asserts ID/name after installation and removes only the pinned ID during cleanup.
+- Requires exact-head package build, app build, and live WebView2 probe.
