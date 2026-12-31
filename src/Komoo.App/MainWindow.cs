@@ -362,6 +362,7 @@ public sealed class MainWindow : Window
         System.Windows.Automation.AutomationProperties.SetAutomationId(_downloads, "KOMOO.DownloadManagerButton");
         System.Windows.Automation.AutomationProperties.SetAutomationId(_address, "KOMOO.Address");
         System.Windows.Automation.AutomationProperties.SetAutomationId(_go, "KOMOO.Go");
+        System.Windows.Automation.AutomationProperties.SetAutomationId(_home, "KOMOO.Home");
         _usage.Content = "◴";
         _usage.ToolTip = _settings.Language == "ar" ? "مراقب استهلاك الإنترنت" : "Network usage";
         System.Windows.Automation.AutomationProperties.SetAutomationId(_usage, "KOMOO.UsageMonitorButton");

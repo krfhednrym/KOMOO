@@ -530,6 +530,9 @@ Click (Find-ByAutomationId $app 'KOMOO.Go')[0]
 Start-Sleep 8
 Test-UsageDashboard 'TubeSize dashboard shows the traffic of the visited page'
 $pageServer.Dispose()
+# The session restores open tabs, so leave the test page before later restarts.
+Click (Find-ByAutomationId $app 'KOMOO.Home')[0]
+Wait-For { PageShown $app } 'home page returns after the usage test'
 $urlInput = (Find-InWindowByAutomationId $downloadWindow 'KOMOO.DownloadUrl')[0]
 $urlInput.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue('ftp://example.com/file.bin')
 Click (Find-InWindowByAutomationId $downloadWindow 'KOMOO.AddDownload')[0]
