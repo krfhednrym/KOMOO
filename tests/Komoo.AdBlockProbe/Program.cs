@@ -87,8 +87,13 @@ var thread = new Thread(() =>
                 throw new InvalidOperationException("The ordinary-script control was not reachable before installing the extension.");
             Console.WriteLine($"Baseline: {reachable.Count}/{adScripts.Length} ad scripts and the ordinary-script control are reachable.");
 
-            var handler = new WebView2ExtensionRuntimeHandler(core.Profile, "adblock", "uBlock Origin Lite");
+            var handler = new WebView2ExtensionRuntimeHandler(core.Profile, "adblock", "uBlock Origin Lite", expectedExtensionId: "ddkjiahejlhfcafbddmgiahcphecmpfh");
             await handler.ApplyAsync(true, extension);
+            var installedUbol = (await core.Profile.GetBrowserExtensionsAsync())
+                .SingleOrDefault(item => item.Id == "ddkjiahejlhfcafbddmgiahcphecmpfh");
+            if (installedUbol is null || installedUbol.Name != "uBlock Origin Lite")
+                throw new InvalidOperationException("The installed uBlock extension did not match the pinned official extension ID.");
+            Console.WriteLine("PASS: uBlock Origin Lite resolved by its pinned stable extension ID.");
             await Task.Delay(15000);
             var blocked = await CountBlockedAsync();
             var normalLoads = await Loads(NormalScript);
