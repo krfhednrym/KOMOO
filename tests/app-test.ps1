@@ -107,6 +107,11 @@ function Find-InWindowByAutomationId($window, $id) {
     @($window.FindAll([System.Windows.Automation.TreeScope]::Descendants, $c))
 }
 function PageShown($app) { (Find $app $AE::NameProperty 'KOMOO Home - Web content').Count -ge 1 }
+function MainWindowReady($app) {
+    if (-not $app) { return $false }
+    $app.Refresh()
+    $app.MainWindowHandle -ne [IntPtr]::Zero -and $app.Responding
+}
 function Wait-For([scriptblock]$test, $what) {
     foreach ($i in 1..60) { if (& $test) { Write-Host "PASS $what"; return }; Start-Sleep 1 }
     throw "FAIL $what"
@@ -590,7 +595,11 @@ if (-not $app.WaitForExit(20000)) { throw 'FAIL app did not close after complete
 Write-Host 'PASS app closes after completed download'
 Start-Sleep 2
 $app = Start-KOMOO -path $Exe -managed $ManagedInstall.IsPresent
-Wait-For { PageShown $app } 'KOMOO restarts after completed download'
+# The last tab may be the loopback page whose server was deliberately stopped above.
+# Requiring the Home document here incorrectly reports a healthy restored app as a startup failure.
+Wait-For {
+    (MainWindowReady $app) -and (Find-ByAutomationId $app 'KOMOO.DownloadManagerButton').Count -eq 1
+} 'KOMOO main window and toolbar are responsive after restart'
 $downloadButtons = Find-ByAutomationId $app 'KOMOO.DownloadManagerButton'
 if ($downloadButtons.Count -ne 1) { throw "Expected one Download Manager toolbar button after app restart; found $($downloadButtons.Count)." }
 Click $downloadButtons[0]
