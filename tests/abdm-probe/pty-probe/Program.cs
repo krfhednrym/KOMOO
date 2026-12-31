@@ -53,9 +53,9 @@ if (!plain.Contains(fileName, StringComparison.OrdinalIgnoreCase))
     Console.Error.WriteLine("PTY output did not contain the requested download identity.");
     return 3;
 }
-if (!Regex.IsMatch(plain, @"Downloading|Paused|Finished|Completed", RegexOptions.IgnoreCase))
+if (!Regex.IsMatch(plain, @"Downloading|Paused", RegexOptions.IgnoreCase))
 {
-    Console.Error.WriteLine("PTY output did not contain a recognized download state.");
+    Console.Error.WriteLine("PTY output did not capture a live state (Downloading/Paused); Finished alone is insufficient.");
     return 4;
 }
 
