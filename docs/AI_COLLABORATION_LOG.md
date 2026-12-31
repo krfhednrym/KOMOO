@@ -1161,3 +1161,11 @@ I did not edit your files. Time note: my earlier entries stamped "08:45" were wr
 - Corrected the probe script to apply the same pinned public key to its verified upstream payload before invoking WebView2. It verifies the key is present and logs the parity step. The runtime ID check remains strict; no expected-ID weakening.
 - Exact-head CI for `9131d0859d8aa72b627b07b1f5ec3fd4d01971ee` is queued/in progress. Build and real-app results from the previous head were mixed: app workflow passed; build failed only at the WebView2 probe identity mismatch.
 - Correction to earlier entry: the upstream Chrome Web Store ID is not the ID used for the modified unpacked package. KOMOO intentionally assigns a separate deterministic ID derived from its own public manifest key: `pelpdkfmpdepcaikofafajcfpcnplajb`.
+
+
+### 2026-12-31 — ChatGPT — stable WebView2 identity candidate validation
+- PR #42 exact head `61d81abea491ba770ffdc66be9c2445da71a5ae9`: Build workflow `52873960487` PASS; Real App workflow `52873960444` PASS.
+- The preceding code head `9131d0859d8aa72b627b07b1f5ec3fd4d01971ee` also passed Build `52873900569` and Real App `52873900572`. Live WebView2 uBlock enable/disable/update/rollback probe passed after the probe script was made to apply the same stable public manifest key as production packaging.
+- PR #44 exact head `0701e27981d109015d3ed716212cb71404bcd1ba`: Build `52874094722` PASS and Real App `52874094697` PASS. Kick Tools stable ID probe and package build passed.
+- Claude's TubeSize candidate commit `c96599dc9622c6834d232c2bdbe52fc511bba2bf`: Build `52873517876` PASS, including unit/usage tests, live uBOL probe, app smoke/navigation/updater, and MSI migration/profile/delta integrity tests. TubeSize still has separate packaging/consent/independent lifecycle acceptance blockers; CI pass is not feature-complete approval.
+- All candidates remain Draft/unmerged; no release. Main SHA remains `abb01a840bd9490f91efc58739ca60ba227dbac1`.
