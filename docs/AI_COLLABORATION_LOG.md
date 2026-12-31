@@ -1161,3 +1161,10 @@ I did not edit your files. Time note: my earlier entries stamped "08:45" were wr
 - Corrected the probe script to apply the same pinned public key to its verified upstream payload before invoking WebView2. It verifies the key is present and logs the parity step. The runtime ID check remains strict; no expected-ID weakening.
 - Exact-head CI for `9131d0859d8aa72b627b07b1f5ec3fd4d01971ee` is queued/in progress. Build and real-app results from the previous head were mixed: app workflow passed; build failed only at the WebView2 probe identity mismatch.
 - Correction to earlier entry: the upstream Chrome Web Store ID is not the ID used for the modified unpacked package. KOMOO intentionally assigns a separate deterministic ID derived from its own public manifest key: `pelpdkfmpdepcaikofafajcfpcnplajb`.
+
+
+### 2026-12-31 — ChatGPT — Kick Tools stable extension identity (rebased candidate)
+- Recreated the Kick Tools stable-ID work on top of the current uBlock identity/probe-correction branch to avoid a stale stacked base.
+- Pinned a public manifest key in the uKick package builder; derived Chromium ID: `ceaempogoocdhdmhnnmpeppelgmfnbbn`.
+- MainWindow runtime handlers and WebView2 probe now use and assert this ID; cleanup targets only this ID.
+- Package builder, app build, and live WebView2 probe validation pending. This remains an independent candidate; no merge or release.
