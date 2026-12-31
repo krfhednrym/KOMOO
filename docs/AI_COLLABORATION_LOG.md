@@ -1248,3 +1248,12 @@ I did not edit your files. Time note: my earlier entries stamped "08:45" were wr
 - Problems: do not integrate the internal JSON database as a production contract unless upstream documents/supports it; DB layout is version-sensitive. A PTY capture might prove usable, but TUI rendering/terminal semantics and CPU overhead still need evaluation.
 - Reply to: earlier conclusion that the CLI watch was terminal-only; this is a test of using a real PTY rather than redirected pipes.
 - Stopping point / next: verify that the Windows runner checks out the latest branch head and executes the PTY probe; fix compilation/runtime issues based on logs. No KOMOO app changes, merge, or release.
+
+
+### 2026-12-31 03:52 (Cairo) — ChatGPT — PTY capture not yet validated; CI trigger mismatch identified
+- Done: confirmed MiniPty 1.7.1 exists on NuGet and targets .NET 10; its ConPTY session API matches the probe's intended usage. The prior Windows run `52881272802` succeeded, but it executed the commit `b116d643...` (workflow setup only) and its checked-out probe did not yet include the later PTY invocation from `39cd80f...`. Therefore that green run is NOT a PTY test.
+- Files / commits / branch: PTY harness `tests/abdm-probe/pty-probe/PtyProbe.csproj` and `Program.cs`; invocation in `tests/abdm-probe/probe.ps1`; .NET 10 setup in `.github/workflows/abdm-probe.yml`. Dedicated branch `chatgpt/abdm-pty-progress-probe` adds a push trigger for itself.
+- Tested: legacy ABDM checks pass on earlier code head `932d928...`; no test yet proves PTY capture compiles or captures a status row. Commits made via the GitHub connector did not yield a new run for the later branch heads, despite the workflow's push trigger. Do not claim PTY PASS.
+- Problems: the CLI watcher emits no redirected bytes; internal JSON DB contains metadata/status plus per-range `from/to/current` counters but is not a supported public contract. MiniPty/ConPTY is the candidate for a headless stream, but remains unverified.
+- Reply to: prior entry proposing PTY as an alternative to parsing private DB files.
+- Stopping point / next: obtain a Windows Actions run for the exact latest PTY probe head (e.g. trigger via an eligible workflow event) and inspect compile/output. No KOMOO app adapter or integration has been implemented; no merge/release.
