@@ -273,6 +273,49 @@ Check(reopenedSession.State.Tabs.Count == 1 && reopenedSession.State.Tabs[0].Url
 
 
 // Signed, manifest-driven component update: no app package replacement is involved.
+using var componentSigningKey = System.Security.Cryptography.ECDsa.Create(
+    System.Security.Cryptography.ECCurve.NamedCurves.nistP256);
+byte[] componentPackageBytes;
+using (var packageStream = new MemoryStream())
+{
+    using (var zip = new System.IO.Compression.ZipArchive(
+        packageStream, System.IO.Compression.ZipArchiveMode.Create, true))
+    {
+        var entry = zip.CreateEntry("shortcuts.json");
+        using var writer = new StreamWriter(entry.Open());
+        writer.Write("""{"items":[{"title":"Example","url":"https://example.com"}]}""");
+    }
+    componentPackageBytes = packageStream.ToArray();
+}
+var componentPackageHash = Convert.ToHexString(
+    System.Security.Cryptography.SHA256.HashData(componentPackageBytes));
+byte[] MakeComponentManifest(string minimumAppVersion, string? packageSha256 = null, long? packageSizeOverride = null, string componentVersion = "1.0.0", string? releaseNotes = null, string componentId = "shortcuts", bool requiresRuntimeHandler = false) =>
+    System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(new
+    {
+        schemaVersion = 1,
+        appId = "KOMOO",
+        minimumAppVersion,
+        maximumAppVersion = (string?)null,
+        components = new[]
+        {
+            new
+            {
+                id = componentId,
+                version = componentVersion,
+                minimumAppVersion = "0.1.0",
+                maximumAppVersion = (string?)null,
+                releaseNotes,
+                requiresRuntimeHandler,
+                packageUrl = $"https://updates.example/{componentId}-1.0.0.zip",
+                packageSize = packageSizeOverride ?? componentPackageBytes.LongLength,
+                sha256 = packageSha256 ?? componentPackageHash
+            }
+        }
+    });
+var componentManifestBytes = MakeComponentManifest("0.1.0", releaseNotes: "Initial shortcuts");
+var componentManifestSignature = Convert.ToBase64String(
+    componentSigningKey.SignData(componentManifestBytes, System.Security.Cryptography.HashAlgorithmName.SHA256));
+
 // Runtime-required executable components must never be marked active without their adapter.
 Check(!ComponentRuntimeRegistry.IsRegistered("adblock"),
     "runtime-required component probe starts without an adblock handler");
@@ -333,50 +376,6 @@ Check(missingHandlerUninstallRejected
     && ComponentUpdateManager.GetComponentState(runtimeRequiredRoot, "adblock").ActiveVersion == "1.0.0"
     && Directory.Exists(runtimeRequiredVersion),
     "required runtime component uninstall restores quarantined payload when its handler is missing");
-
-
-using var componentSigningKey = System.Security.Cryptography.ECDsa.Create(
-    System.Security.Cryptography.ECCurve.NamedCurves.nistP256);
-byte[] componentPackageBytes;
-using (var packageStream = new MemoryStream())
-{
-    using (var zip = new System.IO.Compression.ZipArchive(
-        packageStream, System.IO.Compression.ZipArchiveMode.Create, true))
-    {
-        var entry = zip.CreateEntry("shortcuts.json");
-        using var writer = new StreamWriter(entry.Open());
-        writer.Write("""{"items":[{"title":"Example","url":"https://example.com"}]}""");
-    }
-    componentPackageBytes = packageStream.ToArray();
-}
-var componentPackageHash = Convert.ToHexString(
-    System.Security.Cryptography.SHA256.HashData(componentPackageBytes));
-byte[] MakeComponentManifest(string minimumAppVersion, string? packageSha256 = null, long? packageSizeOverride = null, string componentVersion = "1.0.0", string? releaseNotes = null, string componentId = "shortcuts", bool requiresRuntimeHandler = false) =>
-    System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(new
-    {
-        schemaVersion = 1,
-        appId = "KOMOO",
-        minimumAppVersion,
-        maximumAppVersion = (string?)null,
-        components = new[]
-        {
-            new
-            {
-                id = componentId,
-                version = componentVersion,
-                minimumAppVersion = "0.1.0",
-                maximumAppVersion = (string?)null,
-                releaseNotes,
-                requiresRuntimeHandler,
-                packageUrl = $"https://updates.example/{componentId}-1.0.0.zip",
-                packageSize = packageSizeOverride ?? componentPackageBytes.LongLength,
-                sha256 = packageSha256 ?? componentPackageHash
-            }
-        }
-    });
-var componentManifestBytes = MakeComponentManifest("0.1.0", releaseNotes: "Initial shortcuts");
-var componentManifestSignature = Convert.ToBase64String(
-    componentSigningKey.SignData(componentManifestBytes, System.Security.Cryptography.HashAlgorithmName.SHA256));
 using (var componentHttp = new HttpClient(new QueueHttpMessageHandler(
     new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new ByteArrayContent(componentManifestBytes) },
     new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new ByteArrayContent(componentPackageBytes) })))
