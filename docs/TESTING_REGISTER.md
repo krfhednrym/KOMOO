@@ -1015,3 +1015,9 @@ PR #17 initial Windows CI attempt — compile failure
 - Build run `52871030867`: success. New uninstall tests explicitly logged PASS for preserving user data/logs and restoring payload after runtime removal failure.
 - Real app run `52871031219`: success.
 - CI evidence only; not yet user-device acceptance, merge, or release.
+
+
+## 2026-12-31 — fail-closed runtime handler contract
+- Signed manifest includes `requiresRuntimeHandler`; adblock draft sets true.
+- Tests cover install without handler, state-change without handler, uninstall without handler, and release signer propagation.
+- Exact-head Windows build and runtime tests pending.
