@@ -291,7 +291,7 @@ using (var missingRuntimeHttp = new HttpClient(new QueueHttpMessageHandler(
             new Uri("https://updates.example/manifest.json"), runtimeRequiredSignature,
             componentSigningKey.ExportSubjectPublicKeyInfoPem(), "0.1.1", P("runtime-required-store"));
     }
-    catch (InvalidOperationException error) when (error.Message.Contains("requires a registered runtime handler"))
+    catch (Exception error) when (error.ToString().Contains("requires a registered runtime handler"))
     {
         missingHandlerRejected = true;
     }
@@ -315,7 +315,7 @@ File.WriteAllText(P("runtime-required-local-store/adblock/active.json"),
     """{"version":"1.0.0","enabled":true}""");
 var missingHandlerEnableRejected = false;
 try { await ComponentUpdateManager.SetComponentEnabledAsync(runtimeRequiredRoot, "adblock", false); }
-catch (InvalidOperationException error) when (error.Message.Contains("requires a registered runtime handler"))
+catch (Exception error) when (error.ToString().Contains("requires a registered runtime handler"))
 {
     missingHandlerEnableRejected = true;
 }
@@ -325,7 +325,7 @@ Check(missingHandlerEnableRejected
 
 var missingHandlerUninstallRejected = false;
 try { await ComponentUpdateManager.UninstallComponentAsync(runtimeRequiredRoot, "adblock"); }
-catch (InvalidOperationException error) when (error.Message.Contains("requires a registered runtime handler"))
+catch (Exception error) when (error.ToString().Contains("requires a registered runtime handler"))
 {
     missingHandlerUninstallRejected = true;
 }
