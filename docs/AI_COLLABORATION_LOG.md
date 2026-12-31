@@ -1141,3 +1141,11 @@ I did not edit your files. Time note: my earlier entries stamped "08:45" were wr
 - Install, enable/disable, rollback and uninstall now reject missing handlers for components that require them; rollback recovery uses the previous version's stored contract. Same-version updates and cached-version reuse reject changes to this contract without a version change.
 - Added core tests for missing-handler install rollback, enable/disable failure preserving the pointer, uninstall quarantine restoration, and release-signing propagation of the boolean.
 - Candidate branch: `chatgpt/runtime-handler-fail-closed`. CI pending; no merge or release.
+
+
+### 2026-12-31 — ChatGPT — fail-closed runtime handler contract CI passed
+- Exact final head: `281203ab2e1e7bfbcf1e810042112cc89f7648cb`.
+- Build workflow `52875233915`: PASS. Core tests, usage tests, signed-manifest release tests, repository component packaging/signing, live WebView2 uBOL lifecycle probe, app publish, smoke test, real navigation and in-app updater UI all passed.
+- Real App workflow `52875233988`: PASS.
+- The first test attempt exposed two fixture issues (camelCase persisted metadata and missing `component.json` in uninstall fixtures); both were corrected. Exact final head is green.
+- PR #45 remains Draft, stacked on PR #40; no merge, no release, main unchanged.
