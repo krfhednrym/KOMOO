@@ -353,6 +353,9 @@ File.WriteAllText(Path.Combine(runtimeRequiredVersion, "component.json"),
         PackageUrl = "https://updates.example/adblock-1.0.0.zip",
         PackageSize = componentPackageBytes.LongLength, Sha256 = componentPackageHash,
         RequiresRuntimeHandler = true
+    }, new System.Text.Json.JsonSerializerOptions
+    {
+        PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase
     }));
 File.WriteAllText(P("runtime-required-local-store/adblock/active.json"),
     """{"version":"1.0.0","enabled":true}""");
