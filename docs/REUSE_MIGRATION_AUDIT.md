@@ -220,3 +220,9 @@ These are source-inspection findings, not a claim of reproduced defects on the u
 - TubeSize dedicated WebView2 probe run 52869975355: **PASS**. The exact pinned upstream source built unchanged, installed in WebView2, processed a known 5 MiB transfer, and its dashboard showed the expected 5 MB usage range. Scope is limited to that test scenario; permissions/privacy and production packaging remain open.
 - Integrated Build run 52869975264: the live uBlock Origin Lite enable/disable/update/rollback probe passed. Core tests, usage tests, component signing/package tests, app publish, pinned aria2 runtime verification and dependency inventory also passed. At the latest status check, the overall workflow was still running at app startup/screenshot smoke; navigation and updater UI tests remained pending. Do not call the integrated workflow a PASS until the final conclusion is successful.
 - These are the first concrete CI runtime proofs for TubeSize and uBOL, but they are not user-tested release features and do not make the production component feed available.
+
+
+## 2026-12-31 — integrated Windows CI final result
+- Build run 52869975264: **completed / success**. The test sequence passed core and usage tests, component signing/packaging, live uBOL lifecycle probe, win-x64 publish, pinned aria2 runtime verification, dependency inventory, app startup/screenshot smoke, real app navigation and in-app updater UI test.
+- TubeSize run 52869975355: **completed / success**; log confirms 5.24 MB recorded for the known 5 MiB transfer and uploaded a screenshot artifact.
+- Both runs are CI-level evidence against the main snapshot. They do not certify the user's installed Windows 10 environment or establish that all KOMOO features are complete. No new release was published from these probe commits. Non-fatal MSB3277 WindowsBase conflict warnings remain in the TubeSize test harness.
