@@ -54,6 +54,9 @@ Validate signatures/integrity and compatibility. Never claim an update,
 rollback, isolation or delta path works without testing the exact installed
 application path.
 
+BROWSER FOUNDATION DECISION
+The user explicitly chose selective open-source reuse on 2026-12-30 and rejected a full Brave/Chromium fork as the default path. Keep WebView2 as the interim host while evaluating independent components. Do not launch a full Brave/Chromium source build or migration unless a concrete requirement cannot be met and the user explicitly approves reopening that decision.
+
 HOST VS COMPONENT RESPONSIBILITIES
 Core: shell/navigation/tabs/localization/settings; stable extension SDK and
 lifecycle manager; selected data-root/path service; logs/diagnostics and
