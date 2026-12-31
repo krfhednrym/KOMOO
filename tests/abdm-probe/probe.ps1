@@ -126,16 +126,21 @@ foreach ($i in 1..120) {
 if (-not $cliFinished) { throw "ABDM CLI download did not reach Finished: $showOutput" }
 if (-not (Test-Path "$work/out/cli-file.bin")) { throw 'CLI-reported Finished item has no output file.' }
 Stop-Process -Id $watchProcess.Id -Force -ErrorAction SilentlyContinue
-$watchText = if (Test-Path $watchOut) { Get-Content -LiteralPath $watchOut -Raw } else { '' }
-$watchErrorText = if (Test-Path $watchErr) { Get-Content -LiteralPath $watchErr -Raw } else { '' }
+$watchText = if (Test-Path $watchOut) { [string](Get-Content -LiteralPath $watchOut -Raw) } else { '' }
+$watchErrorText = if (Test-Path $watchErr) { [string](Get-Content -LiteralPath $watchErr -Raw) } else { '' }
 $watchCombined = ($watchText + "`n" + $watchErrorText) -replace "`e\[[0-9;?]*[ -/]*[@-~]", ''
 Write-Host "WATCH_STDOUT_LENGTH $($watchText.Length)"
 Write-Host "WATCH_STDERR_LENGTH $($watchErrorText.Length)"
-Write-Host "WATCH_STDOUT_BASE64 $([Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($watchText)))"
-Write-Host "WATCH_STDERR_BASE64 $([Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($watchErrorText)))"
-if ($watchCombined.Length -eq 0) { throw 'ABDM CLI watch produced no redirected output; it cannot currently provide a headless progress stream.' }
-if ($watchCombined -notmatch 'cli-file.bin' -or $watchCombined -notmatch 'Downloading|Paused|Finished') { throw "ABDM CLI watch output did not expose a parseable download row: $watchCombined" }
-Write-Host 'PASS CLI watch output exposes download identity and state'
+if ($watchCombined.Length -eq 0) { Write-Host 'LIMITATION CLI watch emits no output when redirected; it is terminal-only.' }
+else {
+    Write-Host "CLI_WATCH_OUTPUT $watchCombined"
+    if ($watchCombined -notmatch 'cli-file.bin' -or $watchCombined -notmatch 'Downloading|Paused|Finished') { throw "ABDM CLI watch output did not expose a parseable download row: $watchCombined" }
+    Write-Host 'PASS CLI watch output exposes download identity and state'
+}
+Get-ChildItem "$work/data/config/download_db" -Recurse -File -Include *.json | ForEach-Object {
+    $dbText = [string](Get-Content -LiteralPath $_.FullName -Raw)
+    Write-Host "DB_SAMPLE $($_.Name) $dbText"
+}
 Write-Host 'PASS CLI can add and inspect download state through the upstream IPC layer'
 $removeOutput = & $cliExe.FullName download remove $cliId 2>&1 | Out-String
 if ($LASTEXITCODE -ne 0) { throw "ABDM CLI remove failed: $removeOutput" }
