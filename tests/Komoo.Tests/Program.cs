@@ -825,6 +825,8 @@ Directory.CreateDirectory(Path.Combine(uninstallVersionRoot, "content"));
 Directory.CreateDirectory(Path.Combine(uninstallComponentRoot, "data"));
 Directory.CreateDirectory(Path.Combine(uninstallComponentRoot, "logs"));
 File.WriteAllText(Path.Combine(uninstallVersionRoot, "content", "payload.txt"), "payload");
+File.WriteAllText(Path.Combine(uninstallVersionRoot, "component.json"),
+    """{"id":"demo.component","version":"1.0.0","minimumAppVersion":"0.1.0"}""");
 File.WriteAllText(Path.Combine(uninstallComponentRoot, "active.json"), """{"version":"1.0.0","enabled":true}""");
 File.WriteAllText(Path.Combine(uninstallComponentRoot, "data", "settings.json"), "keep-me");
 File.WriteAllText(Path.Combine(uninstallComponentRoot, "logs", "component.log"), "keep-log");
@@ -845,6 +847,8 @@ var failedUninstallRoot = P("failed-uninstall-store");
 var failedUninstallComponentRoot = Path.Combine(failedUninstallRoot, "demo.component");
 var failedUninstallVersionRoot = Path.Combine(failedUninstallComponentRoot, "1.0.0");
 Directory.CreateDirectory(Path.Combine(failedUninstallVersionRoot, "content"));
+File.WriteAllText(Path.Combine(failedUninstallVersionRoot, "component.json"),
+    """{"id":"demo.component","version":"1.0.0","minimumAppVersion":"0.1.0"}""");
 File.WriteAllText(Path.Combine(failedUninstallComponentRoot, "active.json"), """{"version":"1.0.0","enabled":true}""");
 var failedUninstallHandler = new TestComponentRuntimeHandler("demo.component") { FailWhenUninstalling = true };
 ComponentRuntimeRegistry.Register(failedUninstallHandler);
