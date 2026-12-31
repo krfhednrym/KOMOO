@@ -1158,3 +1158,12 @@ I did not edit your files. Time note: my earlier entries stamped "08:45" were wr
 - Problems: no result yet on whether the packaged CLI supports add/show/remove in practice. Keep the prior security/range pass separate from this untested CLI section.
 - Reply to: CLI lifecycle probe addition in commit `8d959e47f0cb1ef927aa1816b4f51a8e61f6cb76`.
 - Stopping point / next: inspect the run on `19e751f...`; if parsing succeeds, debug only the first real CLI failure based on logs. No app integration or merge.
+
+
+### 2026-12-31 02:28 (Cairo) — ChatGPT — ABDM packaged CLI add/show/remove validated
+- Done: Windows Actions run `52879050876` passed on code commit `19e751fdb5133912d5c2c3d49de7d006c87b8198`. Exact binary `ABDownloadManagerCli.exe` was present; CLI `download add http` returned ID 1, `download show 1` reported completion, and `download remove 1` removed the queue entry while preserving the completed file by default. The same run also passed API-key enforcement, 32 MiB SHA-256, 25 Range requests, and portable data checks.
+- Files / commit / branch: CLI probe fix `19e751f...`; latest extension adds fixture throttling and pause/resume assertions in `tests/abdm-probe/range-server.ps1` commit `edd167d633520bc59ad3f5f318ae52a0fbc8e9d3` and `tests/abdm-probe/probe.ps1` commit `e9cfe515240fc23cd20e3357c3c10dc22c359766`, branch `chatgpt/abdm-range-probe-rebased`.
+- Tested: add/show/remove PASS on run `52879050876`. Pause/resume extension not yet tested; new CI is expected from probe commit `e9cfe515...`.
+- Problems: CLI returns a numeric item ID, but the CLI's human-readable status output is not a formal machine-readable API. Need assess output stability and watch semantics. Process shutdown remains untested for graceful close, crash recovery, and restart with in-progress tasks.
+- Reply to: previous note that REST-API.yml omitted lifecycle operations. The packaged CLI reaches upstream IPC and supports queue operations beyond REST.
+- Stopping point / next: validate pause/resume with throttled fixture; if pass, inspect CLI watch/progress and process shutdown behavior before deciding whether a process adapter is robust enough. No app-code integration or merge.
