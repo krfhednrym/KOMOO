@@ -24,7 +24,7 @@ $bytes = [byte[]]::new(32MB); [Random]::new(7).NextBytes($bytes)
 $rangeLog = Join-Path $work 'range-requests.log'
 $rangeServerScript = Join-Path $PSScriptRoot 'range-server.ps1'
 $pwsh = (Get-Command pwsh).Source
-$serverArguments = "-NoProfile -File `"$rangeServerScript`" -FilePath `"$work/www/file.bin`" -LogPath `"$rangeLog`" -Port 8777 -DelayMilliseconds 500"
+$serverArguments = "-NoProfile -File `"$rangeServerScript`" -FilePath `"$work/www/file.bin`" -LogPath `"$rangeLog`" -Port 8777 -DelayMilliseconds 25"
 $server = Start-Process -FilePath $pwsh -ArgumentList $serverArguments -PassThru
 $serverReady = $false
 foreach ($i in 1..20) {
@@ -88,7 +88,17 @@ Write-Host "INSTALLED MB $([int]((Get-ChildItem "$work/app" -Recurse -File | Mea
 $cliExe = Get-ChildItem "$work/app" -Recurse -Filter 'ABDownloadManagerCli.exe' | Select-Object -First 1
 if (-not $cliExe) { throw 'ABDownloadManagerCli.exe is missing from the portable package.' }
 Write-Host 'PASS portable package includes the supported CLI/IPC client'
-$cliOutput = & $cliExe.FullName download add http --link 'http://127.0.0.1:8777/file.bin' --folder "$work/out" --name 'cli-file.bin' --start 2>&1 | Out-String
+# Separate deliberately slow source for live CLI progress; keep checksum fixture fast.
+$cliServerScript = Join-Path $PSScriptRoot 'range-server.ps1'
+$cliServerArguments = "-NoProfile -File `"$cliServerScript`" -FilePath `"$work/www/file.bin`" -LogPath `"$work/cli-range-requests.log`" -Port 8778 -DelayMilliseconds 500"
+$cliServer = Start-Process -FilePath $pwsh -ArgumentList $cliServerArguments -PassThru
+$cliServerReady = $false
+foreach ($i in 1..20) {
+    try { if ((Invoke-RestMethod 'http://127.0.0.1:8778/health' -TimeoutSec 2) -eq 'ok') { $cliServerReady = $true; break } }
+    catch { Start-Sleep -Milliseconds 500 }
+}
+if (-not $cliServerReady) { throw 'Slow CLI progress fixture did not start.' }
+$cliOutput = & $cliExe.FullName download add http --link 'http://127.0.0.1:8778/file.bin' --folder "$work/out" --name 'cli-file.bin' --start 2>&1 | Out-String
 if ($LASTEXITCODE -ne 0) { throw "ABDM CLI add failed: $cliOutput" }
 $idLine = $cliOutput -split "`n" | ForEach-Object { $_.Trim() } | Where-Object { $_ -match '^[0-9]+$' } | Select-Object -Last 1
 if (-not $idLine) { throw "ABDM CLI did not return a parseable download ID: $cliOutput" }
@@ -172,4 +182,5 @@ $exitAgain = & $cliExe.FullName gui exit 2>&1 | Out-String
 if ($LASTEXITCODE -ne 0) { throw "ABDM CLI second graceful exit failed: $exitAgain" }
 try { Wait-Process -Id $restartApp.Id -Timeout 30 -ErrorAction Stop } catch { throw 'ABDM restarted process did not exit gracefully.' }
 Write-Host 'PASS restarted engine shuts down cleanly'
+Stop-Process -Id $cliServer.Id -Force -ErrorAction SilentlyContinue
 Stop-Process -Id $server.Id -Force -ErrorAction SilentlyContinue
