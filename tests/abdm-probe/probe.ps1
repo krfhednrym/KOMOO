@@ -131,7 +131,7 @@ $watchErrorText = if (Test-Path $watchErr) { [string](Get-Content -LiteralPath $
 $watchCombined = ($watchText + "`n" + $watchErrorText) -replace "`e\[[0-9;?]*[ -/]*[@-~]", ''
 Write-Host "WATCH_STDOUT_LENGTH $($watchText.Length)"
 Write-Host "WATCH_STDERR_LENGTH $($watchErrorText.Length)"
-if ($watchCombined.Length -eq 0) {
+if ($watchText.Length -eq 0 -and $watchErrorText.Length -eq 0) {
     Write-Host 'LIMITATION CLI watch emits no output when redirected; it is terminal-only.'
 } elseif ($watchCombined -notmatch 'cli-file.bin' -or $watchCombined -notmatch 'Downloading|Paused|Finished') {
     throw "ABDM CLI watch output did not expose a parseable download row: $watchCombined"
