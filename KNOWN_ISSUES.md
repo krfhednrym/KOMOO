@@ -26,3 +26,7 @@
 | Partial downloads are bound to the exact URL; a re-signed URL (new token) returns DifferentSource | open: offer restart/re-link in UI |
 
 | Kick Augmenter reference features | PR #32 now bundles a trimmed Apache-2.0 uKick derivative as KOMOO Kick Tools for in-page chat filtering/quick-block, layout, danmaku, active-user, volume/theme and screenshot features; KOMOO playback memory adds per-channel quality/volume and per-VOD position/rate with Undo; Daily Reward dialog auto-opens once per UTC day without auto-claim. Package/runtime tests are added but the current head still needs Windows CI and live Kick validation; weekly/event/Drops popup handling remains open |
+
+
+## 2026-12-31 — Global user-reported acceptance failure
+The user reports that none of the functionality delivered so far is actually working for them. Exact installed build, individual scenarios, and logs were not provided, so this is recorded as a global user acceptance failure rather than attributing invented causes to individual features. Treat all existing feature claims as not user-verified. Freeze new feature expansion and follow docs/REUSE_MIGRATION_AUDIT.md. Do not ask for repeated intermediate test builds; first establish the modular upstream-backed architecture and a coherent stable candidate.
