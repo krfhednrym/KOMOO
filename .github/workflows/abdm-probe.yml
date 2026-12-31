@@ -1,7 +1,9 @@
-name: Download manager probe
+name: Download manager probe # PTY watch capture enabled
 on:
   push:
-    branches: ['claude/abdm-**']
+    branches: ['claude/abdm-**', 'chatgpt/abdm-range-probe-rebased', 'chatgpt/abdm-pty-progress-probe']
+  pull_request:
+    branches: ['claude/abdm-probe']
   workflow_dispatch:
 permissions:
   contents: read
@@ -11,6 +13,9 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
       - run: ./tests/abdm-probe/probe.ps1
         shell: pwsh
         env:
