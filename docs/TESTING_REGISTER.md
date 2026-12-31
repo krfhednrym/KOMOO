@@ -1001,3 +1001,13 @@ PR #17 initial Windows CI attempt — compile failure
 ### 2026-12-30 — PR #38 duplicate-ID persistence hardening
 - Added a second-restart regression assertion: after queue load repairs duplicate/empty IDs and CloseAsync saves, reload the queue and verify IDs remain non-empty, unique, and paused.
 - Exact head: 150e3c6543d32246aa5f11e6466c3bbbed5df462. Download Engine / Build / Real App runs 52848189562 / 52848189461 / 52848189368 are pending; no pass claim until all complete.
+
+
+### 2026-12-31 — Existing delivered baseline — global user acceptance report
+- Tester / reviewer: User (hands-on use; exact tester environment details not restated in this report).
+- Environment / conditions: Existing delivered KOMOO baseline; exact installed version/build/commit and device logs not specified in the report.
+- Scenario: Overall assessment of the features already delivered in the current project/experimental version.
+- Result: FAIL (user-reported global acceptance failure; no individual scenario matrix supplied).
+- Evidence / source: User explicitly stated: "اللي اتعمل بالفعل مفيش في أي حاجة علة شغالة" (none of the work delivered so far has a working feature).
+- Findings / defects: Treat all previously claimed user-facing capabilities as NOT USER-VERIFIED / acceptance failed until individually reconciled against a specific build and retested after the architecture migration. Do not infer which individual feature failed or invent reproduction details.
+- Follow-up / status: Freeze feature expansion; audit current source and stacked PRs; move engines behind upstream-backed independent components; request no new incremental test builds. When the user later supplies exact observations, append per-feature results without deleting this global report.
