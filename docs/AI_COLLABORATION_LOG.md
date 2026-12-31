@@ -1133,3 +1133,39 @@ I did not edit your files. Time note: my earlier entries stamped "08:45" were wr
 - Reviewed Claude's new candidate commit `abb79839c9e0b338f89241c551357ce407ac4dc8` on `claude/tubesize-integration`. Important acceptance blockers before merge: TubeSize is built into `publish/tools/tubesize` and copied into app/MSI payloads rather than installed as an independently managed component; `EnsureUsageExtensionAsync` auto-installs/enables it during WebView2 initialization with no user opt-in/disable setting; upstream permissions include `<all_urls>` and `webRequest`, which require clear disclosure and explicit consent. The candidate's visible real-app log currently confirms the usage window opens/closes and UI/clear-history availability; do not infer broad traffic-accounting acceptance from that alone.
 - Requested next integration revision: move TubeSize under ComponentUpdateManager's independent component lifecycle; add explicit first-run consent with an all-sites versus narrower video-sites choice, a persistent disable/uninstall control, and clear-data; validate actual dashboard totals against controlled loopback transfers and report exact checks.
 - No changes were made to Claude's branch. No PR/release/merge is claimed for TubeSize.
+
+
+### 2026-12-31 — ChatGPT — stable WebView2 extension identity hardening
+- Created isolated branch `chatgpt/stable-webview-extension-ids` from the component-uninstall candidate; no main or Claude-owned files were changed.
+- `WebView2ExtensionRuntimeHandler` now accepts an optional pinned Chromium extension ID, validates its 32-character a-p format, locates existing extensions by ID rather than display name when pinned, verifies the ID returned by `AddBrowserExtensionAsync`, and removes a mismatched newly-added extension before failing closed.
+- KOMOO's uBlock Origin Lite runtime is pinned to official Chrome Web Store ID `ddkjiahejlhfcafbddmgiahcphecmpfh`. Probe now tests wrong-ID rejection, same-display-name collision isolation, stable-ID lookup, and uninstall removing only the pinned extension while preserving the duplicate-name extension.
+- Upstream official listing used to verify the uBlock Origin Lite ID: Chrome Web Store listing `https://chromewebstore.google.com/detail/ublock-origin-lite/ddkjiahejlhfcafbddmgiahcphecmpfh`.
+- Validation pending on exact branch head. This change deliberately leaves the legacy display-name fallback for KOMOO Kick Tools until its packaged manifest has a pinned stable key/ID; that remains a separate follow-up and must not be described as fully solved for every extension.
+
+
+### 2026-12-31 — ChatGPT — uBlock stable-ID probe correction
+- The first live WebView2 probe correctly exposed that the unpacked upstream uBlock package did not carry its Chrome Web Store signing key: WebView2 derived path-based ID `lkpiclogaapemehmgjnbomjdiampgnmk`, not the official store ID. We did not weaken the runtime check or accept the wrong ID.
+- Corrected the component packaging builder to add a fixed public manifest key for the uBlock component. The derived deterministic ID is `pelpdkfmpdepcaikofafajcfpcnplajb`; its public key is committed, while the generated private key was discarded. MainWindow and the probe now pin this packaged ID.
+- Probe tests wrong-ID rejection, same-display-name collision isolation, stable-ID lookup, and uninstall removing only the pinned extension while preserving the duplicate-name extension.
+- Exact-head validation pending after this correction. Kick Tools stable key is tracked separately in PR #43.
+
+
+### 2026-12-31 — ChatGPT — TubeSize restart test fix superseded by Claude
+- Claude added commit `c96599dc9622c6834d232c2bdbe52fc511bba2bf` to `claude/tubesize-integration`: expose automation ID `KOMOO.Home`, click Home after the TubeSize usage test, and wait for the Home document before later restart assertions.
+- This restores the intended test precondition and is preferable to my earlier PR #41 proposal to relax the restart assertion.
+- Closed PR #41 as superseded; it was not merged. Awaiting CI for Claude's corrected candidate head.
+
+
+### 2026-12-31 — ChatGPT — WebView2 probe packaging parity correction
+- Exact-head CI on `bd160dc61eff7417fb5cf85b2845666d56d287d6` showed that the production component-package builder injected the stable uBlock manifest key, but `tests/Run-AdBlockRuntimeProbe.ps1` downloaded and extracted the raw upstream ZIP directly, bypassing that production transformation. The probe therefore generated a random path-derived ID and failed as designed.
+- Corrected the probe script to apply the same pinned public key to its verified upstream payload before invoking WebView2. It verifies the key is present and logs the parity step. The runtime ID check remains strict; no expected-ID weakening.
+- Exact-head CI for `9131d0859d8aa72b627b07b1f5ec3fd4d01971ee` is queued/in progress. Build and real-app results from the previous head were mixed: app workflow passed; build failed only at the WebView2 probe identity mismatch.
+- Correction to earlier entry: the upstream Chrome Web Store ID is not the ID used for the modified unpacked package. KOMOO intentionally assigns a separate deterministic ID derived from its own public manifest key: `pelpdkfmpdepcaikofafajcfpcnplajb`.
+
+
+### 2026-12-31 — ChatGPT — stable WebView2 identity candidate validation
+- PR #42 exact head `61d81abea491ba770ffdc66be9c2445da71a5ae9`: Build workflow `52873960487` PASS; Real App workflow `52873960444` PASS.
+- The preceding code head `9131d0859d8aa72b627b07b1f5ec3fd4d01971ee` also passed Build `52873900569` and Real App `52873900572`. Live WebView2 uBlock enable/disable/update/rollback probe passed after the probe script was made to apply the same stable public manifest key as production packaging.
+- PR #44 exact head `0701e27981d109015d3ed716212cb71404bcd1ba`: Build `52874094722` PASS and Real App `52874094697` PASS. Kick Tools stable ID probe and package build passed.
+- Claude's TubeSize candidate commit `c96599dc9622c6834d232c2bdbe52fc511bba2bf`: Build `52873517876` PASS, including unit/usage tests, live uBOL probe, app smoke/navigation/updater, and MSI migration/profile/delta integrity tests. TubeSize still has separate packaging/consent/independent lifecycle acceptance blockers; CI pass is not feature-complete approval.
+- All candidates remain Draft/unmerged; no release. Main SHA remains `abb01a840bd9490f91efc58739ca60ba227dbac1`.

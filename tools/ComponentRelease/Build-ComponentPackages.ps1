@@ -90,11 +90,26 @@ foreach ($component in $draft.components) {
             [System.IO.Compression.ZipFile]::ExtractToDirectory($downloadPath, $payloadRoot)
             $manifestPath = Join-Path $payloadRoot 'manifest.json'
             if (-not (Test-Path -LiteralPath $manifestPath -PathType Leaf)) { throw "Upstream extension manifest is missing for '$id'." }
-            $extensionManifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
+            $extensionManifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json -AsHashtable
             $extensionVersionMatches = [string]$extensionManifest.version -eq $version
             $extensionNameMatches = [string]$extensionManifest.name -in @([string]$component.extensionName, '__MSG_extName__')
             if (-not $extensionVersionMatches -or -not $extensionNameMatches) {
                 throw "Upstream extension identity/version does not match the pinned component draft for '$id'."
+            }
+
+            if ($id -eq 'adblock') {
+                # The upstream unpacked source has no Chrome Web Store signing key.
+                # Pin a public manifest key so WebView2 derives the same extension ID
+                # regardless of the version-directory path used for the component.
+                $extensionManifest['key'] = 'MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAqg8iVhYwkwcEbz5nak2/005ZZEgC4+jCIW8YxLVV83hQyKmAMHg6J9lz2p7TVq+PoqIkwzhGxsnSpr+RSB3+TJKRFXsnAX1FXJA328tZ/nkO+GHXSx0h5zGyTGAtbAXgZummOil4GF19q4zhpxcRRIiJ5HgCmDQ0A2cJrSCHTEsH+zxe3KNaOBSfk476A82lGjchO9dQn4DmiKJ167Ie4vi6LdAfsiQ3vQ4yJgdrZ0Gc3D9X86uZ6WKIlpwXVuiGQlkbssWJOaYqxgnSW9qtlTY6XsbMLMooyB2/DXcuV375E9F6a/0l3W3/Aw0czaqoFM03a6ZY2YJE2/xK3PPJjwIDAQAB'
+                [System.IO.File]::WriteAllText(
+                    $manifestPath,
+                    ($extensionManifest | ConvertTo-Json -Depth 100),
+                    [System.Text.UTF8Encoding]::new($false))
+                $verifiedManifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
+                if ([string]$verifiedManifest.key -ne 'MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAqg8iVhYwkwcEbz5nak2/005ZZEgC4+jCIW8YxLVV83hQyKmAMHg6J9lz2p7TVq+PoqIkwzhGxsnSpr+RSB3+TJKRFXsnAX1FXJA328tZ/nkO+GHXSx0h5zGyTGAtbAXgZummOil4GF19q4zhpxcRRIiJ5HgCmDQ0A2cJrSCHTEsH+zxe3KNaOBSfk476A82lGjchO9dQn4DmiKJ167Ie4vi6LdAfsiQ3vQ4yJgdrZ0Gc3D9X86uZ6WKIlpwXVuiGQlkbssWJOaYqxgnSW9qtlTY6XsbMLMooyB2/DXcuV375E9F6a/0l3W3/Aw0czaqoFM03a6ZY2YJE2/xK3PPJjwIDAQAB') {
+                    throw 'The uBlock component stable public manifest key was not preserved.'
+                }
             }
 
             foreach ($file in $sourceItems) {

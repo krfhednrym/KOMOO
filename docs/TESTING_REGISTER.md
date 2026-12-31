@@ -1015,3 +1015,32 @@ PR #17 initial Windows CI attempt — compile failure
 - Build run `52871030867`: success. New uninstall tests explicitly logged PASS for preserving user data/logs and restoring payload after runtime removal failure.
 - Real app run `52871031219`: success.
 - CI evidence only; not yet user-device acceptance, merge, or release.
+
+
+## 2026-12-31 — stable WebView2 extension identity hardening (pending CI)
+- Candidate branch: `chatgpt/stable-webview-extension-ids`.
+- Runtime adapter supports pinned ID lookup/verification and fails closed on mismatch.
+- WebView2 probe adds: wrong ID rejected; same-name different-ID extension remains untouched; correct official uBlock ID is installed; uninstall removes only that ID and leaves duplicate-name extension intact.
+- Build and extension-probe CI required before acceptance. Kick Tools still uses legacy display-name lookup pending a stable manifest key.
+
+
+## 2026-12-31 — uBlock stable-ID probe correction
+- Initial CI proved the unpacked upstream uBlock package gets a path-derived ID when its manifest has no key.
+- The package builder now injects a fixed public manifest key. The deterministic packaged ID is `pelpdkfmpdepcaikofafajcfpcnplajb`.
+- Probe asserts wrong-ID rejection, duplicate-name isolation, correct deterministic ID, and uninstall isolation. Exact-head CI pending.
+
+
+## 2026-12-31 — TubeSize restart precondition correction
+- PR #41 was closed unmerged as superseded by Claude commit `c96599dc9622c6834d232c2bdbe52fc511bba2bf`, which returns the app to Home before later restart checks. Awaiting CI on Claude's candidate head.
+
+
+## 2026-12-31 — WebView2 probe parity correction
+- Probe was bypassing the production component-package builder and testing raw upstream uBOL, so it did not receive the stable public manifest key.
+- Probe script now applies and verifies the same pinned public key before launching WebView2. The pinned runtime ID remains strict.
+- Exact-head build and real-app CI for `9131d0859d8aa72b627b07b1f5ec3fd4d01971ee` pending.
+
+
+## 2026-12-31 — stable extension identity and TubeSize CI results
+- PR #42: exact head `61d81abea491ba770ffdc66be9c2445da71a5ae9` Build + Real App passed.
+- PR #44: exact head `0701e27981d109015d3ed716212cb71404bcd1ba` Build + Real App passed.
+- Claude TubeSize candidate `c96599dc9622c6834d232c2bdbe52fc511bba2bf`: full Build workflow passed, including usage tests and MSI/profile/delta checks. Independent component packaging, explicit consent, and permissions review remain open acceptance requirements.
