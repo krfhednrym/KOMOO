@@ -101,6 +101,10 @@ The Windows CI test `tests/ComponentRelease.Payload.Tests.ps1` exercises the sam
  
 ## Live WebView2 extension lifecycle
 
-`WebView2ExtensionRuntimeHandler` is registered against KOMOO's shared WebView2 profile for the `adblock` component. It uses WebView2's extension APIs to enable/disable the extension without deleting profile data, and removes/re-adds the extension from immutable component directories when switching versions or rolling back. The extension is identified by its localized display name (`uBlock Origin Lite`); the official unpacked Chromium archive does not carry the Chrome Web Store signing key, so the store ID is provenance only and is not assumed to be the unpacked WebView2 ID.
+`WebView2ExtensionRuntimeHandler` is registered against KOMOO's shared WebView2 profile for the `adblock` component. It uses WebView2's extension APIs to enable/disable the extension without deleting profile data, and removes/re-adds the extension from immutable component directories when switching versions or rolling back. The component package builder injects a fixed public `manifest.key` into the verified unpacked upstream payload, producing deterministic WebView2 extension ID `pelpdkfmpdepcaikofafajcfpcnplajb`. The host locates, verifies, enables/disables and uninstalls by this ID rather than localized display name. The upstream Chrome Web Store ID remains provenance metadata only.
 
 The Windows CI probe downloads the exact pinned upstream asset, verifies its SHA-256 and byte size, and tests live enable, disable, re-enable, version-directory switch, and rollback. It also verifies that at least one previously reachable ad script is blocked while an ordinary script remains loadable. This is an actual WebView2 profile/runtime test, not only a mock handler test.
+
+
+## Runtime-handler contract
+The signed component manifest includes `requiresRuntimeHandler`. Data-only components leave it false; executable/browser components such as `adblock` set it true. Install, enable/disable, rollback and uninstall must fail closed if a required handler is not registered. The previous active version's requirement is retained during rollback recovery, and reusing an installed version with a different runtime-handler requirement is rejected.
