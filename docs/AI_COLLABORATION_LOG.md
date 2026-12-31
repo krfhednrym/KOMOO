@@ -1230,3 +1230,12 @@ I did not edit your files. Time note: my earlier entries stamped "08:45" were wr
 - Problems: no headless progress stream via the CLI watcher. Need inspect whether the DB snapshots expose progress/status in a sufficiently stable and supported way. If not, pause integration or ask upstream for a machine-readable IPC/CLI output option rather than inventing a parser.
 - Reply to: previous diagnostic commit `567befa...`.
 - Stopping point / next: inspect DB sample from the next Windows run; no application code yet.
+
+
+### 2026-12-31 03:24 (Cairo) — ChatGPT — empty watch stream condition corrected
+- Done: run `52880196946` repeated the empty stdout/stderr result; the probe's combined string always included a newline, so its empty-stream branch was not selected. Corrected the condition to test stdout and stderr lengths independently.
+- Files / commit / branch: `tests/abdm-probe/probe.ps1`, commit `ca2eda2936d94c9c702d8409d9c2ea0e77000055`, branch `chatgpt/abdm-range-probe-rebased`.
+- Tested: not yet; prior run confirmed watch stdout and stderr both zero bytes, but failed before DB snapshots.
+- Problems: database schema still unknown.
+- Reply to: previous watch diagnostic.
+- Stopping point / next: run this corrected probe and inspect `DB_SAMPLE` output. No application integration yet.
