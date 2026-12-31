@@ -55,6 +55,8 @@ $manifest['name'] = 'KOMOO Kick Tools'
 $manifest['short_name'] = 'KOMOO Kick Tools'
 $manifest['description'] = 'In-page Kick chat and player enhancements, based on the Apache-2.0-licensed uKick project.'
 $manifest['version'] = '4.0.0.0'
+# Stable public key pins the unpacked extension ID across installs and updates.
+$manifest['key'] = 'MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAxw2A2PbZhvHO70jr+Vk2OIq64Td66NFG+nvaIs9icvOukLjCJ3H6X/bzbJyB8Ezz5TwMxE++7m9a+gYoWnq1XsjmzN/XYxbPtM2igno4yrvXkpZ/pqVwb6joAPR/poxeIOh+/3mtA/C7Byx3JQQjZ3I8UgmZpfRMeJ2G0wLPCESyjHEeyXIaTBBhpiT+0gqB3D4hUU+gaEnUW04/9LUIpMe/LXmKChmc5dPkLBp9pHW8DWXt541ASw+7dLzBcoVbg3m17q0NmYHwfjXQZ+NJfQOEY42kxv21MK967JJe1kGavPo6uu+PmODQ6K56UBQnTfy8LhvBGhxT6PmgD8QhsQIDAQAB'
 $manifest['homepage_url'] = 'https://github.com/berkaygediz/uKick'
 $manifest['permissions'] = @('storage')
 $manifest['host_permissions'] = $kickMatches
@@ -131,6 +133,7 @@ if ($finalManifest.host_permissions.Count -ne 2 -or
     throw 'KOMOO Kick Tools host permissions, content matches, or web-accessible resources are not HTTPS Kick-only.'
 }
 if ($finalManifest.name -ne 'KOMOO Kick Tools' -or
+    $finalManifest.key -ne 'MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAxw2A2PbZhvHO70jr+Vk2OIq64Td66NFG+nvaIs9icvOukLjCJ3H6X/bzbJyB8Ezz5TwMxE++7m9a+gYoWnq1XsjmzN/XYxbPtM2igno4yrvXkpZ/pqVwb6joAPR/poxeIOh+/3mtA/C7Byx3JQQjZ3I8UgmZpfRMeJ2G0wLPCESyjHEeyXIaTBBhpiT+0gqB3D4hUU+gaEnUW04/9LUIpMe/LXmKChmc5dPkLBp9pHW8DWXt541ASw+7dLzBcoVbg3m17q0NmYHwfjXQZ+NJfQOEY42kxv21MK967JJe1kGavPo6uu+PmODQ6K56UBQnTfy8LhvBGhxT6PmgD8QhsQIDAQAB' -or
     $finalManifest.permissions.Count -ne 1 -or
     $finalManifest.permissions[0] -ne 'storage' -or
     -not (Test-Path -LiteralPath (Join-Path $destinationPath 'UPSTREAM-LICENSE.txt')) -or
