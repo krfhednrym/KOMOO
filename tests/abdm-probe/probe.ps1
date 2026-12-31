@@ -94,6 +94,12 @@ $idLine = $cliOutput -split "`n" | ForEach-Object { $_.Trim() } | Where-Object {
 if (-not $idLine) { throw "ABDM CLI did not return a parseable download ID: $cliOutput" }
 $cliId = [long]$idLine
 Write-Host "PASS CLI created download ID $cliId"
+$watchOut = Join-Path $work 'cli-watch.out'
+$watchErr = Join-Path $work 'cli-watch.err'
+$watchProcess = Start-Process -FilePath $cliExe.FullName -ArgumentList @('download', 'show', "$cliId", '--watch') -RedirectStandardOutput $watchOut -RedirectStandardError $watchErr -PassThru -NoNewWindow
+Start-Sleep -Seconds 2
+if ($watchProcess.HasExited) { throw 'ABDM CLI watch process exited unexpectedly.' }
+Write-Host 'PASS CLI watch process remains attached to the download IPC stream'
 $pauseOutput = & $cliExe.FullName download pause $cliId 2>&1 | Out-String
 if ($LASTEXITCODE -ne 0) { throw "ABDM CLI pause failed: $pauseOutput" }
 $paused = $false
@@ -119,6 +125,12 @@ foreach ($i in 1..120) {
 }
 if (-not $cliFinished) { throw "ABDM CLI download did not reach Finished: $showOutput" }
 if (-not (Test-Path "$work/out/cli-file.bin")) { throw 'CLI-reported Finished item has no output file.' }
+Stop-Process -Id $watchProcess.Id -Force -ErrorAction SilentlyContinue
+$watchText = if (Test-Path $watchOut) { Get-Content -LiteralPath $watchOut -Raw } else { '' }
+$watchText = $watchText -replace "`e\[[0-9;?]*[ -/]*[@-~]", ''
+Write-Host "CLI_WATCH_OUTPUT $watchText"
+if ($watchText -notmatch 'cli-file.bin' -or ($watchText -notmatch 'Downloading|Paused|Finished')) { throw "ABDM CLI watch output did not expose a parseable download row: $watchText" }
+Write-Host 'PASS CLI watch output exposes download identity and state'
 Write-Host 'PASS CLI can add and inspect download state through the upstream IPC layer'
 $removeOutput = & $cliExe.FullName download remove $cliId 2>&1 | Out-String
 if ($LASTEXITCODE -ne 0) { throw "ABDM CLI remove failed: $removeOutput" }
