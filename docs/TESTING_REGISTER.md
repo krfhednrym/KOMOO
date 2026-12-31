@@ -1038,3 +1038,9 @@ PR #17 initial Windows CI attempt — compile failure
 - Probe was bypassing the production component-package builder and testing raw upstream uBOL, so it did not receive the stable public manifest key.
 - Probe script now applies and verifies the same pinned public key before launching WebView2. The pinned runtime ID remains strict.
 - Exact-head build and real-app CI for `9131d0859d8aa72b627b07b1f5ec3fd4d01971ee` pending.
+
+
+## 2026-12-31 — Kick Tools stable identity (rebased candidate)
+- Rebased candidate branch: `chatgpt/kicktools-stable-id-v2`.
+- Package builder pins a public manifest key; MainWindow and live probe pin/assert ID `ceaempogoocdhdmhnnmpeppelgmfnbbn`.
+- Build and WebView2 runtime probe pending on exact branch head.
