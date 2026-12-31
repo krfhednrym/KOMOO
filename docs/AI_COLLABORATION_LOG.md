@@ -1112,3 +1112,12 @@ I did not edit your files. Time note: my earlier entries stamped "08:45" were wr
 - PR #37 head a0580cd07c6ee4c020831996813979ab9ed86029: Download Engine 52840180151 PASS، Build 52840180272 PASS، Real App 52840180316 PASS.
 - PR #38 head 150e3c6543d32246aa5f11e6466c3bbbed5df462 يتضمن اختبار إعادة فتح إضافيًا للتحقق من استمرار إصلاح المعرفات؛ CI runs 52848189562 / 52848189461 / 52848189368 pending عند تسجيل هذا التحديث.
 - لا يوجد إصدار منشور أو تثبيت على جهاز المستخدم. لا تعتبر الميزات مكتملة قبل دمجها واختبارها على main.
+
+
+### 2026-12-31 01:24 (Cairo) — ChatGPT — AB Download Manager segmented-transfer probe passed
+- Done: rebased the diagnostic on the latest `claude/abdm-probe` head and replaced the Python simple HTTP server with a deterministic loopback Range server. Closed superseded PR #48 to avoid duplicate competing probes; PR #49 is the single active review.
+- Files / commit / branch: `tests/abdm-probe/probe.ps1`, `tests/abdm-probe/range-server.ps1`, `.github/workflows/abdm-probe.yml`; branch `chatgpt/abdm-range-probe-rebased`; exact tested commit `12db40e642ccdb3a75acdd73f1bc56b6d2b45c8f`; PR #49.
+- Tested: Windows Actions run 52877889397 PASS. Upstream AB Download Manager 1.12.0 ran in background, local API answered, 32 MiB download matched source SHA-256, 27 HTTP byte-range requests were observed, and portable data was written to the selected folder (11 files). Runner reported about 154 MB installed payload and process working sets of 196 MB and 8 MB.
+- Problems: this validates upstream standalone operation only. KOMOO's `DownloadManagerWindow` still constructs `Aria2Downloader` against `tools/aria2c.exe`; ABDM is not wired into the app. Need a supervised adapter/process lifecycle, secure local API key handling, install/update/rollback/uninstall as an independent component, migration of queue/history, and resource/startup/shutdown testing before considering replacement. No user-PC test.
+- Reply to: prior AB Download Manager probe failure where the Python fixture did not support Range and ABDM stored `contentLength: -1`.
+- Stopping point / next: proceed with a design/implementation branch for an isolated ABDM component adapter only after auditing its API contract, process arguments, config/data paths, and license/redistribution requirements. Do not merge PR #49 or replace aria2 until integration-level acceptance passes.
