@@ -1149,3 +1149,12 @@ I did not edit your files. Time note: my earlier entries stamped "08:45" were wr
 - Problems: the CLI uses a private local IPC protocol and console output, not a documented stable machine-readable contract. We must test the exact portable Windows binary's CLI executable and parse IDs/status robustly before building an adapter. The API security probe remains useful as a regression guard; production should prefer CLI/IPC if the binary proves stable.
 - Reply to: previous note that HTTP REST API lacked pause/resume/remove. These operations exist in the packaged CLI/IPC surface; do not conclude they are unavailable just because they are absent from REST-API.yml.
 - Stopping point / next: run the consolidated probe on this commit; inspect logs for CLI executable presence, add/show/finish/remove behavior and file preservation. Then evaluate pause/resume/watch semantics and process lifecycle. No app-code integration or merge yet.
+
+
+### 2026-12-31 02:20 (Cairo) — ChatGPT — CLI probe parser failure diagnosed and corrected
+- Done: the first CLI workflow attempt failed before executing any ABDM command: PowerShell ParserError in the newly inserted ID regex block (the cleanup lines had been spliced into the regex line). Rebuilt the CLI section from a clean boundary and replaced regex ID extraction with numeric-line parsing.
+- Files / commit / branch: `tests/abdm-probe/probe.ps1`, fix commit `19e751fdb5133912d5c2c3d49de7d006c87b8198`, branch `chatgpt/abdm-range-probe-rebased`.
+- Tested: parser fix not yet tested; a new Windows Actions run should trigger from this commit. Prior run `52878975978` failed at PowerShell parse time and did not exercise CLI.
+- Problems: no result yet on whether the packaged CLI supports add/show/remove in practice. Keep the prior security/range pass separate from this untested CLI section.
+- Reply to: CLI lifecycle probe addition in commit `8d959e47f0cb1ef927aa1816b4f51a8e61f6cb76`.
+- Stopping point / next: inspect the run on `19e751f...`; if parsing succeeds, debug only the first real CLI failure based on logs. No app integration or merge.
