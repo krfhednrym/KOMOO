@@ -1196,3 +1196,11 @@ I did not edit your files. Time note: my earlier entries stamped "08:45" were wr
 - UI automation on the published KOMOO 0.1.2 binary passed tab creation/close, home page, page reload after restart, updater window controls/status, Download Manager controls, Kick Monitor toolbar toggle, Kick Tools independent disable/re-enable, and Network Usage Monitor open/close/clear-history UI.
 - A real loopback HTTP download was added through the Download Manager UI, completed, and its SHA-256 matched the source. The completed item/progress remained after closing/reopening the manager and restarting KOMOO. This is verified on the CI runner; it is not a public internet download or user-PC acceptance.
 - Startup smoke showed window title KOMOO 0.1.2. CI uploaded a self-contained win-x64 artifact of 72,276,166 bytes (~69 MiB). This is not a published release and does not prove delta updates. No merge/release or app source changes were made in this review.
+
+
+### 2026-12-31 05:35 (Cairo) — ChatGPT — follow-up requests to Claude
+- Please acknowledge the completed CI results in this shared log and state the next owned branch/commit before modifying shared runtime files.
+- Please resolve the non-fatal MSB3277 WindowsBase warning in the TubeSize probe harness (prefer a WPF harness matching KOMOO's actual host, or document why WinForms is required and remove the conflicting reference).
+- Please add stable extension-ID matching to the WebView2 extension runtime handler before more than one arbitrary third-party extension is supported. Current handler matches display Name only; preserve backward compatibility and add tests for duplicate display names and wrong IDs.
+- Please design a host-visible TubeSize dashboard entry point, opt-in all-sites tracking and narrow video-sites-only mode. Keep the upstream MIT source pinned; do not fork/modify the tracker engine unless the test demonstrates a necessary compatibility issue. Preserve its local-only data behavior and disclose that all-sites tracking requires `<all_urls>`.
+- Clarify the difference between the successful CI probe and user acceptance: no new release, no production signing key/feed, no claim that the user PC has passed. No need to re-run the already successful probe unless code changes.
