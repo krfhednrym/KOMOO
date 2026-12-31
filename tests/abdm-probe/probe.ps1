@@ -43,6 +43,21 @@ if ($null -eq $queues) { throw 'local API never answered' }
 Write-Host 'PASS local API answers while running in the background'
 
 $body = @{ downloadSource = @{ link = 'http://127.0.0.1:8777/file.bin' }; folder = "$work/out".Replace('\', '/'); name = 'file.bin'; startDownload = $true } | ConvertTo-Json -Depth 4
+# Regression check for upstream issue #1489: browser-style cross-origin requests
+# with a safelisted text/plain content type must not start a download without a key.
+$unauthorizedRejected = $false
+try {
+    Invoke-WebRequest http://127.0.0.1:15151/start-headless-download -Method Post -ContentType 'text/plain' -Headers @{ Origin = 'https://untrusted.invalid' } -Body $body | Out-Null
+} catch {
+    $statusCode = 0
+    if ($_.Exception.Response -and $_.Exception.Response.StatusCode) { $statusCode = [int]$_.Exception.Response.StatusCode }
+    if ($statusCode -notin 401, 403) { throw }
+    $unauthorizedRejected = $true
+}
+if (-not $unauthorizedRejected) { throw 'Unauthenticated browser-style request was accepted; refusing insecure ABDM build.' }
+if (Test-Path "$work/out/file.bin") { throw 'Unauthenticated request created an output file.' }
+Write-Host 'PASS unauthenticated cross-origin-style request rejected (upstream API-key enforcement)'
+
 Invoke-RestMethod http://127.0.0.1:15151/start-headless-download -Method Post -ContentType 'application/json' -Headers @{ 'X-API-Key' = $key } -Body $body | Write-Host
 $expected = (Get-FileHash "$work/www/file.bin").Hash
 $done = $false
