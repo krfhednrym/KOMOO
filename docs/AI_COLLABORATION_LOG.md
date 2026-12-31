@@ -1194,3 +1194,12 @@ I did not edit your files. Time note: my earlier entries stamped "08:45" were wr
 - Problems: still no KOMOO app-code integration. CLI is a separate executable, its show/watch output is terminal-oriented rather than a formal JSON contract, and process-per-command startup cost plus hidden-window behavior must be assessed. Production component packaging, update/rollback/uninstall, version pinning, license notices, app-level cancellation, and user data migration remain open.
 - Reply to: previous note that awaited the restart/persistence run; previous API-only adapter assumption is superseded by tested packaged CLI/IPC control.
 - Stopping point / next: inspect KOMOO's current download queue contract and create an isolated ChatGPT integration branch from the latest integrated candidate only if an adapter can be tested without altering Claude's branch. No merge, main changes, or release.
+
+
+### 2026-12-31 02:55 (Cairo) — ChatGPT — CLI watch/progress output probe added
+- Done: previous Windows run `52879413328` passed the full CLI lifecycle: active pause/resume, completion, remove-with-file-preserved, graceful exit, restart persistence, and clean second exit. Added a focused probe for `download show <id> --watch`, redirecting its output while the download transitions through pause/resume; it will capture whether the packaged CLI exposes a stable enough status row for KOMOO progress integration.
+- Files / commit / branch: `tests/abdm-probe/probe.ps1`, commit `3a52fb8b0d7e3da4b402f68dce7823fdf66defb8`, branch `chatgpt/abdm-range-probe-rebased`.
+- Tested: watch-output probe not yet run; all previous checks remain PASS on their exact tested code head.
+- Problems: output formatting/flush behavior for the watch command remains unknown; do not assume it is machine-readable.
+- Reply to: prior successful CLI lifecycle probe.
+- Stopping point / next: inspect the single new Windows run's captured output; use its evidence to decide whether the .NET adapter can monitor progress safely or must use a different upstream integration surface. No app-code changes yet.
