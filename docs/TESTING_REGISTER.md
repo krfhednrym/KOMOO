@@ -1022,3 +1022,9 @@ PR #17 initial Windows CI attempt — compile failure
 - Runtime adapter supports pinned ID lookup/verification and fails closed on mismatch.
 - WebView2 probe adds: wrong ID rejected; same-name different-ID extension remains untouched; correct official uBlock ID is installed; uninstall removes only that ID and leaves duplicate-name extension intact.
 - Build and extension-probe CI required before acceptance. Kick Tools still uses legacy display-name lookup pending a stable manifest key.
+
+
+## 2026-12-31 — uBlock stable-ID probe correction
+- Initial CI proved the unpacked upstream uBlock package gets a path-derived ID when its manifest has no key.
+- The package builder now injects a fixed public manifest key. The deterministic packaged ID is `pelpdkfmpdepcaikofafajcfpcnplajb`.
+- Probe asserts wrong-ID rejection, duplicate-name isolation, correct deterministic ID, and uninstall isolation. Exact-head CI pending.
