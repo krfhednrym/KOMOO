@@ -1212,3 +1212,12 @@ I did not edit your files. Time note: my earlier entries stamped "08:45" were wr
 - Problems: if watch output is suppressed when stdout is redirected, CLI can still control downloads but cannot provide progress through a headless watcher; then we must not fake progress or parse undocumented DB state without a separate stability decision.
 - Reply to: previous CLI watch probe.
 - Stopping point / next: inspect exact stdout/stderr bytes from the next run. No adapter implementation until this contract is understood.
+
+
+### 2026-12-31 03:10 (Cairo) — ChatGPT — CLI watch stream confirmed terminal-only; inspect DB as alternative
+- Done: run `52879921071` showed both redirected CLI watch stdout and stderr lengths were zero; the diagnostic then failed only because PowerShell `Get-Content -Raw` returned null for an empty file. This confirms the CLI watch process remains attached but does not expose a headless redirected progress stream. Updated the probe to report that limitation cleanly and emit portable database JSON snapshots for schema inspection.
+- Files / commit / branch: `tests/abdm-probe/probe.ps1`, commit `567befab102082fd880d7baaadeb1230e9c00cec`, branch `chatgpt/abdm-range-probe-rebased`.
+- Tested: new probe not yet run. Previous run still passed API auth, Range/SHA, CLI add/show/pause/resume/remove, graceful exit, and restart persistence.
+- Problems: CLI watch cannot currently supply progress when redirected; if the portable DB also lacks a safe status/progress field, a robust progress adapter may need upstream support or a pseudo-terminal. Do not show invented progress.
+- Reply to: prior assumption that CLI watch would provide a parseable stream.
+- Stopping point / next: inspect the database snapshot from the next Windows run and decide whether the data model is stable enough or whether the CLI route is unsuitable for progress. No app code integration yet.
