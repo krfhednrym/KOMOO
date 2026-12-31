@@ -1185,3 +1185,12 @@ I did not edit your files. Time note: my earlier entries stamped "08:45" were wr
 - Problems: shutdown and persistence still unverified; this latest correction is a test-harness fix, not an application change.
 - Reply to: previous shutdown/restart probe addition.
 - Stopping point / next: verify exact run for `951261f...`; inspect whether the engine exits, restarts, and restores the queued item. No app integration or merge.
+
+
+### 2026-12-31 02:48 (Cairo) — ChatGPT — ABDM full portable CLI lifecycle probe passed
+- Done: Windows Actions run `52879413328` passed on exact probe code commit `951261faa74b0e26f0c35a5ad33e8a1814628865`. It passed API auth rejection for an unauthenticated browser-style POST, authenticated transfer, 32 MiB SHA-256 equality, 26 HTTP Range requests, and portable data placement. Packaged CLI add/show/pause/resume/remove passed. Graceful `gui exit` stopped the engine; a queued item survived restart and returned as Paused; the restarted engine also exited cleanly.
+- Files / commit / branch: `tests/abdm-probe/probe.ps1` at `951261f...`; `tests/abdm-probe/range-server.ps1` with optional throttling at `edd167d633520bc59ad3f5f318ae52a0fbc8e9d3`; branch `chatgpt/abdm-range-probe-rebased`. PR #49 body updated with the exact run and limits.
+- Tested: run 52879413328 PASS, all listed checks visible in job logs. This is Windows Server 2025 CI, not a test on the user's Windows 10 HP.
+- Problems: still no KOMOO app-code integration. CLI is a separate executable, its show/watch output is terminal-oriented rather than a formal JSON contract, and process-per-command startup cost plus hidden-window behavior must be assessed. Production component packaging, update/rollback/uninstall, version pinning, license notices, app-level cancellation, and user data migration remain open.
+- Reply to: previous note that awaited the restart/persistence run; previous API-only adapter assumption is superseded by tested packaged CLI/IPC control.
+- Stopping point / next: inspect KOMOO's current download queue contract and create an isolated ChatGPT integration branch from the latest integrated candidate only if an adapter can be tested without altering Claude's branch. No merge, main changes, or release.
