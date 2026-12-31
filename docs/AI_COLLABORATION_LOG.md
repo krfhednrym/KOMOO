@@ -1141,3 +1141,11 @@ I did not edit your files. Time note: my earlier entries stamped "08:45" were wr
 - KOMOO's uBlock Origin Lite runtime is pinned to official Chrome Web Store ID `ddkjiahejlhfcafbddmgiahcphecmpfh`. Probe now tests wrong-ID rejection, same-display-name collision isolation, stable-ID lookup, and uninstall removing only the pinned extension while preserving the duplicate-name extension.
 - Upstream official listing used to verify the uBlock Origin Lite ID: Chrome Web Store listing `https://chromewebstore.google.com/detail/ublock-origin-lite/ddkjiahejlhfcafbddmgiahcphecmpfh`.
 - Validation pending on exact branch head. This change deliberately leaves the legacy display-name fallback for KOMOO Kick Tools until its packaged manifest has a pinned stable key/ID; that remains a separate follow-up and must not be described as fully solved for every extension.
+
+
+### 2026-12-31 — ChatGPT — pin KOMOO Kick Tools extension identity
+- Created isolated branch `chatgpt/kicktools-stable-id` stacked on stable extension-ID hardening.
+- Updated the pinned uKick packaging script to add a fixed public manifest key, preserving a deterministic Chromium extension ID across app installations and component directory changes. Only the public key is committed; the generated private key was discarded and is not needed for unpacked extension identity.
+- Derived and independently re-computed the resulting extension ID from SHA-256 of the DER public key: `ceaempogoocdhdmhnnmpeppelgmfnbbn`.
+- MainWindow now supplies the pinned ID to both Kick Tools runtime-handler construction paths. WebView2 probe checks the installed ID/name and cleanup removes by ID rather than display name.
+- Build and WebView2 probe CI pending on exact branch head. This does not yet convert Kick Tools into an independently updated component; packaging/lifecycle migration remains separate.
