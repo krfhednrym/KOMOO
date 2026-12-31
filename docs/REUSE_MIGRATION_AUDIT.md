@@ -214,3 +214,9 @@ These are source-inspection findings, not a claim of reproduced defects on the u
 - At the latest review, TubeSize's upstream checkout and build step completed successfully on the Windows runner. The actual WebView2 runtime probe step was still running; this is not a pass.
 - A separate integrated Build workflow was also still running its live uBlock Origin Lite enable/disable/update/rollback probe. Earlier core and usage test steps plus signing/package script tests had completed successfully, but publish, aria2 runtime verification and application smoke/navigation had not yet run.
 - Do not close either test as successful until the final workflow conclusion and the relevant probe output/artifacts are inspected. The extension source building successfully alone does not prove WebView2 runtime compatibility or useful traffic accounting.
+
+
+## 2026-12-31 — new runtime evidence (CI)
+- TubeSize dedicated WebView2 probe run 52869975355: **PASS**. The exact pinned upstream source built unchanged, installed in WebView2, processed a known 5 MiB transfer, and its dashboard showed the expected 5 MB usage range. Scope is limited to that test scenario; permissions/privacy and production packaging remain open.
+- Integrated Build run 52869975264: the live uBlock Origin Lite enable/disable/update/rollback probe passed. Core tests, usage tests, component signing/package tests, app publish, pinned aria2 runtime verification and dependency inventory also passed. At the latest status check, the overall workflow was still running at app startup/screenshot smoke; navigation and updater UI tests remained pending. Do not call the integrated workflow a PASS until the final conclusion is successful.
+- These are the first concrete CI runtime proofs for TubeSize and uBOL, but they are not user-tested release features and do not make the production component feed available.
