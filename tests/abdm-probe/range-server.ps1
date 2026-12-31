@@ -2,7 +2,8 @@
 param(
     [Parameter(Mandatory = $true)][string]$FilePath,
     [Parameter(Mandatory = $true)][string]$LogPath,
-    [int]$Port = 8777
+    [int]$Port = 8777,
+    [int]$DelayMilliseconds = 0
 )
 
 $ErrorActionPreference = 'Stop'
@@ -80,6 +81,7 @@ try {
                     $read = $stream.Read($buffer, 0, [int][Math]::Min($buffer.Length, $remaining))
                     if ($read -le 0) { throw 'Unexpected end of source file.' }
                     $response.OutputStream.Write($buffer, 0, $read)
+                    if ($DelayMilliseconds -gt 0) { Start-Sleep -Milliseconds $DelayMilliseconds }
                     $remaining -= $read
                 }
             }
