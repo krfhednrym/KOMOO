@@ -1,7 +1,7 @@
 name: Download manager probe
 on:
   push:
-    branches: ['claude/abdm-**']
+    branches: ['claude/abdm-**', 'chatgpt/abdm-range-download-probe-v2']
   workflow_dispatch:
 permissions:
   contents: read
