@@ -80,3 +80,10 @@ The engineering method is now governed by docs/FOUNDATION_PROMPT.md. KOMOO's int
 - **Truthfulness:** UI presence is not engine integration; CI is not user verification; older test results do not validate newer code. This policy change does not mean any component has been migrated or completed.
 
 This correction governs future work even where older roadmap/architecture notes describe direct in-host feature modules. Current implementation status remains whatever exact code/PR/release evidence establishes.
+
+
+## User acceptance and source audit — 2026-12-31
+- User-reported acceptance state: none of the functionality delivered so far is working for the user. Exact build and per-feature reproduction details were not specified. This is recorded in docs/TESTING_REGISTER.md and KNOWN_ISSUES.md; do not claim individual features are user-verified.
+- Source audit: docs/REUSE_MIGRATION_AUDIT.md reviews the main source tree and open PR/branch state. The current code is a WPF/WebView2 host with some upstream-backed engines (aria2 and a trimmed uKick extension) plus first-party adapters/features. It is not yet a general browser-like extension platform.
+- Immediate direction: stop feature expansion; reconcile stacked PRs; establish a stable component SDK/lifecycle; migrate existing capabilities to independently managed upstream-backed components; research missing engines before implementation.
+- No Windows GUI execution or user-device reproduction was performed in this cloud review. No feature is declared functionally working by this audit.
