@@ -1,4 +1,4 @@
-name: Download manager probe
+name: Download manager probe # PTY watch capture enabled
 on:
   push:
     branches: ['claude/abdm-**', 'chatgpt/abdm-range-probe-rebased']
