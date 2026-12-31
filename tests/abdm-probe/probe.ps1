@@ -124,5 +124,32 @@ $removeOutput = & $cliExe.FullName download remove $cliId 2>&1 | Out-String
 if ($LASTEXITCODE -ne 0) { throw "ABDM CLI remove failed: $removeOutput" }
 if (-not (Test-Path "$work/out/cli-file.bin")) { throw 'CLI remove unexpectedly deleted the completed file without --remove-file.' }
 Write-Host 'PASS CLI removes queue entry while preserving completed file by default'
+$persistOutput = & $cliExe.FullName download add http --link 'http://127.0.0.1:8777/file.bin' --folder "$work/out" --name 'persisted.bin' 2>&1 | Out-String
+if ($LASTEXITCODE -ne 0) { throw "ABDM CLI add for persistence test failed: $persistOutput" }
+$persistIdLine = $persistOutput -split "`n" | ForEach-Object { $_.Trim() } | Where-Object { $_ -match '^[0-9]+Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue
+Stop-Process -Id $server.Id -Force -ErrorAction SilentlyContinue
+ } | Select-Object -Last 1
+if (-not $persistIdLine) { throw "ABDM CLI did not return persistence-test ID: $persistOutput" }
+$persistId = [long]$persistIdLine
+$exitOutput = & $cliExe.FullName gui exit 2>&1 | Out-String
+if ($LASTEXITCODE -ne 0) { throw "ABDM CLI graceful exit failed: $exitOutput" }
+try { Wait-Process -Id $app.Id -Timeout 30 -ErrorAction Stop } catch { throw 'ABDM main process did not exit gracefully within 30 seconds.' }
+Write-Host 'PASS CLI requests graceful engine shutdown'
+$restartApp = Start-Process -FilePath $exe.FullName -ArgumentList '--background' -PassThru
+$persisted = $false
+foreach ($i in 1..60) {
+    $persistShow = & $cliExe.FullName download show $persistId 2>&1 | Out-String
+    if ($LASTEXITCODE -eq 0 -and $persistShow -match 'persisted.bin' -and $persistShow -match 'Paused') { $persisted = $true; break }
+    Start-Sleep -Seconds 1
+}
+if (-not $persisted) { throw "ABDM did not restore the queued item as Paused after restart: $persistShow" }
+Write-Host 'PASS queued item survives graceful shutdown and restart'
+$removePersisted = & $cliExe.FullName download remove $persistId 2>&1 | Out-String
+if ($LASTEXITCODE -ne 0) { throw "ABDM CLI could not remove restored item: $removePersisted" }
+$exitAgain = & $cliExe.FullName gui exit 2>&1 | Out-String
+if ($LASTEXITCODE -ne 0) { throw "ABDM CLI second graceful exit failed: $exitAgain" }
+try { Wait-Process -Id $restartApp.Id -Timeout 30 -ErrorAction Stop } catch { throw 'ABDM restarted process did not exit gracefully.' }
+Write-Host 'PASS restarted engine shuts down cleanly'
+Stop-Process -Id $server.Id -Force -ErrorAction SilentlyContinue
 Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue
 Stop-Process -Id $server.Id -Force -ErrorAction SilentlyContinue
