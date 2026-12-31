@@ -87,3 +87,57 @@ For each P2/P3 item, add a completed candidate comparison and exact source-level
 ## Audit limitations
 
 This is a source-tree and project-record audit, not an execution of the Windows GUI. No Windows machine was available in this session. No feature is declared functionally working or broken by this audit alone; the user's report remains the authoritative user-facing acceptance signal until a precise build/scenario is provided.
+
+
+## Initial upstream candidate research — 2026-12-31
+
+This is a research shortlist, not a final adoption decision. Exact release pins, build artifacts, API compatibility and source-level module maps must be completed before implementation.
+
+### Browser foundation and extension ecosystem
+
+| Candidate | Evidence / license | Fit and constraints | Decision |
+|---|---|---|---|
+| Brave desktop source (`brave/brave-core`, MPL-2.0) | The `brave-browser` repository explicitly says it is not the browser source; `brave-core` contains Brave's Chromium customizations, patches and build tooling. Its initialization fetches Chromium source, described as tens of GB. | Closest to the requested Brave-like product and integrated privacy stack, but building/forking it is a major browser distribution project, not a small WPF control. Need evaluate use of official prebuilt browser runtime versus a source fork, update channel, process control, profile integration and redistribution. | High-priority feasibility study; do not attempt full source build in current project without a concrete build/storage plan. |
+| CEF + CefSharp (BSD) | CefSharp provides WPF/WinForms Chromium controls; official site states full build adds about 120 MB. CEF documents a Chrome runtime in addition to Alloy. CEF forum/docs show extension API availability depends on runtime and supported APIs; older Alloy runtime is not a complete Chrome-extension implementation. | Potential embeddable Chromium replacement, but cannot assume blanket Chrome Web Store compatibility. Need prove Chrome runtime can be hosted correctly in the selected WPF integration, test MV2/MV3 APIs and toolbar/extension UI, and measure package/RAM impact. | Candidate only; do not replace WebView2 until a compatibility spike passes the user's required extension set. |
+| Current WebView2 | Already referenced in `Komoo.App.csproj`; current app uses WebView2 tabs and a special extension handler. | Smallest migration cost, but Microsoft's runtime is not Brave and supported extension APIs are limited. | Interim host only; not accepted as satisfying full browser/extension requirement. |
+
+### Downloads and media
+
+| Capability | Upstream candidate | Evidence / license | Integration direction |
+|---|---|---|---|
+| General segmented downloads | aria2 1.37.0 already pinned in current code/release records; GPL-2.0-or-later | `Aria2Downloader.cs` launches an external aria2 process rather than reimplementing transfer protocol. | Retain upstream engine. Move its executable, version, config and lifecycle into an independently updated Downloader component. Keep only a thin queue/UI adapter if it remains necessary. |
+| Site-aware media extraction/download | yt-dlp | Official project provides standalone Windows 10+ x64 `yt-dlp.exe`; project license is Unlicense, but bundled dependencies carry separate licenses/notices. | Candidate for a separate Media Extraction component, distinct from aria2. Inspect extractor behavior, dependencies and current source before pinning. |
+| Local/video playback | mpv / libmpv | Official Windows releases provide libmpv DLLs; mpv is GPL-2.0-or-later by default and can be built LGPL-2.1-or-later with `-Dgpl=false`. Windows release variants differ in included optional features. | Strong player-engine candidate for a separate Player component. Choose exact LGPL/GPL build only after feature and redistribution review; host via a small WPF interop adapter. Do not build a playback engine. |
+| Video processing | FFmpeg | Appears as a dependency in the mpv/yt-dlp ecosystem; licensing depends on build configuration and enabled libraries. | Treat as a separately pinned dependency/component or use the selected upstream package's documented build; inventory every codec/library license. Do not independently rebuild codecs. |
+
+### Subtitles and translation
+
+| Candidate | Evidence / license | Fit and constraints | Decision |
+|---|---|---|---|
+| Subtitle Edit 5 | MIT; official project describes Windows 10 22H2+ support, 380+ subtitle formats, translation, OCR, speech-to-text with Whisper/Qwen3 ASR, and video workflows. | Mature source reference and likely reusable algorithms/modules, but it is a complete Avalonia desktop application, not automatically a drop-in library. Inspect source projects and dependency boundaries to extract only subtitle parsing/synchronization/translation adapters. | Top source-level candidate for subtitle component research. Do not embed its entire UI into KOMOO. |
+| whisper.cpp | MIT; native C/C++ inference implementation with Windows support. | Reusable local speech-to-text engine for generating subtitles; model size/CPU/RAM/GPU costs must be measured on the target device. | Candidate ASR engine; not yet selected or packaged. |
+| Translation provider/local model | No final candidate selected. | Keep translation engine replaceable: provider adapter or separately managed local model/runtime. Never hard-wire one provider/model into the host. | Research after subtitle parsing/ASR interface is defined. |
+
+### Existing upstream-backed integrations confirmed in source
+
+- **uKick**: `tools/KickExtension/Build-KickTools.ps1` checks out exact commit `1f8549494986ee0d1f548dda85ad6c0e45c004cb`, copies the `chromium/` extension source, preserves upstream LICENSE and README, and applies a documented set of changes. This is a good upstream-reuse pattern. However, `MainWindow.cs` currently loads the packaged Kick Tools from `AppContext.BaseDirectory/tools/kick-tools`, not from the generic component content store. Therefore it is not yet independently updated through the component updater.
+- **aria2**: `Aria2Downloader.cs` is an adapter that starts `aria2c.exe`; `DownloadManagerWindow.cs` currently resolves the engine at `AppContext.BaseDirectory/tools/aria2c.exe`. This is a reusable upstream engine but not yet an independent component.
+- **TubeSize**: `HlsEstimator.cs` contains a source adaptation of TubeSize's HLS variant parsing/estimation. The current all-site measurement tracker and ledger remain first-party. Inspect TubeSize's modules before deciding whether to replace or extend them; do not confuse measured bytes with estimated HLS consumption.
+- **uBlock Origin Lite**: official upstream repository is GPL-3.0. The current tree has a WebView2 runtime handler and draft manifest, but `ComponentUpdateConfiguration.PinnedPublicKeyPem` is null and the UI explicitly says signed downloads are not configured. Thus production component feed/update is not ready in main. A probe or extension package does not prove live ad blocking for the user.
+
+### Browser architecture caution
+
+CEF is not automatically equivalent to Chrome/Brave extension support. The official CEF documentation exposes a list of supported APIs via `chrome://extensions-support`, and its Chrome runtime has different hosting/UI requirements from the Alloy runtime. The official CEF forum has also documented limitations around managing extensions in off-screen mode. Therefore the next browser decision must be based on an explicit acceptance matrix of the user's desired extensions and the exact runtime—not on the claim that "CEF is Chromium, therefore every Chrome extension works."
+
+### Source references consulted
+
+- Brave source/build: https://github.com/brave/brave-browser and https://github.com/brave/brave-core
+- CefSharp / CEF: https://github.com/cefsharp/CefSharp and https://chromiumembedded.github.io/cef/architecture.html
+- CEF extension API notes: https://cef-builds.spotifycdn.com/docs/124.0/classCefRequestContext.html and https://magpcss.org/ceforum/viewtopic.php?p=57455
+- aria2: https://github.com/aria2/aria2
+- yt-dlp: https://github.com/yt-dlp/yt-dlp
+- mpv: https://github.com/mpv-player/mpv
+- Subtitle Edit: https://github.com/SubtitleEdit/subtitleedit
+- whisper.cpp: https://github.com/ggml-org/whisper.cpp
+- TubeSize: https://github.com/MohamedSayed0573/TubeSize_Extension
+- uBlock Origin Lite: https://github.com/uBlockOrigin/uBOL-home
