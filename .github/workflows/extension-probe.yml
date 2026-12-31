@@ -1,0 +1,39 @@
+name: Extension probe
+on:
+  push:
+    branches: ['claude/extension-**']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: '10.0.x' }
+      - name: Build TubeSize unchanged (MIT, pinned commit)
+        shell: pwsh
+        env:
+          HUSKY: '0'
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $src = Join-Path $env:RUNNER_TEMP 'tubesize'
+          git init -q $src
+          git -C $src fetch -q --depth 1 https://github.com/MohamedSayed0573/TubeSize_Extension.git 766a580554bdfa9561c3fc64226c8334ff852ce3
+          git -C $src checkout -q --detach FETCH_HEAD
+          npm install -g bun@1.5.0
+          Push-Location $src
+          bun install --frozen-lockfile
+          bun run build
+          Pop-Location
+          Copy-Item (Join-Path $src '.output/chrome-mv3') tubesize -Recurse
+      - run: dotnet run --project tests/Komoo.ExtensionProbe -- tubesize
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: probe-screenshot
+          path: probe-*.png
+          if-no-files-found: ignore
