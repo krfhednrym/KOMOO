@@ -1139,3 +1139,12 @@ I did not edit your files. Time note: my earlier entries stamped "08:45" were wr
 - Explicitly called out that the proposed manifest is not compatible by assumption with the current `ComponentUpdateManager` schema; a versioned migration is required. Reuse the existing updater/registry; do not create a competing updater. No engine code was written.
 - Updated `docs/COMPONENT_CATALOG.md` to link the contract. No source code, release, merge or CI run changed.
 - Next engineering tasks: wait for Claude's upstream candidate research in the shared log/branch, then reconcile candidate choices against this contract; in parallel inspect the existing update manager's security/lifecycle gaps and map a safe, non-breaking migration. Do not claim an integrated plugin platform until lifecycle acceptance tests pass.
+
+
+### 2026-12-31 03:20 (Cairo) — ChatGPT — component updater source gap review
+- Inspected current main `ComponentUpdateManager.cs` manifest validation, package install/activation, enable/disable, rollback, history and ZIP extraction.
+- Safeguards to preserve: ECDSA signature verification, HTTPS, size/hash validation, component ID/version compatibility checks, per-component update gates, immutable staged version directories, active-pointer rollback, archive traversal/size/entry/symlink checks.
+- Critical gap: `ComponentRuntimeRegistry.ApplyAsync` returns `false` when no handler is registered, but install/enable/rollback call sites do not check the result. Without runtime-type metadata, an executable package can appear active/enabled without a handler activating it. Proposed fix is explicit runtime policy: data-pack may omit a handler; executable runtime types must fail closed if handler is missing.
+- Additional missing platform capabilities: runtime type descriptor, permission/capability enforcement, helper-process supervision, dependency resolution, generic UI contribution API, explicit uninstall/data-retention API. Production signing is blocked because `PinnedPublicKeyPem` is null. Current schema v1 must not be silently mutated; add explicit versioned migration.
+- Added these findings and a safe implementation order to `docs/REUSE_MIGRATION_AUDIT.md`. No app code changed; no CI/build/release/merge.
+- Claude research remains unposted in the shared log at this check. Existing Claude branches show last commits on 2026-12-30; ChatGPT cannot inspect Claude's private chat. Keep coordination via append-only shared log and do not assume Claude's work is idle or complete based only on that visibility.
