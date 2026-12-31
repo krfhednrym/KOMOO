@@ -94,6 +94,9 @@ $idLine = $cliOutput -split "`n" | ForEach-Object { $_.Trim() } | Where-Object {
 if (-not $idLine) { throw "ABDM CLI did not return a parseable download ID: $cliOutput" }
 $cliId = [long]$idLine
 Write-Host "PASS CLI created download ID $cliId"
+Write-Host '--- PTY-backed CLI watch probe ---'
+dotnet run --configuration Release --project "$PSScriptRoot/pty-probe/PtyProbe.csproj" -- "$($cliExe.FullName)" "$cliId" 'cli-file.bin'
+if ($LASTEXITCODE -ne 0) { throw "ABDM CLI watch PTY probe failed with exit code $LASTEXITCODE" }
 $watchOut = Join-Path $work 'cli-watch.out'
 $watchErr = Join-Path $work 'cli-watch.err'
 $watchProcess = Start-Process -FilePath $cliExe.FullName -ArgumentList @('download', 'show', "$cliId", '--watch') -RedirectStandardOutput $watchOut -RedirectStandardError $watchErr -PassThru -NoNewWindow
