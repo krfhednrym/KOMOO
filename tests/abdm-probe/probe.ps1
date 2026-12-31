@@ -126,11 +126,9 @@ if (-not (Test-Path "$work/out/cli-file.bin")) { throw 'CLI remove unexpectedly 
 Write-Host 'PASS CLI removes queue entry while preserving completed file by default'
 $persistOutput = & $cliExe.FullName download add http --link 'http://127.0.0.1:8777/file.bin' --folder "$work/out" --name 'persisted.bin' 2>&1 | Out-String
 if ($LASTEXITCODE -ne 0) { throw "ABDM CLI add for persistence test failed: $persistOutput" }
-$persistIdLine = $persistOutput -split "`n" | ForEach-Object { $_.Trim() } | Where-Object { $_ -match '^[0-9]+Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue
-Stop-Process -Id $server.Id -Force -ErrorAction SilentlyContinue
- } | Select-Object -Last 1
-if (-not $persistIdLine) { throw "ABDM CLI did not return persistence-test ID: $persistOutput" }
-$persistId = [long]$persistIdLine
+$persistId = 0L
+foreach ($line in ($persistOutput -split "`n")) { $candidateId = 0L; if ([long]::TryParse($line.Trim(), [ref]$candidateId)) { $persistId = $candidateId } }
+if ($persistId -le 0) { throw "ABDM CLI did not return persistence-test ID: $persistOutput" }
 $exitOutput = & $cliExe.FullName gui exit 2>&1 | Out-String
 if ($LASTEXITCODE -ne 0) { throw "ABDM CLI graceful exit failed: $exitOutput" }
 try { Wait-Process -Id $app.Id -Timeout 30 -ErrorAction Stop } catch { throw 'ABDM main process did not exit gracefully within 30 seconds.' }
@@ -150,6 +148,4 @@ $exitAgain = & $cliExe.FullName gui exit 2>&1 | Out-String
 if ($LASTEXITCODE -ne 0) { throw "ABDM CLI second graceful exit failed: $exitAgain" }
 try { Wait-Process -Id $restartApp.Id -Timeout 30 -ErrorAction Stop } catch { throw 'ABDM restarted process did not exit gracefully.' }
 Write-Host 'PASS restarted engine shuts down cleanly'
-Stop-Process -Id $server.Id -Force -ErrorAction SilentlyContinue
-Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue
 Stop-Process -Id $server.Id -Force -ErrorAction SilentlyContinue
