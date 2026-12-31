@@ -1007,4 +1007,11 @@ PR #17 initial Windows CI attempt — compile failure
 - Candidate branch: `chatgpt/component-uninstall-lifecycle`.
 - Added `Komoo.Tests` coverage for: successful component uninstall removes installed version payload and active pointer; preserves `data/` and `logs/`; calls runtime uninstall and unregisters the handler; runtime uninstall failure restores the quarantined version and leaves the active pointer/handler intact.
 - Added UI automation ID `KOMOO.UninstallComponent.<component-id>` to both signed-feed and local-only installed component rows. Confirmation is explicit and data/log retention is stated in the dialog.
-- Build/Runtime CI must compile WPF and run core tests before marking this feature passed. No exact-head CI result yet.
+- Exact-head Build run 52871030867 and Real app run 52871031219 both passed on 12c6656ef2dce48abffd710c834f6df01044400b. Build log explicitly passed both uninstall regression cases. CI only; not user-device acceptance.
+
+
+## 2026-12-31 — exact-head component uninstall validation
+- PR #40 branch head `12c6656ef2dce48abffd710c834f6df01044400b`.
+- Build run `52871030867`: success. New uninstall tests explicitly logged PASS for preserving user data/logs and restoring payload after runtime removal failure.
+- Real app run `52871031219`: success.
+- CI evidence only; not yet user-device acceptance, merge, or release.
