@@ -514,7 +514,7 @@ public sealed class MainWindow : Window
             if (_settings.KickEnhancerEnabled && !Directory.Exists(directory))
                 throw new DirectoryNotFoundException("Bundled KOMOO Kick Tools extension directory is missing.");
             var handler = new WebView2ExtensionRuntimeHandler(profile, "kick-tools", "KOMOO Kick Tools",
-                ReadKickToolsActiveDirectory());
+                ReadKickToolsActiveDirectory(), expectedExtensionId: "ceaempogoocdhdmhnnmpeppelgmfnbbn");
             await handler.ApplyAsync(_settings.KickEnhancerEnabled,
                 _settings.KickEnhancerEnabled ? directory : null);
             _kickToolsRuntimeHandler = handler;
@@ -582,7 +582,7 @@ public sealed class MainWindow : Window
             if (targetEnabled && !Directory.Exists(directory))
                 throw new DirectoryNotFoundException("Bundled KOMOO Kick Tools extension directory is missing.");
             _kickToolsRuntimeHandler ??= new WebView2ExtensionRuntimeHandler(profile!, "kick-tools", "KOMOO Kick Tools",
-                ReadKickToolsActiveDirectory());
+                ReadKickToolsActiveDirectory(), expectedExtensionId: "ceaempogoocdhdmhnnmpeppelgmfnbbn");
             await _kickToolsRuntimeHandler.ApplyAsync(targetEnabled, targetEnabled ? directory : null);
             if (targetEnabled) SaveKickToolsActiveDirectory(directory);
             _settings.KickEnhancerEnabled = targetEnabled;
