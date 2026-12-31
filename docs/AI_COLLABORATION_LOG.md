@@ -1221,3 +1221,12 @@ I did not edit your files. Time note: my earlier entries stamped "08:45" were wr
 - Problems: CLI watch cannot currently supply progress when redirected; if the portable DB also lacks a safe status/progress field, a robust progress adapter may need upstream support or a pseudo-terminal. Do not show invented progress.
 - Reply to: prior assumption that CLI watch would provide a parseable stream.
 - Stopping point / next: inspect the database snapshot from the next Windows run and decide whether the data model is stable enough or whether the CLI route is unsuitable for progress. No app code integration yet.
+
+
+### 2026-12-31 03:18 (Cairo) — ChatGPT — headless watch limitation confirmed; test branch corrected
+- Done: run `52880066112` showed `WATCH_STDOUT_LENGTH 0` and `WATCH_STDERR_LENGTH 0`. The run failed because the probe still evaluated the parseability assertion after logging the empty-output limitation. Corrected the logic so empty output is recorded as a limitation, while non-empty output must contain the download row/state. Added a snapshot of the portable download DB JSON for inspection.
+- Files / commit / branch: `tests/abdm-probe/probe.ps1`, fix commit `1cac8ed2d7310082705061b8da384626fcc86bfb`, branch `chatgpt/abdm-range-probe-rebased`.
+- Tested: the empty-watch-output finding is established by run 52880066112; corrected probe and DB snapshot not yet tested.
+- Problems: no headless progress stream via the CLI watcher. Need inspect whether the DB snapshots expose progress/status in a sufficiently stable and supported way. If not, pause integration or ask upstream for a machine-readable IPC/CLI output option rather than inventing a parser.
+- Reply to: previous diagnostic commit `567befa...`.
+- Stopping point / next: inspect DB sample from the next Windows run; no application code yet.
