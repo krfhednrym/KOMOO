@@ -131,12 +131,11 @@ $watchErrorText = if (Test-Path $watchErr) { [string](Get-Content -LiteralPath $
 $watchCombined = ($watchText + "`n" + $watchErrorText) -replace "`e\[[0-9;?]*[ -/]*[@-~]", ''
 Write-Host "WATCH_STDOUT_LENGTH $($watchText.Length)"
 Write-Host "WATCH_STDERR_LENGTH $($watchErrorText.Length)"
-if ($watchCombined.Length -eq 0) { Write-Host 'LIMITATION CLI watch emits no output when redirected; it is terminal-only.' }
-else {
-    Write-Host "CLI_WATCH_OUTPUT $watchCombined"
-    if ($watchCombined -notmatch 'cli-file.bin' -or $watchCombined -notmatch 'Downloading|Paused|Finished') { throw "ABDM CLI watch output did not expose a parseable download row: $watchCombined" }
-    Write-Host 'PASS CLI watch output exposes download identity and state'
-}
+if ($watchCombined.Length -eq 0) {
+    Write-Host 'LIMITATION CLI watch emits no output when redirected; it is terminal-only.'
+} elseif ($watchCombined -notmatch 'cli-file.bin' -or $watchCombined -notmatch 'Downloading|Paused|Finished') {
+    throw "ABDM CLI watch output did not expose a parseable download row: $watchCombined"
+} else { Write-Host 'PASS CLI watch output exposes download identity and state' }
 Get-ChildItem "$work/data/config/download_db" -Recurse -File -Include *.json | ForEach-Object {
     $dbText = [string](Get-Content -LiteralPath $_.FullName -Raw)
     Write-Host "DB_SAMPLE $($_.Name) $dbText"
