@@ -111,6 +111,7 @@ The upstream README is preserved as UPSTREAM-README.md.
 
 KOMOO modifications:
 - Rebranded the extension as KOMOO Kick Tools.
+- Added a fixed public manifest key so the unpacked extension keeps a stable Chromium ID across installs and updates.
 - Restricted host access and content injection to HTTPS Kick domains.
 - Removed the background service worker, popup/options pages, optional native-messaging permission, alarms permission, and broad optional host permissions. This omits the Meshranium/native-messaging and remote-list subscription integrations.
 - Removed the uKick TV redirection and auto-quality controller. KOMOO's own Kick playback-memory feature owns per-channel quality selection.
