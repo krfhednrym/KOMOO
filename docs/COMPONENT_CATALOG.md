@@ -78,3 +78,8 @@ These are observed paths in main at `abb01a840bd9490f91efc58739ca60ba227dbac1`. 
 - **Player:** no integrated player component established in main. mpv/libmpv is a candidate only.
 - **Media extraction:** no yt-dlp component established in main. Candidate only.
 - **Subtitles/translation:** PR #34 source is not wired into UI per its own PR description; Subtitle Edit and whisper.cpp are candidates only.
+
+
+## Component contract follow-up — 2026-12-31
+
+See [COMPONENT_CONTRACT.md](COMPONENT_CONTRACT.md) for the draft runtime-type split, host API responsibilities, manifest v1 proposal, D:-root package layout, capability permissions, failure-containment rules, lifecycle requirements and migration order. This is a proposal for implementation review, not a claim that the contract exists in code. It explicitly reuses the existing component updater/registry rather than creating a parallel updater and distinguishes browser extensions, helper processes, native libraries, managed adapters and data packs.
