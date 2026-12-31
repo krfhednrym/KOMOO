@@ -93,7 +93,7 @@ var thread = new Thread(() =>
                 """{"manifest_version":3,"name":"uBlock Origin Lite","version":"1.0.0","background":{"service_worker":"worker.js"}}""");
             await File.WriteAllTextAsync(Path.Combine(duplicateNameDirectory, "worker.js"), "// duplicate display-name identity probe");
             var duplicateNameExtension = await core.Profile.AddBrowserExtensionAsync(duplicateNameDirectory);
-            if (duplicateNameExtension.Id == "ddkjiahejlhfcafbddmgiahcphecmpfh")
+            if (duplicateNameExtension.Id == "pelpdkfmpdepcaikofafajcfpcnplajb")
                 throw new InvalidOperationException("The duplicate-name probe unexpectedly received the official uBlock extension ID.");
 
             var wrongIdRejected = false;
@@ -112,14 +112,14 @@ var thread = new Thread(() =>
                 throw new InvalidOperationException("The runtime adapter accepted a package whose installed extension ID did not match the pinned ID.");
             var afterWrongId = await core.Profile.GetBrowserExtensionsAsync();
             if (!afterWrongId.Any(item => item.Id == duplicateNameExtension.Id)
-                || afterWrongId.Any(item => item.Id == "ddkjiahejlhfcafbddmgiahcphecmpfh"))
+                || afterWrongId.Any(item => item.Id == "pelpdkfmpdepcaikofafajcfpcnplajb"))
                 throw new InvalidOperationException("A wrong-ID probe modified the duplicate-name extension or left the mismatched extension installed.");
             Console.WriteLine("PASS: wrong extension IDs fail closed without touching a same-name extension.");
 
-            var handler = new WebView2ExtensionRuntimeHandler(core.Profile, "adblock", "uBlock Origin Lite", expectedExtensionId: "ddkjiahejlhfcafbddmgiahcphecmpfh");
+            var handler = new WebView2ExtensionRuntimeHandler(core.Profile, "adblock", "uBlock Origin Lite", expectedExtensionId: "pelpdkfmpdepcaikofafajcfpcnplajb");
             await handler.ApplyAsync(true, extension);
             var installedUbol = (await core.Profile.GetBrowserExtensionsAsync())
-                .SingleOrDefault(item => item.Id == "ddkjiahejlhfcafbddmgiahcphecmpfh");
+                .SingleOrDefault(item => item.Id == "pelpdkfmpdepcaikofafajcfpcnplajb");
             if (installedUbol is null || installedUbol.Name != "uBlock Origin Lite")
                 throw new InvalidOperationException("The installed uBlock extension did not match the pinned official extension ID.");
             Console.WriteLine("PASS: uBlock Origin Lite resolved by its pinned stable extension ID.");
@@ -158,7 +158,7 @@ var thread = new Thread(() =>
 
             await handler.UninstallAsync();
             var afterUninstall = await core.Profile.GetBrowserExtensionsAsync();
-            if (afterUninstall.Any(item => item.Id == "ddkjiahejlhfcafbddmgiahcphecmpfh")
+            if (afterUninstall.Any(item => item.Id == "pelpdkfmpdepcaikofafajcfpcnplajb")
                 || !afterUninstall.Any(item => item.Id == duplicateNameExtension.Id))
                 throw new InvalidOperationException("Uninstall did not remove only the pinned extension identity.");
             await duplicateNameExtension.RemoveAsync();
