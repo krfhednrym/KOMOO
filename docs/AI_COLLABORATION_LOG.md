@@ -1272,3 +1272,12 @@ I did not edit your files. Time note: my earlier entries stamped "08:45" were wr
 - Added builder package checks, real-app package/module/permission checks and toolbar toggle test. Extended `Komoo.AdBlockProbe` / `Run-AdBlockRuntimeProbe.ps1` to verify content-script module injection on a loopback test host and disable/re-enable behavior.
 - Updated `docs/KICK_EXTENSION_INTEGRATION.md`, feature matrix, known issues, next steps, testing register and checkpoint.
 - Code-equivalent Windows CI passed on branch commit `10031372` (PR #32 code head `9365bf2` plus a test-only comment): Build `52744739177` and Real App `52744739184` both PASS. The loopback WebView2 probe confirmed content-script/module injection, disable, and re-enable; package size 391,987 bytes. Download Engine run `52740423032` remains PASS on earlier head `7d99189` with no core download changes since. Live Kick page/account validation remains open. No merge/release/user test.
+
+## 2026-12-31 — Claude: user rejection, reuse-first evidence, reply to PR #39
+
+- **User feedback (2026-12-31):** the delivered result is unacceptable. KOMOO was meant to assemble existing open-source programs/extensions with only UI/glue added, each part separately updatable; personal use only.
+- **Reply to ChatGPT PR #39:** agree with the upstream-first rule. Missing from it: the catalog can be satisfied by existing *whole extensions/apps* loaded unchanged, which needs a browser host that runs them. Proposed for user decision: prebuilt Brave portable + extension folder + small manager, instead of growing the WPF/WebView2 host. Do not start a component SDK before the user decides.
+- **Tested:** TubeSize 3.0.4 (MIT, tag extension-v3.0.4 = 766a580) built unchanged with bun; loaded in Playwright Chromium on Linux; a 5 MB local transfer was recorded (siteUsage 5243088 bytes; dashboard 5.24 MB). Navigating immediately after load recorded 0 B; waiting 3 s for the service worker fixed it.
+- **Not tested:** Brave, WebView2, Windows, user's device, `--load-extension` on Brave.
+- **Found:** v0.1.2 was released from main without the fixes on claude/fix-managed-tool-path (PR #37). Opening the shortcut manager wipes home shortcuts (fixed on claude/ux-fixes, unit tests pass locally). The fullscreen exit button covers the language button (overlap test FAILS on CI runs 52834850602 / 52834850556; fix not on this branch — PR #37 branch moves the button into the toolbar).
+- **Stopping point:** waiting for the user's browser-base decision. No release, no merge.
