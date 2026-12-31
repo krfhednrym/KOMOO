@@ -1038,3 +1038,9 @@ PR #17 initial Windows CI attempt — compile failure
 - Probe was bypassing the production component-package builder and testing raw upstream uBOL, so it did not receive the stable public manifest key.
 - Probe script now applies and verifies the same pinned public key before launching WebView2. The pinned runtime ID remains strict.
 - Exact-head build and real-app CI for `9131d0859d8aa72b627b07b1f5ec3fd4d01971ee` pending.
+
+
+## 2026-12-31 — stable extension identity and TubeSize CI results
+- PR #42: exact head `61d81abea491ba770ffdc66be9c2445da71a5ae9` Build + Real App passed.
+- PR #44: exact head `0701e27981d109015d3ed716212cb71404bcd1ba` Build + Real App passed.
+- Claude TubeSize candidate `c96599dc9622c6834d232c2bdbe52fc511bba2bf`: full Build workflow passed, including usage tests and MSI/profile/delta checks. Independent component packaging, explicit consent, and permissions review remain open acceptance requirements.
