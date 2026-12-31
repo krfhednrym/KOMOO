@@ -1032,3 +1032,9 @@ PR #17 initial Windows CI attempt — compile failure
 
 ## 2026-12-31 — TubeSize restart precondition correction
 - PR #41 was closed unmerged as superseded by Claude commit `c96599dc9622c6834d232c2bdbe52fc511bba2bf`, which returns the app to Home before later restart checks. Awaiting CI on Claude's candidate head.
+
+
+## 2026-12-31 — WebView2 probe parity correction
+- Probe was bypassing the production component-package builder and testing raw upstream uBOL, so it did not receive the stable public manifest key.
+- Probe script now applies and verifies the same pinned public key before launching WebView2. The pinned runtime ID remains strict.
+- Exact-head build and real-app CI for `9131d0859d8aa72b627b07b1f5ec3fd4d01971ee` pending.
