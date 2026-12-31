@@ -38,6 +38,7 @@ Components are independently discoverable/installable, configurable, enableable/
 - Windows desktop; lightweight and practical.
 - Default application data, components, models, caches and downloads to the selected data root (D: is preferred in the user's current setup); avoid filling C:.
 - Reuse upstream engines rather than rebuilding them.
+- Preserve the user's explicit 2026-12-30 decision: do not undertake a full Brave/Chromium fork as the default path. Keep the existing WebView2 host as an interim choice while evaluating selective, independently maintainable open-source components. Reopen the browser foundation only if a concrete requirement cannot be met and the user approves the trade-off.
 - Focus on requested capabilities; avoid unrelated features and duplicate UI/services.
 - Keep features independently controllable and minimize conflicts.
 - Do not ask for incomplete intermediate builds or repeated full installers for tiny changes.
