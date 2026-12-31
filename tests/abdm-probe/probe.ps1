@@ -42,7 +42,11 @@ foreach ($i in 1..60) {
     }
     Start-Sleep 1
 }
-if (-not $done) { throw 'download did not complete' }
+if (-not $done) {
+    Get-ChildItem "$work/out", "$work/data", "$env:USERPROFILE/Downloads" -Recurse -File | ForEach-Object { Write-Host "FILE $($_.FullName) $($_.Length)" }
+    Get-ChildItem "$work/data" -Recurse -File -Include *.json, *.log, *.txt | Where-Object Length -lt 4000 | ForEach-Object { Write-Host "CONTENT $($_.Name): $((Get-Content $_ -Raw) -replace '\s+', ' ' -replace $key, '***')" }
+    throw 'download did not complete'
+}
 Write-Host 'PASS downloaded file matches the source'
 Get-ChildItem "$work/data" -Recurse -File | ForEach-Object { Write-Host "DATA $($_.FullName.Substring($work.Length))" }
 $dataFiles = @(Get-ChildItem "$work/data" -Recurse -File)
