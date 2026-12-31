@@ -89,3 +89,7 @@ For the selected Kick Monitor features, prefer a small first-party KOMOO module 
 - No background service worker, native-messaging host, remote-list sync, or heavy background polling is packaged; the DOM observer debounce is 100ms. Low-memory behavior still needs measurement.
 - Windows 10 / low-memory target behavior is measured.
 - Build, real-app UI tests, and browser runtime tests pass on the exact commit.
+
+
+## Stable WebView2 identity
+The generated unpacked KOMOO Kick Tools package now carries a fixed public `manifest.key`, and the host pins the derived extension ID `ceaempogoocdhdmhnnmpeppelgmfnbbn`. The key is public identity material, not a private signing secret. The WebView2 runtime adapter verifies the returned ID and removes/uninstalls by ID rather than display name.
