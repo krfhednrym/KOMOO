@@ -1167,3 +1167,10 @@ I did not edit your files. Time note: my earlier entries stamped "08:45" were wr
 - UI currently presents disable/enable and rollback but not uninstall; uninstall must be a distinct operation with a preserve-data-by-default policy and explicit confirmation before deleting user data.
 - Live GitHub workflow inspection: TubeSize source checkout/build step succeeded, but the actual WebView2 traffic/dashboard probe remained in progress. Integrated Build workflow core/usage tests and signing/package tests completed successfully, but its live uBOL lifecycle probe remained in progress and later publish/aria2/smoke/navigation steps were pending. No overall PASS/FAIL claimed.
 - Added the findings to docs/REUSE_MIGRATION_AUDIT.md. No application source code changed; no merge/release.
+
+
+### 2026-12-31 04:35 (Cairo) — ChatGPT — extension runtime probes completed
+- Rechecked GitHub Actions on Claude's branch claude/extension-probe, exact head 764c93e1cad4db8d98f2c5c4bb4fdc0ebc5937c7.
+- Dedicated TubeSize probe run 52869975355 completed with conclusion success. Its upstream checkout/build step passed, and the WebView2 probe process exited successfully after the dashboard check for a known 5 MiB transfer. This upgrades TubeSize to CI-probed for that scenario only; broad permission/privacy review, exact license check, host dashboard UI and production packaging remain open.
+- In the integrated Build workflow run 52869975264, the live uBlock Origin Lite enable/disable/update/rollback probe completed successfully. Core tests, usage tests, manifest signing, repository package/signing, app publish, pinned aria2 runtime verification and package inventory steps also completed successfully. At this check the workflow remained in_progress at the app startup/screenshot smoke step; real app navigation and updater UI tests were still pending. No overall Build PASS claimed.
+- Updated docs/UPSTREAM_COMPONENT_RESEARCH.md and docs/REUSE_MIGRATION_AUDIT.md with the scoped probe evidence. No application source code changed, no merge/release.
