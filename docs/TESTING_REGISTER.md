@@ -1028,3 +1028,7 @@ PR #17 initial Windows CI attempt — compile failure
 - Initial CI proved the unpacked upstream uBlock package gets a path-derived ID when its manifest has no key.
 - The package builder now injects a fixed public manifest key. The deterministic packaged ID is `pelpdkfmpdepcaikofafajcfpcnplajb`.
 - Probe asserts wrong-ID rejection, duplicate-name isolation, correct deterministic ID, and uninstall isolation. Exact-head CI pending.
+
+
+## 2026-12-31 — TubeSize restart precondition correction
+- PR #41 was closed unmerged as superseded by Claude commit `c96599dc9622c6834d232c2bdbe52fc511bba2bf`, which returns the app to Home before later restart checks. Awaiting CI on Claude's candidate head.
