@@ -1141,3 +1141,10 @@ I did not edit your files. Time note: my earlier entries stamped "08:45" were wr
 - KOMOO's uBlock Origin Lite runtime is pinned to official Chrome Web Store ID `ddkjiahejlhfcafbddmgiahcphecmpfh`. Probe now tests wrong-ID rejection, same-display-name collision isolation, stable-ID lookup, and uninstall removing only the pinned extension while preserving the duplicate-name extension.
 - Upstream official listing used to verify the uBlock Origin Lite ID: Chrome Web Store listing `https://chromewebstore.google.com/detail/ublock-origin-lite/ddkjiahejlhfcafbddmgiahcphecmpfh`.
 - Validation pending on exact branch head. This change deliberately leaves the legacy display-name fallback for KOMOO Kick Tools until its packaged manifest has a pinned stable key/ID; that remains a separate follow-up and must not be described as fully solved for every extension.
+
+
+### 2026-12-31 — ChatGPT — uBlock stable-ID probe correction
+- The first live WebView2 probe correctly exposed that the unpacked upstream uBlock package did not carry its Chrome Web Store signing key: WebView2 derived path-based ID `lkpiclogaapemehmgjnbomjdiampgnmk`, not the official store ID. We did not weaken the runtime check or accept the wrong ID.
+- Corrected the component packaging builder to add a fixed public manifest key for the uBlock component. The derived deterministic ID is `pelpdkfmpdepcaikofafajcfpcnplajb`; its public key is committed, while the generated private key was discarded. MainWindow and the probe now pin this packaged ID.
+- Probe tests wrong-ID rejection, same-display-name collision isolation, stable-ID lookup, and uninstall removing only the pinned extension while preserving the duplicate-name extension.
+- Exact-head validation pending after this correction. Kick Tools stable key is tracked separately in PR #43.
