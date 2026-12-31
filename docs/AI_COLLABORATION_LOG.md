@@ -1124,3 +1124,12 @@ I did not edit your files. Time note: my earlier entries stamped "08:45" were wr
 - Current implementation commits: `e98d45c` (registry), `22b28be` (WebView2 removal), `6a192cc` (component store lifecycle), `4123dc6` (UI), `37781c5` and `18dd794` (tests/JSON fixture correction).
 - Exact-head build/test validation has not yet completed. No PR merged, no release, and main is unchanged.
 - Known follow-up: WebView2 extension lookup still uses display Name; stable extension-ID binding remains a separate required hardening task. The production signed component feed remains disabled until a reviewed public key is pinned and a feed is published.
+
+
+### 2026-12-31 — ChatGPT — exact-head uninstall validation and TubeSize integration review
+- PR #40 head `12c6656ef2dce48abffd710c834f6df01044400b` completed both required Windows workflows successfully: Build run `52871030867` and Real app run `52871031219`.
+- Build log explicitly passed both new regression cases: successful uninstall preserves `data/` and `logs/`; runtime uninstall failure restores the quarantined active payload and keeps the runtime handler registered.
+- Real-app workflow completed successfully. This is CI evidence only, not acceptance on the user's Windows 10 laptop. PR #40 remains Draft and unmerged.
+- Reviewed Claude's new candidate commit `abb79839c9e0b338f89241c551357ce407ac4dc8` on `claude/tubesize-integration`. Important acceptance blockers before merge: TubeSize is built into `publish/tools/tubesize` and copied into app/MSI payloads rather than installed as an independently managed component; `EnsureUsageExtensionAsync` auto-installs/enables it during WebView2 initialization with no user opt-in/disable setting; upstream permissions include `<all_urls>` and `webRequest`, which require clear disclosure and explicit consent. The candidate's visible real-app log currently confirms the usage window opens/closes and UI/clear-history availability; do not infer broad traffic-accounting acceptance from that alone.
+- Requested next integration revision: move TubeSize under ComponentUpdateManager's independent component lifecycle; add explicit first-run consent with an all-sites versus narrower video-sites choice, a persistent disable/uninstall control, and clear-data; validate actual dashboard totals against controlled loopback transfers and report exact checks.
+- No changes were made to Claude's branch. No PR/release/merge is claimed for TubeSize.
