@@ -158,3 +158,36 @@ These results are useful engineering evidence but do not override the user's rep
 - PR #11 is an adblock probe-only PR and does not change the application.
 
 The correct conclusion is: some isolated CI probes pass on particular unmerged branch heads, but the integrated product has not achieved user acceptance. Preserve the successful tests as narrow evidence; do not label the delivered app functional.
+
+
+## Component updater source-level gap review — 2026-12-31
+
+Inspected the complete relevant paths in `ComponentUpdateManager.cs` on `main` (not a runtime test): manifest validation, install/activation, enable/disable, rollback, history and safe ZIP extraction.
+
+### Existing safeguards worth preserving
+- ECDSA signature verification over exact manifest bytes; HTTPS manifest/package URLs; package size and SHA-256 checks.
+- Manifest schema/app compatibility checks, component ID validation and per-component update gates.
+- Staged immutable version directories and an active-pointer switch; prior version retained for rollback.
+- ZIP entry count/expanded-size limits, rooted/path traversal/reserved Windows name checks and symlink rejection.
+- Enable/disable and rollback attempt to restore prior pointer/runtime state if activation throws.
+
+### Gaps that block calling this a general extension manager
+1. **No runtime type in the current package schema.** The updater cannot distinguish data-pack, WebView2 browser extension, helper process, native library or managed adapter. Therefore it cannot apply type-specific validation, lifecycle or permissions.
+2. **Missing-handler ambiguity:** `ComponentRuntimeRegistry.ApplyAsync` returns `false` when no handler is registered. The installer/enable/rollback paths currently await it but do not check that return value. An executable component can therefore be marked active/enabled even though no runtime handler actually activated it. Add an explicit component runtime policy: data-only packages may omit a handler; executable packages must have the matching handler and fail closed otherwise.
+3. **No permission/capability enforcement.** The manifest has no permissions, declared origins, process launch allowlist, filesystem ownership or UI contribution declarations.
+4. **No process supervisor.** No standard start/stop, timeout, crash/restart, environment/argument policy, health check or secret-redaction contract for helper processes.
+5. **No dependency resolver.** Package dependencies and compatibility constraints between components are not represented or activated transactionally.
+6. **No generic UI contribution SDK.** A component cannot register a stable toolbar command, panel, settings page or menu item through a versioned host contract.
+7. **No general uninstall/data lifecycle.** Enable/disable and rollback exist, but an explicit safe uninstall API and separate preserve/delete-data behavior were not found in this updater path.
+8. **Trust root is not configured in the app.** `ComponentUpdateConfiguration.PinnedPublicKeyPem` is null on main, so production signed-feed operations are unavailable by design until a key is generated, reviewed and pinned.
+9. **Schema migration risk.** Current schema v1 is only app ID + compatibility + component ID/version/URL/size/hash/release notes. Do not add the richer manifest proposal by silently changing JSON fields; implement explicit schema versioning/backward compatibility and tests.
+
+### Immediate implementation order (after upstream research/coordination)
+- First add tests around current updater behavior, especially missing handler, rollback activation failure, corrupt/oversized archives, path traversal and signature tampering.
+- Extend the existing schema with a versioned runtime descriptor and capability declaration; do not create a second updater.
+- Make activation outcome explicit and fail closed for executable runtime types.
+- Add helper-process supervisor and WebView2 extension adapter as separate runtime handlers; retain process separation for upstream engines.
+- Add dependency checks, UI contribution contract and uninstall/data-retention policy only after their interfaces are reviewed.
+- Generate/pin production signing material only through a controlled release secret process; never commit a private key or accept a public key from the manifest itself.
+
+These are source-inspection findings, not a claim of reproduced defects on the user's device. No application code was changed in this audit.
