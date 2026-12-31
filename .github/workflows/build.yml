@@ -66,6 +66,7 @@ jobs:
           $PSNativeCommandUseErrorActionPreference = $true
           dotnet run --project tests/Komoo.Downloads.Tests -- (Join-Path $tools 'aria2c.exe')
           & ./tools/KickExtension/Build-KickTools.ps1 -Destination (Join-Path $tools 'kick-tools')
+          & ./tools/TubeSize/Build-TubeSize.ps1 -Destination (Join-Path $tools 'tubesize')
           # The three local MSI test packages must carry the same runtime tools as
           # the production publish folder; otherwise the installed-app acceptance
           # tests would exercise an incomplete package rather than the real product.
@@ -73,7 +74,7 @@ jobs:
             $variantTools = Join-Path $variant 'tools'
             New-Item -ItemType Directory -Force -Path $variantTools | Out-Null
             Copy-Item -Path (Join-Path $tools '*') -Destination $variantTools -Recurse -Force
-            $required = @('aria2c.exe', 'aria2-COPYING.txt', 'aria2-NOTICE.txt', 'aria2-1.37.0-source.tar.gz', 'kick-tools/manifest.json')
+            $required = @('aria2c.exe', 'aria2-COPYING.txt', 'aria2-NOTICE.txt', 'aria2-1.37.0-source.tar.gz', 'kick-tools/manifest.json', 'tubesize/manifest.json')
             foreach ($item in $required) {
               if (-not (Test-Path -LiteralPath (Join-Path $variantTools $item) -PathType Leaf)) {
                 throw "Migration test package '$variant' is missing runtime asset '$item'."

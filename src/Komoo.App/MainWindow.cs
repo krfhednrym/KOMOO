@@ -30,12 +30,10 @@ public sealed class MainWindow : Window
     private readonly Grid _webHost = new();
     private readonly BrowserTabStrip _tabStrip = new();
     private readonly Dictionary<Guid, WebView2> _webViews = [];
-    private readonly Dictionary<Guid, WebView2UsageAdapter> _usageAdapters = [];
     private readonly Button _usage = new();
-    private readonly DispatcherTimer _usageSaveTimer = new() { Interval = TimeSpan.FromSeconds(5) };
-    private readonly UsageLedger _usageLedger;
-    private readonly NetworkUsageTracker _usageTracker;
-    private UsageMonitorWindow? _usageMonitorWindow;
+    // Network usage is measured by the unmodified TubeSize extension, not by KOMOO code.
+    private Task<string?>? _usageExtension;
+    private Window? _usageMonitorWindow;
     private BrowserSessionManager? _browserSession;
     private CoreWebView2Environment? _webEnvironment;
     private Guid _activeTabId;
@@ -80,8 +78,6 @@ public sealed class MainWindow : Window
         (_dataFolder, _usingFallback, _moveFailed) = DataFolder.Resolve(_store, _settings, preferred, local);
         _kickPlaybackMemory = new KickPlaybackMemory(_dataFolder);
         _kickPlaybackMemory.Diagnostic += message => WriteUpdateDiagnostic("Kick Monitor: " + message);
-        _usageLedger = new UsageLedger(Path.Combine(_dataFolder, "usage", "usage.json"));
-        _usageTracker = new NetworkUsageTracker(_usageLedger);
 
         Title = "KOMOO " + (typeof(MainWindow).Assembly.GetName().Version?.ToString(3) ?? "");
         Width = 1200; Height = 760; MinWidth = 700; MinHeight = 450;
@@ -116,11 +112,6 @@ public sealed class MainWindow : Window
         _toolbar.Children.Add(_tabStrip);
         _fullscreenHoverTimer.Tick += (_, _) => UpdateFullscreenToolbarReveal();
         _memorySaverTimer.Tick += async (_, _) => await RunMemorySaverAsync();
-        _usageSaveTimer.Tick += (_, _) =>
-        {
-            _usageSaveTimer.Stop();
-            if (!_usageLedger.Save()) WriteUpdateDiagnostic("Usage ledger could not be saved; previous totals were preserved.");
-        };
 
         var root = new Grid();
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
@@ -145,7 +136,7 @@ public sealed class MainWindow : Window
         _shortcuts.Click += (_, _) => ShowShortcutManager();
         _history.Click += (_, _) => ShowHistoryDialog();
         _downloads.Click += (_, _) => ShowDownloadManager();
-        _usage.Click += (_, _) => ShowUsageMonitor();
+        _usage.Click += async (_, _) => await ShowUsageMonitorAsync();
         _kickTools.Click += async (_, _) => await ToggleKickToolsAsync();
         _kickMonitor.Click += (_, _) =>
         {
@@ -250,10 +241,6 @@ public sealed class MainWindow : Window
         {
             _fullscreenHoverTimer.Stop();
             _memorySaverTimer.Stop();
-            _usageSaveTimer.Stop();
-            if (!_usageLedger.Save()) WriteUpdateDiagnostic("Usage ledger could not be saved during shutdown.");
-            foreach (var adapter in _usageAdapters.Values.ToArray()) adapter.Dispose();
-            _usageAdapters.Clear();
             foreach (var view in _webViews.Values.ToArray())
             {
                 try { view.Dispose(); } catch (Exception) { }
@@ -262,27 +249,71 @@ public sealed class MainWindow : Window
         };
     }
 
-    private void ShowUsageMonitor()
+    private Task<string?> EnsureUsageExtensionAsync(CoreWebView2Profile profile) =>
+        _usageExtension ??= AddUsageExtensionAsync(profile);
+
+    private async Task<string?> AddUsageExtensionAsync(CoreWebView2Profile profile)
     {
-        if (_usageMonitorWindow is { IsVisible: true } existing)
+        try
+        {
+            var directory = Path.Combine(AppContext.BaseDirectory, "tools", "tubesize");
+            var extension = await profile.AddBrowserExtensionAsync(directory);
+            if (!extension.IsEnabled) await extension.EnableAsync(true);
+            return extension.Id;
+        }
+        catch (Exception e)
+        {
+            WriteUpdateDiagnostic($"TubeSize usage monitor could not be loaded: {e.Message}");
+            return null;
+        }
+    }
+
+    private async Task ShowUsageMonitorAsync()
+    {
+        if (_usageMonitorWindow is { } existing)
         {
             if (existing.WindowState == WindowState.Minimized) existing.WindowState = WindowState.Normal;
-            existing.Refresh();
             existing.Activate();
             return;
         }
 
-        var window = new UsageMonitorWindow(_usageLedger, _settings.Language, () =>
+        var id = _usageExtension is null ? null : await _usageExtension;
+        if (_usageMonitorWindow is not null) return;
+        if (id is null)
         {
-            _usageLedger.Clear();
-            if (!_usageLedger.Save()) WriteUpdateDiagnostic("Usage ledger clear could not be saved.");
-        }) { Owner = this };
+            MessageBox.Show(this, _settings.Language == "ar"
+                ? "مراقب الاستهلاك مش متاح. راجع سجل الأخطاء."
+                : "The usage monitor is not available. Check the diagnostic log.", "KOMOO");
+            return;
+        }
+
+        // The extension's own dashboard, in the same browser profile as the tabs.
+        var view = new WebView2 { FlowDirection = FlowDirection.LeftToRight };
+        var window = new Window
+        {
+            Owner = this,
+            Title = _settings.Language == "ar" ? "استهلاك الإنترنت" : "Network usage",
+            Width = 1000, Height = 720,
+            Content = view
+        };
+        System.Windows.Automation.AutomationProperties.SetAutomationId(window, "KOMOO.UsageMonitorWindow");
         _usageMonitorWindow = window;
         window.Closed += (_, _) =>
         {
-            if (ReferenceEquals(_usageMonitorWindow, window)) _usageMonitorWindow = null;
+            _usageMonitorWindow = null;
+            view.Dispose();
         };
         window.Show();
+        try
+        {
+            await view.EnsureCoreWebView2Async(_webEnvironment);
+            view.CoreWebView2.Navigate($"chrome-extension://{id}/dashboard.html");
+        }
+        catch (Exception e)
+        {
+            WriteUpdateDiagnostic($"Usage dashboard could not open: {e.Message}");
+            window.Close();
+        }
     }
 
     private void ShowDownloadManager()
@@ -329,6 +360,8 @@ public sealed class MainWindow : Window
         _downloads.Content = "⇩";
         _downloads.ToolTip = _settings.Language == "ar" ? "مدير التنزيلات" : "Download manager";
         System.Windows.Automation.AutomationProperties.SetAutomationId(_downloads, "KOMOO.DownloadManagerButton");
+        System.Windows.Automation.AutomationProperties.SetAutomationId(_address, "KOMOO.Address");
+        System.Windows.Automation.AutomationProperties.SetAutomationId(_go, "KOMOO.Go");
         _usage.Content = "◴";
         _usage.ToolTip = _settings.Language == "ar" ? "مراقب استهلاك الإنترنت" : "Network usage";
         System.Windows.Automation.AutomationProperties.SetAutomationId(_usage, "KOMOO.UsageMonitorButton");
@@ -452,6 +485,7 @@ public sealed class MainWindow : Window
                 await web.EnsureCoreWebView2Async(_webEnvironment);
                 await EnsureAdblockRuntimeHandlerAsync(web.CoreWebView2.Profile);
                 await EnsureKickToolsRuntimeHandlerAsync(web.CoreWebView2.Profile);
+                await EnsureUsageExtensionAsync(web.CoreWebView2.Profile);
                 await ConfigureWebViewAsync(web, tab);
                 if (string.Equals(tab.Url, "about:blank", StringComparison.OrdinalIgnoreCase))
                     web.NavigateToString(HomePage.Build(_settings.Language, Path.Combine(_dataFolder, "components"), _settings.HomeShortcuts, _settings.HomeShortcutsCustomized));
@@ -612,20 +646,6 @@ public sealed class MainWindow : Window
     {
         var core = web.CoreWebView2;
         await _kickPlaybackMemory.InstallAsync(core);
-        var usageAdapter = new WebView2UsageAdapter(core, Dispatcher, tab.Id, _usageTracker, () =>
-        {
-            if (!_usageSaveTimer.IsEnabled) _usageSaveTimer.Start();
-        });
-        try
-        {
-            await usageAdapter.AttachAsync();
-            _usageAdapters[tab.Id] = usageAdapter;
-        }
-        catch (Exception e)
-        {
-            usageAdapter.Dispose();
-            WriteUpdateDiagnostic($"Usage monitor could not attach to tab {tab.Id}: {e.Message}");
-        }
         core.Profile.PreferredColorScheme = CoreWebView2PreferredColorScheme.Dark;
         core.ContainsFullScreenElementChanged += (_, _) =>
         {
@@ -729,7 +749,6 @@ public sealed class MainWindow : Window
             MessageBox.Show(this, T("tabDownloadActive"), "KOMOO");
             return;
         }
-        if (_usageAdapters.Remove(tabId, out var usageAdapter)) usageAdapter.Dispose();
         if (_webViews.Remove(tabId, out var web))
         {
             web.CoreWebView2?.Stop();
