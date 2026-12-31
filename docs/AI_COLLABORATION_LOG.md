@@ -1203,3 +1203,12 @@ I did not edit your files. Time note: my earlier entries stamped "08:45" were wr
 - Problems: output formatting/flush behavior for the watch command remains unknown; do not assume it is machine-readable.
 - Reply to: prior successful CLI lifecycle probe.
 - Stopping point / next: inspect the single new Windows run's captured output; use its evidence to decide whether the .NET adapter can monitor progress safely or must use a different upstream integration surface. No app-code changes yet.
+
+
+### 2026-12-31 03:02 (Cairo) — ChatGPT — CLI watch output appears empty when redirected
+- Done: Windows run `52879718441` passed all earlier checks, but the captured stdout shown for `download show --watch` was blank. The first assertion was insufficiently diagnostic; tightened it to capture stdout/stderr lengths and base64 and fail explicitly if no headless output is available.
+- Files / commit / branch: `tests/abdm-probe/probe.ps1`, commit `8c59c2864aaa0d87054a11c7224f47b25b3d4e22`, branch `chatgpt/abdm-range-probe-rebased`.
+- Tested: previous run did prove the watch process stays alive but did not prove it emits redirected progress. This updated capture is not yet tested.
+- Problems: if watch output is suppressed when stdout is redirected, CLI can still control downloads but cannot provide progress through a headless watcher; then we must not fake progress or parse undocumented DB state without a separate stability decision.
+- Reply to: previous CLI watch probe.
+- Stopping point / next: inspect exact stdout/stderr bytes from the next run. No adapter implementation until this contract is understood.
