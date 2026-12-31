@@ -23,6 +23,7 @@
     {
       "id": "adblock",
       "version": "2026.1228.1533",
+      "requiresRuntimeHandler": true,
       "minimumAppVersion": "0.1.0",
       "maximumAppVersion": null,
       "releaseNotes": "uBlock Origin Lite 2026.1228.1533; updated filter lists. GPL-3.0.",

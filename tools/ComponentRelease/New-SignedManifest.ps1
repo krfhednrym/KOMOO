@@ -69,6 +69,13 @@ foreach ($item in $draft.components) {
         $notes = [string]$item.releaseNotes
         if ($notes.Length -gt 4000) { throw "Component '$($item.id)' release notes exceed 4000 characters." }
     }
+    if ($item.ContainsKey('requiresRuntimeHandler') -and $item.requiresRuntimeHandler -isnot [bool]) {
+        throw "Component '$($item.id)' requiresRuntimeHandler must be a JSON boolean."
+    }
+    $requiresRuntimeHandler = $false
+    if ($item.ContainsKey('requiresRuntimeHandler')) {
+        $requiresRuntimeHandler = $item.requiresRuntimeHandler
+    }
 
     $relative = [string]$item.packageFile
     if ([System.IO.Path]::IsPathRooted($relative) -or
@@ -93,6 +100,7 @@ foreach ($item in $draft.components) {
         minimumAppVersion = [string]$item.minimumAppVersion
         maximumAppVersion = $item.maximumAppVersion
         releaseNotes = $item.releaseNotes
+        requiresRuntimeHandler = $requiresRuntimeHandler
         packageUrl = "$baseUrl/$relative"
         packageSize = [long]$file.Length
         sha256 = $hash

@@ -289,7 +289,7 @@ using (var packageStream = new MemoryStream())
 }
 var componentPackageHash = Convert.ToHexString(
     System.Security.Cryptography.SHA256.HashData(componentPackageBytes));
-byte[] MakeComponentManifest(string minimumAppVersion, string? packageSha256 = null, long? packageSizeOverride = null, string componentVersion = "1.0.0", string? releaseNotes = null) =>
+byte[] MakeComponentManifest(string minimumAppVersion, string? packageSha256 = null, long? packageSizeOverride = null, string componentVersion = "1.0.0", string? releaseNotes = null, string componentId = "shortcuts", bool requiresRuntimeHandler = false) =>
     System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(new
     {
         schemaVersion = 1,
@@ -300,12 +300,13 @@ byte[] MakeComponentManifest(string minimumAppVersion, string? packageSha256 = n
         {
             new
             {
-                id = "shortcuts",
+                id = componentId,
                 version = componentVersion,
                 minimumAppVersion = "0.1.0",
                 maximumAppVersion = (string?)null,
                 releaseNotes,
-                packageUrl = "https://updates.example/shortcuts-1.0.0.zip",
+                requiresRuntimeHandler,
+                packageUrl = $"https://updates.example/{componentId}-1.0.0.zip",
                 packageSize = packageSizeOverride ?? componentPackageBytes.LongLength,
                 sha256 = packageSha256 ?? componentPackageHash
             }
@@ -314,6 +315,70 @@ byte[] MakeComponentManifest(string minimumAppVersion, string? packageSha256 = n
 var componentManifestBytes = MakeComponentManifest("0.1.0", releaseNotes: "Initial shortcuts");
 var componentManifestSignature = Convert.ToBase64String(
     componentSigningKey.SignData(componentManifestBytes, System.Security.Cryptography.HashAlgorithmName.SHA256));
+
+// Runtime-required executable components must never be marked active without their adapter.
+Check(!ComponentRuntimeRegistry.IsRegistered("adblock"),
+    "runtime-required component probe starts without an adblock handler");
+var runtimeRequiredManifest = MakeComponentManifest(
+    "0.1.0", componentId: "adblock", requiresRuntimeHandler: true);
+var runtimeRequiredSignature = Convert.ToBase64String(
+    componentSigningKey.SignData(runtimeRequiredManifest, System.Security.Cryptography.HashAlgorithmName.SHA256));
+using (var missingRuntimeHttp = new HttpClient(new QueueHttpMessageHandler(
+    new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new ByteArrayContent(runtimeRequiredManifest) },
+    new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new ByteArrayContent(componentPackageBytes) })))
+{
+    var missingHandlerRejected = false;
+    try
+    {
+        await new ComponentUpdateManager(missingRuntimeHttp).ApplyAsync(
+            new Uri("https://updates.example/manifest.json"), runtimeRequiredSignature,
+            componentSigningKey.ExportSubjectPublicKeyInfoPem(), "0.1.1", P("runtime-required-store"));
+    }
+    catch (Exception error) when (error.ToString().Contains("requires a registered runtime handler"))
+    {
+        missingHandlerRejected = true;
+    }
+    Check(missingHandlerRejected
+        && !File.Exists(P("runtime-required-store/adblock/active.json")),
+        "required runtime component install fails closed and never leaves an active pointer without a handler");
+}
+
+var runtimeRequiredRoot = P("runtime-required-local-store");
+var runtimeRequiredVersion = P("runtime-required-local-store/adblock/1.0.0");
+Directory.CreateDirectory(Path.Combine(runtimeRequiredVersion, "content"));
+File.WriteAllText(Path.Combine(runtimeRequiredVersion, "component.json"),
+    System.Text.Json.JsonSerializer.Serialize(new ComponentUpdatePackage
+    {
+        Id = "adblock", Version = "1.0.0", MinimumAppVersion = "0.1.0",
+        PackageUrl = "https://updates.example/adblock-1.0.0.zip",
+        PackageSize = componentPackageBytes.LongLength, Sha256 = componentPackageHash,
+        RequiresRuntimeHandler = true
+    }, new System.Text.Json.JsonSerializerOptions
+    {
+        PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase
+    }));
+File.WriteAllText(P("runtime-required-local-store/adblock/active.json"),
+    """{"version":"1.0.0","enabled":true}""");
+var missingHandlerEnableRejected = false;
+try { await ComponentUpdateManager.SetComponentEnabledAsync(runtimeRequiredRoot, "adblock", false); }
+catch (Exception error) when (error.ToString().Contains("requires a registered runtime handler"))
+{
+    missingHandlerEnableRejected = true;
+}
+Check(missingHandlerEnableRejected
+    && ComponentUpdateManager.GetComponentState(runtimeRequiredRoot, "adblock").Enabled,
+    "required runtime component cannot be disabled or enabled in metadata without its live handler");
+
+var missingHandlerUninstallRejected = false;
+try { await ComponentUpdateManager.UninstallComponentAsync(runtimeRequiredRoot, "adblock"); }
+catch (Exception error) when (error.ToString().Contains("requires a registered runtime handler"))
+{
+    missingHandlerUninstallRejected = true;
+}
+Check(missingHandlerUninstallRejected
+    && ComponentUpdateManager.GetComponentState(runtimeRequiredRoot, "adblock").ActiveVersion == "1.0.0"
+    && Directory.Exists(runtimeRequiredVersion),
+    "required runtime component uninstall restores quarantined payload when its handler is missing");
 using (var componentHttp = new HttpClient(new QueueHttpMessageHandler(
     new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new ByteArrayContent(componentManifestBytes) },
     new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new ByteArrayContent(componentPackageBytes) })))
@@ -760,6 +825,8 @@ Directory.CreateDirectory(Path.Combine(uninstallVersionRoot, "content"));
 Directory.CreateDirectory(Path.Combine(uninstallComponentRoot, "data"));
 Directory.CreateDirectory(Path.Combine(uninstallComponentRoot, "logs"));
 File.WriteAllText(Path.Combine(uninstallVersionRoot, "content", "payload.txt"), "payload");
+File.WriteAllText(Path.Combine(uninstallVersionRoot, "component.json"),
+    """{"id":"demo.component","version":"1.0.0","minimumAppVersion":"0.1.0"}""");
 File.WriteAllText(Path.Combine(uninstallComponentRoot, "active.json"), """{"version":"1.0.0","enabled":true}""");
 File.WriteAllText(Path.Combine(uninstallComponentRoot, "data", "settings.json"), "keep-me");
 File.WriteAllText(Path.Combine(uninstallComponentRoot, "logs", "component.log"), "keep-log");
@@ -780,6 +847,8 @@ var failedUninstallRoot = P("failed-uninstall-store");
 var failedUninstallComponentRoot = Path.Combine(failedUninstallRoot, "demo.component");
 var failedUninstallVersionRoot = Path.Combine(failedUninstallComponentRoot, "1.0.0");
 Directory.CreateDirectory(Path.Combine(failedUninstallVersionRoot, "content"));
+File.WriteAllText(Path.Combine(failedUninstallVersionRoot, "component.json"),
+    """{"id":"demo.component","version":"1.0.0","minimumAppVersion":"0.1.0"}""");
 File.WriteAllText(Path.Combine(failedUninstallComponentRoot, "active.json"), """{"version":"1.0.0","enabled":true}""");
 var failedUninstallHandler = new TestComponentRuntimeHandler("demo.component") { FailWhenUninstalling = true };
 ComponentRuntimeRegistry.Register(failedUninstallHandler);

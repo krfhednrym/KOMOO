@@ -27,6 +27,7 @@ public sealed class ComponentUpdatePackage
     public string PackageUrl { get; init; } = "";
     public long PackageSize { get; init; }
     public string Sha256 { get; init; } = "";
+    public bool RequiresRuntimeHandler { get; init; }
 }
 
 public sealed record ComponentUpdateResult(
@@ -169,6 +170,9 @@ public sealed class ComponentUpdateManager(HttpClient httpClient)
                 var activePointer = Path.Combine(componentRoot, "active.json");
                 var previousPointer = ReadActivePointer(activePointer);
                 var previousVersion = previousPointer?.Version;
+                var previousMetadata = previousVersion is null
+                    ? null
+                    : ReadInstalledComponentMetadata(root, component.Id, previousVersion);
                 if (previousVersion is not null)
                 {
                     if (!Version.TryParse(previousVersion, out var previous))
@@ -177,7 +181,12 @@ public sealed class ComponentUpdateManager(HttpClient httpClient)
                     if (requested < previous)
                         throw new InvalidDataException($"Downgrade refused for component '{component.Id}'.");
                     if (requested == previous)
+                    {
+                        if (previousMetadata!.RequiresRuntimeHandler != component.RequiresRuntimeHandler)
+                            throw new InvalidDataException(
+                                $"Component '{component.Id}' changed its runtime-handler contract without a version change.");
                         continue;
+                    }
                 }
     
                 var packageUri = new Uri(component.PackageUrl, UriKind.Absolute);
@@ -236,10 +245,11 @@ public sealed class ComponentUpdateManager(HttpClient httpClient)
                     try
                     {
                         var enabled = previousPointer?.Enabled ?? true;
-                        await ComponentRuntimeRegistry.ApplyAsync(
+                        await ApplyRuntimeHandlerAsync(
                             component.Id,
                             enabled,
                             enabled ? Path.Combine(installedPath, "content") : null,
+                            component.RequiresRuntimeHandler,
                             cancellationToken);
                     }
                     catch (Exception activationError)
@@ -259,8 +269,9 @@ public sealed class ComponentUpdateManager(HttpClient httpClient)
                             var restoreDirectory = restoreEnabled
                                 ? GetActiveComponentDirectory(root, component.Id)
                                 : null;
-                            await ComponentRuntimeRegistry.ApplyAsync(
-                                component.Id, restoreEnabled, restoreDirectory, CancellationToken.None);
+                            await ApplyRuntimeHandlerAsync(
+                                component.Id, restoreEnabled, restoreDirectory,
+                                previousMetadata?.RequiresRuntimeHandler ?? false, CancellationToken.None);
                         }
                         catch (Exception restoreError)
                         {
@@ -396,6 +407,42 @@ public sealed class ComponentUpdateManager(HttpClient httpClient)
         catch (CryptographicException e) { throw new InvalidDataException("Manifest public key is invalid.", e); }
         if (!verifier.VerifyData(manifestBytes, signature, HashAlgorithmName.SHA256))
             throw new InvalidDataException("Manifest signature verification failed.");
+    }
+
+    private static async Task ApplyRuntimeHandlerAsync(
+        string componentId,
+        bool enabled,
+        string? activeContentDirectory,
+        bool requiresRuntimeHandler,
+        CancellationToken cancellationToken)
+    {
+        var applied = await ComponentRuntimeRegistry.ApplyAsync(
+            componentId, enabled, activeContentDirectory, cancellationToken);
+        if (requiresRuntimeHandler && !applied)
+            throw new InvalidOperationException(
+                $"Component '{componentId}' requires a registered runtime handler; activation was refused.");
+    }
+
+    private static ComponentUpdatePackage ReadInstalledComponentMetadata(
+        string componentsRoot, string componentId, string version)
+    {
+        var root = Path.GetFullPath(componentsRoot);
+        var componentRoot = SafeChild(root, componentId);
+        var versionRoot = SafeChild(componentRoot, version);
+        var metadataPath = Path.Combine(versionRoot, "component.json");
+        EnsureNotReparsePoint(root);
+        EnsureNotReparsePoint(componentRoot);
+        EnsureNotReparsePoint(versionRoot);
+        EnsureNotReparsePoint(metadataPath);
+        if (!File.Exists(metadataPath))
+            throw new InvalidDataException($"Installed component metadata for '{componentId}/{version}' is missing.");
+        var metadata = JsonSerializer.Deserialize<ComponentUpdatePackage>(
+            File.ReadAllText(metadataPath), JsonOptions)
+            ?? throw new InvalidDataException($"Installed component metadata for '{componentId}/{version}' is empty.");
+        if (!string.Equals(metadata.Id, componentId, StringComparison.Ordinal)
+            || !string.Equals(metadata.Version, version, StringComparison.Ordinal))
+            throw new InvalidDataException($"Installed component metadata for '{componentId}/{version}' does not match its location.");
+        return metadata;
     }
 
     private static void ValidateManifest(ComponentUpdateManifest manifest, string currentAppVersion)
@@ -574,8 +621,11 @@ public sealed class ComponentUpdateManager(HttpClient httpClient)
             var pointerPath = Path.Combine(componentRoot, "active.json");
             EnsureNotReparsePoint(pointerPath);
             var pointerExists = File.Exists(pointerPath);
-            if (pointerExists)
-                _ = ReadActivePointer(pointerPath); // Refuse destructive cleanup if state is corrupt.
+            var activePointer = pointerExists
+                ? ReadActivePointer(pointerPath) // Refuse destructive cleanup if state is corrupt.
+                : null;
+            var requiresRuntimeHandler = activePointer is not null
+                && ReadInstalledComponentMetadata(root, componentId, activePointer.Version).RequiresRuntimeHandler;
 
             var versionDirectories = Directory.GetDirectories(componentRoot)
                 .Where(path => Version.TryParse(Path.GetFileName(path), out _))
@@ -596,7 +646,10 @@ public sealed class ComponentUpdateManager(HttpClient httpClient)
                     quarantined.Add((directory, quarantine));
                 }
 
-                await ComponentRuntimeRegistry.UninstallAsync(componentId, cancellationToken);
+                var runtimeRemoved = await ComponentRuntimeRegistry.UninstallAsync(componentId, cancellationToken);
+                if (requiresRuntimeHandler && !runtimeRemoved)
+                    throw new InvalidOperationException(
+                        $"Component '{componentId}' requires a registered runtime handler before it can be uninstalled.");
             }
             catch
             {
@@ -644,13 +697,15 @@ public sealed class ComponentUpdateManager(HttpClient httpClient)
             EnsureNotReparsePoint(pointerPath);
             var previous = ReadActivePointer(pointerPath)
                 ?? throw new InvalidOperationException($"Component '{componentId}' has no active version.");
+            var componentMetadata = ReadInstalledComponentMetadata(root, componentId, previous.Version);
             WriteActivePointer(pointerPath, new ActiveComponentVersion(previous.Version, enabled));
             try
             {
-                await ComponentRuntimeRegistry.ApplyAsync(
+                await ApplyRuntimeHandlerAsync(
                     componentId,
                     enabled,
                     enabled ? GetActiveComponentDirectory(root, componentId) : null,
+                    componentMetadata.RequiresRuntimeHandler,
                     cancellationToken);
             }
             catch (Exception activationError)
@@ -659,10 +714,11 @@ public sealed class ComponentUpdateManager(HttpClient httpClient)
                 try
                 {
                     var restoreEnabled = previous.Enabled ?? true;
-                    await ComponentRuntimeRegistry.ApplyAsync(
+                    await ApplyRuntimeHandlerAsync(
                         componentId,
                         restoreEnabled,
                         restoreEnabled ? GetActiveComponentDirectory(root, componentId) : null,
+                        componentMetadata.RequiresRuntimeHandler,
                         CancellationToken.None);
                 }
                 catch (Exception restoreError)
@@ -698,14 +754,19 @@ public sealed class ComponentUpdateManager(HttpClient httpClient)
         {
             var pointerPath = Path.Combine(componentRoot, "active.json");
             var previous = ReadActivePointer(pointerPath);
+            var previousMetadata = previous is null
+                ? null
+                : ReadInstalledComponentMetadata(root, componentId, previous.Version);
             RollbackComponent(root, componentId, targetVersion, currentAppVersion);
+            var targetMetadata = ReadInstalledComponentMetadata(root, componentId, targetVersion);
             try
             {
                 var enabled = previous?.Enabled ?? true;
-                await ComponentRuntimeRegistry.ApplyAsync(
+                await ApplyRuntimeHandlerAsync(
                     componentId,
                     enabled,
                     enabled ? GetActiveComponentDirectory(root, componentId) : null,
+                    targetMetadata.RequiresRuntimeHandler,
                     cancellationToken);
             }
             catch (Exception activationError)
@@ -724,8 +785,9 @@ public sealed class ComponentUpdateManager(HttpClient httpClient)
                     var restoreDirectory = restoreEnabled && previous is not null
                         ? GetActiveComponentDirectory(root, componentId)
                         : null;
-                    await ComponentRuntimeRegistry.ApplyAsync(
-                        componentId, restoreEnabled, restoreDirectory, CancellationToken.None);
+                    await ApplyRuntimeHandlerAsync(
+                        componentId, restoreEnabled, restoreDirectory,
+                        previousMetadata?.RequiresRuntimeHandler ?? false, CancellationToken.None);
                 }
                 catch (Exception restoreError)
                 {
@@ -930,7 +992,8 @@ public sealed class ComponentUpdateManager(HttpClient httpClient)
                 || installed.PackageSize != expected.PackageSize
                 || !string.Equals(installed.Sha256, expected.Sha256, StringComparison.OrdinalIgnoreCase)
                 || installed.MinimumAppVersion != expected.MinimumAppVersion
-                || installed.MaximumAppVersion != expected.MaximumAppVersion)
+                || installed.MaximumAppVersion != expected.MaximumAppVersion
+                || installed.RequiresRuntimeHandler != expected.RequiresRuntimeHandler)
                 return false;
 
             var expectedContentHash = File.ReadAllText(hashPath).Trim();
